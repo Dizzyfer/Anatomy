@@ -862,7 +862,7 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   return E;
 }
 
-const D = {"W":960,"H":640,"P":{"origin":[328.4254929317277,538.4710136703413],"scale":2.4832396510941557,"azimuth":80,"elevation":18},"PLATE":{"x":-22,"y":-70,"w":142,"d":140,"r":8},"GEO":{"NX":96,"NZ":208,"Z0":30,"W":96,"HF":16,"TB":2,"BODY":14,"WALLT":7,"WALLW":124,"WALLH":150,"DX":0.0025},"NET":{"Q":65,"n":1.25,"eta":0.98,"eMetal":0.85,"ePack":0.88,"eGlass":0.9,"eGuard":0.3,"hInt":9.3,"Rsp":0.03,"dSp":5,"dJ":8,"tjMax":125,"C":2700},"TAB":{"v0":[67.4,11.48,5.27],"v10":[76.99,11.76,5.42],"v25":[77.72,11.23,5.16],"v50":[76.52,11.26,5.04],"v25t":[5,10.47,5.77],"v25b":[9.92,11.03,4.45],"v0t":[4.63,10.56,5.54],"v0b":[5.03,11,4.77],"h0":[1.96,10.59,4.71],"h10":[12.98,11.15,5.11],"h25":[12.53,11.11,5.4],"h50":[11.99,11.08,5.34],"h25t":[2.04,10.52,5.4],"h25b":[2.92,10.97,4.7],"h3_0":[6.17,12.38,4.95],"h3_25":[20.4,12.66,6.02]},"TOUR":[{"c":{"orient":0,"gap":10,"top":false,"bot":false,"side":false,"amb":40},"hold":11},{"c":{"orient":0,"gap":0,"top":false,"bot":false,"side":false,"amb":40},"hold":10},{"c":{"orient":0,"gap":10,"top":true,"bot":false,"side":true,"amb":40},"hold":12},{"c":{"orient":1,"gap":10,"top":false,"bot":false,"side":false,"amb":40},"hold":12},{"c":{"orient":1,"gap":0,"top":false,"bot":false,"side":true,"amb":40},"hold":14},{"c":{"orient":1,"gap":0,"top":true,"bot":true,"side":true,"amb":50},"hold":16}],"SPEED":400,"start":{"orient":0,"gap":10,"top":false,"bot":false,"side":false,"amb":40}};
+const D = {"W":960,"H":640,"P":{"origin":[328.4254929317277,538.4710136703413],"scale":2.4832396510941557,"azimuth":80,"elevation":18},"PLATE":{"x":-22,"y":-70,"w":142,"d":140,"r":8},"GEO":{"NX":96,"NZ":208,"Z0":30,"W":96,"HF":16,"TB":2,"BODY":14,"WALLT":7,"WALLW":124,"WALLH":150,"DX":0.0025},"NET":{"Q":65,"n":1.25,"nChim":1.5,"nDead":1.2,"eta":0.98,"eMetal":0.85,"ePack":0.88,"eGlass":0.9,"eGuard":0.3,"hInt":9.3,"Rsp":0.03,"dSp":5,"dJ":8,"tjMax":125,"C":2700},"TAB":{"v0":[67.4,11.48,5.27],"v10":[76.99,11.76,5.42],"v25":[77.72,11.23,5.16],"v50":[76.52,11.26,5.04],"v25t":[5,10.47,5.77],"v25b":[9.92,11.03,4.45],"v0t":[4.63,10.56,5.54],"v0b":[5.03,11,4.77],"h0":[1.96,10.59,4.71],"h10":[12.98,11.15,5.11],"h25":[12.53,11.11,5.4],"h50":[11.99,11.08,5.34],"h25t":[2.04,10.52,5.4],"h25b":[2.92,10.97,4.7],"h3_0":[6.17,12.38,4.95],"h3_25":[20.4,12.66,6.02],"v3_25t":[55.45,12.89,6.24]},"TOUR":[{"c":{"orient":0,"gap":10,"top":false,"bot":false,"side":false,"amb":40},"hold":11},{"c":{"orient":0,"gap":0,"top":false,"bot":false,"side":false,"amb":40},"hold":10},{"c":{"orient":0,"gap":10,"top":true,"bot":false,"side":false,"amb":40},"hold":11},{"c":{"orient":0,"gap":10,"top":true,"bot":false,"side":true,"amb":40},"hold":12},{"c":{"orient":1,"gap":10,"top":false,"bot":false,"side":false,"amb":40},"hold":12},{"c":{"orient":1,"gap":0,"top":false,"bot":false,"side":true,"amb":40},"hold":14},{"c":{"orient":1,"gap":0,"top":true,"bot":true,"side":true,"amb":50},"hold":16}],"SPEED":400,"start":{"orient":0,"gap":10,"top":false,"bot":false,"side":false,"amb":40}};
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -901,6 +901,7 @@ function conv40(c) {
   if (c.orient === 0) {
     let base = lerp([0, 10, 25, 50], [t("v0"), t("v10"), t("v25"), t("v50")], g), how = g === 0 || g === 10 || g === 25 || g === 50 ? "simulated" : "between simulated runs";
     if (c.top && c.bot) return { q: c.side ? 0 : END_FINS, how: "no through-flow" };
+    if (c.top && !c.side) return { q: Math.max(base * lerp([0, 25], [t("v0t") / t("v0"), t("v3_25t") / t("v25")], g), 0), how: g === 0 || g === 25 ? "simulated" : "scaled from simulated runs" };
     if (c.top) { base *= lerp([0, 25], [t("v0t") / t("v0"), t("v25t") / t("v25")], g); how = g === 0 || g === 25 ? "simulated" : "scaled from simulated runs"; }
     else if (c.bot) { base *= lerp([0, 25], [t("v0b") / t("v0"), t("v25b") / t("v25")], g); how = g === 0 || g === 25 ? "simulated" : "scaled from simulated runs"; }
     if (c.side) base -= END_FINS * (g > 0 ? 0.6 : 1);
@@ -920,7 +921,7 @@ function network(c) {
   const W = 0.24, A = W * W, Arim = 4 * W * 0.04, Aface = W * 0.04, g = c.gap * 0.0025, F = viewSquares(W, g), guards = [c.top, c.bot, c.side, c.side];
   const rad = (e, a, T1, T2) => e * SIG * a * (T1 * T1 * T1 * T1 - T2 * T2 * T2 * T2);
   const flows = (Ts) => {
-    const dT = Math.max(Ts - Ta, 0), fins = NP.eta * cv.q * Math.pow(dT / 40, n), rim = rim40 * Math.pow(dT / 40, n) + rad(NP.eMetal, Arim, Ts, Ta);
+    const dT = Math.max(Ts - Ta, 0), fins = NP.eta * cv.q * Math.pow(dT / 40, c.orient === 0 && !c.bot && (!c.top || (!c.side && c.gap > 0)) ? NP.nChim : NP.nDead), rim = rim40 * Math.pow(dT / 40, n) + rad(NP.eMetal, Arim, Ts, Ta);
     let lo = Ta, hi = Ts, Tg = Ta;
     for (let i = 0; i < 26; i++) { Tg = 0.5 * (lo + hi); if (NP.hInt * A * (Ts - Tg) > (gl40 * Math.pow(Math.max(Tg - Ta, 0), n)) / Math.pow(40, n) + rad(NP.eGlass, A, Tg, Ta)) lo = Tg; else hi = Tg; }
     const front = NP.hInt * A * (Ts - Tg), esc = ((1 - F) * rad(NP.ePack, A, Ts, Ta)) / 4;
@@ -963,7 +964,7 @@ function syncUi() {
 
 // ---------------- the picture: a live 2D airflow solve on the side section (wall on the left) ----------------
 // Staggered grid, 2.5 mm cells. Buoyancy, semi-Lagrangian advection, Gauss-Seidel projection. Right behaviour, rough speeds.
-const NC = NX * NZ, U = new Float32Array(NC), Wv = new Float32Array(NC), U2 = new Float32Array(NC), W2 = new Float32Array(NC), T = new Float32Array(NC), T2 = new Float32Array(NC), S = new Uint8Array(NC), KIND = new Uint8Array(NC);
+const NC = NX * NZ, U = new Float32Array(NC), Wv = new Float32Array(NC), U2 = new Float32Array(NC), W2 = new Float32Array(NC), T = new Float32Array(NC), T2 = new Float32Array(NC), S = new Uint8Array(NC), KIND = new Uint8Array(NC), LEAK = new Float32Array(NC), PHI = new Float32Array(NC);
 // KIND: 0 air, 1 hot metal, 2 glass, 3 wall or guard (no heat through it), 4 air between vertical fins (drag and heating)
 const BUOY = (9.81 / 323 / G3.DX), DRAG = 3.56, KEX = 3.0, ALPHA = 2.7e-5 / (G3.DX * G3.DX);
 function buildGrid() {
@@ -977,9 +978,11 @@ function buildGrid() {
     if (cfg.top && k === Z0 + WF && i >= 1 && i < xh0) kind = 3;
     if (cfg.bot && k === Z0 - 1 && i >= 1 && i < xh0) kind = 3;
     KIND[id] = kind; S[id] = kind === 0 || kind === 4 ? 1 : 0;
+    // with no side guards, the gap behind the fins is open to the room at both sides: a way out of this slice
+    LEAK[id] = !cfg.side && G > 0 && kind === 0 && inZ && i >= 1 && i <= G ? 0.012 : 0;
     if (!S[id]) { U[id] = 0; Wv[id] = 0; }
   }
-  geoRev++;
+  PHI.fill(0); geoRev++;
 }
 function sample(F, x, z, ox, oz) {       // bilinear, field stored with offsets ox, oz inside the cell
   x = clamp(x - ox, 0, NX - 1.001); z = clamp(z - oz, 0, NZ - 1.001);
@@ -995,12 +998,16 @@ function flowStep(dt) {
     if (KIND[id] === 4) { const d = 1 / (1 + dt * DRAG); Wv[id] *= d; U[id] *= d; }
     if (!S[id - 1]) U[id] = 0; if (!S[id - NX]) Wv[id] = 0;
   }
-  // 2. projection
-  for (let it = 0; it < 26; it++) for (let k = 1; k < NZ - 1; k++) for (let i = 1; i < NX - 1; i++) {
+  // 2. projection. Last frame's pressure is applied first, so a column of trapped hot air stays balanced instead of creeping.
+  for (let k = 1; k < NZ - 1; k++) for (let i = 1; i < NX - 1; i++) {
+    const id = i + k * NX; if (!S[id]) continue; const p = PHI[id];
+    U[id] -= S[id - 1] * p; U[id + 1] += S[id + 1] * p; Wv[id] -= S[id - NX] * p; Wv[id + NX] += S[id + NX] * p;
+  }
+  for (let it = 0; it < 22; it++) for (let k = 1; k < NZ - 1; k++) for (let i = 1; i < NX - 1; i++) {
     const id = i + k * NX; if (!S[id]) continue;
     const a = S[id - 1], b = S[id + 1], c = S[id - NX], d = S[id + NX], s4 = a + b + c + d; if (!s4) continue;
-    const p = (-(U[id + 1] - U[id] + Wv[id + NX] - Wv[id]) / s4) * 1.88;
-    U[id] -= a * p; U[id + 1] += b * p; Wv[id] -= c * p; Wv[id + NX] += d * p;
+    const p = (-(U[id + 1] - U[id] + Wv[id + NX] - Wv[id] + LEAK[id] * PHI[id]) / (s4 + LEAK[id])) * 1.88;
+    U[id] -= a * p; U[id + 1] += b * p; Wv[id] -= c * p; Wv[id + NX] += d * p; PHI[id] += p;
   }
   // open edges: let the flow through
   for (let k = 0; k < NZ; k++) { U[NX - 1 + k * NX] = U[NX - 2 + k * NX]; Wv[NX - 1 + k * NX] = Wv[NX - 2 + k * NX]; }
@@ -1029,7 +1036,7 @@ function flowStep(dt) {
   for (let k = 0; k < NZ; k++) T[NX - 1 + k * NX] = TaC;
   for (let i = 0; i < NX; i++) { T[i] = TaC; T[i + (NZ - 1) * NX] = Wv[i + (NZ - 1) * NX] > 0 ? T[i + (NZ - 2) * NX] : TaC; }
 }
-function resetAir() { T.fill(cfg.amb); U.fill(0); Wv.fill(0); }
+function resetAir() { T.fill(cfg.amb); U.fill(0); Wv.fill(0); PHI.fill(0); }
 // thermal-camera palette, 0 to 80 K above ambient
 const PAL = new Uint8Array(256 * 3);
 { const st = [[0, 12, 16, 34], [0.18, 46, 34, 110], [0.4, 150, 40, 110], [0.62, 228, 84, 50], [0.82, 250, 170, 50], [1, 255, 246, 200]];
@@ -1140,7 +1147,8 @@ function describe() {
   const g0 = cfg.gap === 0, sp = spOf(net.steady), tj = tjOf(net.steady); let s;
   if (cfg.orient === 0) {
     if (cfg.top && cfg.bot) s = "Vertical fins, boxed in top and bottom: every chimney has a lid and no inlet. Nothing flows through.";
-    else if (cfg.top) s = "The top guard has put a lid on every chimney. The hot air has nowhere to go, so the channels fill up with it and stall.";
+    else if (cfg.top && !cfg.side && !g0) s = "Top guard, but the sides are open and there is a gap behind: the air runs up the channels, turns under the lid and squeezes out sideways. Most of the cooling survives.";
+    else if (cfg.top) s = "The top guard has put a lid on every chimney" + (cfg.side ? " and the side guards have shut the only other way out" : ", and hard against the wall there is no way round it") + ". The channels fill with hot air and stall.";
     else if (cfg.bot) s = "Bottom guard: the chimneys have lost their inlet. Cool air has to come down the same channel the hot air is leaving by, and mostly it doesn't.";
     else s = "Vertical fins: every channel is a chimney. Cool air comes in at the bottom, runs up between the fins and out of the top" + (g0 ? ". Hard against the wall, the wall just becomes the fourth side of each chimney." : ".");
   } else {
@@ -1150,7 +1158,7 @@ function describe() {
     else s = "Horizontal fins: every fin is a shelf across the way the hot air wants to go. A draught runs up the gap behind them and only touches the tips" + (cfg.top ? ", and the top guard has blocked even that." : cfg.side ? "." : ". A little more leaks out of the open ends.");
   }
   s += " Settles at " + sp.toFixed(0) + " °C at the solder point, about " + tj.toFixed(0) + " °C at the junction";
-  s += tj >= NP.tjMax ? ": past the " + NP.tjMax + " °C limit. Cooked." : sp > 105 ? ": hotter than LEDs are normally even tested at." : sp > 85 ? ": over the usual 85 °C design point, and paying for it in life." : ": comfortable.";
+  s += tj >= NP.tjMax ? ": past the " + NP.tjMax + " °C limit. Cooked." : sp > 105 ? ": more than 20 K over the usual 85 °C design point. Life is going fast." : sp > 85 ? ": over the usual 85 °C design point, and paying for it in life." : ": comfortable.";
   return s + " (" + net.how + ")";
 }
 function reconfig(resetT) { net = network(cfg); buildGrid(); if (resetT) { Ts = net.Ta; simMin = 0; resetAir(); } fl = net.flows(Ts); if (!cooked) say(describe()); }
@@ -1202,7 +1210,7 @@ stage.addEventListener("keydown", (ev) => {
   if (map[ev.key]) { ev.preventDefault(); map[ev.key](); }
 });
 window.__fig = { E, x: setX, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; }, set: (o) => { takeOver(); Object.assign(cfg, o); cooked = false; reconfig(false); }, settle: () => { Ts = net.steady; fl = net.flows(Ts); }, net: () => ({ steady: net.steady - 273.15, sp: spOf(net.steady), tj: tjOf(net.steady), how: net.how, q40: net.q40, f: net.flows(net.steady) }),
-  air: () => { let m = 0, wsum = 0, n = 0; for (let k = Z0; k < Z0 + WF; k++) for (let i = 1; i <= cfg.gap + HF; i++) { const id = i + k * NX; if (S[id]) { wsum += Wv[id]; n++; m = Math.max(m, Math.abs(Wv[id])); } } return { meanW: (wsum / Math.max(1, n)) * G3.DX, maxW: m * G3.DX }; } };
+  air: () => { let m = 0, wsum = 0, n = 0; for (let k = Z0; k < Z0 + WF; k++) for (let i = 1; i <= cfg.gap + HF; i++) { const id = i + k * NX; if (S[id]) { wsum += Wv[id]; n++; m = Math.max(m, Math.abs(Wv[id])); } } return { meanW: +((wsum / Math.max(1, n)) * G3.DX).toFixed(3), maxW: +(m * G3.DX).toFixed(3) }; } };
 setX(true); buildGrid(); resetAir(); say(describe()); syncUi(); draw(); paint();
 
 </script></body></html>

@@ -8,7 +8,7 @@ A little interactive toy about why the same LED floodlight runs cool one way up 
 
 - **Turn the fitting 90°** (tap it): vertical fins are 24 chimneys, horizontal fins are 24 shelves across the way the hot air wants to go.
 - **Slide the wall gap** from hard against the wall to 50 mm clear.
-- **Fit spray guards** over the top, the bottom and the sides of the fin pack, in any combination.
+- **Fit spray guards** over the top, the bottom and the sides of the fin pack, in any combination. A top guard alone is survivable if the sides are open and there is a gap behind. Add the side guards and it isn't.
 - **Change the ambient** from 20 to 55 °C.
 - **Watch the air**: tracer dots ride a live airflow solve of the side section, and the small thermal picture shows the same slice. Vertical fins pull a stream up the channels. Horizontal fins leave the air between them standing still, with only a draught in the gap behind.
 - **X-ray** cuts the fitting and the wall in half and colours the metal by temperature.
