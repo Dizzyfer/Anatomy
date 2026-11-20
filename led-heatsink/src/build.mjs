@@ -308,7 +308,7 @@ function draw(dt = 0) {
   if (m2) svg += '<g transform="' + m2 + '"><text class="pt bench" x="0" y="5" font-size="5">THERMAL TEST WALL</text></g>';
   if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
   if (cooked && now - cookAt < 0.5) { const A = 4 * Math.exp(-(now - cookAt) / 0.15); setShake(A * Math.sin(now * 90), A * Math.cos(now * 71)); } else setShake(0, 0);
-  const hh = Math.floor(simMin / 60), mm = Math.floor(simMin % 60), text = cooked ? "LED board cooked · junction passed " + NP.tjMax + " °C" : "heatsink " + (Ts - 273.15).toFixed(0) + " °C · solder point " + spOf(Ts).toFixed(0) + " °C · " + hh + " h " + (mm < 10 ? "0" : "") + mm + " min";
+  const hh = Math.floor(simMin / 60), mm = Math.floor(simMin % 60), text = cooked ? "LED board cooked · junction passed " + NP.tjMax + " °C" : "solder point " + spOf(Ts).toFixed(0) + " °C · " + hh + " h " + (mm < 10 ? "0" : "") + mm + " min";
   if (readout.textContent !== text) readout.textContent = text;
   stage.setAttribute("aria-valuetext", text);
 }
@@ -424,7 +424,7 @@ const foot = footHtml({
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "LED floodlight heatsink on a wall", fig: "Fig 31", hint: "Tap: turn it 90°", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "A 100 W LED floodlight turns roughly two thirds of its power into heat, and the only thing between the LEDs and an early death is the air moving over the fins on its back. Hot air wants to go straight up. Fins that run vertically give it 24 little chimneys to do that in, even with the fitting hard against a wall. Turn the same fitting 90 degrees and every fin becomes a shelf across the way out: the air between the fins sits still and the fins stop working. Spray guards are the other trap. A cover over the top of vertical fins puts a lid on every chimney, and covers over the ends of horizontal fins against a wall seal the heatsink in a box of still air. The fitting on screen is a generic one, so the temperatures are for it, not for yours.",
+  caption: "A 100 W LED floodlight turns roughly two thirds of its power into heat, and the only thing between the LEDs and an early death is the air moving over the fins on its back. Hot air wants to go straight up. Fins that run vertically give it 24 little chimneys to do that in, even with the fitting hard against a wall. Turn the same fitting 90 degrees and every fin becomes a shelf across the way out: the air between the fins sits still and the fins stop working. Spray guards are the other trap. A cover over the top of vertical fins puts a lid on every chimney, which only works if the hot air can still squeeze out sideways through a gap behind. Covers over the ends of horizontal fins against a wall seal the heatsink in a box of still air. The fitting on screen is a generic one, so the temperatures are for it, not for yours.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);
