@@ -3,11 +3,11 @@ const C_RED = "#8a2f27", C_BLK = "#17181b", C_WHT = lightTheme ? "#f2f0ea" : "#e
 const riseAt = (xb) => (xb < 46 || xb > 238 || (xb > 60 && xb < 207) ? 2.76 : 1.05);        // forecastle, poop and bridge deck stand a deck higher than the wells
 const hash1 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const RINGX = (() => { const a = [0.35, 1.4, 2.8]; for (let x = 4.5; x < LOA - 1; x += 2.5) a.push(x); a.push(LOA - 0.6); return a; })();
-// one cross-section of the hull at xb, as [y, z] points in metres with a colour each. Starboard is negative y.
+// one cross-section of the hull at xb, as [y, z] points in metres with a colour each. Starboard is positive y here (the stage's y runs to starboard).
 function section(xb, dm, crush) {
   const k = keelH(xb), dC = deckH(xb), top = dC + riseAt(xb), lv = [], ib = Math.min(NB, Math.max(0, Math.round(xb)));
   [k + 0.5, k + 1.7, 3.6, 6, 8.4, TD - 0.25, TD + 0.75, 13.2, dC - 0.06, dC + 0.06, top].forEach((z0, i) => { const z = Math.min(top, Math.max(z0, k + 0.12 * (i + 1), lv.length ? lv[lv.length - 1][0] + 0.02 : 0)); lv.push([z, z <= TD - 0.2 ? C_RED : i < 9 ? C_BLK : C_WHT]); });      // always the same number of points, so the sections line up
-  const pts = [[0, k, C_RED]], n = lv.length, side = (sg) => lv.map(([z, c]) => { let b = halfB(xb, Math.min(z, dC)); if (dm) { const s = sg < 0 ? 0 : 1, d0 = dm.d[0][s][ib], d1 = dm.d[1][s][ib]; b -= Math.min(b * 0.9, d0 * Math.exp(-Math.pow((z - ZLO) / 3.2, 2)) + d1 * Math.exp(-Math.pow((z - ZHI) / 4, 2))); } return [sg * b, z, c]; });
+  const pts = [[0, k, C_RED]], n = lv.length, side = (sg) => lv.map(([z, c]) => { let b = halfB(xb, Math.min(z, dC)); if (dm) { const s = sg > 0 ? 0 : 1, d0 = dm.d[0][s][ib], d1 = dm.d[1][s][ib]; b -= Math.min(b * 0.9, d0 * Math.exp(-Math.pow((z - ZLO) / 3.2, 2)) + d1 * Math.exp(-Math.pow((z - ZHI) / 4, 2))); } return [sg * b, z, c]; });
   const st = side(-1), pt = side(1), bt = Math.max(0.05, Math.abs(st[n - 1][0]));
   for (const q of st) pts.push(q); pts.push([-Math.max(0, bt - 0.3), top + 0.02, C_WOOD], [Math.max(0, bt - 0.3), top + 0.02, C_WOOD]); for (let i = n - 1; i >= 0; i--) pts.push(pt[i]);
   return pts;
@@ -65,11 +65,12 @@ function innards(xa, xb2) {
   for (const [x0, x1, col] of [[162, 175, "#5b6068"], [181, 190, "#6a6258"]]) if ((x0 + x1) / 2 > xa && (x0 + x1) / 2 < xb2) for (const y of [-5.5, 5.5]) o.push(box(-x1 * U, -x0 * U, (y - 3) * U, (y + 3) * U, 2.2 * U, 12.5 * U, col, { mat: "iron", bevel: 0.2 }));
   return o;
 }
-// 3x4 matrix that puts a body's local mesh (x = -xb, y to port, z above keel, all in stage units) into the tank
+// 3x4 matrix that puts a body's local mesh (x = -xb, y to starboard, z above keel, all in stage units) into the tank. Positive roll puts the starboard rail down.
 function bodyMatrix(b, sp, roll) {
   const th = b.th, ps = sp.psi + (b.yaw || 0), ph = roll + (b.rollX || 0), ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ps), sp2 = Math.sin(ps), cr = Math.cos(ph), sr = Math.sin(ph);
   // local (x, y, z) -> forward f = x, then roll about x, pitch (bow down), yaw
   const m = [ct * cp, sr * st * cp - cr * sp2, cr * st * cp + sr * sp2, ct * sp2, sr * st * sp2 + cr * cp, cr * st * sp2 - sr * cp, -st, sr * ct, cr * ct, 0, 0, 0];
+  m[1] = -m[1]; m[3] = -m[3]; m[5] = -m[5]; m[7] = -m[7];      // the stage's y runs to starboard, the sums' Y to port: same turn, seen the right way round
   const cg = toStage(sp.X + b.X * Math.cos(sp.psi), sp.Y + b.X * Math.sin(sp.psi), b.zc), fx = b.xcg * U;
   m[9] = cg[0] + m[0] * fx; m[10] = cg[1] + m[3] * fx; m[11] = cg[2] + m[6] * fx;
   return m;
@@ -87,10 +88,10 @@ function bergParts(bg, tilt) {
       const k = Math.round((p / NP) * NK) % NK, a = (k / NK) * 6.283; let r = up ? bg.R[k] - bg.cr[1][k] * Math.max(0, 1 - z / 14) : bg.R[k] + bg.ext[k] * (z > -14 ? 1 : Math.max(0, 1 + (z + 14) / 30)) - bg.cr[0][k] * (z > -13 ? 1 : 0);
       let ff = f; if (up && li > 6) { for (const [pa, ph2] of peaks) ff += 0.28 * ph2 * Math.max(0, Math.cos(a - pa)) * (li - 6) * 0.25; ff *= 0.9 + 0.25 * hash1(p * 3.7 + li * 1.9); } else if (!up) ff *= 0.92 + 0.16 * hash1(p * 2.3 + li * 5.1);
       r = Math.max(0.3, r * ff) * lm; const lx = r * Math.cos(a), ly = r * Math.sin(a), zz = z * lm;
-      let x = c0[0] + (lx * cb - ly * sb) * U + zz * U * tilt[0], y = c0[1] + (lx * sb + ly * cb) * U + zz * U * tilt[1];
+      let x = c0[0] + (lx * cb - ly * sb) * U + zz * U * tilt[0], y = c0[1] - (lx * sb + ly * cb) * U + zz * U * tilt[1];
       ring.push([Math.min(TK.x1 - 0.05, Math.max(TK.x0 + 0.05, x)), Math.min(TK.y1 - 0.05, Math.max(TK.y0 + 0.05, y)), Math.max(ZF + 0.3, c0[2] + zz * U)]); cols.push(up ? (hash1(p * 1.7 + li) > 0.5 ? "#eef6fb" : "#dcebf5") : "#8fc4dc");
     }
-    rings.push(ring); vcol.push(cols);
+    rings.push(ring.reverse()); vcol.push(cols.reverse());
   });
   return [loft(rings, "#e8f2f8", { vcol, crease: 0.985, mat: "satin", rough: 0.5, cap: "#eef6fb" })];
 }

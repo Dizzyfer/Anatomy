@@ -62,16 +62,16 @@ function bending(b) {
 // one step of flooding for a body. sea(xb) is the sea level outside, lap is how much higher than that the waves reach.
 function floodStep(b, dt, sea, lap) {
   const cs = Math.max(0.12, Math.cos(b.th)), cl = b.comps;
-  for (const c of cl) { c.w = levelOf(b, c); c.q = 0; c.spill = 0; c.inflow = 0; }
+  for (const c of cl) { c.w = levelOf(b, c); c.q = 0; c.spill = 0; c.inflow = 0; c.A = Math.max(c.cap / 40, c.V > 1e-6 ? (volBelow(b, c, c.w + 0.15) - volBelow(b, c, c.w - 0.15)) / 0.3 : 0); }      // c.A: the area of the water's surface in there, so no flow can overshoot the level it is heading for
   for (const c of cl) {
     const eta = sea(c.xm);
-    for (const h of c.holes) { const zh = keelZ(b, h.xb) + h.z * cs, out = Math.max(eta, zh), inn = Math.max(c.w, zh), dh = out - inn; if (Math.abs(dh) > 1e-4) { const q = PH.CD_HOLE * h.a * Math.sqrt(2 * GR * Math.abs(dh)) * Math.sign(dh); c.q += q; if (q > 0) c.inflow += q; } }
+    for (const h of c.holes) { const zh = keelZ(b, h.xb) + h.z * cs, out = Math.max(eta, zh), inn = Math.max(c.w, zh), dh = out - inn; if (Math.abs(dh) > 1e-4) { const q = Math.min(PH.CD_HOLE * h.a * Math.sqrt(2 * GR * Math.abs(dh)), (0.5 * Math.abs(dh) * c.A) / (c.holes.length * dt)) * Math.sign(dh); c.q += q; if (q > 0) c.inflow += q; } }
     // over the side: once the sea is above the weather deck it pours down the hatches and vents
     const zd = keelZ(b, c.xm) + deckH(c.xm) * cs, over = eta + lap - zd; if (over > 0 && c.w < eta) { const q = 1.7 * (c.x1 - c.x0) * PH.DOWN_W * Math.pow(over, 1.5); c.q += q; c.inflow += q; }
   }
   // over the bulkhead tops: the ice cube tray
   for (let k = 0; k < cl.length - 1; k++) {
-    const a = cl[k], c = cl[k + 1], bk = BULK[a.i]; if (bk.gone) { const dv = (c.w - a.w); if (Math.abs(dv) > 0.01 && (a.V > 0 || c.V > 0)) { const q = 30 * Math.sqrt(2 * GR * Math.abs(dv)) * Math.sign(dv); a.q += q; c.q -= q; } continue; }
+    const a = cl[k], c = cl[k + 1], bk = BULK[a.i]; if (bk.gone) { const zb = keelZ(b, bk.xb), dv = Math.max(c.w, zb) - Math.max(a.w, zb); if (Math.abs(dv) > 0.01) { const don = dv > 0 ? c : a, rec = dv > 0 ? a : c, q = Math.min(30 * Math.sqrt(2 * GR * Math.abs(dv)), (0.3 * don.V) / dt, (0.5 * (rec.cap - rec.V)) / dt, (0.4 * Math.abs(dv) * a.A * c.A) / ((a.A + c.A) * dt)) * Math.sign(dv); a.q += q; c.q -= q; } continue; }      // no wall left: the two find one level, without the sums overshooting
     // in a seaway the water inside surges, so it starts slopping over a bulkhead top before it has properly reached it
     const zt = keelZ(b, bk.xb) + bk.top * cs, hi = Math.max(a.w, c.w), lo = Math.min(a.w, c.w), slop = hi > zt - 6 ? lap * PH.SLOP : 0, hu = hi + slop - zt; if (hu <= 0) continue;
     const hd = Math.max(0, lo - zt), q = 1.7 * a.wid * PH.SPILL_W * (b.piece ? 25 : 1) * (hi < zt ? 0.3 : 1) * Math.pow(hu, 1.5) * Math.sqrt(Math.max(0, 1 - hd / hu)), dir = a.w > c.w ? 1 : -1;
