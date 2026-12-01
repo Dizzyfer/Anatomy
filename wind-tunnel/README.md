@@ -1,0 +1,69 @@
+# Wind Tunnel
+
+Gertie, 680 kg of Holstein and Chief Safety Officer of this workshop, stands in a wind tunnel so that you do not have to. Turn the fan up, from still air to 1,200 km/h, and see what goes first: the hat, the cow, or the idea that you can tip one over by hand.
+
+**[▶ Play with it](https://dizzyfer.github.io/Anatomy/wind-tunnel/)** · [light version](https://dizzyfer.github.io/Anatomy/wind-tunnel/light.html) · [meet Gertie](../gertie/)
+
+## What you can do
+
+- **Wind:** 0 to 1,200 km/h. Ticks on the dial mark where things happen for the set-up you have chosen. The fan takes a moment to get there, so things go in order.
+- **Facing:** head on, side on, tail on, or any angle in between.
+- **Cow:** Gertie standing, lying down, braced with her legs wide, or the spherical cow of the physics joke: the same 680 kg as a ball 1.09 m across.
+- **Hard hat:** on or off. It adds a little drag and it is the first thing to go.
+- **On a post:** like a roundabout horse, so that she can only go up. This is how you find out what it takes to fly, because left to stand on her own feet she falls over long before.
+- **Show:** smoke, pressure colours, wake.
+
+Keyboard: left/right = wind (shift for bigger steps), 0 or Space = stop the fan, 1 2 3 = head on, side on, tail on, [ and ] = turn her five degrees, G = change the cow, H = hat, P = post, S C W = smoke, colours, wake.
+
+## What you see
+
+- **Smoke:** nineteen threads from a rake of nozzles, bending round her and tangling in the wake.
+- **Pressure colours** on her hide: red where the air is pressing on her, blue where it is pulling. Her patches show through.
+- **The wake:** a haze wherever the air behind her has lost more than half its speed.
+- **Her tail** streams in clean air and flaps about in the wake.
+- **Gauges:** drag, lift as a share of her weight, and the turning force trying to tip her against the one holding her down.
+- **Events:** the hat lifts off and hangs by its chin strap; the strap lets go and the hat goes through the catch net into the fan; she tips and slides to the net; or, on the post, she flies.
+
+## What comes out of it
+
+Results of the sums for this model, not things written in:
+
+- **The hat goes at about 70 km/h** and the strap at about 275.
+- **Side on, standing, she tips at about 140 km/h.** That takes a push of about 1,800 N.
+- **Braced, about 215 km/h**, and close to 4,000 N. Lying down, about 255.
+- **Nose to the wind she lasts to about 370 km/h** and then goes over backwards, onto her back with her legs in the air. Tail to the wind, about 355, over her nose.
+- **A side wind delivers 3,000 N at about 185 km/h.** That is the figure a 2005 study put on tipping a real cow by hand.
+- **On the post, nose to the wind, she flies at 1,000 km/h.** That one is put in, not worked out: see below. Forty-five degrees off the wind it takes about 1,155, and tail on it is past the end of the dial.
+- **The spherical cow** loses more than half her drag coefficient at about 15 km/h, makes no lift at all, and rolls out of her stand at about 600 km/h.
+
+## The numbers
+
+Real, with where each came from:
+
+- A mature Holstein weighs about 1,500 lb (680 kg) and stands 58 in (1.47 m) at the shoulder: Oklahoma State University, [Breeds of Livestock: Holstein cattle](https://breeds.okstate.edu/cattle/holstein-cattle.html).
+- Force = ½ × air density × speed² × coefficient × area, with sea-level air at 15 °C (1.225 kg/m³, sound at 340.3 m/s): the standard atmosphere.
+- The area she shows the wind is measured off this model, from every angle in 5 degree steps: 0.79 m² nose on, 1.87 m² side on. The height the push acts at is the middle of that outline.
+- Tipping is a balance of turning forces about her downwind feet: push × height against (weight less lift) × the distance from her centre of mass to those feet.
+- Cow tipping: Lillie and Boechler (University of British Columbia, 2005) worked out that it takes nearly 3,000 N, more than four people at 660 N each, and five or six once the cow braces; the same analysis says two people could do it if she stood rigid and did not react, which agrees with the statics here. The biologist Steven Vogel put one person's push at no more than 300 N at that height, so at least ten people, or fourteen and about 4,000 N if she widens her stance. All as summarised in Wikipedia, [Cow tipping](https://en.wikipedia.org/wiki/Cow_tipping).
+- Flying: Siemens ran a cow through their FloEFD flow software and found, by extending their lift curve, that lift matches weight at about 1,000 km/h, facing the wind, and that she lifts far less facing away: Robin Bornoff, [Can Cows Fly? Part 2: Aerocownamic Lift and Drag](https://blogs.sw.siemens.com/simulating-the-real-world/2015/09/21/can-cows-fly-floefd-investigates-part-2-aerocownamic-lift-and-drag/) (2015). They give no lift coefficient or cow weight, so the lift here is simply set to agree with that one figure.
+- Chin strap: EN 397 has a strap anchorage let go at no less than 150 N and no more than 250 N, as summarised by [Skanwear](https://skanwear.com/blogs/ppe-standards/en-397). The toy uses 250.
+- The ball: a smooth sphere's drag coefficient drops from about 0.5 to about 0.2 as the air next to it turns turbulent, at a Reynolds number in the range of 300,000: Wikipedia, [Drag crisis](https://en.wikipedia.org/wiki/Drag_crisis). For a ball 1.09 m across in air that is about 15 km/h.
+- The air you see: a three-dimensional lattice Boltzmann solver (19 directions a cell, with a Smagorinsky model for the eddies smaller than the grid) on 62 × 30 × 25 cells of 12 cm, with her shape, in whatever pose and at whatever angle, set into it as solid cells. Checked on a ball in mid-stream: pressure coefficient +0.8 on the front, about −1.1 over the top and −0.5 behind.
+
+Made up, or guessed:
+
+- **Drag coefficient 1.** A cow is a blunt body, and blunt bodies run at about 1. We found no measured figure for a cow.
+- **Lift side on, tail on and lying down:** half, half and six tenths of the nose-on figure.
+- **Where her weight sits** (a little ahead of the middle, 0.95 m up) and **how wide she stands** (53 cm across the outside of her feet; 113 cm braced).
+- **The hat:** it leaves her head when the wind's push on it matches its own weight (0.4 kg), and once hanging it catches the wind like an open cup.
+- **The ball:** a cow as dense as water, sitting in a ring 60 cm across, and how sharply her drag steps down.
+- **Left out:** sliding (on a real floor she would skid before she tipped), anything to do with the speed of sound (at 1,000 km/h she is at Mach 0.82, and the simple formula is a rough guide well before that), and the fact that a real cow would not stand still for any of this.
+- **The toy air is slow and thick.** It moves at a walking pace you can watch, at a Reynolds number of a couple of hundred at most where the real one is in the millions, in a tunnel she fills a sixth of. Its shapes are right: where it presses, where it pulls, where the wake sits. Its numbers are not, which is why the forces on the gauges come from the formula and not from the smoke. The solver's own drag on a test ball came out well above what is measured for a ball in open air.
+
+Not checked: it has been run in a headless browser, in both themes and at phone width, stepping the frames by hand. It has not been tried on a real phone or timed on a real graphics card; if the solver is slow on your machine it takes fewer steps a frame and the smoke simply moves more slowly.
+
+No cows were harmed. Several hats were.
+
+## How it's built
+
+Mark II: drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo: soft shadows, ambient occlusion, ink outlines, bloom, x-ray), on top of the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22). Drag to rotate, pinch or ctrl-scroll to zoom, double click to reset the view. To rebuild, copy this repo's `mk2/` folder into an Anatomy checkout, drop `src/build.mjs` in as `examples/wind-tunnel/build.mjs` and run `node build.mjs` (`--light` for the light theme).

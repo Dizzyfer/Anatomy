@@ -53,6 +53,8 @@ export function mk2(stage, P, opt = {}) {
   const tris = (list, col, o = {}) => ({ tris: list, col, ...o });
   // loft: a skin over a row of cross-sections (each a ring of 3D points, all the same length)
   const loft = (rings, col, o = {}) => ({ loft: rings, col, ...o });
+  // a ready-made mesh: points, triangle indices, and optionally a normal and a colour for every point
+  const mesh = (pts, idx, col, o = {}) => ({ mesh: pts, idx, col, ...o });
   // polygon with rounded corners; r is one radius or one per corner. Always (n + 1) points per corner, so sections line up for a loft.
   function roundPoly(pts, r, n = 4) {
     const m = pts.length, out = [];
@@ -238,6 +240,17 @@ export function mk2(stage, P, opt = {}) {
     if (part.caps !== false) { setMat(part, ob, true); for (const ring of [R[0], R[m - 1]]) { const c = [0, 1, 2].map((k) => ring.reduce((t, p) => t + p[k], 0) / n), nn = newell(ring); for (let i = 0; i < n; i++) flatTri(b, c, ring[i], ring[(i + 1) % n], nn); } }
     if (edges) { const q = Math.max(1, Math.round(n / 4)); for (let s = 0; s < m; s++) for (let i = 0; i < n; i++) { if (s === 0 || s === m - 1 || s % 2 === 0) edgeLine(R[s][i], R[s][(i + 1) % n]); if (s < m - 1 && i % q === 0) edgeLine(R[s][i], R[s + 1][i]); } }
   }
+  function emitMesh(b, part, xf, ob) {
+    setMat(part, ob, false);
+    const P0 = part.mesh, P = xf === ID ? P0 : P0.map(xf), N0 = part.norm, I = part.idx, vc = part.vcol, e = part.eps || 1e-3;
+    const N = !N0 ? null : xf === ID ? N0 : N0.map((n, k) => { const q = P0[k]; return nrm(sub(xf([q[0] + n[0] * e, q[1] + n[1] * e, q[2] + n[2] * e]), P[k])); });
+    const C = vc ? vc.map(lin) : null;
+    for (let t = 0; t < I.length; t += 3) {
+      const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], fn = N ? null : faceN(P[i0], P[i1], P[i2]);
+      need(b, ST * 3);
+      for (const k of [i0, i1, i2]) { if (C) { const c = C[k]; cr = c[0]; cg = c[1]; cb = c[2]; } const n = N ? N[k] : fn; vtx(b, P[k], n[0], n[1], n[2]); }
+    }
+  }
   function emitTris(b, part, xf, ob) { setMat(part, ob, false); for (const t of part.tris) { const p0 = xf(t[0]), p1 = xf(t[1]), p2 = xf(t[2]); flatTri(b, p0, p1, p2, faceN(p0, p1, p2)); } }
   const ID = (p) => p;
   function emitBlob(part) { // flat patch with its own per-vertex alpha (soft shadows on the table)
@@ -253,7 +266,7 @@ export function mk2(stage, P, opt = {}) {
     const glassy = ca < 1;
     const b = shell && xr > 0.01 && !glassy ? bufS : glassy ? bufT : bufO, start = b.n, edges = b === bufS;
     track = b !== bufT;
-    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob);
+    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob); else if (part.mesh) emitMesh(b, part, xf, ob);
     if (b === bufT && b.n > start) { const a = b.a; let d = 0, k = 0; for (let i = start; i < b.n; i += ST * 3) { d += depthOf([a[i], a[i + 1], a[i + 2]]); k++; } tRanges.push({ start: start / ST, count: (b.n - start) / ST, d: d / k }); }
   }
   // lines (screen-space width, in stage pixels) and sprites (soft round blobs, world-space radius)
@@ -360,7 +373,7 @@ export function mk2(stage, P, opt = {}) {
   let lastFlush = 0;
   if (!gl) {
     stage.classList.add("mk-nogl");
-    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, faceMatrix, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
+    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
     return E0;
   }
   const VS_CAM = `uniform vec4 uCam;uniform vec3 uOK;uniform vec4 uScr;uniform vec2 uDep;
@@ -751,7 +764,7 @@ o0=vec4(col,1.);}`;
   new ResizeObserver(() => { if (haveFrame && !open && !window.__mk2skip) { drawFrame(); } }).observe(cv);
 
   const E = {
-    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
+    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
     project, depthOf, px: () => cam.k, rgb, lin, view, goal, home, setXray, bindTools, get xrayOn() { return !!xrGoal; },
     xray: 0, mat: opt.mat || "satin", bevel: opt.bevel ?? 1.2 / (base.scale * UNIT), ao: opt.ao ?? 0.85, aoRadius: opt.aoRadius ?? 26 / (base.scale * UNIT), ink: opt.ink ?? 0.5, inkDepth: opt.inkDepth ?? 1.5, bloom: opt.bloom ?? 1,
     plate: opt.plate || null, shadowBox: opt.shadowBox || null, water: null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,

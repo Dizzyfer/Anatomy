@@ -1,0 +1,958 @@
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as k from "../../kit/iso-kit.mjs";
+import { engineScript, stageHtml, pageMk2, footHtml } from "../../mk2/shell.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const theme = process.argv.includes("--light") ? "light" : "dark";
+const W = 1200, H = 720;
+
+const TXT = {
+  start: "Turn the wind up. The smoke shows where the air goes; the colours on her hide show where it pushes (red) and where it pulls (blue).",
+  hatOff: "#V km/h. Her hat lifts off and hangs by its chin strap.",
+  strap: "#V km/h. The pull on the strap reaches 250 N and it lets go, as the standard says it must. Hat number #N is through the net and into the fan. Gertie is fine.",
+  newHat: "The wind drops. A new hat is issued.",
+  tipRoll: "#V km/h. The push on her side now out-levers her weight on her downwind feet, and over she goes.",
+  people: "That took #F N on a cow standing like a statue: #P people pushing by one estimate, #Q by another. A real cow leans into it. A 2005 study put that at nearly 3,000 N, five or six people. Cow tipping is a myth.",
+  tipBack: "#V km/h, nose to the wind. The push on her front out-levers her weight on her back feet: over she goes, backwards. To see what it takes to fly, put her on the post.",
+  tipNose: "#V km/h, tail to the wind. The push on her backside out-levers her weight on her front feet: over her nose she goes.",
+  ballTip: "#V km/h. The spherical cow rolls out of her stand.",
+  hand: "#V km/h. The wind is now pushing as hard as it takes to tip a cow by hand: nearly 3,000 N, by a 2005 study. That is more than four people at full shove. Cow tipping is a myth.",
+  fly: "#V km/h. Lift now matches her weight. Gertie is flying, and looks mildly inconvenienced.",
+  crisis: "Watch her drag coefficient. Past about 15 km/h the thin layer of air on the ball turns turbulent, clings on further round the back, and the wake shrinks: 0.5 falls to 0.2. More wind, less drag.",
+  up: "The wind drops, and she gets up.",
+  ball: "Assume a spherical cow: the same 680 kg, as a ball 1.09 m across. No legs to trip over, no top or bottom to make lift.",
+  brace: "Legs wide. Her weight now has a longer lever to hold her down, so it takes more wind to tip her.",
+  lie: "Lying down. Less of her for the wind to catch, and it catches her lower.",
+  post: "She is on a post now, like a roundabout horse: she can go up, and nowhere else. This is the way to find out what it takes to fly.",
+  free: "Off the post. She stands on her own four feet."
+};
+
+const PLATE = { x: -68, y: -30, w: 142, d: 60, r: 2 };
+const P = k.fitProjection([...k.boxCorners(PLATE, -0.8, 0), [-68, -30, 0], [74, 30, 0], [-68, 30, 0], [74, -30, 0], [-68, -30, 50], [74, 30, 50], [74, -30, 50], [-68, 30, 50]], W, H, { pad: 18, azimuth: 100, elevation: 22 });
+const DATA = { W, H, P, PLATE };
+Object.assign(DATA, { TXT });
+const LIVE = `
+${engineScript()}
+const D = __DATA__;
+const stage = document.querySelector(".mk-stage");
+const readout = document.querySelector("[data-readout]");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lightTheme = document.body.dataset.theme === "light";
+const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 16], plate: null, shadowBox: [-80, -40, -4, 80, 40, 56] });
+const { box, cyl, prism, circle, lathe, tube, sphere, loft, roundPoly, rrect, tris } = E;
+E.bindTools(stage);
+const xbtn = stage.querySelector('[data-mk="xray"]');
+const setX = (on) => { E.setXray(on); if (xbtn) xbtn.setAttribute("aria-pressed", String(on)); };
+const sceneG = stage.querySelector('[data-part="scene"]');
+const iso = (p) => E.project(p), depthOf = (p) => E.depthOf(p);
+const shakeEls = [stage.querySelector(".mk-gl"), stage.querySelector(".mk-over")];
+// a tap on the stage that isn't a drag or a press on the toolbar
+const onTap = (fn) => { let d0 = null; stage.addEventListener("pointerdown", (ev) => { d0 = ev.target.closest(".mk-tools,button,a") ? null : [ev.clientX, ev.clientY]; }); stage.addEventListener("pointerup", (ev) => { if (d0 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 6) fn(ev); d0 = null; }); };
+// 3x4 matrix for a cached object turning about a vertical axis through (cx, cy)
+const rotZ = (cx, cy, a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1, cx - c * cx + s * cy, cy - s * cx - c * cy, 0]; };
+const mixHex = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
+const setShake = (x, y) => { const t = x || y ? "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" : ""; for (const e of shakeEls) if (e.style.transform !== t) e.style.transform = t; };
+// Outlines of Africa (with Madagascar) and Australia (with Tasmania), in degrees [lon, lat]: Natural Earth 1:50m, simplified
+const D_AFRICA = [[[16.45,-28.62],[14.97,-26.32],[14.46,-22.45],[11.78,-18],[11.75,-15.83],[12.55,-13.44],[13.69,-12.12],[13.85,-11.05],[13,-9.05],[13.38,-8.37],[12.28,-6.12],[13.07,-5.87],[12.24,-5.81],[11.78,-4.57],[9.62,-2.37],[8.7,-0.59],[9.3,-0.35],[9.35,0.34],[10,0.2],[9.33,0.55],[9.95,3.08],[9.69,4.06],[9,4.09],[8.25,4.92],[8.29,4.56],[7.08,4.72],[6.92,4.39],[6.77,4.72],[6.86,4.37],[6.08,4.29],[5.49,4.84],[5.46,5.61],[3.72,6.6],[1.31,6.15],[-2,4.76],[-3.15,5.35],[-4.36,5.3],[-7.66,4.37],[-12.49,7.39],[-13.69,9.93],[-15.39,11.22],[-15.07,11.6],[-15.5,11.78],[-15.08,11.97],[-15.94,11.79],[-16.79,12.47],[-16.44,12.61],[-16.77,12.63],[-16.75,13.43],[-15.43,13.47],[-16.44,13.35],[-16.62,14.04],[-17.53,14.75],[-16.57,15.73],[-16.03,17.89],[-16.52,19.36],[-16.21,20.23],[-16.88,21.09],[-17.1,20.86],[-16.93,21.9],[-15.9,23.84],[-14.91,24.72],[-14.41,26.25],[-13.58,26.74],[-12.95,27.91],[-11.55,28.31],[-10.2,29.38],[-9.67,30.11],[-9.81,31.42],[-9.25,32.57],[-6.9,33.97],[-5.92,35.79],[-5.28,35.9],[-4.63,35.21],[-1.91,35.09],[1.26,36.52],[3.78,36.9],[5.29,36.65],[6.49,37.09],[7.91,36.86],[9.69,37.34],[10.41,36.73],[11.13,36.87],[10.49,36.26],[11.12,35.24],[10.06,34.21],[10.31,33.73],[12.28,32.86],[15.18,32.39],[15.71,31.43],[18.94,30.29],[20.01,30.8],[20.12,32.22],[21.63,32.94],[24.88,31.98],[25.23,31.53],[29.07,30.83],[31.08,31.6],[31.89,31.54],[32.1,31.09],[34.2,31.32],[34.9,29.48],[34.22,27.76],[33.25,28.57],[32.56,29.97],[32.4,29.53],[35.78,23.94],[35.7,22.95],[36.83,22.1],[37.47,18.82],[38.57,18.07],[39.5,15.53],[41.18,14.62],[43.3,12.46],[43.34,12.03],[42.54,11.51],[43.16,11.57],[44.28,10.47],[44.94,10.44],[51.26,11.83],[51.03,10.44],[51.39,10.39],[50.93,10.34],[50.82,9.43],[47.98,4.5],[40.22,-2.69],[39.23,-4.67],[38.8,-6.07],[39.54,-7.02],[39.3,-8.44],[39.72,-10],[40.61,-10.66],[40.43,-12.94],[40.83,-14.79],[39.84,-16.44],[37.51,-17.57],[36.41,-18.77],[34.65,-19.7],[35.54,-22.3],[35.49,-24.07],[32.79,-25.64],[32.54,-28.2],[30.29,-30.97],[26.61,-33.71],[24.83,-34.17],[22.55,-34.01],[19.64,-34.75],[18.35,-34.19],[17.85,-32.83],[18.33,-32.5],[18.21,-31.74]],[[49.54,-12.43],[50.41,-15.63],[50.19,-15.96],[49.66,-15.52],[49.36,-18.34],[47.18,-24.79],[45.11,-25.54],[44.03,-25],[43.26,-22.38],[44.4,-19.92],[43.98,-17.39],[44.48,-16.22],[46.4,-15.93],[47.35,-14.77],[47.97,-14.67],[47.94,-13.66],[48.8,-13.27],[49.21,-12.08]]];
+const D_AUSTRALIA = [[[143.18,-11.96],[143.75,-14.35],[144.47,-14.23],[145.29,-14.94],[145.43,-16.41],[145.91,-16.91],[146.03,-18.27],[146.38,-18.98],[148.76,-20.29],[148.88,-20.48],[148.68,-20.58],[149.21,-21.12],[149.71,-22.44],[149.98,-22.55],[150.08,-22.16],[150.54,-22.56],[150.67,-22.42],[150.84,-23.46],[151.83,-24.12],[153.17,-25.96],[153.12,-27.19],[153.62,-28.67],[152.95,-31.43],[152.47,-32.44],[151.29,-33.58],[150.8,-35.01],[150.2,-35.83],[149.93,-37.53],[147.88,-37.93],[146.86,-38.66],[146.22,-38.73],[146.47,-38.84],[146.4,-39.15],[145.4,-38.54],[145.48,-38.24],[144.96,-38.5],[144.72,-38.34],[145.12,-38.09],[144.89,-37.9],[143.54,-38.82],[142.46,-38.39],[141.43,-38.36],[140.39,-37.9],[139.78,-37.25],[139.73,-36.37],[138.97,-35.58],[139.29,-35.61],[139.28,-35.38],[138.19,-35.61],[138.51,-35.02],[138.09,-34.17],[137.69,-35.14],[136.88,-35.24],[137.02,-34.92],[137.39,-34.91],[137.49,-34.16],[137.93,-33.58],[137.78,-32.58],[137.24,-33.63],[136.43,-34.03],[135.89,-34.66],[135.97,-34.98],[135.65,-34.94],[135.12,-34.59],[135.45,-34.58],[135.22,-33.96],[134.72,-33.26],[134.3,-33.17],[134.23,-32.55],[131.14,-31.5],[128.95,-31.7],[127.32,-32.26],[125.92,-32.3],[124.24,-33.01],[123.51,-33.92],[119.85,-33.97],[117.86,-35.05],[116.52,-34.99],[115.01,-34.26],[114.99,-33.51],[115.36,-33.64],[115.68,-33.19],[115.7,-31.7],[115.08,-30.56],[114.86,-29.14],[114.17,-28.08],[114.03,-27.35],[113.18,-26.18],[113.36,-26.08],[113.58,-26.56],[113.83,-26.5],[113.45,-25.6],[113.72,-26.13],[114.22,-26.29],[114.21,-25.85],[113.42,-24.44],[114.02,-21.88],[114.14,-22.48],[114.71,-21.82],[116.71,-20.65],[117.41,-20.72],[119.11,-19.99],[121,-19.6],[122.35,-18.11],[122.14,-17.43],[122.33,-17.06],[122.97,-16.44],[123.56,-17.52],[123.59,-17.03],[123.83,-17.12],[123.88,-16.92],[123.49,-16.49],[123.61,-16.22],[124.77,-16.4],[124.4,-16.3],[124.65,-15.87],[124.38,-15.76],[124.44,-15.49],[124.69,-15.27],[125.06,-15.44],[124.84,-15.16],[125.36,-15.12],[125.18,-14.72],[125.63,-14.26],[125.66,-14.53],[126.02,-14.5],[126.05,-13.98],[126.57,-14.16],[126.9,-13.74],[127.46,-14.03],[128.18,-14.71],[128.07,-15.33],[128.58,-14.77],[129.64,-15.14],[129.64,-14.85],[129.85,-14.83],[129.38,-14.39],[130.62,-12.43],[130.87,-12.56],[131.29,-12.07],[131.44,-12.28],[132.71,-12.12],[132.67,-11.65],[132.07,-11.47],[131.82,-11.3],[131.96,-11.18],[135.03,-12.19],[135.92,-11.83],[135.71,-12.21],[135.94,-12.15],[136.08,-12.42],[136.54,-11.96],[136.95,-12.35],[136.46,-13.23],[135.93,-13.3],[135.95,-13.93],[135.45,-14.92],[138.25,-16.72],[139.01,-16.9],[139.25,-17.33],[140.04,-17.7],[140.51,-17.63],[140.83,-17.41],[141.41,-16.07],[141.63,-15.06],[141.47,-13.8],[141.61,-12.94],[141.92,-12.8],[141.69,-12.35],[141.96,-12.05],[142.17,-10.95],[142.61,-10.75],[142.87,-11.82]],[[145.04,-40.79],[146.32,-41.16],[148.22,-40.85],[148.34,-42.22],[148.22,-41.97],[148.02,-42.26],[147.98,-43.16],[147.3,-42.79],[146.87,-43.61],[146.04,-43.55],[146.21,-43.32],[145.49,-42.93],[145.2,-42.23],[145.52,-42.35],[144.77,-41.39],[144.72,-40.67]]];
+
+// ===================== Gertie: Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, GBKL =====================
+// One model, the same in every figure. Everything is in metres in her own frame: x towards her nose, z up, and (the stage
+// being left-handed) +y is her RIGHT side. The origin is on the ground between her four feet.
+const GERTIE = {
+  MASS: 680, WITHERS: 1.47,            // a mature Holstein: about 1,500 lb and 58 in at the shoulder (Oklahoma State University, Breeds of Livestock)
+  LENGTH: 2.43,                        // nose to rump on this model: an estimate, not a measured Holstein
+  COM: [0.04, 0, 0.95],                // centre of mass: a little ahead of the middle (cattle carry more on the front feet) and below mid-barrel. Estimate.
+  HOOF_R: 0.065, HAT_MASS: 0.4,
+};
+const G_COL = { white: "#f3f0e8", black: "#1d1c20", pink: "#eea0aa", udder: "#f2b3b6", hoof: "#2b2622", hat: "#f8f8f3", vest: "#ff6a12", strip: "#e6ecef", tag: "#ffd31c", ink: "#16161a", eye: "#f6f4ee", lid: "#4b4753" };
+const G_N = 2.3; // how square her cross-section is (2 would be an ellipse)
+// the barrel, tail end to chest: x, height of the centre, half width, half height
+const G_TORSO = [[-0.93, 1.23, 0.04, 0.06], [-0.905, 1.21, 0.12, 0.16], [-0.84, 1.17, 0.2, 0.26], [-0.74, 1.12, 0.255, 0.335], [-0.57, 1.08, 0.29, 0.385], [-0.32, 1.04, 0.34, 0.42], [-0.05, 1.03, 0.36, 0.42], [0.23, 1.04, 0.335, 0.41], [0.46, 1.07, 0.275, 0.4], [0.64, 1.09, 0.24, 0.375], [0.76, 1.11, 0.18, 0.29], [0.82, 1.13, 0.1, 0.17], [0.845, 1.14, 0.035, 0.06]];
+const G_NECK = [[0, 0.16, 0.27], [0.35, 0.145, 0.22], [0.7, 0.125, 0.165], [1, 0.11, 0.125]];           // along the neck: how far, half width, half height
+const G_HEAD = [[0, 0.03, 0.03], [0.05, 0.1, 0.09], [0.14, 0.125, 0.115], [0.3, 0.13, 0.125], [0.52, 0.108, 0.108], [0.74, 0.088, 0.088], [0.9, 0.092, 0.082], [0.975, 0.075, 0.066], [1, 0.03, 0.028]];
+const G_POSE = {
+  stand: { dz: 0, low: 1, hoofY: 0.2, poll: [1.06, 1.4], muz: [1.5, 1.12] },
+  brace: { dz: -0.065, low: 1, hoofY: 0.5, poll: [1.1, 1.27], muz: [1.56, 1.03] },
+  lie: { dz: -0.673, low: 0.85, hoofY: 0.3, poll: [1.02, 1.02], muz: [1.46, 0.76], lie: true },
+  ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },   // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
+};
+const gSgnPow = (c, e) => (c < 0 ? -Math.pow(-c, e) : Math.pow(c, e));
+const gMix = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
+const gSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], gAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const gCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const gNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; };
+// smooth interpolation down a table of rows whose first entry is the thing looked up
+function gRow(T, x) {
+  const n = T.length; if (x <= T[0][0]) return T[0]; if (x >= T[n - 1][0]) return T[n - 1];
+  let i = 0; while (T[i + 1][0] < x) i++;
+  const p0 = T[Math.max(0, i - 1)], p1 = T[i], p2 = T[i + 1], p3 = T[Math.min(n - 1, i + 2)], h = p2[0] - p1[0], t = (x - p1[0]) / h, t2 = t * t, t3 = t2 * t, out = [x];
+  for (let k = 1; k < p1.length; k++) { const m1 = ((p2[k] - p0[k]) / (p2[0] - p0[0])) * h, m2 = ((p3[k] - p1[k]) / (p3[0] - p1[0])) * h; out.push(Math.max(0.01, (2 * t3 - 3 * t2 + 1) * p1[k] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[k] + (t3 - t2) * m2)); }
+  return out;
+}
+// a mesh from a grid of points fn(i, j): smooth normals from the neighbours, turned to face away from the middle of each row
+function gGrid(nu, nv, fn, wrap, mid) {
+  const P = [], N = [], I = [];
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) P.push(fn(i, j));
+  const at = (i, j) => P[Math.min(nu - 1, Math.max(0, i)) * nv + (wrap ? (j + nv) % nv : Math.min(nv - 1, Math.max(0, j)))];
+  for (let i = 0; i < nu; i++) { const c = mid(i); for (let j = 0; j < nv; j++) { let n = gNorm(gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1)))); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
+  const jn = wrap ? nv : nv - 1;
+  for (let i = 0; i < nu - 1; i++) for (let j = 0; j < jn; j++) { const a = i * nv + j, b = i * nv + ((j + 1) % nv), c = (i + 1) * nv + ((j + 1) % nv), d = (i + 1) * nv + j; I.push(a, b, c, a, c, d); }
+  return { P, N, I };
+}
+// a limb: rings round a bent line, closed at both ends
+function gLimb(pts, rad, seg) {
+  const m = pts.length, F = []; let t0 = gNorm(gSub(pts[1], pts[0])), nn = Math.abs(t0[2]) < 0.9 ? gNorm(gCross(t0, [0, 0, 1])) : gNorm(gCross(t0, [1, 0, 0]));
+  for (let i = 0; i < m; i++) { const t = gNorm(gSub(pts[Math.min(m - 1, i + 1)], pts[Math.max(0, i - 1)])), d = nn[0] * t[0] + nn[1] * t[1] + nn[2] * t[2]; nn = gNorm([nn[0] - t[0] * d, nn[1] - t[1] * d, nn[2] - t[2] * d]); F.push([nn, gCross(t, nn)]); }
+  return gGrid(m + 2, seg, (i, j) => { const k = Math.min(m - 1, Math.max(0, i - 1)), r = i === 0 || i === m + 1 ? 0 : rad[k], a = (j / seg) * Math.PI * 2, f = F[k]; return gAdd(gAdd(pts[k], f[0], Math.cos(a) * r), f[1], Math.sin(a) * r); }, true, (i) => pts[Math.min(m - 1, Math.max(0, i - 1))]);
+}
+// ear clipping, then keep halving any edge longer than lmax so that the patch can follow a curved hide
+function gPatchTris(poly, lmax) {
+  const n = poly.length, cz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  let area = 0; for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const ccw = area > 0, idx = poly.map((_, i) => i), tris = []; let guard = n * n;
+  while (idx.length > 3 && guard-- > 0) {
+    let found = false;
+    for (let k = 0; k < idx.length; k++) {
+      const m = idx.length, ia = idx[(k + m - 1) % m], ib = idx[k], ic = idx[(k + 1) % m], a = poly[ia], b = poly[ib], c = poly[ic], z = cz(a, b, c);
+      if (ccw ? z <= 1e-12 : z >= -1e-12) continue;
+      let inside = false;
+      for (let j = 0; j < m && !inside; j++) { const q = idx[j]; if (q === ia || q === ib || q === ic) continue; const p = poly[q], d1 = cz(a, b, p), d2 = cz(b, c, p), d3 = cz(c, a, p); if (ccw ? d1 >= 0 && d2 >= 0 && d3 >= 0 : d1 <= 0 && d2 <= 0 && d3 <= 0) inside = true; }
+      if (inside) continue;
+      tris.push([a, b, c]); idx.splice(k, 1); found = true; break;
+    }
+    if (!found) { tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]); idx.splice(1, 1); }
+  }
+  if (idx.length === 3) tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]);
+  const out = [], l2 = lmax * lmax, d2 = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
+  while (tris.length) { const t = tris.pop(), e = [d2(t[0], t[1]), d2(t[1], t[2]), d2(t[2], t[0])], k = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2; if (e[k] <= l2) { out.push(t); continue; } const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; tris.push([a, mid, c], [mid, b, c]); }
+  return out;
+}
+// flat 2D triangles laid on a surface: map(u, v) gives [point, normal]
+function gDecal(tris, map, off) {
+  const P = [], N = [], I = [];
+  for (const t of tris) for (const q of t) { const r = map(q[0], q[1]); I.push(P.length); P.push(gAdd(r[0], r[1], off)); N.push(r[1]); }
+  return { P, N, I };
+}
+// a line of a given width as 2D triangles (for the lettering)
+function gStroke(pts, hw) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * hw, ny = (dx / l) * hw, ex = (dx / l) * hw * 0.5, ey = (dy / l) * hw * 0.5; const p0 = [a[0] - ex + nx, a[1] - ey + ny], p1 = [a[0] - ex - nx, a[1] - ey - ny], p2 = [b[0] + ex - nx, b[1] + ey - ny], p3 = [b[0] + ex + nx, b[1] + ey + ny]; out.push([p0, p1, p2], [p0, p2, p3]); } return out; }
+const gArc = (cx, cy, rx, ry, a0, a1, step) => { const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / step)), out = []; for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return out; };
+// "CSO" as strokes in a box 1 wide and 1.5 high per letter
+const G_CSO = [[gArc(0.5, 0.75, 0.46, 0.7, 48, 312, 14)], [gArc(0.5, 1.1, 0.4, 0.36, 15, 270, 14), gArc(0.5, 0.39, 0.42, 0.36, 90, -168, 14)], [gArc(0.5, 0.75, 0.46, 0.7, 0, 360, 14)]];
+const G_FONT = { G: ".###.#...##....#.####...##...#.###.", B: "####.#...##...#####.#...##...#####.", K: "#...##..#.#.#..##...#.#..#..#.#...#", L: "#....#....#....#....#....#....#####", 0: ".###.#...##..###.#.###..##...#.###.", 3: "####.....#....#.###.....#....#####." };
+// text as little squares, for the ear tag: returns 2D triangles with the text centred on (0, 0), px = size of one square
+function gPixelText(str, px) {
+  const out = [], w = str.length * 6 - 1; let x0 = (-w * px) / 2;
+  for (const ch of str) { const g = G_FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === "#") { const x = x0 + c * px, y = (3.5 - r) * px; out.push([[x, y], [x + px, y], [x + px, y - px]], [[x, y], [x + px, y - px], [x, y - px]]); } x0 += 6 * px; }
+  return out;
+}
+
+// everything about one pose: where the parts are, the meshes, and the same shape as a solid for the wind tunnel
+function gertieKit(poseName, U) {
+  const ps = G_POSE[poseName], kit = { pose: poseName, U }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
+  const skin = [], extra = [];   // skin takes the pressure paint; extra (kit, eyes, hooves) keeps its own colours
+  const addSkin = (g, col, vcol, o) => skin.push({ g, col, vcol, o: o || {} });
+  const part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {});
+  const prims = [];              // capsules [a, b, ra, rb] and ellipsoids [c, rx, ry, rz] for the solid
+  let torsoF = null, flank = null, back = null;
+  if (ps.ball) {
+    const R = ps.R, zc = ps.zc, C = [0, 0, zc];
+    kit.ball = { R, c: C };
+    const g = gGrid(33, 48, (i, j) => { const f = (i / 32) * Math.PI, a = (j / 48) * Math.PI * 2; return [-R * Math.cos(f), R * Math.sin(f) * Math.cos(a), zc + R * Math.sin(f) * Math.sin(a)]; }, true, () => C);
+    addSkin(g, G_COL.white);
+    torsoF = (x, y, z) => (x * x + y * y + (z - zc) * (z - zc)) / (R * R) - 1;
+    flank = (x, z, side) => { const q = R * R - x * x - (z - zc) * (z - zc), y = side * Math.sqrt(Math.max(0.0004, q)), p = [x, y, z]; return [p, gNorm(gSub(p, C))]; };
+    back = (x, y) => { const q = R * R - x * x - y * y, p = [x, y, zc + Math.sqrt(Math.max(0.0004, q))]; return [p, gNorm(gSub(p, C))]; };
+    kit.front = (y, z) => { const q = R * R - y * y - (z - zc) * (z - zc), p = [Math.sqrt(Math.max(0.0004, q)), y, z]; return [p, gNorm(gSub(p, C))]; };
+    kit.hatSeat = { o: [0.06, 0, zc + R - 0.005], ex: gNorm([1, 0, -0.11]), ey: [0, 1, 0], ez: gNorm([0.11, 0, 1]) };
+    kit.tailRoot = [-R + 0.01, 0, zc + 0.12];
+    kit.stance = { halfY: 0.3, xFront: 0.3, xRear: -0.3, comX: 0, comZ: zc };   // she sits in a ring 0.6 m across
+    kit.top = zc + R;
+  } else {
+    const dz = ps.dz, low = ps.low;
+    const tor = (x) => { const r = gRow(G_TORSO, x); return [r[1] + dz, r[2], r[3]]; };
+    const X0 = G_TORSO[0][0], X1 = G_TORSO[G_TORSO.length - 1][0];
+    torsoF = (x, y, z) => { if (x < X0 || x > X1) return 1; const t = tor(x), b = z < t[0] ? t[2] * low : t[2]; return Math.pow(Math.abs(y / t[1]), G_N) + Math.pow(Math.abs((z - t[0]) / b), G_N) - 1; };
+    const grad = (p) => { const h = 0.002, f = torsoF; return gNorm([f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2]), f(p[0], p[1] + h, p[2]) - f(p[0], p[1] - h, p[2]), f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)]); };
+    flank = (x, z, side) => { const xx = Math.min(X1 - 0.02, Math.max(X0 + 0.02, x)), t = tor(xx), b = z < t[0] ? t[2] * low : t[2], q = Math.min(0.97, Math.abs((z - t[0]) / b)), p = [x, side * t[1] * Math.pow(1 - Math.pow(q, G_N), 1 / G_N), t[0] + (z < t[0] ? -1 : 1) * q * b]; return [p, grad(p)]; };
+    back = (x, y) => { const xx = Math.min(X1 - 0.02, Math.max(X0 + 0.02, x)), t = tor(xx), q = Math.min(0.97, Math.abs(y / t[1])), p = [x, (y < 0 ? -1 : 1) * q * t[1], t[0] + t[2] * Math.pow(1 - Math.pow(q, G_N), 1 / G_N)]; return [p, grad(p)]; };
+    const torsoPt = (x, a) => { const t = tor(x), c = Math.cos(a), s = Math.sin(a); return [x, t[1] * gSgnPow(c, 2 / G_N), t[0] + (s < 0 ? t[2] * low : t[2]) * gSgnPow(s, 2 / G_N)]; };
+    kit.torsoPt = torsoPt;
+    const NU = 46, xs = []; for (let i = 0; i < NU; i++) { const u = i / (NU - 1), e = 0.5 - 0.5 * Math.cos(u * Math.PI); xs.push(X0 + (X1 - X0) * (0.55 * u + 0.45 * e)); }
+    addSkin(gGrid(NU, 44, (i, j) => torsoPt(xs[i], (j / 44) * Math.PI * 2), true, (i) => [xs[i], 0, tor(xs[i])[0]]), G_COL.white);
+    // neck and head
+    const A = [0.7, 0, 1.16 + dz], P0 = [ps.poll[0], 0, ps.poll[1]], P1 = [ps.muz[0], 0, ps.muz[1]];
+    const axisMesh = (a, b, T, nu, nv, upSign) => { const d = gSub(b, a), len = Math.hypot(d[0], d[1], d[2]), e = gNorm(d), up = [-e[2] * upSign, 0, e[0] * upSign]; return { len, e, up, g: gGrid(nu, nv, (i, j) => { const t = T[0][0] + ((T[T.length - 1][0] - T[0][0]) * i) / (nu - 1), r = gRow(T, t), f = (j / nv) * Math.PI * 2, c = gAdd(a, e, t * len); return gAdd(gAdd(c, [0, 1, 0], r[1] * gSgnPow(Math.cos(f), 0.9)), up, r[2] * gSgnPow(Math.sin(f), 0.9)); }, true, (i) => gAdd(a, e, ((T[0][0] + ((T[T.length - 1][0] - T[0][0]) * i) / (nu - 1)) * len))) }; };
+    const neck = axisMesh(A, P0, G_NECK, 8, 22, 1); addSkin(neck.g, G_COL.black);
+    const head = axisMesh(P0, P1, G_HEAD, 22, 26, 1), hNU = 22, hNV = 26, hcol = [];
+    for (let i = 0; i < hNU; i++) for (let j = 0; j < hNV; j++) { const t = i / (hNU - 1), f = (j / hNV) * 360, off = Math.abs(f - 90), w = t < 0.12 ? 0 : 13 + 34 * Math.min(1, Math.max(0, (t - 0.12) / 0.6)); hcol.push(t > 0.86 ? G_COL.pink : off < w ? G_COL.white : G_COL.black); }
+    addSkin(head.g, G_COL.black, hcol);
+    const hp = (t, f, out) => { const r = gRow(G_HEAD, t), a = (f * Math.PI) / 180, c = gAdd(P0, head.e, t * head.len), p = gAdd(gAdd(c, [0, 1, 0], r[1] * gSgnPow(Math.cos(a), 0.9)), head.up, r[2] * gSgnPow(Math.sin(a), 0.9)); return gAdd(p, gNorm(gSub(p, c)), out || 0); };
+    kit.headPt = hp;
+    prims.push({ cap: [A, P0, 0.2, 0.12] }, { cap: [gAdd(P0, head.e, 0.1), gAdd(P0, head.e, head.len - 0.09), 0.125, 0.085] });
+    // eyes with heavy lids, nostrils, ears
+    for (const s of [-1, 1]) {
+      const f = s > 0 ? 36 : 144, eye = hp(0.37, f, -0.012), outw = gNorm(gSub(hp(0.37, f, 0.05), eye));
+      extra.push({ sphere: S(eye), r: 0.04 * U, col: G_COL.eye, lat: 10, lon: 14, mat: "gloss" });
+      (kit.eyes = kit.eyes || []).push({ c: eye, up: head.up, r: 0.0445 });
+      extra.push({ sphere: S(gAdd(gAdd(eye, outw, 0.019), head.e, 0.005)), r: 0.024 * U, col: "#0c0c0e", lat: 8, lon: 12, mat: "gloss" });
+      extra.push({ sphere: S(gAdd(eye, head.up, 0.03)), r: 0.0445 * U, col: G_COL.lid, lat: 10, lon: 14 });           // the lid: well down, always
+      extra.push({ sphere: S(hp(0.985, s > 0 ? 35 : 145, -0.012)), r: 0.016 * U, col: "#5a2e36", lat: 5, lon: 8 });
+      const er = hp(0.07, s > 0 ? 18 : 162, -0.02), tip = gAdd(gAdd(er, [0, s, 0], 0.17), [-0.5, 0, 0.12], 0.14), mid = gAdd(gAdd(er, [0, s, 0], 0.1), [-0.5, 0, 0.12], 0.07);
+      const ear = gLimb([er, mid, tip], [0.045, 0.06, 0.02], 10); for (const p of ear.P) { const d = gSub(p, mid), k = d[0] * 0.82 + d[1] * s * 0.57; p[0] -= 0.82 * k * 0.55; p[1] -= s * 0.57 * k * 0.55; }
+      addSkin(ear, G_COL.black);
+      if (s < 0) kit.tagAt = { o: gAdd(mid, [0, 0, 1], -0.085), n: gNorm([0.82, -0.57, 0]), top: mid };
+    }
+    // legs and feet
+    const hy = ps.hoofY, legs = [];
+    for (const s of [-1, 1]) {
+      if (ps.lie) { legs.push([[0.58, s * 0.2, 0.3], [0.98, s * 0.25, 0.1], [0.66, s * 0.31, 0.07], [0.58, s * 0.32, 0.06]], [[-0.5, s * 0.3, 0.3], [-0.12, s * 0.43, 0.11], [-0.5, s * 0.47, 0.07], [-0.58, s * 0.47, 0.06]]); continue; }
+      const sh = [0.6, s * 0.17, 0.82 + dz], hf = [0.6, s * hy, 0];
+      legs.push([sh, gAdd(sh, gSub(hf, sh), 0.5), gAdd(sh, gSub(hf, sh), 0.84), gAdd(hf, [0, 0, 1], 0.09)]);
+      const hip = [-0.55, s * 0.2, 0.9 + dz], hh = [-0.64, s * hy, 0];
+      legs.push([hip, [-0.75, s * (0.2 + (hy - 0.2) * 0.45), 0.52 + dz * 0.5], [-0.665, s * (0.2 + (hy - 0.2) * 0.86), 0.15], gAdd(hh, [0, 0, 1], 0.09)]);
+    }
+    legs.forEach((L, k) => { const hind = k % 2 === 1, rad = hind ? [0.105, 0.062, 0.05, 0.058] : [0.095, 0.06, 0.048, 0.058]; addSkin(gLimb(L, rad, 12), G_COL.white); for (let i = 0; i < 3; i++) prims.push({ cap: [L[i], L[i + 1], rad[i], rad[i + 1]], limb: 1 }); const f = L[3], g = ps.lie ? gAdd(f, gNorm(gSub(L[3], L[2])), 0.09) : [f[0], f[1], 0]; extra.push(part(gLimb([f, g], [0.062, 0.07], 12), G_COL.hoof, { mat: "satin" })); prims.push({ cap: [f, g, 0.066, 0.07], limb: 1 }); });
+    // udder
+    const ud = [-0.4, 0, 0.6 + dz + (ps.lie ? 0.1 : 0)];
+    if (!ps.lie) { addSkin(gGrid(11, 16, (i, j) => { const f = (i / 10) * Math.PI, a = (j / 16) * Math.PI * 2; return [ud[0] - 0.24 * Math.cos(f), ud[1] + 0.19 * Math.sin(f) * Math.cos(a), ud[2] + 0.17 * Math.sin(f) * Math.sin(a)]; }, true, () => ud), G_COL.udder); for (const sx of [-0.09, 0.09]) for (const sy of [-0.08, 0.08]) extra.push(part(gLimb([[ud[0] + sx, sy, ud[2] - 0.13], [ud[0] + sx, sy, ud[2] - 0.215]], [0.022, 0.017], 8), G_COL.pink)); prims.push({ ell: [ud, 0.24, 0.19, 0.17] }); }
+    { const t = 0.05, o = gAdd(gAdd(P0, head.e, t * head.len), head.up, 0.092), ex = gNorm([head.e[0] + (1 - head.e[0]) * 0.65, 0, head.e[2] * 0.35]); kit.hatSeat = { o, ex, ey: [0, 1, 0], ez: [-ex[2], 0, ex[0]] }; }   // on her poll, tipped a third as far forward as her face
+    kit.tailRoot = [-0.915, 0, 1.36 + dz];
+    kit.stance = { halfY: hy + GERTIE.HOOF_R, xFront: 0.6 + GERTIE.HOOF_R, xRear: -0.64 - GERTIE.HOOF_R, comX: GERTIE.COM[0], comZ: GERTIE.COM[2] + dz * (ps.lie ? 0.86 : 1) };
+    kit.top = ps.poll[1] + 0.1;
+    kit.head = { P0, P1, e: head.e, up: head.up, len: head.len };
+  }
+  kit.flank = flank; kit.back = back; kit.torsoF = torsoF;
+  kit.hull = ps.ball ? [] : [[-0.9, 0, 1.45 + ps.dz], [-0.3, 0, 1.46 + ps.dz], [0.5, 0, 1.47 + ps.dz], [ps.poll[0], 0, ps.poll[1] + 0.13], [ps.muz[0] + 0.02, 0, ps.muz[1]], [-0.05, 0.36, 1.03 + ps.dz], [-0.05, -0.36, 1.03 + ps.dz], [0.5, 0.28, 1.07 + ps.dz], [0.5, -0.28, 1.07 + ps.dz], [-0.6, 0.29, 1.08 + ps.dz], [-0.6, -0.29, 1.08 + ps.dz], [0.66, ps.hoofY + 0.07, 0], [0.66, -ps.hoofY - 0.07, 0], [-0.7, ps.hoofY + 0.07, 0], [-0.7, -ps.hoofY - 0.07, 0], [-0.93, 0, 1.2 + ps.dz]];
+  // ---- her markings: Africa on the right flank, Australia on the left, and a black saddle over the rump ----
+  const marks = [];
+  const k1 = ps.ball ? 0.0079 : 0.0097, k2 = ps.ball ? 0.0166 : 0.0205, cx = ps.ball ? -0.06 : -0.26, cz2 = ps.ball ? ps.zc : 1.04 + ps.dz * (ps.lie ? 0.86 : 1), c27 = Math.cos((27 * Math.PI) / 180), zk = ps.lie ? 0.9 : 1;
+  const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1 * zk], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2 * zk];
+  for (const r of D_AFRICA) marks.push({ g: gDecal(gPatchTris(r.map((q) => afr(q[0], q[1])), 0.055), (u, v) => flank(u, v, 1), 0.004), col: G_COL.black });
+  for (const r of D_AUSTRALIA) marks.push({ g: gDecal(gPatchTris(r.map((q) => aus(q[0], q[1])), 0.055), (u, v) => flank(u, v, -1), 0.004), col: G_COL.black });
+  const dot = (c, side, col) => { const pts = []; for (let i = 0; i < 10; i++) pts.push([c[0] + 0.011 * Math.cos(i * 0.628), c[1] + 0.011 * Math.sin(i * 0.628)]); return { g: gDecal(gPatchTris(pts, 0.05), (u, v) => flank(u, v, side), 0.0065), col, fixed: true }; };
+  marks.push(dot(afr(28.05, -26.2), 1, G_COL.white), dot(aus(115.86, -31.95), -1, G_COL.white));    // Joburg and Perth
+  if (!ps.ball) { const blob = []; for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r = 0.2 + 0.035 * Math.sin(3 * a + 0.6) + 0.025 * Math.sin(5 * a); blob.push([-0.7 + r * 0.95 * Math.cos(a), r * 0.98 * Math.sin(a)]); } marks.push({ g: gDecal(gPatchTris(blob, 0.05), back, 0.004), col: G_COL.black }); }
+  // ---- her kit: the hi-vis vest with two reflective strips and CSO on each side, and the yellow ear tag ----
+  const vest = [];
+  if (!ps.ball) {
+    const band = (x0, x1, off, nx) => gGrid(nx, 40, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = ((-52 + (284 * j) / 39) * Math.PI) / 180, p = kit.torsoPt(x, a), t = gRow(G_TORSO, x); return gAdd(p, gNorm([0, p[1] / (t[2] * t[2]), (p[2] - t[1] - ps.dz) / (t[3] * t[3])]), off); }, false, (i) => { const x = x0 + ((x1 - x0) * i) / (nx - 1); return [x, 0, gRow(G_TORSO, x)[1] + ps.dz]; });
+    vest.push(part(band(0.265, 0.775, 0.013, 14), G_COL.vest, { mat: "matte" }), part(band(0.3, 0.352, 0.017, 3), G_COL.strip, { mat: "gloss" }), part(band(0.675, 0.727, 0.017, 3), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) { const lw = 0.072, lh = 0.108, gap = 0.024, x0 = 0.513 - s * (1.5 * lw + gap), zb = 1.07 + ps.dz * (ps.lie ? 0.86 : 1) - lh / 2; let tr = []; G_CSO.forEach((strokes, k) => { for (const st of strokes) tr = tr.concat(gStroke(st.map((q) => [x0 + s * (k * (lw + gap) + q[0] * lw), zb + (q[1] * lh) / 1.5 * (ps.lie ? 0.9 : 1)]), 0.0095)); }); vest.push(part(gDecal(tr, (u, v) => flank(u, v, s), 0.0185), G_COL.ink, { mat: "matte" })); }
+  } else {
+    const R = ps.R, zc = ps.zc, band = (x0, x1, off, nx) => gGrid(nx, 48, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = (j / 48) * Math.PI * 2, r = Math.sqrt(R * R - x * x) + off; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => [x0 + ((x1 - x0) * i) / (nx - 1), 0, zc]);
+    vest.push(part(band(0.2, 0.42, 0.012, 8), G_COL.vest, { mat: "matte" }), part(band(0.215, 0.25, 0.016, 2), G_COL.strip, { mat: "gloss" }), part(band(0.37, 0.405, 0.016, 2), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) { const lw = 0.03, lh = 0.05, gap = 0.012, x0 = 0.31 - s * (1.5 * lw + gap), zb = zc + 0.06; let tr = []; G_CSO.forEach((strokes, k) => { for (const st of strokes) tr = tr.concat(gStroke(st.map((q) => [x0 + s * (k * (lw + gap) + q[0] * lw), zb + (q[1] * lh) / 1.5]), 0.0045)); }); vest.push(part(gDecal(tr, (u, v) => flank(u, v, s), 0.0175), G_COL.ink, { mat: "matte" })); }
+    // the spherical cow keeps her face: eyes, lids, a pink nose
+    const R2 = ps.R, nose = []; for (let i = 0; i < 22; i++) nose.push([0.15 * Math.cos(i * 0.2856), ps.zc - 0.13 + 0.085 * Math.sin(i * 0.2856)]);
+    marks.push({ g: gDecal(gPatchTris(nose, 0.05), (u, v) => kit.front(u, v), 0.005), col: G_COL.pink, fixed: true });
+    for (const s of [-1, 1]) { const e = kit.front(s * 0.16, ps.zc + 0.13)[0]; (kit.eyes = kit.eyes || []).push({ c: gAdd(e, [-1, 0, 0], 0.008), up: [0, 0, 1], r: 0.0405 }); extra.push({ sphere: S(gAdd(e, [-1, 0, 0], 0.008)), r: 0.036 * U, col: G_COL.eye, lat: 8, lon: 12, mat: "gloss" }, { sphere: S(gAdd(e, [1, 0, 0], 0.008)), r: 0.022 * U, col: "#0c0c0e", lat: 6, lon: 10, mat: "gloss" }, { sphere: S(gAdd(gAdd(e, [-1, 0, 0], 0.008), [0, 0, 1], 0.028)), r: 0.04 * U, col: G_COL.lid, lat: 8, lon: 12 }, { sphere: S(kit.front(s * 0.055, ps.zc - 0.125)[0]), r: 0.017 * U, col: "#5a2e36", lat: 5, lon: 8 });
+      const er = [0.18, s * (R2 - 0.14), ps.zc + R2 - 0.2], mid = gAdd(er, [-0.1, s * 0.75, 0.45], 0.13), tip = gAdd(er, [-0.1, s * 0.75, 0.45], 0.25); addSkin(gLimb([er, mid, tip], [0.045, 0.06, 0.02], 10), G_COL.black); if (s < 0) kit.tagAt = { o: gAdd(mid, [0, 0, 1], -0.09), n: gNorm([0.82, -0.57, 0]), top: mid }; }
+  }
+  if (kit.tagAt) { const t = kit.tagAt, n = t.n, rt = [n[1], -n[0], 0], to3 = (u, v, off) => [t.o[0] + rt[0] * u + n[0] * off, t.o[1] + rt[1] * u + n[1] * off, t.o[2] + v + n[2] * off];
+    const plate = [[-0.036, -0.047], [0.036, -0.047], [0.036, 0.03], [0.014, 0.047], [-0.014, 0.047], [-0.036, 0.03]], face = gPatchTris(plate, 1);
+    for (const o of [0.003, -0.003]) vest.push(part(gDecal(face, (u, v) => [to3(u, v, 0), o > 0 ? n : [-n[0], -n[1], -n[2]]], Math.abs(o)), G_COL.tag, { mat: "plastic" }));
+    vest.push(part(gLimb([gAdd(t.top, [0, 0, 1], -0.03), to3(0, 0.04, 0)], [0.007, 0.007], 6), G_COL.tag));
+    const txt = gPixelText("GBKL", 0.0026).map((tr) => tr.map((q) => [q[0], q[1] + 0.012])).concat(gPixelText("003", 0.0037).map((tr) => tr.map((q) => [q[0], q[1] - 0.019])));
+    vest.push(part(gDecal(txt, (u, v) => [to3(u, v, 0), n], 0.0042), G_COL.ink, { mat: "matte", flat: true }));
+  }
+  // the parts to draw. paint(p, n) gives a step on the colour ramp (or -1) for a point of her hide (metres, her own frame); k says how strongly it shows
+  const luts = {};
+  kit.parts = (paint, k, ramp) => {
+    const out = [], pk = paint ? Math.round((k || 0) * 20) / 20 : 0;
+    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c) => gMix(base, c, kk))); };
+    const tint = (g, base, col, kk) => g.P.map((p, i) => { const b = base ? base[i] : col, l = paint(p, g.N[i]); return l < 0 ? b : lut(b, kk)[l]; });
+    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? tint(s.g, s.vcol, s.col, pk) : s.vcol || undefined }, s.o));
+    for (const m of marks) out.push({ mesh: m.meshU || (m.meshU = m.g.P.map(S)), idx: m.g.I, norm: m.g.N, col: m.col, vcol: pk > 0 && !m.fixed ? tint(m.g, null, m.col, pk * 0.8) : undefined });
+    for (const e of extra) out.push(e);
+    for (const v of vest) out.push(v);
+    return out;
+  };
+  // the same shape as a solid, for the wind tunnel and for measuring her outline
+  // fat: extra thickness for her legs, so that a coarse grid cannot miss them
+  kit.solid = (x, y, z, fat) => {
+    if (z < 0) return false;
+    if (torsoF(x, y, z) < 0) return true;
+    for (const q of prims) {
+      if (q.ell) { const c = q.ell[0], dx = (x - c[0]) / q.ell[1], dy = (y - c[1]) / q.ell[2], dzz = (z - c[2]) / q.ell[3]; if (dx * dx + dy * dy + dzz * dzz < 1) return true; continue; }
+      const a = q.cap[0], b = q.cap[1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez; let t = ((x - a[0]) * ex + (y - a[1]) * ey + (z - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = x - a[0] - ex * t, dy = y - a[1] - ey * t, dzz = z - a[2] - ez * t, r = q.cap[2] + (q.cap[3] - q.cap[2]) * t + (fat && q.limb ? fat : 0); if (dx * dx + dy * dy + dzz * dzz < r * r) return true;
+    }
+    return false;
+  };
+  kit.hatSolid = (x, y, z) => { const h = kit.hatSeat, d = [x - h.o[0], y - h.o[1], z - h.o[2]], u = d[0] * h.ex[0] + d[2] * h.ex[2], v = d[1], w = d[0] * h.ez[0] + d[2] * h.ez[2]; return w > -0.02 && (u * u) / 0.0256 + (v * v) / 0.0196 + (w * w) / 0.0169 < 1; };
+  return kit;
+}
+// the hard hat, in its own frame: origin at the middle of the rim, x towards the peak, z up through the crown
+function gertieHat(U, strap) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {}), out = [];
+  out.push(part(gGrid(9, 28, (i, j) => { const el = (i / 8) * Math.PI * 0.5, a = (j / 28) * Math.PI * 2; return [0.142 * Math.cos(el) * Math.cos(a) + 0.006, 0.118 * Math.cos(el) * Math.sin(a), 0.118 * Math.sin(el)]; }, true, () => [0, 0, 0.02]), G_COL.hat, { mat: "plastic" }));
+  out.push(part(gGrid(4, 28, (i, j) => { const a = (j / 28) * Math.PI * 2, c = Math.cos(a), ext = [0, 0.018 + 0.04 * Math.pow(Math.max(0, c), 3), 0.018 + 0.04 * Math.pow(Math.max(0, c), 3), 0][i], z = [0.006, 0.001, -0.006, -0.006][i]; return [(0.142 + ext) * c + 0.006, (0.118 + ext * 0.8) * Math.sin(a), z]; }, true, () => [0, 0, 0]), G_COL.hat, { mat: "plastic" }));
+  const ridge = []; for (let i = 0; i <= 10; i++) { const el = ((22 + 136 * (i / 10)) * Math.PI) / 180; ridge.push([-0.146 * Math.cos(el) + 0.006, 0, 0.121 * Math.sin(el)]); }
+  out.push(part(gLimb(ridge, ridge.map(() => 0.011), 8), G_COL.hat, { mat: "plastic" }));
+  if (strap !== false) for (const s of [-1, 1]) out.push(part(gLimb([[0.0, s * 0.114, 0.0], [0.012, s * 0.127, -0.1], [0.028, s * 0.1, -0.2], [0.034, s * 0.045, -0.255], [0.035, 0, -0.266]], [0.0065, 0.0065, 0.0065, 0.0065, 0.0065], 6), "#26262b", { mat: "rubber" }));
+  return out;
+}
+// the tail: white, with a black tuft; pts run from the root to the tip, in whatever frame the caller draws them
+function gertieTail(pts, U) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], n = pts.length, cut = Math.max(1, n - 4), out = [];
+  const a = gLimb(pts.slice(0, cut + 1), pts.slice(0, cut + 1).map((_, i) => 0.032 - 0.016 * (i / cut)), 8), b = gLimb(pts.slice(cut), [0.02, 0.04, 0.036, 0.018].slice(0, n - cut), 8);
+  out.push({ mesh: a.P.map(S), idx: a.I, norm: a.N, col: G_COL.white }, { mesh: b.P.map(S), idx: b.I, norm: b.N, col: G_COL.black });
+  return out;
+}
+// 3x4 matrix that puts the hat on her head (her frame, scaled), for a cached object
+function gertieHatM(kit) { const h = kit.hatSeat, U = kit.U; return [h.ex[0], h.ey[0], h.ez[0], h.ex[1], h.ey[1], h.ez[1], h.ex[2], h.ey[2], h.ez[2], h.o[0] * U, h.o[1] * U, h.o[2] * U]; }
+// where her tail hangs when nothing is blowing it about
+function gertieTailRest(kit) { const r = kit.tailRoot, out = [], n = 10, len = kit.ball ? 0.5 : 1.0; for (let i = 0; i < n; i++) { const t = i / (n - 1); out.push([r[0] - 0.05 * Math.sin(t * 2.2) - 0.03 * t, 0, Math.max(0.03, r[2] - len * t * (0.25 + 0.75 * t) - 0.02)]); } return out; }
+
+// ===================== a real, small, three-dimensional wind tunnel =====================
+// The lattice Boltzmann method (D3Q19) with a Smagorinsky model for the eddies too small for the grid. The air in each
+// cell is followed as 19 little streams; solid cells send them straight back. This block is generated by gen_lbm.js.
+const LB_C = [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,1,0],[-1,-1,0],[1,-1,0],[-1,1,0],[1,0,1],[-1,0,-1],[1,0,-1],[-1,0,1],[0,1,1],[0,-1,-1],[0,1,-1],[0,-1,1]];
+const LB_OPP = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15,18,17];
+function makeLBM(NX, NY, NZ) {
+  const GX = NX + 2, GY = NY + 2, GZ = NZ + 2, N = GX * GY * GZ, SXY = GX * GY;
+  let F = [], G = [];
+  for (let q = 0; q < 19; q++) { F.push(new Float32Array(N)); G.push(new Float32Array(N)); }
+  const solid = new Uint8Array(N), near = new Uint8Array(N), rho = new Float32Array(N), ux = new Float32Array(N), uy = new Float32Array(N), uz = new Float32Array(N);
+  const pAvg = new Float32Array(N), uxA = new Float32Array(N), uyA = new Float32Array(N), uzA = new Float32Array(N);
+  const OFF = LB_C.map((c) => c[0] + GX * (c[1] + GY * c[2]));
+  const W = [1 / 3, 1 / 18, 1 / 18, 1 / 18, 1 / 18, 1 / 18, 1 / 18, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
+  const L = { NX, NY, NZ, GX, GY, GZ, N, solid, near, rho, ux, uy, uz, pAvg, uxA, uyA, uzA, U: 0, tau: 0.52, cs: 0.17, steps: 0, force: [0, 0, 0], wantForce: false, avgK: 0.02, nearList: new Int32Array(0), gy: 0, gz: 0 };
+  L.idx = (x, y, z) => x + GX * (y + GY * z);
+  const eq = (q, r, x, y, z) => { const c = LB_C[q], cu = c[0] * x + c[1] * y + c[2] * z; return W[q] * r * (1 + 3 * cu + 4.5 * cu * cu - 1.5 * (x * x + y * y + z * z)); };
+  L.reset = (U) => { L.U = U; for (let q = 0; q < 19; q++) { const e = eq(q, 1, U, 0, 0), e0 = eq(q, 1, 0, 0, 0), f = F[q], g = G[q]; for (let i = 0; i < N; i++) { f[i] = solid[i] ? e0 : e; g[i] = f[i]; } } for (let i = 0; i < N; i++) { rho[i] = 1; ux[i] = solid[i] ? 0 : U; uy[i] = 0; uz[i] = 0; pAvg[i] = 0; uxA[i] = ux[i]; uyA[i] = 0; uzA[i] = 0; } L.steps = 0; };
+  // put a new shape in the tunnel. Cells that have just become air start as still air; cells next to something solid are listed for the slow pass
+  L.setSolid = (fn) => {
+    const was = solid.slice();
+    for (let z = 1; z <= NZ; z++) for (let y = 1; y <= NY; y++) for (let x = 1; x <= NX; x++) solid[L.idx(x, y, z)] = fn(x - 1, y - 1, z - 1) ? 1 : 0;
+    const e0 = []; for (let q = 0; q < 19; q++) e0.push(eq(q, 1, 0, 0, 0));
+    let n = 0;
+    for (let i = 0; i < N; i++) { near[i] = 0; if (solid[i]) { ux[i] = uy[i] = uz[i] = 0; uxA[i] = uyA[i] = uzA[i] = 0; if (!was[i]) for (let q = 0; q < 19; q++) F[q][i] = G[q][i] = e0[q]; } else if (was[i]) { for (let q = 0; q < 19; q++) F[q][i] = G[q][i] = e0[q]; rho[i] = 1; ux[i] = uy[i] = uz[i] = 0; uxA[i] = L.U; pAvg[i] = 0; } }
+    for (let z = 1; z <= NZ; z++) for (let y = 1; y <= NY; y++) for (let x = 1; x <= NX; x++) { const i = L.idx(x, y, z); if (solid[i]) continue; for (let q = 1; q < 19; q++) if (solid[i - OFF[q]]) { near[i] = 1; n++; break; } }
+    const nl = new Int32Array(n); n = 0; for (let i = 0; i < N; i++) if (near[i]) nl[n++] = i; L.nearList = nl;
+  };
+  // the cells next to something solid, redone the slow way after the main sweep: a stream that would have come out of the solid is the one that went in, turned round
+  const g = new Float64Array(19), ee = new Float64Array(19);
+  function nearPass(F, G, tau0, cs2, wantF) {
+    let Fx = 0, Fy = 0, Fz = 0; const nl = L.nearList;
+    for (let k = 0; k < nl.length; k++) { const i = nl[k]; let r = 0, mx = 0, my = 0, mz = 0;
+      for (let q = 0; q < 19; q++) { const c = LB_C[q]; let v; if (q && solid[i - OFF[q]]) { v = F[LB_OPP[q]][i]; if (wantF) { Fx -= 2 * c[0] * v; Fy -= 2 * c[1] * v; Fz -= 2 * c[2] * v; } } else v = F[q][i - OFF[q]]; g[q] = v; r += v; mx += c[0] * v; my += c[1] * v; mz += c[2] * v; }
+      const vx = mx / r, vy = my / r, vz = mz / r, u2 = 1.5 * (vx * vx + vy * vy + vz * vz); let pxx = 0, pyy = 0, pzz = 0, pxy = 0, pxz = 0, pyz = 0;
+      for (let q = 0; q < 19; q++) { const c = LB_C[q], cu = c[0] * vx + c[1] * vy + c[2] * vz, e = W[q] * r * (1 + 3 * cu + 4.5 * cu * cu - u2), n = g[q] - e; ee[q] = e; pxx += c[0] * c[0] * n; pyy += c[1] * c[1] * n; pzz += c[2] * c[2] * n; pxy += c[0] * c[1] * n; pxz += c[0] * c[2] * n; pyz += c[1] * c[2] * n; }
+      const Q = Math.sqrt(pxx * pxx + pyy * pyy + pzz * pzz + 2 * (pxy * pxy + pxz * pxz + pyz * pyz)), w = 1 / (0.5 * (tau0 + Math.sqrt(tau0 * tau0 + cs2 * Q / r)));
+      for (let q = 0; q < 19; q++) G[q][i] = g[q] - w * (g[q] - ee[q]);
+      rho[i] = r; ux[i] = vx; uy[i] = vy; uz[i] = vz;
+    }
+    if (wantF) { L.force[0] = Fx; L.force[1] = Fy; L.force[2] = Fz; }
+  }
+  L.step = () => {
+    const U = L.U, tau0 = L.tau, cs2 = 18 * L.cs * L.cs;
+    const F0 = F[0], G0 = G[0], o0 = OFF[0];
+    const F1 = F[1], G1 = G[1], o1 = OFF[1];
+    const F2 = F[2], G2 = G[2], o2 = OFF[2];
+    const F3 = F[3], G3 = G[3], o3 = OFF[3];
+    const F4 = F[4], G4 = G[4], o4 = OFF[4];
+    const F5 = F[5], G5 = G[5], o5 = OFF[5];
+    const F6 = F[6], G6 = G[6], o6 = OFF[6];
+    const F7 = F[7], G7 = G[7], o7 = OFF[7];
+    const F8 = F[8], G8 = G[8], o8 = OFF[8];
+    const F9 = F[9], G9 = G[9], o9 = OFF[9];
+    const F10 = F[10], G10 = G[10], o10 = OFF[10];
+    const F11 = F[11], G11 = G[11], o11 = OFF[11];
+    const F12 = F[12], G12 = G[12], o12 = OFF[12];
+    const F13 = F[13], G13 = G[13], o13 = OFF[13];
+    const F14 = F[14], G14 = G[14], o14 = OFF[14];
+    const F15 = F[15], G15 = G[15], o15 = OFF[15];
+    const F16 = F[16], G16 = G[16], o16 = OFF[16];
+    const F17 = F[17], G17 = G[17], o17 = OFF[17];
+    const F18 = F[18], G18 = G[18], o18 = OFF[18];
+    // the edges: air comes in at the set speed, leaves at the pressure of the room, and slides along the floor, roof and side walls
+    const e = new Float64Array(19); for (let q = 0; q < 19; q++) e[q] = eq(q, 1, U, L.gy, L.gz);   // gy, gz: a faint cross-draught, so that a perfectly even shape still sheds a wake
+    for (let z = 0; z < GZ; z++) for (let y = 0; y < GY; y++) { const a = GX * (y + GY * z), b = a + GX - 1, k = 1 / rho[b - 1];
+      F0[a] = e[0]; F0[b] = F0[b - 1] * k;
+      F1[a] = e[1]; F1[b] = F1[b - 1] * k;
+      F2[a] = e[2]; F2[b] = F2[b - 1] * k;
+      F3[a] = e[3]; F3[b] = F3[b - 1] * k;
+      F4[a] = e[4]; F4[b] = F4[b - 1] * k;
+      F5[a] = e[5]; F5[b] = F5[b - 1] * k;
+      F6[a] = e[6]; F6[b] = F6[b - 1] * k;
+      F7[a] = e[7]; F7[b] = F7[b - 1] * k;
+      F8[a] = e[8]; F8[b] = F8[b - 1] * k;
+      F9[a] = e[9]; F9[b] = F9[b - 1] * k;
+      F10[a] = e[10]; F10[b] = F10[b - 1] * k;
+      F11[a] = e[11]; F11[b] = F11[b - 1] * k;
+      F12[a] = e[12]; F12[b] = F12[b - 1] * k;
+      F13[a] = e[13]; F13[b] = F13[b - 1] * k;
+      F14[a] = e[14]; F14[b] = F14[b - 1] * k;
+      F15[a] = e[15]; F15[b] = F15[b - 1] * k;
+      F16[a] = e[16]; F16[b] = F16[b - 1] * k;
+      F17[a] = e[17]; F17[b] = F17[b - 1] * k;
+      F18[a] = e[18]; F18[b] = F18[b - 1] * k;
+    }
+    for (let z = 1; z <= NZ; z++) for (let x = 0; x < GX; x++) { const a = x + GX * (GY * z), b = a + GX, c = x + GX * (GY - 1 + GY * z), d = c - GX;
+      F0[a] = F0[b]; F0[c] = F0[d];
+      F1[a] = F1[b]; F1[c] = F1[d];
+      F2[a] = F2[b]; F2[c] = F2[d];
+      F3[a] = F4[b]; F3[c] = F4[d];
+      F4[a] = F3[b]; F4[c] = F3[d];
+      F5[a] = F5[b]; F5[c] = F5[d];
+      F6[a] = F6[b]; F6[c] = F6[d];
+      F7[a] = F9[b]; F7[c] = F9[d];
+      F8[a] = F10[b]; F8[c] = F10[d];
+      F9[a] = F7[b]; F9[c] = F7[d];
+      F10[a] = F8[b]; F10[c] = F8[d];
+      F11[a] = F11[b]; F11[c] = F11[d];
+      F12[a] = F12[b]; F12[c] = F12[d];
+      F13[a] = F13[b]; F13[c] = F13[d];
+      F14[a] = F14[b]; F14[c] = F14[d];
+      F15[a] = F18[b]; F15[c] = F18[d];
+      F16[a] = F17[b]; F16[c] = F17[d];
+      F17[a] = F16[b]; F17[c] = F16[d];
+      F18[a] = F15[b]; F18[c] = F15[d];
+    }
+    for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { const a = x + GX * y, b = a + SXY, c = x + GX * (y + GY * (GZ - 1)), d = c - SXY;
+      F0[a] = F0[b]; F0[c] = F0[d];
+      F1[a] = F1[b]; F1[c] = F1[d];
+      F2[a] = F2[b]; F2[c] = F2[d];
+      F3[a] = F3[b]; F3[c] = F3[d];
+      F4[a] = F4[b]; F4[c] = F4[d];
+      F5[a] = F6[b]; F5[c] = F6[d];
+      F6[a] = F5[b]; F6[c] = F5[d];
+      F7[a] = F7[b]; F7[c] = F7[d];
+      F8[a] = F8[b]; F8[c] = F8[d];
+      F9[a] = F9[b]; F9[c] = F9[d];
+      F10[a] = F10[b]; F10[c] = F10[d];
+      F11[a] = F13[b]; F11[c] = F13[d];
+      F12[a] = F14[b]; F12[c] = F14[d];
+      F13[a] = F11[b]; F13[c] = F11[d];
+      F14[a] = F12[b]; F14[c] = F12[d];
+      F15[a] = F17[b]; F15[c] = F17[d];
+      F16[a] = F18[b]; F16[c] = F18[d];
+      F17[a] = F15[b]; F17[c] = F15[d];
+      F18[a] = F16[b]; F18[c] = F16[d];
+    }
+    const xs = NX - 7;
+    for (let z = 1; z <= NZ; z++) for (let y = 1; y <= NY; y++) { const row = GX * (y + GY * z);
+      for (let x = 1; x <= NX; x++) { const i = row + x; if (solid[i]) continue;
+        const f0 = F0[i], f1 = F1[i - o1], f2 = F2[i - o2], f3 = F3[i - o3], f4 = F4[i - o4], f5 = F5[i - o5], f6 = F6[i - o6], f7 = F7[i - o7], f8 = F8[i - o8], f9 = F9[i - o9], f10 = F10[i - o10], f11 = F11[i - o11], f12 = F12[i - o12], f13 = F13[i - o13], f14 = F14[i - o14], f15 = F15[i - o15], f16 = F16[i - o16], f17 = F17[i - o17], f18 = F18[i - o18];
+        const r = f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f14 + f15 + f16 + f17 + f18, ir = 1 / r;
+        const vx = (f1 - f2 + f7 - f8 + f9 - f10 + f11 - f12 + f13 - f14) * ir, vy = (f3 - f4 + f7 - f8 - f9 + f10 + f15 - f16 + f17 - f18) * ir, vz = (f5 - f6 + f11 - f12 - f13 + f14 + f15 - f16 - f17 + f18) * ir;
+        const u2 = 1.5 * (vx * vx + vy * vy + vz * vz);
+        const e0 = r / 3 * (1 - u2);
+        const c1 = vx, n1 = f1 - r / 18 * (1 + 3 * c1 + 4.5 * c1 * c1 - u2);
+        const c2 = - vx, n2 = f2 - r / 18 * (1 + 3 * c2 + 4.5 * c2 * c2 - u2);
+        const c3 = vy, n3 = f3 - r / 18 * (1 + 3 * c3 + 4.5 * c3 * c3 - u2);
+        const c4 = - vy, n4 = f4 - r / 18 * (1 + 3 * c4 + 4.5 * c4 * c4 - u2);
+        const c5 = vz, n5 = f5 - r / 18 * (1 + 3 * c5 + 4.5 * c5 * c5 - u2);
+        const c6 = - vz, n6 = f6 - r / 18 * (1 + 3 * c6 + 4.5 * c6 * c6 - u2);
+        const c7 = vx + vy, n7 = f7 - r / 36 * (1 + 3 * c7 + 4.5 * c7 * c7 - u2);
+        const c8 = - vx - vy, n8 = f8 - r / 36 * (1 + 3 * c8 + 4.5 * c8 * c8 - u2);
+        const c9 = vx - vy, n9 = f9 - r / 36 * (1 + 3 * c9 + 4.5 * c9 * c9 - u2);
+        const c10 = - vx + vy, n10 = f10 - r / 36 * (1 + 3 * c10 + 4.5 * c10 * c10 - u2);
+        const c11 = vx + vz, n11 = f11 - r / 36 * (1 + 3 * c11 + 4.5 * c11 * c11 - u2);
+        const c12 = - vx - vz, n12 = f12 - r / 36 * (1 + 3 * c12 + 4.5 * c12 * c12 - u2);
+        const c13 = vx - vz, n13 = f13 - r / 36 * (1 + 3 * c13 + 4.5 * c13 * c13 - u2);
+        const c14 = - vx + vz, n14 = f14 - r / 36 * (1 + 3 * c14 + 4.5 * c14 * c14 - u2);
+        const c15 = vy + vz, n15 = f15 - r / 36 * (1 + 3 * c15 + 4.5 * c15 * c15 - u2);
+        const c16 = - vy - vz, n16 = f16 - r / 36 * (1 + 3 * c16 + 4.5 * c16 * c16 - u2);
+        const c17 = vy - vz, n17 = f17 - r / 36 * (1 + 3 * c17 + 4.5 * c17 * c17 - u2);
+        const c18 = - vy + vz, n18 = f18 - r / 36 * (1 + 3 * c18 + 4.5 * c18 * c18 - u2);
+        const pxx = n1 + n2 + n7 + n8 + n9 + n10 + n11 + n12 + n13 + n14, pyy = n3 + n4 + n7 + n8 + n9 + n10 + n15 + n16 + n17 + n18, pzz = n5 + n6 + n11 + n12 + n13 + n14 + n15 + n16 + n17 + n18, pxy = n7 + n8 - n9 - n10, pxz = n11 + n12 - n13 - n14, pyz = n15 + n16 - n17 - n18;
+        const Q = Math.sqrt(pxx * pxx + pyy * pyy + pzz * pzz + 2 * (pxy * pxy + pxz * pxz + pyz * pyz));
+        const w = 1 / (0.5 * (tau0 + Math.sqrt(tau0 * tau0 + cs2 * Q * ir)) + (x > xs ? (x - xs) * 0.06 : 0));
+        G0[i] = f0 + w * (e0 - f0);
+        G1[i] = f1 - w * n1;
+        G2[i] = f2 - w * n2;
+        G3[i] = f3 - w * n3;
+        G4[i] = f4 - w * n4;
+        G5[i] = f5 - w * n5;
+        G6[i] = f6 - w * n6;
+        G7[i] = f7 - w * n7;
+        G8[i] = f8 - w * n8;
+        G9[i] = f9 - w * n9;
+        G10[i] = f10 - w * n10;
+        G11[i] = f11 - w * n11;
+        G12[i] = f12 - w * n12;
+        G13[i] = f13 - w * n13;
+        G14[i] = f14 - w * n14;
+        G15[i] = f15 - w * n15;
+        G16[i] = f16 - w * n16;
+        G17[i] = f17 - w * n17;
+        G18[i] = f18 - w * n18;
+        rho[i] = r; ux[i] = vx; uy[i] = vy; uz[i] = vz;
+      }
+    }
+    nearPass(F, G, tau0, cs2, L.wantForce);
+    const t = F; F = G; G = t; L.steps++;
+    if (L.steps % 2 === 0) { const aK = L.avgK * 2; for (let i = 0; i < N; i++) { pAvg[i] += (rho[i] - 1 - pAvg[i]) * aK; uxA[i] += (ux[i] - uxA[i]) * aK; uyA[i] += (uy[i] - uyA[i]) * aK; uzA[i] += (uz[i] - uzA[i]) * aK; } }
+  };
+  // the speed of the air at a point given in cells (0..NX, 0..NY, 0..NZ), blended between the eight cells round it
+  L.sample = (px, py, pz, out, avg) => {
+    const X = avg ? uxA : ux, Y = avg ? uyA : uy, Z = avg ? uzA : uz;
+    let x = px + 0.5, y = py + 0.5, z = pz + 0.5; if (x < 0.5) x = 0.5; else if (x > NX + 0.49) x = NX + 0.49; if (y < 1) y = 1; else if (y > NY) y = NY; if (z < 1) z = 1; else if (z > NZ) z = NZ;
+    const x0 = x | 0, y0 = y | 0, z0 = z | 0, fx = x - x0, fy = y - y0, fz = z - z0, i = x0 + GX * (y0 + GY * z0), y1 = y0 < NY ? GX : 0, z1 = z0 < NZ ? SXY : 0;
+    const w000 = (1 - fx) * (1 - fy) * (1 - fz), w100 = fx * (1 - fy) * (1 - fz), w010 = (1 - fx) * fy * (1 - fz), w110 = fx * fy * (1 - fz), w001 = (1 - fx) * (1 - fy) * fz, w101 = fx * (1 - fy) * fz, w011 = (1 - fx) * fy * fz, w111 = fx * fy * fz;
+    const a = i, b = i + 1, c = i + y1, d = i + y1 + 1, e2 = i + z1, f = i + z1 + 1, g2 = i + z1 + y1, h = i + z1 + y1 + 1;
+    out[0] = X[a] * w000 + X[b] * w100 + X[c] * w010 + X[d] * w110 + X[e2] * w001 + X[f] * w101 + X[g2] * w011 + X[h] * w111;
+    out[1] = Y[a] * w000 + Y[b] * w100 + Y[c] * w010 + Y[d] * w110 + Y[e2] * w001 + Y[f] * w101 + Y[g2] * w011 + Y[h] * w111;
+    out[2] = Z[a] * w000 + Z[b] * w100 + Z[c] * w010 + Z[d] * w110 + Z[e2] * w001 + Z[f] * w101 + Z[g2] * w011 + Z[h] * w111;
+    return out;
+  };
+  L.isSolid = (px, py, pz) => { const x = Math.floor(px) + 1, y = Math.floor(py) + 1, z = Math.floor(pz) + 1; if (x < 1 || x > NX || y < 1 || y > NY || z < 1 || z > NZ) return false; return solid[x + GX * (y + GY * z)] === 1; };
+  // pressure (as density above still air, smoothed over time) at a point just outside a surface: the average of the air cells round it
+  L.pressureAt = (px, py, pz) => { const x0 = Math.round(px + 0.5), y0 = Math.round(py + 0.5), z0 = Math.round(pz + 0.5); let s = 0, n = 0; for (let dz = -1; dz <= 0; dz++) for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) { const x = x0 + dx, y = y0 + dy, z = z0 + dz; if (x < 1 || x > NX || y < 1 || y > NY || z < 1 || z > NZ) continue; const i = x + GX * (y + GY * z); if (solid[i]) continue; s += pAvg[i]; n++; } return n ? s / n : NaN; };
+  L.reset(0);
+  return L;
+}
+
+// ===================== the forces on a cow in a wind =====================
+// F = half x air density x speed squared x a coefficient x an area. Sources and guesses are marked.
+const AIR = { RHO: 1.225, SOUND: 340.3, NU: 1.46e-5, G: 9.81 };   // sea level, 15 C: the standard atmosphere
+const TUN = {
+  CD: 1.0,                 // a cow is a bluff body: about 1. An estimate, not a measurement
+  V_FLY: 1000 / 3.6,       // Siemens' FloEFD cow ("Can cows fly?", 2015): lift matches weight at about 1,000 km/h, facing the wind. Our lift is set to agree
+  LIFT_TAIL: 0.5, LIFT_SIDE: 0.5, LIFT_LIE: 0.6,   // made up: Siemens say only that she lifts far less tail to wind
+  HAND_PUSH: 3000,         // Lillie and Boechler (University of British Columbia, 2005): nearly 3,000 N to tip a cow by hand
+  PERSON: 660, PERSON_LOW: 300,   // one person's push: 660 N (Lillie and Boechler), no more than 300 N at that height (Vogel)
+  STRAP: 250,              // EN 397: a chin strap anchorage has to let go at between 150 and 250 N
+  HAT_CDA: 0.0175,         // hat on her head: a dome about 0.035 m2 face-on, coefficient 0.5. Estimate
+  HAT_CDA_OFF: 0.07,       // hat off and hanging by the strap, open side to the wind: about 0.05 m2 at 1.4. Estimate
+  RE_CRIT: 3e5, CD_SUB: 0.5, CD_SUPER: 0.2,   // a smooth ball: drag coefficient about 0.5, falling to about 0.2 once the Reynolds number passes about 300,000
+};
+// drag coefficient of a smooth ball: the two levels are textbook, how quickly it steps from one to the other is not
+const ballCd = (v, d) => { const re = (v * d) / AIR.NU, t = Math.min(1, Math.max(0, (Math.log(Math.max(re, 1)) - Math.log(2.2e5)) / (Math.log(3.8e5) - Math.log(2.2e5)))), s = t * t * (3 - 2 * t); return TUN.CD_SUB + (TUN.CD_SUPER - TUN.CD_SUB) * s; };
+// how big she looks from each side: a cloud of points inside her, squashed flat along the wind and counted. Angles 0 (nose to the wind) to 90 (side on) in 5 degree steps
+function outlineTable(kit, hat) {
+  const h = 0.025, pts = [], top = (kit.top || 1.6) + 0.25;
+  for (let x = -1.2; x < 1.8; x += h) for (let y = -0.8; y < 0.8; y += h) for (let z = h / 2; z < top; z += h) if (kit.solid(x, y, z) || (hat && kit.hatSolid(x, y, z))) pts.push(x, y, z);
+  const A = [], H = [], c = 0.04, vol = (pts.length / 3) * h * h * h;
+  for (let k = 0; k <= 18; k++) { const a = (k * 5 * Math.PI) / 180, sn = Math.sin(a), cs = Math.cos(a), seen = new Set(); let zs = 0; for (let i = 0; i < pts.length; i += 3) { const u = Math.floor((pts[i] * sn + pts[i + 1] * cs + 4) / c), w = Math.floor(pts[i + 2] / c), key = u * 512 + w; if (!seen.has(key)) { seen.add(key); zs += (w + 0.5) * c; } } A.push(seen.size * c * c); H.push(zs / seen.size); }
+  return { A, H, vol };
+}
+const tabAt = (T, yaw) => { let a = Math.abs(((yaw % 360) + 540) % 360 - 180); if (a > 90) a = 180 - a; const k = Math.min(17.999, a / 5), i = Math.floor(k), f = k - i; return T[i] + (T[i + 1] - T[i]) * f; };
+// everything the gauges show, for a speed in m/s. cfg: { pose, yaw (0 = nose to the wind, 90 = side on, 180 = tail to the wind), hat ("on", "off" = hanging by its strap, "gone", "none"), out: outlineTable, stance, ball }
+function tunnelForces(cfg, v) {
+  const q = 0.5 * AIR.RHO * v * v, W = GERTIE.MASS * AIR.G, yaw = (cfg.yaw * Math.PI) / 180, sn = Math.abs(Math.sin(yaw)), cs = Math.cos(yaw), st = cfg.stance;
+  const A = cfg.ball ? Math.PI * cfg.ball.R * cfg.ball.R : tabAt(cfg.out.A, cfg.yaw), h = tabAt(cfg.out.H, cfg.yaw), cd = cfg.ball ? ballCd(v, cfg.ball.R * 2) : TUN.CD;
+  const cla0 = W / (0.5 * AIR.RHO * TUN.V_FLY * TUN.V_FLY);                    // lift area that makes lift = weight at 1,000 km/h, nose to the wind
+  const cla = cfg.ball ? 0 : cla0 * (cs * cs * (cs >= 0 ? 1 : TUN.LIFT_TAIL) + sn * sn * TUN.LIFT_SIDE) * (cfg.pose === "lie" ? TUN.LIFT_LIE : 1);
+  const hatF = cfg.hat === "on" ? q * TUN.HAT_CDA : cfg.hat === "off" ? q * TUN.HAT_CDA_OFF : 0;
+  const drag = q * cd * A + (cfg.hat === "on" ? hatF : 0), lift = q * cla, side = drag * sn, along = drag * Math.abs(cs);
+  const hold = Math.max(0, W - lift), rollM = side * h, rollR = hold * st.halfY, pitchArm = cs >= 0 ? st.comX - st.xRear : st.xFront - st.comX, pitchM = along * h, pitchR = hold * pitchArm;
+  let rr = rollR > 0 ? rollM / rollR : rollM > 0 ? 9 : 0, pr = pitchR > 0 ? pitchM / pitchR : pitchM > 0 ? 9 : 0; if (cfg.ball) { rr = hold > 0 ? (drag * h) / (hold * st.halfY) : 9; pr = 0; }   // the ball sits in a round ring: one way over is as good as another
+  const roll = rr >= pr;
+  return { q, A, h, cd, drag, lift, side, W, hatF, mach: v / AIR.SOUND, re: cfg.ball ? (v * cfg.ball.R * 2) / AIR.NU : 0, over: cfg.ball ? drag * h : roll ? rollM : pitchM, restore: roll ? rollR : pitchR, ratio: Math.max(rr, pr), roll, back: cs >= 0, liftRatio: lift / W, hatLifts: cfg.hat === "on" && hatF >= GERTIE.HAT_MASS * AIR.G, strapGoes: cfg.hat === "off" && hatF >= TUN.STRAP };
+}
+// the speeds at which things happen for a given set-up (m/s, or Infinity if never below the top of the dial)
+function tunnelMarks(cfg, vmax) {
+  const find = (test) => { if (!test(vmax)) return Infinity; let a = 0, b = vmax; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (test(m)) b = m; else a = m; } return b; };
+  const on = Object.assign({}, cfg, { hat: cfg.hat === "none" ? "none" : "on" }), off = Object.assign({}, cfg, { hat: "off" }), bare = Object.assign({}, cfg, { hat: "none" });
+  const vHat = cfg.hat === "none" ? Infinity : find((v) => tunnelForces(on, v).hatLifts);
+  // by the time she goes over the hat has usually left her head, so it has stopped adding to the push on her
+  let tip = find((v) => tunnelForces(on, v).ratio >= 1); if (tip > vHat) tip = find((v) => tunnelForces(bare, v).ratio >= 1);
+  return {
+    hat: vHat, strap: cfg.hat === "none" ? Infinity : find((v) => tunnelForces(off, v).strapGoes),
+    tip, fly: find((v) => tunnelForces(bare, v).liftRatio >= 1),
+    hand: find((v) => tunnelForces(Object.assign({}, bare, { yaw: 90 }), v).drag >= TUN.HAND_PUSH),
+  };
+}
+
+// ===================== the wind tunnel: set-up =====================
+// The tunnel is worked in metres: x down the tunnel from the inlet, y across, z up. U stage units to the metre.
+const U = 16, CELL = 0.12, NX = 62, NY = 30, NZ = 25, LX = NX * CELL, LY = NY * CELL, LZ = NZ * CELL, OX = 3.6, CX = 2.7, NET = LX - 0.45;
+const ST = (p) => [(p[0] - OX) * U, p[1] * U, p[2] * U];
+const TXT = D.TXT, VMAX = 1200;
+const lb = makeLBM(NX, NY, NZ);
+const kits = {}, outs = {};
+const kitOf = (pose) => kits[pose] || (kits[pose] = gertieKit(pose, U));
+const outOf = (pose, hat) => { const k = pose + (hat ? "h" : ""); return outs[k] || (outs[k] = outlineTable(kitOf(pose), hat)); };
+// what the tunnel is doing. v is what the dial asks for (km/h), vNow what the fan has got to
+const S = { v: 30, vNow: 30, yaw: 90, pose: "stand", hat: "on", post: false, smoke: true, paint: true, wake: true, phase: "up", tipA: 0, tipW: 0, tipKind: "roll", slide: 0, slideV: 0, hover: 0, vTip: 0, hats: 0, t: 0, flew: false, handSaid: false, crisisSaid: false };
+try { S.hats = +(localStorage.getItem("gertie-hats") || 0) || 0; } catch (e) { S.hats = 0; }
+const saveHats = () => { try { localStorage.setItem("gertie-hats", String(S.hats)); } catch (e) { /* private window: the count just does not carry over */ } };
+const fmtN = (n) => { const s = String(Math.round(n)); let out = ""; for (let i = 0; i < s.length; i++) { if (i && (s.length - i) % 3 === 0) out += ","; out += s[i]; } return out; };
+const cfgNow = (hat) => { const kit = kitOf(S.pose), down = S.phase === "down" && !kit.ball; return { pose: down ? "lie" : S.pose, yaw: S.yaw, hat: hat || S.hat, out: outOf(down ? "lie" : S.pose, false), stance: kitOf(down ? "lie" : S.pose).stance, ball: kit.ball }; };
+let marks = null;
+const marksNow = () => marks || (marks = tunnelMarks(Object.assign(cfgNow(S.hat === "none" ? "none" : "on"), { pose: S.pose, out: outOf(S.pose, false), stance: kitOf(S.pose).stance }), VMAX / 3.6));
+
+// ---- where she is: a turn on the turntable, then (if she has gone over) a turn about her downwind feet, a slide to the net, or a rise up the post ----
+const rodrigues = (a, t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c, x = a[0], y = a[1], z = a[2]; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k]; };
+const mul3 = (A, B) => { const o = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; return o; };
+const app3 = (R, p) => [R[0] * p[0] + R[1] * p[1] + R[2] * p[2], R[3] * p[0] + R[4] * p[1] + R[5] * p[2], R[6] * p[0] + R[7] * p[1] + R[8] * p[2]];
+function bodyXf() {
+  const kit = kitOf(S.pose), ph = Math.PI - (S.yaw * Math.PI) / 180, c = Math.cos(ph), s = Math.sin(ph), st = kit.stance;
+  let R = [c, -s, 0, s, c, 0, 0, 0, 1], t = [CX, 0, S.hover];
+  if (kit.ball) { if (S.tipA > 0) { const roll = S.tipA, R2 = kit.ball.R; R = mul3(rodrigues([0, 1, 0], roll), R); const zc = kit.ball.c[2], drop = Math.min(0.07, roll * R2 * 0.25), cw = [CX + roll * R2, 0, zc - drop], rc = app3(R, [0, 0, zc]); t = [cw[0] - rc[0], cw[1] - rc[1], cw[2] - rc[2]]; } return { R, t }; }
+  if (S.tipA > 0) {
+    let ax, pv;
+    if (S.tipKind === "roll") { ax = [c, s, 0]; pv = [0, (-s > 0 ? 1 : -1) * st.halfY, 0]; } else { ax = [-s, c, 0]; pv = [c > 0 ? st.xFront : st.xRear, 0, 0]; }
+    if (ax[1] < 0) ax = [-ax[0], -ax[1], 0];
+    const P = app3(R, pv); P[0] += t[0]; P[1] += t[1];
+    const Q = rodrigues(ax, S.tipA), R1 = mul3(Q, R), d = app3(Q, [t[0] - P[0], t[1] - P[1], t[2] - P[2]]);
+    R = R1; t = [d[0] + P[0] + S.slide, d[1] + P[1], d[2] + P[2]];
+    let lo = 0; for (const h of kit.hull) { const w = app3(R, h); if (w[2] + t[2] < lo) lo = w[2] + t[2]; }
+    t[2] -= lo;
+  }
+  return { R, t };
+}
+const toWorld = (X, p) => { const w = app3(X.R, p); return [w[0] + X.t[0], w[1] + X.t[1], w[2] + X.t[2]]; };
+const stageM = (X) => { const R = X.R, t = ST(X.t); return [R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], t[0], t[1], t[2]]; };
+// the furthest downstream any part of her has got
+const reachX = (X) => { const kit = kitOf(S.pose); if (kit.ball) return toWorld(X, kit.ball.c)[0] + kit.ball.R; let hi = -9; for (const h of kit.hull) hi = Math.max(hi, toWorld(X, h)[0]); return hi; };
+
+// ===================== the wind tunnel: the building =====================
+const PALT = lightTheme
+  ? { floor: "#c9cdd0", floor2: "#b9bec2", table: "#d9dcde", tick: "#7f878e", steel: "#9aa3aa", dark: "#5d666e", glass: "#9fc4dd", net: "#59626a", fan: "#6a747c", smoke: "#2f3a47", wake: "#5b3fb5", pipe: "#aeb6bc" }
+  : { floor: "#30343b", floor2: "#262a30", table: "#3c414a", tick: "#8a94a0", steel: "#5b636d", dark: "#1f2227", glass: "#7fb6e0", net: "#8f99a4", fan: "#6d7783", smoke: "#eaf2f8", wake: "#8f7bff", pipe: "#7f8893" };
+const bx = (x0, x1, y0, y1, z0, z1, col, o) => { const a = ST([x0, y0, z0]), b = ST([x1, y1, z1]); return box(a[0], b[0], a[1], b[1], a[2], b[2], col, o); };
+function buildingParts() {
+  const p = [], hy = LY / 2, T = 0.05;
+  p.push(bx(-1.15, LX + 1.05, -hy - 0.3, hy + 0.3, -0.16, 0, PALT.floor2, { mat: "concrete" }));
+  p.push(bx(0, LX, -hy, hy, 0, 0.006, PALT.floor, { mat: "satin" }));
+  // the frame of the working section, with glass down both sides
+  for (const x of [0, LX - T]) for (const y of [-hy, hy - T]) p.push(bx(x, x + T, y, y + T, 0, LZ, PALT.steel, { mat: "steel" }));
+  for (const y of [-hy, hy - T]) p.push(bx(0, LX, y, y + T, LZ, LZ + T, PALT.steel, { mat: "steel" }));
+  for (const x of [0, LX - T]) p.push(bx(x, x + T, -hy, hy, LZ, LZ + T, PALT.steel, { mat: "steel" }));
+  for (const y of [-hy + 0.02, hy - 0.02]) p.push(bx(T, LX - T, y - 0.004, y + 0.004, 0.006, LZ, PALT.glass, { opacity: 0.055, mat: "glass" }));
+  // the mouth: a flare that gathers the air, and a honeycomb that straightens it
+  const fl = 0.28, x0 = -0.5, q = (x, y, z) => ST([x, y, z]);
+  p.push(tris([[q(0, -hy, 0), q(x0, -hy - fl, 0), q(x0, -hy - fl, LZ + fl)], [q(0, -hy, 0), q(x0, -hy - fl, LZ + fl), q(0, -hy, LZ)], [q(0, hy, 0), q(x0, hy + fl, LZ + fl), q(x0, hy + fl, 0)], [q(0, hy, 0), q(0, hy, LZ), q(x0, hy + fl, LZ + fl)], [q(0, -hy, LZ), q(x0, -hy - fl, LZ + fl), q(x0, hy + fl, LZ + fl)], [q(0, -hy, LZ), q(x0, hy + fl, LZ + fl), q(0, hy, LZ)]], PALT.steel, { mat: "steel" }));
+  for (let y = -hy + 0.2; y < hy - 0.05; y += 0.2) p.push(bx(-0.05, 0, y - 0.006, y + 0.006, 0, LZ, PALT.net, { mat: "matte", opacity: 0.3 }));
+  for (let z = 0.2; z < LZ - 0.05; z += 0.2) p.push(bx(-0.05, 0, -hy, hy, z - 0.006, z + 0.006, PALT.net, { mat: "matte", opacity: 0.3 }));
+  // the catch net: mesh 300 mm. It stops cows. It does not stop hats.
+  for (let y = -hy + 0.3; y < hy - 0.05; y += 0.3) p.push(bx(NET, NET + 0.012, y - 0.006, y + 0.006, 0, LZ, PALT.net, { mat: "matte" }));
+  for (let z = 0.3; z < LZ - 0.05; z += 0.3) p.push(bx(NET, NET + 0.012, -hy, hy, z - 0.006, z + 0.006, PALT.net, { mat: "matte" }));
+  // the fan housing
+  const c = ST([LX + 0.55, 0, 1.5]), ro = 1.5 * U, ri = 1.38 * U;
+  p.push(lathe([[ri, -0.42 * U], [ro, -0.42 * U], [ro, 0.42 * U], [ri, 0.42 * U], [ri, -0.42 * U]], PALT.steel, { c, axis: "x", seg: 40, mat: "steel", closed: true }));
+  p.push(bx(LX + 0.2, LX + 0.9, -0.5, 0.5, 0, 0.1, PALT.dark, { mat: "matte" }));
+  return p;
+}
+function fanParts() { // about its own middle, facing along x
+  const p = [lathe([[0, -0.3 * U], [0.2 * U, -0.22 * U], [0.24 * U, 0.1 * U], [0.24 * U, 0.3 * U], [0, 0.3 * U]], PALT.dark, { axis: "x", seg: 20, mat: "satin" })];
+  for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), r0 = 0.22 * U, r1 = 1.32 * U, w0 = 0.2 * U, w1 = 0.34 * U, t = 0.16 * U; const P = (r, w, x) => [x, ca * r - sa * w, sa * r + ca * w]; p.push(tris([[P(r0, -w0, -t), P(r1, -w1, -t * 0.4), P(r1, w1, t * 0.4)], [P(r0, -w0, -t), P(r1, w1, t * 0.4), P(r0, w0, t)]], PALT.fan, { mat: "metal" })); }
+  return p;
+}
+function tableParts() { // the turntable she stands on: about its own middle
+  const R = 1.55 * U, p = [cyl(0, 0, R, 0.006 * U, 0.02 * U, PALT.table, 56, { mat: "satin" })];
+  for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, long = k % 6 === 0, r0 = R - (long ? 0.3 : 0.16) * U, w = (long ? 0.02 : 0.012) * U, ca = Math.cos(a), sa = Math.sin(a), z = 0.0215 * U, P = (r, s) => [ca * r - sa * s, sa * r + ca * s, z]; p.push(tris([[P(r0, -w), P(R - 0.04 * U, -w), P(R - 0.04 * U, w)], [P(r0, -w), P(R - 0.04 * U, w), P(r0, w)]], PALT.tick, { mat: "matte" })); }
+  const a = [-(R - 0.5 * U), 0, 0.0215 * U]; p.push(tris([[[a[0] - 0.22 * U, 0, a[2]], [a[0] + 0.1 * U, -0.09 * U, a[2]], [a[0] + 0.1 * U, 0.09 * U, a[2]]]], PALT.tick, { mat: "matte" }));   // an arrow that says which way she faces
+  return p;
+}
+// the smoke rake: one pipe up the middle and one across at flank height, a nozzle for every thread of smoke
+const NOZ = [];
+for (let k = 0; k < 9; k++) NOZ.push([0.16, 0, 0.2 + k * 0.245]);
+for (const y of [-1.35, -1.05, -0.78, -0.52, -0.26, 0.26, 0.52, 0.78, 1.05, 1.35]) NOZ.push([0.16, y, 0.98]);
+function rakeParts() {
+  const p = [cyl(ST([0.1, 0, 0])[0], 0, 0.022 * U, 0, LZ * U, PALT.pipe, 10, { mat: "metal" })];
+  p.push(tube([ST([0.1, -LY / 2, 0.98]), ST([0.1, LY / 2, 0.98])], 0.02 * U, PALT.pipe, { seg: 8, mat: "metal" }));
+  for (const n of NOZ) p.push(tube([ST([0.1, n[1], n[2]]), ST([0.17, n[1], n[2]])], 0.014 * U, PALT.pipe, { seg: 6, mat: "metal" }));
+  return p;
+}
+const postParts = () => [cyl(ST([CX, 0, 0])[0], 0, 0.035 * U, 0, LZ * U, "#c9d2da", 16, { mat: "chrome" }), cyl(ST([CX, 0, 0])[0], 0, 0.12 * U, 0, 0.05 * U, PALT.steel, 20, { mat: "steel" }), cyl(ST([CX, 0, 0])[0], 0, 0.12 * U, (LZ - 0.05) * U, LZ * U, PALT.steel, 20, { mat: "steel" })];
+const ringParts = () => [lathe([[0.26 * U, 0], [0.34 * U, 0], [0.34 * U, 0.05 * U], [0.31 * U, 0.075 * U], [0.27 * U, 0.075 * U], [0.26 * U, 0]], PALT.steel, { c: ST([CX, 0, 0.02]), axis: "z", seg: 32, mat: "steel", closed: true })];
+
+// ===================== the wind tunnel: the air =====================
+// Everything drawn about the air comes out of the solver: the smoke is carried by its velocities, the colours on her hide
+// are its pressures, the haze behind her is where its air has slowed, and her tail is pushed by the air it finds there.
+let voxDirty = true, voxAt = 0, uEff = 0, stepMs = 5, stepsPer = 2, frameNo = 0;
+const w2c = (w, o) => { o[0] = w[0] / CELL; o[1] = (w[1] + LY / 2) / CELL; o[2] = w[2] / CELL; return o; };
+function voxelise() {
+  const kit = kitOf(S.pose), X = bodyXf(), R = X.R, t = X.t, hat = S.hat === "on", mid = toWorld(X, kit.ball ? kit.ball.c : [0.25, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), rr = kit.ball ? 0.8 : 1.75;
+  lb.setSolid((i, j, k) => {
+    const wx = (i + 0.5) * CELL, wy = -LY / 2 + (j + 0.5) * CELL, wz = (k + 0.5) * CELL, ax = wx - mid[0], ay = wy - mid[1], az = wz - mid[2];
+    if (ax * ax + ay * ay + az * az > rr * rr) return false;
+    const dx = wx - t[0], dy = wy - t[1], dz = wz - t[2], x = R[0] * dx + R[3] * dy + R[6] * dz, y = R[1] * dx + R[4] * dy + R[7] * dz, z = R[2] * dx + R[5] * dy + R[8] * dz;
+    return kit.solid(x, y, z, 0.035) || (hat && kit.hatSolid(x, y, z));
+  });
+  voxDirty = false; voxAt = frameNo;
+}
+// how fast the toy air moves for a given dial speed: slow enough to watch at a breeze, as fast as the method allows in a gale
+const latticeU = (kmh) => (kmh < 0.5 ? 0 : 0.04 + 0.085 * Math.sqrt(Math.min(1, kmh / 420)));
+
+// ---- smoke: a thread from each nozzle, made of beads let go one after another and carried along by the air ----
+const BEADS = 170, NN = NOZ.length, sm = { p: new Float32Array(NN * BEADS * 3), age: new Float32Array(NN * BEADS).fill(-1), head: 0, wait: 0 }, vv = [0, 0, 0];
+function smokeStep() {
+  const P = sm.p, A = sm.age, n = NN * BEADS;
+  for (let i = 0; i < n; i++) { if (A[i] < 0) continue; const j = i * 3; lb.sample(P[j], P[j + 1], P[j + 2], vv, false); P[j] += vv[0]; P[j + 1] += vv[1]; P[j + 2] += vv[2]; A[i]++; if (P[j] > NX - 0.6 || P[j] < 0 || lb.isSolid(P[j], P[j + 1], P[j + 2])) A[i] = -1; }
+  if (lb.U < 0.004) return;
+  sm.wait -= lb.U; if (sm.wait > 0) return; sm.wait += 0.42;
+  sm.head = (sm.head + 1) % BEADS;
+  for (let k = 0; k < NN; k++) { const i = k * BEADS + sm.head, j = i * 3, c = NOZ[k]; P[j] = c[0] / CELL + 0.4; P[j + 1] = (c[1] + LY / 2) / CELL; P[j + 2] = c[2] / CELL; A[i] = 0; }
+}
+function smokeDraw(alpha) {
+  if (alpha < 0.02) return;
+  const P = sm.p, A = sm.age, col = PALT.smoke, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0];
+  for (let k = 0; k < NN; k++) {
+    for (let m = 0; m < BEADS - 1; m++) {
+      const i0 = k * BEADS + ((sm.head - m + BEADS * 2) % BEADS), i1 = k * BEADS + ((sm.head - m - 1 + BEADS * 2) % BEADS);
+      if (A[i0] < 0 || A[i1] < 0) continue;
+      const j0 = i0 * 3, j1 = i1 * 3, dx = P[j0] - P[j1], dy = P[j0 + 1] - P[j1 + 1], dz = P[j0 + 2] - P[j1 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > 3.2) continue;
+      const fade = Math.min(1, (BEADS - m) / 30) * Math.min(1, (m + 2) / 6) * (1 - Math.min(0.75, Math.max(0, d - 0.6) / 3.4));
+      a[0] = ox + P[j0] * s; a[1] = oy + P[j0 + 1] * s; a[2] = P[j0 + 2] * s; b[0] = ox + P[j1] * s; b[1] = oy + P[j1 + 1] * s; b[2] = P[j1 + 2] * s;
+      E.line(a, b, 1.7, col, alpha * fade * (lightTheme ? 0.6 : 0.55), false);
+    }
+  }
+}
+// ---- the wake: wherever the air (averaged over a little while) has lost more than half its speed ----
+let wakePts = [];
+function wakeFind() {
+  wakePts = []; if (lb.U < 0.02) return;
+  const X = bodyXf(), xc = Math.max(4, Math.floor((X.t[0] - 1.6) / CELL));
+  for (let i = xc; i < NX - 2; i += 2) {
+    const free = Math.max(lb.uxA[lb.idx(i + 1, 2, NZ - 1)], lb.uxA[lb.idx(i + 1, NY - 1, NZ - 1)]); if (free < 0.012) continue;   // the air well clear of her at this point along the tunnel
+    for (let k = 1; k < NZ; k += 2) for (let j = 1; j < NY; j += 2) { const q = lb.idx(i + 1, j + 1, k + 1); if (lb.solid[q]) continue; const d = 1 - lb.uxA[q] / free; if (d > 0.55) wakePts.push([(i + 0.5) * CELL, -LY / 2 + (j + 0.5) * CELL, (k + 0.5) * CELL, Math.min(1, (d - 0.55) / 0.6)]); }
+  }
+  if (wakePts.length > 900) wakePts = [];   // the whole tunnel is not a wake: the air is still getting going
+}
+function wakeDraw(alpha) { if (alpha < 0.02) return; for (const w of wakePts) E.sprite(ST(w), 0.21 * U, PALT.wake, alpha * w[3] * (lightTheme ? 0.09 : 0.045), !lightTheme, 0); }
+
+// ---- pressure paint: blue where the air pulls (suction), red where it pushes ----
+const RAMP = []; for (let i = 0; i < 64; i++) { const cp = -1.5 + (2.5 * i) / 63; RAMP.push(cp < 0 ? gMix("#f2efe9", "#1f5fbf", Math.pow(-cp / 1.5, 0.8)) : gMix("#f2efe9", "#d1261f", Math.pow(cp, 0.8))); }
+let paintX = null, pRef = 0; const pc = [0, 0, 0];
+const paintFn = (p, n) => {
+  const X = paintX, R = X.R, t = X.t, o = 0.11, x = p[0] + n[0] * o, y = p[1] + n[1] * o, z = p[2] + n[2] * o;
+  const wx = R[0] * x + R[1] * y + R[2] * z + t[0], wy = R[3] * x + R[4] * y + R[5] * z + t[1], wz = R[6] * x + R[7] * y + R[8] * z + t[2];
+  const v = lb.pressureAt(wx / CELL, (wy + LY / 2) / CELL, Math.max(0.3, wz / CELL));
+  if (!(v === v)) return -1;
+  const cp = ((v - pRef) * 2) / (3 * uEff * uEff), l = Math.round(((cp + 1.5) / 2.5) * 63);
+  return l < 0 ? 0 : l > 63 ? 63 : l;
+};
+function paintStart() { paintX = bodyXf(); pRef = lb.pressureAt(2.5, 2.5, NZ - 2.5); if (!(pRef === pRef)) pRef = 0; }
+
+// ---- her tail, and her hat when it is hanging by its strap: beads on a string, pushed by the air they are in ----
+const TAILN = 10; let tail = null, tailV = null, bob = null, bobV = [0, 0, 0];
+function tailReset() { const kit = kitOf(S.pose), X = bodyXf(); tail = gertieTailRest(kit).map((p) => toWorld(X, p)); tailV = tail.map(() => [0, 0, 0]); }
+const windAt = (w, out) => { lb.sample(w[0] / CELL, (w[1] + LY / 2) / CELL, w[2] / CELL, out, false); const k = lb.U > 0.004 ? S.vNow / 3.6 / lb.U : 0; out[0] *= k; out[1] *= k; out[2] *= k; return out; };
+function stringStep(pts, vel, root, seg, kd, dt, X, kit) {
+  const w = [0, 0, 0], n = pts.length;
+  pts[0][0] = root[0]; pts[0][1] = root[1]; pts[0][2] = root[2];
+  for (let i = 1; i < n; i++) {
+    const p = pts[i], v = vel[i]; windAt(p, w);
+    const rx = w[0] - v[0], ry = w[1] - v[1], rz = w[2] - v[2], sp = Math.sqrt(rx * rx + ry * ry + rz * rz); let ax = kd * sp * rx, ay = kd * sp * ry, az = kd * sp * rz - 9.81;
+    const am = Math.sqrt(ax * ax + ay * ay + az * az), lim = 420; if (am > lim) { ax *= lim / am; ay *= lim / am; az *= lim / am; }
+    v[0] = (v[0] + ax * dt) * 0.93; v[1] = (v[1] + ay * dt) * 0.93; v[2] = (v[2] + az * dt) * 0.93;
+    p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt;
+  }
+  for (let it = 0; it < 6; it++) for (let i = 1; i < n; i++) { const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = seg / d; b[0] = a[0] + dx * k; b[1] = a[1] + dy * k; b[2] = a[2] + dz * k; if (b[2] < 0.035) b[2] = 0.035; if (b[0] > NET - 0.03) b[0] = NET - 0.03; }
+  // keep it out of her: if a bead has ended up inside, put it back on the outside along the way it came
+  if (kit) for (let i = 1; i < n; i++) { const b = pts[i], dx = b[0] - X.t[0], dy = b[1] - X.t[1], dz = b[2] - X.t[2], R = X.R, x = R[0] * dx + R[3] * dy + R[6] * dz, y = R[1] * dx + R[4] * dy + R[7] * dz, z = R[2] * dx + R[5] * dy + R[8] * dz; if (kit.solid(x, y, z, 0.03)) { const c = toWorld(X, kit.ball ? kit.ball.c : [x, 0, Math.min(1.25, Math.max(0.75, z)) + (G_POSE[S.pose].dz || 0)]), ox = b[0] - c[0], oy = b[1] - c[1], oz = b[2] - c[2], ol = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1e-6; b[0] += (ox / ol) * 0.03; b[1] += (oy / ol) * 0.03; b[2] += (oz / ol) * 0.03; vel[i][0] *= 0.5; vel[i][1] *= 0.5; vel[i][2] *= 0.5; } }
+  for (let i = 1; i < n; i++) { const v = vel[i]; for (let k = 0; k < 3; k++) if (!(Math.abs(v[k]) < 80)) v[k] = Math.sign(v[k] || 0) * 80; }
+}
+function tailStep(dt) {
+  const kit = kitOf(S.pose), X = bodyXf(), root = toWorld(X, kit.tailRoot);
+  if (!tail || !(tail[TAILN - 1][0] === tail[TAILN - 1][0])) tailReset();
+  const seg = (kit.ball ? 0.5 : 1.0) / (TAILN - 1), h = dt / 3;
+  for (let s = 0; s < 3; s++) stringStep(tail, tailV, root, seg, 0.027, h, X, kit);
+}
+// where the strap is fixed: under her chin
+const chinAt = (X) => { const kit = kitOf(S.pose), h = kit.hatSeat; return toWorld(X, [h.o[0] + h.ex[0] * 0.035 - h.ez[0] * 0.25, 0, h.o[2] + h.ex[2] * 0.035 - h.ez[2] * 0.25]); };
+function bobStep(dt) {
+  const X = bodyXf(), chin = chinAt(X);
+  if (!bob) { bob = [chin.slice(), [chin[0] + 0.05, chin[1], chin[2] - 0.3]]; bobV = [[0, 0, 0], [1.5, 0, 1]]; }
+  for (let s = 0; s < 3; s++) stringStep(bob, bobV, chin, 0.32, 0.107, dt / 3, X, null);
+}
+// one frame of air: as many solver steps as the machine can spare
+function flowStep() {
+  frameNo++;
+  if (voxDirty && frameNo - voxAt >= 2) voxelise();
+  const target = latticeU(S.vNow);
+  const n = window.__mk2fixed ? 2 : stepsPer >= 1 ? stepsPer : frameNo % 2, t0 = performance.now();   // on a slow machine: one step every other frame, and the smoke just moves more slowly
+  for (let s = 0; s < n; s++) { lb.U += Math.max(-0.0012, Math.min(0.0009, target - lb.U)); lb.gy = lb.U * 0.03 * Math.sin(lb.steps * 0.011); lb.gz = lb.U * 0.02 * Math.sin(lb.steps * 0.0077 + 1); lb.step(); smokeStep(); uEff += (lb.U - uEff) * 0.03; }
+  if (n > 0) { const ms = (performance.now() - t0) / n; stepMs += (ms - stepMs) * 0.08; }
+  if (frameNo % 30 === 0) stepsPer = stepMs > 15 ? 0.5 : stepMs > 8 ? 1 : stepMs < 3.2 ? 3 : 2;
+  if (S.wake && frameNo % 6 === 0) wakeFind();
+}
+
+// ===================== the wind tunnel: what happens, and drawing it =====================
+const storyEl = document.getElementById("shot"), cardEl = document.getElementById("card");
+let storyQ = [], storyAt = -9, lastStory = "";
+const say = (t) => { if (t !== lastStory) { lastStory = t; storyEl.textContent = t; } };
+const tell = (t, first) => { if (first) { storyQ = []; storyAt = S.t; say(t); } else storyQ.push(t); };
+function storyTick() { if (storyQ.length && S.t - storyAt > 4.2) { storyAt = S.t; say(storyQ.shift()); } }
+const fill = (s, o) => { let out = s; for (const k in o) out = out.split("#" + k).join(o[k]); return out; };
+const kmh = (ms) => fmtN(ms * 3.6);
+const PAINT_K = 0.72;
+let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0, tableYaw = 90;
+
+function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
+function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(TXT.up, true); }
+// anything that changes the set-up puts her back on her feet with her hat on
+function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; S.handSaid = false; S.crisisSaid = false; if (S.hat !== "none") { S.hat = "on"; bob = null; hatFly = null; } voxDirty = true; tail = null; gRev++; lastPaint = -99; }
+
+function events(dt) {
+  const kit = kitOf(S.pose), v = S.vNow / 3.6, f = tunnelForces(cfgNow(), v), m = marksNow();
+  // the hat: off her head first, then the strap
+  if (S.hat === "on" && f.hatLifts) { S.hat = "off"; bob = null; voxDirty = true; tell(fill(TXT.hatOff, { V: fmtN(S.vNow) }), true); }
+  else if (S.hat === "off" && f.strapGoes) { S.hat = "gone"; S.hats++; saveHats(); const X = bodyXf(); hatFly = { p: bob ? bob[1].slice() : chinAt(X), v: [8, (Math.sin(S.t * 7) * 1.5), 2.5], spin: 0, dead: 0 }; tell(fill(TXT.strap, { V: fmtN(S.vNow), N: fmtN(S.hats) }), true); }
+  else if ((S.hat === "off" || S.hat === "gone") && S.phase === "up" && S.vNow < Math.min(40, m.hat * 3.6 * 0.5)) { reissueHat(); tell(TXT.newHat, true); }
+  if (S.phase === "up") {
+    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
+    else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag) }; tell(fill(kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && f.roll) tell(fill(TXT.people, P)); }
+    else { if ((S.pose === "stand" || S.pose === "brace") && !S.handSaid && S.yaw > 60 && S.yaw < 120 && f.side >= TUN.HAND_PUSH) { S.handSaid = true; tell(fill(TXT.hand, { V: fmtN(S.vNow) }), true); } if (kit.ball && !S.crisisSaid && f.re > 3.6e5 && S.vNow < 60) { S.crisisSaid = true; tell(TXT.crisis, true); } }
+  } else if (S.phase === "tipping") {
+    const goal = kit.ball ? 99 : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
+    if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); }
+    else { S.slideV = Math.min(4.5, S.slideV + 7 * dt); if (kit.ball) S.tipA += (S.slideV * dt) / kit.ball.R; else S.slide += S.slideV * dt; }
+    if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; S.slideV = 0; }
+    if (frameNo % 3 === 0) voxDirty = true;
+  } else if (S.phase === "down") { if (S.vNow < Math.max(8, S.vTip * 0.4)) { standUp(false); if (S.hat !== "none") reissueHat(); } }
+  // a hat that has let go: down the tunnel, through the net (mesh 300 mm) and into the fan
+  if (hatFly) { const h = hatFly, w = [0, 0, 0]; windAt(h.p, w); const sp = Math.max(6, Math.min(60, w[0] * 0.5 + 10)); h.v[0] += (sp - h.v[0]) * dt * 3; h.v[2] += (1.5 - h.p[2]) * dt * 4 - h.v[2] * dt; h.v[1] -= h.p[1] * dt * 3 + h.v[1] * dt; for (let k = 0; k < 3; k++) h.p[k] += h.v[k] * dt; h.spin += dt * 14; if (h.p[0] > LX + 0.4) { for (let k = 0; k < 16; k++) flyBits.push({ p: [LX + 0.45, h.p[1] + (k % 4 - 1.5) * 0.08, h.p[2] + (Math.floor(k / 4) - 1.5) * 0.08], v: [3 + (k % 5), Math.cos(k * 2.4) * 5, Math.sin(k * 2.4) * 5 + 2], a: 1 }); hatFly = null; setShake(3, 2); } }
+  for (const b of flyBits) { b.v[2] -= 9.81 * dt; for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt; b.a -= dt * 0.9; }
+  flyBits = flyBits.filter((b) => b.a > 0 && b.p[2] > 0); if (!flyBits.length) setShake(0, 0);
+  return f;
+}
+
+function hud(f) {
+  const kit = kitOf(S.pose), m = marksNow(), pct = (x) => Math.round(Math.min(9.99, x) * 100), down = S.phase === "down" || S.phase === "tipping";
+  const rows = [["Wind", fmtN(S.vNow) + " km/h" + (S.vNow > 120 ? " · Mach " + f.mach.toFixed(2) : "")]];
+  rows.push(["Drag", fmtN(f.drag) + " N" + (f.drag >= 300 ? " · " + (f.drag / TUN.PERSON).toFixed(1) + " people" : "")]);
+  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of her weight"]);
+  rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? "she is down" : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
+  rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
+  if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
+  if (S.hat !== "none") rows.push(["Hat", S.hat === "on" ? "on" : S.hat === "off" ? "off, on its strap: " + fmtN(f.hatF) + " of " + TUN.STRAP + " N" : "gone"]);
+  rows.push(["Hats lost", fmtN(S.hats)]);
+  const bar = (r, cls) => '<i class="bar"><b class="' + cls + '" style="width:' + Math.min(100, r * 100).toFixed(0) + '%"></b></i>';
+  let h = ""; rows.forEach((r, i) => { h += "<div" + (i === 0 || i >= 4 && r[0] !== "Hats lost" ? ' class="opt"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>" + (i === 2 && !kit.ball ? bar(f.liftRatio, f.liftRatio >= 1 ? "bad" : "ok") : i === 3 && !S.post && !down ? bar(f.ratio, f.ratio > 0.8 ? "bad" : f.ratio > 0.5 ? "warn" : "ok") : ""); });
+  if (cardEl.dataset.h !== h) { cardEl.dataset.h = h; cardEl.innerHTML = h; }
+  const rd = fmtN(S.vNow) + " km/h · drag " + fmtN(f.drag) + " N · lift " + fmtN(f.lift) + " N · " + (S.post ? "lift " + pct(f.liftRatio) + "% of weight" : down ? "over" : "tipping " + pct(f.ratio) + "%");
+  if (readout.textContent !== rd) readout.textContent = rd;
+}
+// the key to the colours, bottom left of the stage
+function legend(alpha) {
+  if (alpha < 0.05) return "";
+  let s = '<g class="mk-lab" opacity="' + alpha.toFixed(2) + '" transform="translate(18 ' + (D.H - 40) + ')">';
+  for (let i = 0; i < 32; i++) s += '<rect x="' + i * 5 + '" y="0" width="5.4" height="8" fill="' + RAMP[i * 2] + '"/>';
+  return s + '<text class="lg" x="0" y="22">suction</text><text class="lg" x="160" y="22" text-anchor="end">pressure</text><text class="lg" x="80" y="-6" text-anchor="middle">air on her hide</text></g>';
+}
+let last = 0;
+function tick(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000 || 0.016)); last = now; S.t += dt;
+  const rate = 230 * dt; S.vNow += Math.max(-rate * 1.6, Math.min(rate, S.v - S.vNow)); if (Math.abs(S.v - S.vNow) < 0.3) S.vNow = S.v;
+  const f = events(dt);
+  flowStep(); tailStep(dt); if (S.hat === "off") bobStep(dt);
+  const kit = kitOf(S.pose), X = bodyXf(), M = stageM(X), objs = [];
+  objs.push({ cache: "bld", rev: 0, parts: buildingParts });
+  objs.push({ cache: "rake", rev: 0, parts: rakeParts });
+  tableYaw += (S.yaw - tableYaw) * 0.3; const ta = Math.PI - (tableYaw * Math.PI) / 180, tc = ST([CX, 0, 0]);
+  objs.push({ cache: "table", rev: 0, m: [Math.cos(ta), -Math.sin(ta), 0, Math.sin(ta), Math.cos(ta), 0, 0, 0, 1, tc[0], tc[1], tc[2]], parts: tableParts });
+  fanA += dt * (S.vNow > 0.5 ? 2 + S.vNow * 0.05 : 0); const fc = ST([LX + 0.55, 0, 1.5]), ca = Math.cos(fanA), sa = Math.sin(fanA);
+  objs.push({ cache: "fan", rev: 0, m: [1, 0, 0, 0, ca, -sa, 0, sa, ca, fc[0], fc[1], fc[2]], parts: fanParts });
+  if (S.post) objs.push({ cache: "post", rev: 0, parts: postParts });
+  if (kit.ball) objs.push({ cache: "ring", rev: 0, parts: ringParts });
+  // Gertie, repainted every so often with the pressures the air is putting on her
+  const wantK = S.paint ? Math.min(1, Math.max(0, (S.vNow - 4) / 30)) * PAINT_K : 0; paintK += (wantK - paintK) * 0.2; if (Math.abs(wantK - paintK) < 0.01) paintK = wantK;
+  const pk = Math.round(paintK * 20) / 20;
+  if (pk > 0 ? frameNo - lastPaint >= 9 : S.paintWas !== 0) { lastPaint = frameNo; gRev++; S.paintWas = pk; }
+  if (pk > 0 && lastPaint === frameNo) paintStart();
+  objs.push({ cache: "gertie", rev: S.pose + gRev, m: M, parts: () => kit.parts(pk > 0 ? paintFn : null, pk, RAMP) });
+  if (tail) objs.push({ parts: gertieTail(tail.map((p) => [p[0] - OX, p[1], p[2]]), U) });
+  if (S.hat === "on") { const h = gertieHatM(kit), R = X.R, hr = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]], RR = mul3(R, hr), o = ST(toWorld(X, kit.hatSeat.o)); objs.push({ cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], o[0], o[1], o[2]], parts: () => gertieHat(U) }); }
+  const hatAt = (p, ez, spin) => { const z = gNorm(ez), x0 = gNorm(gCross([Math.sin(spin), Math.cos(spin), 0.01], z)), y0 = gCross(z, x0), o = ST(p); objs.push({ cache: "hat2", rev: 0, m: [x0[0], y0[0], z[0], x0[1], y0[1], z[1], x0[2], y0[2], z[2], o[0], o[1], o[2]], parts: () => gertieHat(U, false) }); };
+  if (S.hat === "off" && bob) { const chin = chinAt(X), d = gSub(bob[1], chin); hatAt(bob[1], d, 0.3); for (const s of [-1, 1]) E.line(ST(chin), ST(gAdd(bob[1], [0, s, 0], 0.09)), 1.6, "#26262b", 0.95, false); }
+  if (hatFly) hatAt(hatFly.p, [Math.sin(hatFly.spin), 0.3, Math.cos(hatFly.spin)], hatFly.spin);
+  for (const b of flyBits) E.sprite(ST(b.p), 0.07 * U, "#f8f8f3", b.a, false, 0);
+  const wind = Math.min(1, S.vNow / 6);
+  if (S.smoke) smokeDraw(1);
+  if (S.wake) wakeDraw(wind);
+  sceneG.innerHTML = E.render(objs) + legend(paintK / PAINT_K);
+  hud(f); storyTick(); syncMarks();
+  requestAnimationFrame(tick);
+}
+
+// ===================== the wind tunnel: the controls =====================
+const $ = (id) => document.getElementById(id);
+const windEl = $("wind"), yawEl = $("yaw");
+const s2v = (s) => VMAX * Math.pow(s / 1000, 1.6), v2s = (v) => 1000 * Math.pow(Math.max(0, v) / VMAX, 1 / 1.6);
+let marksShown = null;
+function syncMarks() {
+  const m = marksNow(); if (marksShown === m) return; marksShown = m;
+  const put = (id, v, on) => { const e = $(id), ok = on && isFinite(v) && v * 3.6 <= VMAX; e.hidden = !ok; if (ok) { e.style.left = "calc(8px + (100% - 16px) * " + (v2s(v * 3.6) / 1000).toFixed(4) + ")"; e.title = e.dataset.t + ": " + kmh(v) + " km/h"; } };
+  put("mk-hat", m.hat, S.hat !== "none"); put("mk-tip", m.tip, !S.post); put("mk-hand", m.hand, !S.post && (S.pose === "stand" || S.pose === "brace") && S.yaw > 60 && S.yaw < 120); put("mk-fly", m.fly, S.post);
+}
+function syncUI() {
+  windEl.value = String(Math.round(v2s(S.v))); $("wind-out").textContent = fmtN(S.v) + " km/h";
+  yawEl.value = String(S.yaw); $("yaw-out").textContent = S.yaw === 0 ? "nose to the wind" : S.yaw === 90 ? "side on" : S.yaw === 180 ? "tail to the wind" : S.yaw + "° off the wind";
+  for (const a of [0, 90, 180]) $("o" + a).setAttribute("aria-pressed", String(S.yaw === a));
+  for (const b of document.querySelectorAll("[data-pose]")) b.setAttribute("aria-pressed", String(b.dataset.pose === S.pose));
+  $("hat").setAttribute("aria-pressed", String(S.hat !== "none")); $("post").setAttribute("aria-pressed", String(S.post));
+  $("smoke").setAttribute("aria-pressed", String(S.smoke)); $("paint").setAttribute("aria-pressed", String(S.paint)); $("wake").setAttribute("aria-pressed", String(S.wake));
+}
+const setWind = (v) => { S.v = Math.round(clamp(v, 0, VMAX)); syncUI(); };
+const setYaw = (a) => { a = Math.round(clamp(a, 0, 180)); if (a === S.yaw) return; S.yaw = a; newSetup(); syncUI(); };
+const setPose = (p) => { if (p === S.pose) return; S.pose = p; newSetup(); syncUI(); if (p === "ball") tell(TXT.ball, true); else if (p === "brace") tell(TXT.brace, true); else if (p === "lie") tell(TXT.lie, true); };
+const setHat = (on) => { S.hat = on ? "on" : "none"; bob = null; hatFly = null; marks = null; voxDirty = true; syncUI(); };
+const setPost = (on) => { S.post = on; newSetup(); syncUI(); tell(on ? TXT.post : TXT.free, true); };
+windEl.addEventListener("input", () => setWind(s2v(+windEl.value)));
+yawEl.addEventListener("input", () => setYaw(+yawEl.value));
+for (const a of [0, 90, 180]) $("o" + a).addEventListener("click", () => setYaw(a));
+for (const b of document.querySelectorAll("[data-pose]")) b.addEventListener("click", () => setPose(b.dataset.pose));
+$("hat").addEventListener("click", () => setHat(S.hat === "none"));
+$("post").addEventListener("click", () => setPost(!S.post));
+for (const k of ["smoke", "paint", "wake"]) $(k).addEventListener("click", () => { S[k] = !S[k]; syncUI(); });
+$("stop").addEventListener("click", () => setWind(0));
+$("gale").addEventListener("click", () => setWind(VMAX));
+stage.addEventListener("keydown", (ev) => {
+  const k = ev.key.toLowerCase(); let used = true;
+  if (k === "arrowright" || k === "arrowup") setWind(S.v + (ev.shiftKey ? 50 : 10)); else if (k === "arrowleft" || k === "arrowdown") setWind(S.v - (ev.shiftKey ? 50 : 10));
+  else if (k === "1") setYaw(0); else if (k === "2") setYaw(90); else if (k === "3") setYaw(180); else if (k === "[") setYaw(S.yaw - 5); else if (k === "]") setYaw(S.yaw + 5);
+  else if (k === "g") { const P = ["stand", "lie", "brace", "ball"]; setPose(P[(P.indexOf(S.pose) + 1) % 4]); } else if (k === "h") setHat(S.hat === "none"); else if (k === "p") setPost(!S.post);
+  else if (k === "s") { S.smoke = !S.smoke; syncUI(); } else if (k === "c") { S.paint = !S.paint; syncUI(); } else if (k === "w") { S.wake = !S.wake; syncUI(); } else if (k === "0" || k === " ") setWind(0); else used = false;
+  if (used) ev.preventDefault();
+});
+window.__fig = { E, S, lb, set: (o) => { if (o.pose !== undefined) setPose(o.pose); if (o.yaw !== undefined) setYaw(o.yaw); if (o.hat !== undefined) setHat(o.hat); if (o.post !== undefined) setPost(o.post); if (o.v !== undefined) setWind(o.v); for (const k of ["smoke", "paint", "wake"]) if (o[k] !== undefined) S[k] = o[k]; syncUI(); }, jump: (v) => { S.v = v; S.vNow = v; syncUI(); }, marks: () => { const m = marksNow(), o = {}; for (const k in m) o[k] = isFinite(m[k]) ? Math.round(m[k] * 3.6) : null; return o; }, forces: () => tunnelForces(cfgNow(), S.vNow / 3.6), perf: () => ({ stepMs, stepsPer, wake: wakePts.length }) };
+if (stage.clientWidth < 560) { E.goal.zoom = 1.75; E.view.zoom = 1.75; }   // on a phone, come in close on her and let the ends of the tunnel run off the screen
+syncUI(); voxelise(); tailReset(); tell(TXT.start, true); requestAnimationFrame(tick);
+
+
+`;
+
+const CSS = `.slide{position:relative;flex:1 1 150px;min-width:120px;display:flex}.slide input{width:100%}
+.slide .mark{position:absolute;top:-7px;width:2px;height:11px;margin-left:-1px;background:var(--mk-warn);border-radius:1px;pointer-events:none}.slide .mark::after{content:attr(data-t);position:absolute;left:5px;top:-5px;font:600 9px var(--anatomy-mono);color:var(--mk-warn);letter-spacing:.04em;white-space:nowrap}
+.slide .mark.lo{top:auto;bottom:-7px}.slide .mark.lo::after{top:auto;bottom:-6px}
+.slide .mark.hi::after{top:-14px;left:-2px}
+.slide .mark[hidden]{display:none}
+.ctl output{min-width:118px}
+.mk-page{width:min(1280px,100% - 28px)}
+.card{position:absolute;left:12px;top:42px;width:min(310px,44%);margin:0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--anatomy-page) 78%,transparent);border:1px solid var(--mk-line);pointer-events:none;backdrop-filter:blur(3px);font:500 11.5px/1.35 var(--anatomy-mono)}
+.card div{display:flex;gap:8px;justify-content:space-between;padding:1px 0}.card dt{opacity:.62;text-transform:uppercase;letter-spacing:.05em;font-size:10px;white-space:nowrap}.card dd{margin:0;text-align:right}
+.card .bar{display:block;height:4px;border-radius:2px;background:var(--mk-line);margin:1px 0 4px;overflow:hidden}.card .bar b{display:block;height:100%;border-radius:2px;background:var(--mk-good)}.card .bar b.warn{background:var(--mk-warn)}.card .bar b.bad{background:var(--mk-danger)}
+.mk-over .lg{font:600 9.5px var(--anatomy-mono);fill:#dfe7ee;letter-spacing:.05em;paint-order:stroke;stroke:#0b0d10;stroke-width:3px}body[data-theme=light] .mk-over .lg{fill:#27323d;stroke:#f4f3ee}
+@media (max-width:560px){.card{width:56%;top:auto;bottom:8px;left:8px;font-size:9.5px;padding:5px 7px}.card dt{font-size:8px}.card .opt{display:none}.mk-read{display:none}.mk-hint{display:none}.mk-story{top:34px}.ctl output{min-width:84px;font-size:.9em}.mk-over .lg{display:none}}`;
+
+const stage = stageHtml({
+  W, H, fig: "Fig 36", title: "Wind Tunnel", xray: false,
+  label: "A cow in a hard hat and an orange hi-vis vest stands on a turntable in a glass-sided wind tunnel, with a honeycomb and a rake of smoke nozzles upstream and a catch net and a fan downstream. Threads of smoke bend round her, her hide is tinted red where the air presses and blue where it pulls, and a haze marks the wake behind her. As the wind rises her hat blows off and hangs by its strap, then she tips over and slides to the net, or, held on a post, lifts off the floor.",
+  keysHelp: "Wind tunnel: left and right change the wind (hold shift for bigger steps), 0 or space stops the fan; 1, 2 and 3 turn her head on, side on and tail on, and the square brackets turn her five degrees at a time; G changes the cow, H takes her hat off, P puts her on the post; S, C and W show or hide the smoke, the pressure colours and the wake; drag to look round",
+  extra: `<dl class="card" id="card"></dl>`,
+});
+
+const CONTROLS = `<div class="ctl" role="group" aria-label="Wind tunnel controls">
+  <div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="slide"><input id="wind" type="range" min="0" max="1000" step="1" value="0" aria-label="Wind speed, from still air to 1,200 kilometres an hour"><i class="mark" id="mk-hat" data-t="hat" hidden></i><i class="mark lo" id="mk-tip" data-t="over she goes" hidden></i><i class="mark hi" id="mk-hand" data-t="3,000 N" hidden></i><i class="mark" id="mk-fly" data-t="flies" hidden></i></div><output id="wind-out"></output></div>
+  <div class="ctl-row"><span class="ctl-label">Facing</span><button type="button" id="o0" aria-pressed="false" title="Nose to the wind (1)">Head on</button><button type="button" id="o90" aria-pressed="true" title="Side to the wind (2)">Side on</button><button type="button" id="o180" aria-pressed="false" title="Tail to the wind (3)">Tail on</button></div>
+  <div class="ctl-row"><span class="ctl-label">Turn her</span><div class="slide"><input id="yaw" type="range" min="0" max="180" step="1" value="90" aria-label="How far she is turned from facing the wind, in degrees"></div><output id="yaw-out"></output></div>
+  <div class="ctl-row wide"><span class="ctl-label">Cow</span><button type="button" data-pose="stand" aria-pressed="true">Gertie<small>standing</small></button><button type="button" data-pose="lie" aria-pressed="false">Lying down<small>low profile</small></button><button type="button" data-pose="brace" aria-pressed="false">Braced<small>legs wide</small></button><button type="button" data-pose="ball" aria-pressed="false">Spherical cow<small>as in physics</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Kit</span><button type="button" id="hat" aria-pressed="true" title="Hard hat on or off (H)">Hard hat</button><button type="button" id="post" aria-pressed="false" title="Put her on a post so she can only go up (P)">On a post</button></div>
+  <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="smoke" aria-pressed="true" title="Smoke (S)">Smoke</button><button type="button" id="paint" aria-pressed="true" title="Pressure colours (C)">Pressure</button><button type="button" id="wake" aria-pressed="true" title="The wake (W)">Wake</button></div>
+  <div class="ctl-row"><span class="ctl-label">Fan</span><button type="button" id="stop" title="Stop the fan (0)">Stop</button><button type="button" id="gale" class="danger" title="Everything it has">Flat out</button></div>
+</div>`;
+
+const foot = footHtml({
+  theme, slug: "wind-tunnel",
+  real: "her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from.",
+  made: "the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is slow, thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. No cows were harmed. Several hats were.",
+});
+const name = theme === "light" ? "light.html" : "index.html";
+writeFileSync(join(HERE, name), pageMk2({
+  k, title: "Wind Tunnel", fig: "Fig 36", hint: "Turn the wind up and see what goes first", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
+  caption: "Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it.",
+  script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
+}));
+console.log("wrote", name);
