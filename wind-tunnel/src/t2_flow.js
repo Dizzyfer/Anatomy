@@ -14,33 +14,87 @@ function voxelise() {
   voxDirty = false; voxAt = frameNo;
 }
 // how fast the toy air moves for a given dial speed: slow enough to watch at a breeze, as fast as the method allows in a gale
-const latticeU = (kmh) => (kmh < 0.5 ? 0 : 0.04 + 0.085 * Math.sqrt(Math.min(1, kmh / 420)));
+const latticeU = (kmh) => (kmh < 0.5 ? 0 : 0.035 + 0.095 * Math.sqrt(Math.min(1, kmh / VMAX)));
 
 // ---- smoke: a thread from each nozzle, made of beads let go one after another and carried along by the air ----
-const BEADS = 170, NN = NOZ.length, sm = { p: new Float32Array(NN * BEADS * 3), age: new Float32Array(NN * BEADS).fill(-1), head: 0, wait: 0 }, vv = [0, 0, 0];
-function smokeStep() {
-  const P = sm.p, A = sm.age, n = NN * BEADS;
-  for (let i = 0; i < n; i++) { if (A[i] < 0) continue; const j = i * 3; lb.sample(P[j], P[j + 1], P[j + 2], vv, false); P[j] += vv[0]; P[j + 1] += vv[1]; P[j + 2] += vv[2]; A[i]++; if (P[j] > NX - 0.6 || P[j] < 0 || lb.isSolid(P[j], P[j + 1], P[j + 2])) A[i] = -1; }
-  if (lb.U < 0.004) return;
-  sm.wait -= lb.U; if (sm.wait > 0) return; sm.wait += 0.42;
-  sm.head = (sm.head + 1) % BEADS;
-  for (let k = 0; k < NN; k++) { const i = k * BEADS + sm.head, j = i * 3, c = NOZ[k]; P[j] = c[0] / CELL + 0.4; P[j + 1] = (c[1] + LY / 2) / CELL; P[j + 2] = c[2] / CELL; A[i] = 0; }
+// How fast the smoke and dust cross the screen: slowed down so that you can follow it, but always quicker for more wind.
+// In cells per sixtieth of a second: a breeze drifts, a gale streaks, and flat out it crosses the tunnel in under half a second.
+const visSpeed = (kmh) => (kmh < 0.3 ? 0 : 0.06 + 2.4 * Math.pow(kmh / VMAX, 0.6));
+const slowMo = (kmh) => { const v = visSpeed(kmh) * CELL * 60; return v > 0 ? kmh / 3.6 / v : 1; };
+const BEADS = 130, GAP = 0.6, NN = NOZ.length, sm = { p: new Float32Array(NN * BEADS * 3), age: new Float32Array(NN * BEADS).fill(-1), sp: new Float32Array(NN * BEADS), head: 0, still: 0, gap: 0, run: 0 }, vv = [0, 0, 0];
+// dust: flecks let in all over the mouth of the tunnel and carried by the same air. Each is drawn as the streak it made this frame
+const DUST = 170, du = { p: new Float32Array(DUST * 3), d: new Float32Array(DUST * 3), sp: new Float32Array(DUST), on: 0 };
+let dseed = 7; const drand = () => { dseed = (dseed * 16807) % 2147483647; return dseed / 2147483647; };
+const dustSpawn = (i, anywhere) => { const j = i * 3; du.p[j] = anywhere ? 1 + drand() * (NX - 3) : 0.6 + drand(); du.p[j + 1] = 0.6 + drand() * (NY - 1.2); du.p[j + 2] = 0.4 + Math.pow(drand(), 1.25) * (NZ - 1); du.d[j] = du.d[j + 1] = du.d[j + 2] = 0; };
+for (let i = 0; i < DUST; i++) dustSpawn(i, true);
+function smokeStep(dt) {
+  const P = sm.p, A = sm.age, SP = sm.sp, n = NN * BEADS, vis = visSpeed(S.vNow) * dt * 60, ur = 1 / Math.max(lb.U, 0.012);
+  if (vis <= 0) { sm.still += dt; if (sm.still > 2.5) A.fill(-1); du.on = 0; return; }
+  sm.still = 0;
+  const N = Math.max(1, Math.ceil(vis / GAP)), h = (vis / N) * ur; sm.run += vis;
+  for (let s = 0; s < N; s++) {
+    for (let i = 0; i < n; i++) { if (A[i] < 0) continue; const j = i * 3; lb.sample(P[j], P[j + 1], P[j + 2], vv, false); P[j] += vv[0] * h; P[j + 1] += vv[1] * h; P[j + 2] += vv[2] * h; A[i]++; SP[i] = Math.sqrt(vv[0] * vv[0] + vv[1] * vv[1] + vv[2] * vv[2]) * ur; if (P[j] > NX - 0.6 || P[j] < 0 || lb.isSolid(P[j], P[j + 1], P[j + 2])) A[i] = -1; }
+    sm.gap += vis / N; if (sm.gap < GAP) continue; sm.gap -= GAP;   // a new bead from each nozzle every 0.6 of a cell of travel
+    sm.head = (sm.head + 1) % BEADS;
+    for (let k = 0; k < NN; k++) { const i = k * BEADS + sm.head, j = i * 3, c = NOZ[k]; P[j] = c[0] / CELL + 0.4; P[j + 1] = (c[1] + LY / 2) / CELL; P[j + 2] = c[2] / CELL; A[i] = 0; SP[i] = 1; }
+  }
+  // the dust: more of it the harder it blows
+  const D = du.p, DD = du.d; du.on = Math.round(Math.min(DUST, 40 + 130 * Math.min(1, S.vNow / 300)));
+  for (let i = 0; i < du.on; i++) {
+    const j = i * 3, x0 = D[j], y0 = D[j + 1], z0 = D[j + 2]; let sp = 0;
+    for (let s = 0; s < N; s++) { lb.sample(D[j], D[j + 1], D[j + 2], vv, false); D[j] += vv[0] * h; D[j + 1] += vv[1] * h; D[j + 2] += vv[2] * h; sp = Math.sqrt(vv[0] * vv[0] + vv[1] * vv[1] + vv[2] * vv[2]) * ur; }
+    DD[j] = D[j] - x0; DD[j + 1] = D[j + 1] - y0; DD[j + 2] = D[j + 2] - z0; du.sp[i] = sp;
+    if (D[j] > NX - 0.8 || D[j] < 0.3 || lb.isSolid(D[j], D[j + 1], D[j + 2]) || (sp < 0.06 && drand() < 0.02)) dustSpawn(i, false);
+  }
 }
+// smoke colours by how fast the air it is in is going, against the air coming down the tunnel: wake, ordinary, squeezed and speeding
+const SMK = []; for (let i = 0; i < 24; i++) { const r = (i / 23) * 1.8; SMK.push(lightTheme ? (r < 1.25 ? gMix("#6a44c9", "#2c3744", Math.min(1, r / 0.8)) : gMix("#2c3744", "#c2410c", Math.min(1, (r - 1.25) / 0.45))) : (r < 1.25 ? gMix("#8d74ff", "#eef5fa", Math.min(1, r / 0.8)) : gMix("#eef5fa", "#ffb651", Math.min(1, (r - 1.25) / 0.45)))); }
+const smkCol = (r) => SMK[Math.max(0, Math.min(23, Math.round((r / 1.8) * 23)))];
 function smokeDraw(alpha) {
   if (alpha < 0.02) return;
-  const P = sm.p, A = sm.age, col = PALT.smoke, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0];
+  const P = sm.p, A = sm.age, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0], al = alpha * Math.max(0, 1 - sm.still / 2.5), wide = 1.9 + 1.1 * Math.min(1, S.vNow / 500);
   for (let k = 0; k < NN; k++) {
     for (let m = 0; m < BEADS - 1; m++) {
       const i0 = k * BEADS + ((sm.head - m + BEADS * 2) % BEADS), i1 = k * BEADS + ((sm.head - m - 1 + BEADS * 2) % BEADS);
       if (A[i0] < 0 || A[i1] < 0) continue;
       const j0 = i0 * 3, j1 = i1 * 3, dx = P[j0] - P[j1], dy = P[j0 + 1] - P[j1 + 1], dz = P[j0 + 2] - P[j1 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d > 3.2) continue;
-      const fade = Math.min(1, (BEADS - m) / 30) * Math.min(1, (m + 2) / 6) * (1 - Math.min(0.75, Math.max(0, d - 0.6) / 3.4));
+      if (d > 4) continue;
+      const fade = Math.min(1, (BEADS - m) / 30) * Math.min(1, (m + 2) / 6) * (1 - Math.min(0.7, Math.max(0, d - 0.7) / 3.4)), col = smkCol(sm.sp[i0]);
       a[0] = ox + P[j0] * s; a[1] = oy + P[j0 + 1] * s; a[2] = P[j0 + 2] * s; b[0] = ox + P[j1] * s; b[1] = oy + P[j1 + 1] * s; b[2] = P[j1 + 2] * s;
-      E.line(a, b, 1.7, col, alpha * fade * (lightTheme ? 0.6 : 0.55), false);
+      E.line(a, b, wide, col, al * fade * (lightTheme ? 0.72 : 0.78), false);
+      E.line(a, b, wide * 3.2, col, al * fade * (lightTheme ? 0.07 : 0.085), !lightTheme);   // a soft edge, so that it reads as smoke and not as wire
     }
   }
 }
+function dustDraw(alpha) {
+  if (alpha < 0.02 || !du.on) return;
+  const D = du.p, DD = du.d, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0], col = lightTheme ? "#5b4a2c" : "#ffe9bf", trail = 1.9;
+  for (let i = 0; i < du.on; i++) {
+    const j = i * 3; let dx = DD[j] * trail, dy = DD[j + 1] * trail, dz = DD[j + 2] * trail; const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (l < 0.18) { const k = 0.18 / (l || 1); if (l < 1e-4) { dx = 0.18; dy = dz = 0; } else { dx *= k; dy *= k; dz *= k; } }
+    const edge = Math.min(1, D[j] / 3, (NX - D[j]) / 3);
+    a[0] = ox + D[j] * s; a[1] = oy + D[j + 1] * s; a[2] = D[j + 2] * s; b[0] = a[0] - dx * s; b[1] = a[1] - dy * s; b[2] = a[2] - dz * s;
+    E.line(a, b, 1.1 + (i % 3) * 0.3, col, alpha * edge * (lightTheme ? 0.42 : 0.4) * (0.45 + 0.55 * ((i * 7) % 10) / 10), !lightTheme);
+  }
+}
+// ---- near the speed of sound: mist where the pressure on her has dropped furthest (moist air turns to cloud when it is stretched) ----
+let mistPts = [];
+function mistFind() {
+  mistPts = []; const mach = S.vNow / 3.6 / AIR.SOUND; if (mach < 0.7 || uEff < 0.03) return;
+  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, kit.ball ? kit.ball.c : [0.2, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
+  let lo = 0; const hit = [];
+  for (let k = Math.max(1, k0 - 9); k <= Math.min(NZ, k0 + 10); k++) for (let j = Math.max(1, j0 - 12); j <= Math.min(NY, j0 + 12); j++) for (let i = Math.max(1, i0 - 13); i <= Math.min(NX, i0 + 15); i++) {
+    if ((i + j + k) % 2) continue; const q = lb.idx(i, j, k); if (lb.solid[q]) continue; const cp = (lb.pAvg[q] - ref) / q2; if (cp < -1) { hit.push(i, j, k, cp); if (cp < lo) lo = cp; }
+  }
+  const cut = Math.min(-1.1, lo * 0.8);   // only the deepest of the low pressure: the edges the air is whipping round
+  for (let n = 0; n < hit.length && mistPts.length < 260; n += 4) if (hit[n + 3] < cut) mistPts.push([(hit[n] - 0.5) * CELL, -LY / 2 + (hit[n + 1] - 0.5) * CELL, (hit[n + 2] - 0.5) * CELL, Math.min(1, (cut - hit[n + 3]) / (cut - lo + 1e-6) + 0.25)]);
+}
+function mistDraw() { const mach = S.vNow / 3.6 / AIR.SOUND, k = Math.min(1, Math.max(0, (mach - 0.7) / 0.2)); if (k < 0.02) return; for (const w of mistPts) E.sprite(ST(w), 0.17 * U, lightTheme ? "#ffffff" : "#eaf4ff", k * w[3] * (lightTheme ? 0.45 : 0.09), !lightTheme, 0); }
+// ---- puffs of floor dust kicked up when something lands, whisked off down the tunnel ----
+let puffs = [];
+function puffAt(w, n, big) { for (let i = 0; i < n; i++) puffs.push({ p: [w[0] + (drand() - 0.5) * 0.9 * big, w[1] + (drand() - 0.5) * 0.9 * big, 0.08 + drand() * 0.25], v: [(drand() - 0.3) * 2.5, (drand() - 0.5) * 3, 0.6 + drand() * 1.8], r: (0.16 + drand() * 0.2) * big, a: 0.75 + drand() * 0.25 }); }
+function puffStep(dt) { const blow = visSpeed(S.vNow) * CELL * 60 * 0.7; for (const q of puffs) { q.v[0] += (blow - q.v[0]) * Math.min(1, dt * 2.5); q.v[2] -= q.v[2] * dt * 1.5; for (let k = 0; k < 3; k++) q.p[k] += q.v[k] * dt; q.r += dt * 0.35; q.a -= dt * (0.55 + blow * 0.12); } puffs = puffs.filter((q) => q.a > 0 && q.p[0] < LX + 1); }
+function puffDraw() { for (const q of puffs) E.sprite(ST(q.p), q.r * U, lightTheme ? "#a39a88" : "#cbbfa6", q.a * (lightTheme ? 0.4 : 0.3), false, 0); }
 // ---- the wake: wherever the air (averaged over a little while) has lost more than half its speed ----
 let wakePts = [];
 function wakeFind() {
@@ -52,7 +106,7 @@ function wakeFind() {
   }
   if (wakePts.length > 900) wakePts = [];   // the whole tunnel is not a wake: the air is still getting going
 }
-function wakeDraw(alpha) { if (alpha < 0.02) return; for (const w of wakePts) E.sprite(ST(w), 0.21 * U, PALT.wake, alpha * w[3] * (lightTheme ? 0.09 : 0.045), !lightTheme, 0); }
+function wakeDraw(alpha) { if (alpha < 0.02) return; for (const w of wakePts) E.sprite(ST(w), 0.22 * U, PALT.wake, alpha * w[3] * (lightTheme ? 0.11 : 0.07), !lightTheme, 0); }
 
 // ---- pressure paint: blue where the air pulls (suction), red where it pushes ----
 const RAMP = []; for (let i = 0; i < 64; i++) { const cp = -1.5 + (2.5 * i) / 63; RAMP.push(cp < 0 ? gMix("#f2efe9", "#1f5fbf", Math.pow(-cp / 1.5, 0.8)) : gMix("#f2efe9", "#d1261f", Math.pow(cp, 0.8))); }
@@ -100,13 +154,14 @@ function bobStep(dt) {
   for (let s = 0; s < 3; s++) stringStep(bob, bobV, chin, 0.32, 0.107, dt / 3, X, null);
 }
 // one frame of air: as many solver steps as the machine can spare
-function flowStep() {
+function flowStep(dt) {
   frameNo++;
   if (voxDirty && frameNo - voxAt >= 2) voxelise();
   const target = latticeU(S.vNow);
   const n = window.__mk2fixed ? 2 : stepsPer >= 1 ? stepsPer : frameNo % 2, t0 = performance.now();   // on a slow machine: one step every other frame, and the smoke just moves more slowly
-  for (let s = 0; s < n; s++) { lb.U += Math.max(-0.0012, Math.min(0.0009, target - lb.U)); lb.gy = lb.U * 0.03 * Math.sin(lb.steps * 0.011); lb.gz = lb.U * 0.02 * Math.sin(lb.steps * 0.0077 + 1); lb.step(); smokeStep(); uEff += (lb.U - uEff) * 0.03; }
+  for (let s = 0; s < n; s++) { lb.U += Math.max(-0.0012, Math.min(0.0009, target - lb.U)); lb.gy = lb.U * 0.03 * Math.sin(lb.steps * 0.011); lb.gz = lb.U * 0.02 * Math.sin(lb.steps * 0.0077 + 1); lb.step(); uEff += (lb.U - uEff) * 0.03; }
   if (n > 0) { const ms = (performance.now() - t0) / n; stepMs += (ms - stepMs) * 0.08; }
   if (frameNo % 30 === 0) stepsPer = stepMs > 15 ? 0.5 : stepMs > 8 ? 1 : stepMs < 3.2 ? 3 : 2;
   if (S.wake && frameNo % 6 === 0) wakeFind();
+  if (frameNo % 6 === 3) mistFind();
 }

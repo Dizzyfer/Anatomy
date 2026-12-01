@@ -17,7 +17,9 @@ Keyboard: left/right = wind (shift for bigger steps), 0 or Space = stop the fan,
 
 ## What you see
 
-- **Smoke:** nineteen threads from a rake of nozzles, bending round her and tangling in the wake.
+- **Smoke:** nineteen threads from a rake of nozzles, bending round her and tangling in the wake. They are coloured by how fast the air they are in is moving: violet where it has stalled in the wake, white in the open stream, amber where it is squeezed past her and speeds up.
+- **Dust:** flecks let in across the whole mouth of the tunnel, each drawn as the streak it made in the last frame, so the faster the air the longer the streak.
+- **Speed you can see:** the smoke and dust cross the screen faster for every extra km/h, all the way to the top of the dial. It is slow motion, and the panel says how slow: hardly at all in a breeze, about 8 times at 150 km/h, about 17 times at 1,000.
 - **Pressure colours** on her hide: red where the air is pressing on her, blue where it is pulling. Her patches show through.
 - **The wake:** a haze wherever the air behind her has lost more than half its speed.
 - **Her tail** streams in clean air and flaps about in the wake.
@@ -58,7 +60,8 @@ Made up, or guessed:
 - **The hat:** it leaves her head when the wind's push on it matches its own weight (0.4 kg), and once hanging it catches the wind like an open cup.
 - **The ball:** a cow as dense as water, sitting in a ring 60 cm across, and how sharply her drag steps down.
 - **Left out:** sliding (on a real floor she would skid before she tipped), anything to do with the speed of sound (at 1,000 km/h she is at Mach 0.82, and the simple formula is a rough guide well before that), and the fact that a real cow would not stand still for any of this.
-- **The toy air is slow and thick.** It moves at a walking pace you can watch, at a Reynolds number of a couple of hundred at most where the real one is in the millions, in a tunnel she fills a sixth of. Its shapes are right: where it presses, where it pulls, where the wake sits. Its numbers are not, which is why the forces on the gauges come from the formula and not from the smoke. The solver's own drag on a test ball came out well above what is measured for a ball in open air.
+- **For effect:** the way she rocks on her feet as the wind gets close to tipping her, the building shaking when the fan is flat out and when she lands, the puffs of floor dust, and the mist that gathers on her above about Mach 0.7. The mist is drawn where the solver's pressure is lowest, which is where moist air does turn to cloud round a fast aircraft; whether it would round a cow is anyone's guess.
+- **The toy air is thick, and the solver itself is slow.** Its flow develops at its own pace, at a Reynolds number of a couple of hundred at most where the real one is in the millions, in a tunnel she fills a sixth of. Its shapes are right: where it presses, where it pulls, where the wake sits. Its numbers are not, which is why the forces on the gauges come from the formula and not from the smoke. The solver's own drag on a test ball came out well above what is measured for a ball in open air.
 
 Not checked: it has been run in a headless browser, in both themes and at phone width, stepping the frames by hand. It has not been tried on a real phone or timed on a real graphics card; if the solver is slow on your machine it takes fewer steps a frame and the smoke simply moves more slowly.
 

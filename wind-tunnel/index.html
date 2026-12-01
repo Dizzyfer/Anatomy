@@ -206,7 +206,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
   <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="smoke" aria-pressed="true" title="Smoke (S)">Smoke</button><button type="button" id="paint" aria-pressed="true" title="Pressure colours (C)">Pressure</button><button type="button" id="wake" aria-pressed="true" title="The wake (W)">Wake</button></div>
   <div class="ctl-row"><span class="ctl-label">Fan</span><button type="button" id="stop" title="Stop the fan (0)">Stop</button><button type="button" id="gale" class="danger" title="Everything it has">Flat out</button></div>
 </div></figure>
-<p class="mk-cap">Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from. <b>Made up:</b> the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is slow, thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. No cows were harmed. Several hats were.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="light.html">Light version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/wind-tunnel">Source</a></p></main><script type="module">
+<p class="mk-cap">Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from. <b>Made up:</b> the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="light.html">Light version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/wind-tunnel">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -1535,12 +1535,13 @@ function bodyXf() {
   const kit = kitOf(S.pose), ph = Math.PI - (S.yaw * Math.PI) / 180, c = Math.cos(ph), s = Math.sin(ph), st = kit.stance;
   let R = [c, -s, 0, s, c, 0, 0, 0, 1], t = [CX, 0, S.hover];
   if (kit.ball) { if (S.tipA > 0) { const roll = S.tipA, R2 = kit.ball.R; R = mul3(rodrigues([0, 1, 0], roll), R); const zc = kit.ball.c[2], drop = Math.min(0.07, roll * R2 * 0.25), cw = [CX + roll * R2, 0, zc - drop], rc = app3(R, [0, 0, zc]); t = [cw[0] - rc[0], cw[1] - rc[1], cw[2] - rc[2]]; } return { R, t }; }
-  if (S.tipA > 0) {
+  const tipA = S.tipA > 0 ? S.tipA : S.rock || 0;
+  if (tipA > 0) {
     let ax, pv;
     if (S.tipKind === "roll") { ax = [c, s, 0]; pv = [0, (-s > 0 ? 1 : -1) * st.halfY, 0]; } else { ax = [-s, c, 0]; pv = [c > 0 ? st.xFront : st.xRear, 0, 0]; }
     if (ax[1] < 0) ax = [-ax[0], -ax[1], 0];
     const P = app3(R, pv); P[0] += t[0]; P[1] += t[1];
-    const Q = rodrigues(ax, S.tipA), R1 = mul3(Q, R), d = app3(Q, [t[0] - P[0], t[1] - P[1], t[2] - P[2]]);
+    const Q = rodrigues(ax, tipA), R1 = mul3(Q, R), d = app3(Q, [t[0] - P[0], t[1] - P[1], t[2] - P[2]]);
     R = R1; t = [d[0] + P[0] + S.slide, d[1] + P[1], d[2] + P[2]];
     let lo = 0; for (const h of kit.hull) { const w = app3(R, h); if (w[2] + t[2] < lo) lo = w[2] + t[2]; }
     t[2] -= lo;
@@ -1620,33 +1621,87 @@ function voxelise() {
   voxDirty = false; voxAt = frameNo;
 }
 // how fast the toy air moves for a given dial speed: slow enough to watch at a breeze, as fast as the method allows in a gale
-const latticeU = (kmh) => (kmh < 0.5 ? 0 : 0.04 + 0.085 * Math.sqrt(Math.min(1, kmh / 420)));
+const latticeU = (kmh) => (kmh < 0.5 ? 0 : 0.035 + 0.095 * Math.sqrt(Math.min(1, kmh / VMAX)));
 
 // ---- smoke: a thread from each nozzle, made of beads let go one after another and carried along by the air ----
-const BEADS = 170, NN = NOZ.length, sm = { p: new Float32Array(NN * BEADS * 3), age: new Float32Array(NN * BEADS).fill(-1), head: 0, wait: 0 }, vv = [0, 0, 0];
-function smokeStep() {
-  const P = sm.p, A = sm.age, n = NN * BEADS;
-  for (let i = 0; i < n; i++) { if (A[i] < 0) continue; const j = i * 3; lb.sample(P[j], P[j + 1], P[j + 2], vv, false); P[j] += vv[0]; P[j + 1] += vv[1]; P[j + 2] += vv[2]; A[i]++; if (P[j] > NX - 0.6 || P[j] < 0 || lb.isSolid(P[j], P[j + 1], P[j + 2])) A[i] = -1; }
-  if (lb.U < 0.004) return;
-  sm.wait -= lb.U; if (sm.wait > 0) return; sm.wait += 0.42;
-  sm.head = (sm.head + 1) % BEADS;
-  for (let k = 0; k < NN; k++) { const i = k * BEADS + sm.head, j = i * 3, c = NOZ[k]; P[j] = c[0] / CELL + 0.4; P[j + 1] = (c[1] + LY / 2) / CELL; P[j + 2] = c[2] / CELL; A[i] = 0; }
+// How fast the smoke and dust cross the screen: slowed down so that you can follow it, but always quicker for more wind.
+// In cells per sixtieth of a second: a breeze drifts, a gale streaks, and flat out it crosses the tunnel in under half a second.
+const visSpeed = (kmh) => (kmh < 0.3 ? 0 : 0.06 + 2.4 * Math.pow(kmh / VMAX, 0.6));
+const slowMo = (kmh) => { const v = visSpeed(kmh) * CELL * 60; return v > 0 ? kmh / 3.6 / v : 1; };
+const BEADS = 130, GAP = 0.6, NN = NOZ.length, sm = { p: new Float32Array(NN * BEADS * 3), age: new Float32Array(NN * BEADS).fill(-1), sp: new Float32Array(NN * BEADS), head: 0, still: 0, gap: 0, run: 0 }, vv = [0, 0, 0];
+// dust: flecks let in all over the mouth of the tunnel and carried by the same air. Each is drawn as the streak it made this frame
+const DUST = 170, du = { p: new Float32Array(DUST * 3), d: new Float32Array(DUST * 3), sp: new Float32Array(DUST), on: 0 };
+let dseed = 7; const drand = () => { dseed = (dseed * 16807) % 2147483647; return dseed / 2147483647; };
+const dustSpawn = (i, anywhere) => { const j = i * 3; du.p[j] = anywhere ? 1 + drand() * (NX - 3) : 0.6 + drand(); du.p[j + 1] = 0.6 + drand() * (NY - 1.2); du.p[j + 2] = 0.4 + Math.pow(drand(), 1.25) * (NZ - 1); du.d[j] = du.d[j + 1] = du.d[j + 2] = 0; };
+for (let i = 0; i < DUST; i++) dustSpawn(i, true);
+function smokeStep(dt) {
+  const P = sm.p, A = sm.age, SP = sm.sp, n = NN * BEADS, vis = visSpeed(S.vNow) * dt * 60, ur = 1 / Math.max(lb.U, 0.012);
+  if (vis <= 0) { sm.still += dt; if (sm.still > 2.5) A.fill(-1); du.on = 0; return; }
+  sm.still = 0;
+  const N = Math.max(1, Math.ceil(vis / GAP)), h = (vis / N) * ur; sm.run += vis;
+  for (let s = 0; s < N; s++) {
+    for (let i = 0; i < n; i++) { if (A[i] < 0) continue; const j = i * 3; lb.sample(P[j], P[j + 1], P[j + 2], vv, false); P[j] += vv[0] * h; P[j + 1] += vv[1] * h; P[j + 2] += vv[2] * h; A[i]++; SP[i] = Math.sqrt(vv[0] * vv[0] + vv[1] * vv[1] + vv[2] * vv[2]) * ur; if (P[j] > NX - 0.6 || P[j] < 0 || lb.isSolid(P[j], P[j + 1], P[j + 2])) A[i] = -1; }
+    sm.gap += vis / N; if (sm.gap < GAP) continue; sm.gap -= GAP;   // a new bead from each nozzle every 0.6 of a cell of travel
+    sm.head = (sm.head + 1) % BEADS;
+    for (let k = 0; k < NN; k++) { const i = k * BEADS + sm.head, j = i * 3, c = NOZ[k]; P[j] = c[0] / CELL + 0.4; P[j + 1] = (c[1] + LY / 2) / CELL; P[j + 2] = c[2] / CELL; A[i] = 0; SP[i] = 1; }
+  }
+  // the dust: more of it the harder it blows
+  const D = du.p, DD = du.d; du.on = Math.round(Math.min(DUST, 40 + 130 * Math.min(1, S.vNow / 300)));
+  for (let i = 0; i < du.on; i++) {
+    const j = i * 3, x0 = D[j], y0 = D[j + 1], z0 = D[j + 2]; let sp = 0;
+    for (let s = 0; s < N; s++) { lb.sample(D[j], D[j + 1], D[j + 2], vv, false); D[j] += vv[0] * h; D[j + 1] += vv[1] * h; D[j + 2] += vv[2] * h; sp = Math.sqrt(vv[0] * vv[0] + vv[1] * vv[1] + vv[2] * vv[2]) * ur; }
+    DD[j] = D[j] - x0; DD[j + 1] = D[j + 1] - y0; DD[j + 2] = D[j + 2] - z0; du.sp[i] = sp;
+    if (D[j] > NX - 0.8 || D[j] < 0.3 || lb.isSolid(D[j], D[j + 1], D[j + 2]) || (sp < 0.06 && drand() < 0.02)) dustSpawn(i, false);
+  }
 }
+// smoke colours by how fast the air it is in is going, against the air coming down the tunnel: wake, ordinary, squeezed and speeding
+const SMK = []; for (let i = 0; i < 24; i++) { const r = (i / 23) * 1.8; SMK.push(lightTheme ? (r < 1.25 ? gMix("#6a44c9", "#2c3744", Math.min(1, r / 0.8)) : gMix("#2c3744", "#c2410c", Math.min(1, (r - 1.25) / 0.45))) : (r < 1.25 ? gMix("#8d74ff", "#eef5fa", Math.min(1, r / 0.8)) : gMix("#eef5fa", "#ffb651", Math.min(1, (r - 1.25) / 0.45)))); }
+const smkCol = (r) => SMK[Math.max(0, Math.min(23, Math.round((r / 1.8) * 23)))];
 function smokeDraw(alpha) {
   if (alpha < 0.02) return;
-  const P = sm.p, A = sm.age, col = PALT.smoke, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0];
+  const P = sm.p, A = sm.age, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0], al = alpha * Math.max(0, 1 - sm.still / 2.5), wide = 1.9 + 1.1 * Math.min(1, S.vNow / 500);
   for (let k = 0; k < NN; k++) {
     for (let m = 0; m < BEADS - 1; m++) {
       const i0 = k * BEADS + ((sm.head - m + BEADS * 2) % BEADS), i1 = k * BEADS + ((sm.head - m - 1 + BEADS * 2) % BEADS);
       if (A[i0] < 0 || A[i1] < 0) continue;
       const j0 = i0 * 3, j1 = i1 * 3, dx = P[j0] - P[j1], dy = P[j0 + 1] - P[j1 + 1], dz = P[j0 + 2] - P[j1 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d > 3.2) continue;
-      const fade = Math.min(1, (BEADS - m) / 30) * Math.min(1, (m + 2) / 6) * (1 - Math.min(0.75, Math.max(0, d - 0.6) / 3.4));
+      if (d > 4) continue;
+      const fade = Math.min(1, (BEADS - m) / 30) * Math.min(1, (m + 2) / 6) * (1 - Math.min(0.7, Math.max(0, d - 0.7) / 3.4)), col = smkCol(sm.sp[i0]);
       a[0] = ox + P[j0] * s; a[1] = oy + P[j0 + 1] * s; a[2] = P[j0 + 2] * s; b[0] = ox + P[j1] * s; b[1] = oy + P[j1 + 1] * s; b[2] = P[j1 + 2] * s;
-      E.line(a, b, 1.7, col, alpha * fade * (lightTheme ? 0.6 : 0.55), false);
+      E.line(a, b, wide, col, al * fade * (lightTheme ? 0.72 : 0.78), false);
+      E.line(a, b, wide * 3.2, col, al * fade * (lightTheme ? 0.07 : 0.085), !lightTheme);   // a soft edge, so that it reads as smoke and not as wire
     }
   }
 }
+function dustDraw(alpha) {
+  if (alpha < 0.02 || !du.on) return;
+  const D = du.p, DD = du.d, s = CELL * U, ox = -OX * U, oy = (-LY / 2) * U, a = [0, 0, 0], b = [0, 0, 0], col = lightTheme ? "#5b4a2c" : "#ffe9bf", trail = 1.9;
+  for (let i = 0; i < du.on; i++) {
+    const j = i * 3; let dx = DD[j] * trail, dy = DD[j + 1] * trail, dz = DD[j + 2] * trail; const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (l < 0.18) { const k = 0.18 / (l || 1); if (l < 1e-4) { dx = 0.18; dy = dz = 0; } else { dx *= k; dy *= k; dz *= k; } }
+    const edge = Math.min(1, D[j] / 3, (NX - D[j]) / 3);
+    a[0] = ox + D[j] * s; a[1] = oy + D[j + 1] * s; a[2] = D[j + 2] * s; b[0] = a[0] - dx * s; b[1] = a[1] - dy * s; b[2] = a[2] - dz * s;
+    E.line(a, b, 1.1 + (i % 3) * 0.3, col, alpha * edge * (lightTheme ? 0.42 : 0.4) * (0.45 + 0.55 * ((i * 7) % 10) / 10), !lightTheme);
+  }
+}
+// ---- near the speed of sound: mist where the pressure on her has dropped furthest (moist air turns to cloud when it is stretched) ----
+let mistPts = [];
+function mistFind() {
+  mistPts = []; const mach = S.vNow / 3.6 / AIR.SOUND; if (mach < 0.7 || uEff < 0.03) return;
+  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, kit.ball ? kit.ball.c : [0.2, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
+  let lo = 0; const hit = [];
+  for (let k = Math.max(1, k0 - 9); k <= Math.min(NZ, k0 + 10); k++) for (let j = Math.max(1, j0 - 12); j <= Math.min(NY, j0 + 12); j++) for (let i = Math.max(1, i0 - 13); i <= Math.min(NX, i0 + 15); i++) {
+    if ((i + j + k) % 2) continue; const q = lb.idx(i, j, k); if (lb.solid[q]) continue; const cp = (lb.pAvg[q] - ref) / q2; if (cp < -1) { hit.push(i, j, k, cp); if (cp < lo) lo = cp; }
+  }
+  const cut = Math.min(-1.1, lo * 0.8);   // only the deepest of the low pressure: the edges the air is whipping round
+  for (let n = 0; n < hit.length && mistPts.length < 260; n += 4) if (hit[n + 3] < cut) mistPts.push([(hit[n] - 0.5) * CELL, -LY / 2 + (hit[n + 1] - 0.5) * CELL, (hit[n + 2] - 0.5) * CELL, Math.min(1, (cut - hit[n + 3]) / (cut - lo + 1e-6) + 0.25)]);
+}
+function mistDraw() { const mach = S.vNow / 3.6 / AIR.SOUND, k = Math.min(1, Math.max(0, (mach - 0.7) / 0.2)); if (k < 0.02) return; for (const w of mistPts) E.sprite(ST(w), 0.17 * U, lightTheme ? "#ffffff" : "#eaf4ff", k * w[3] * (lightTheme ? 0.45 : 0.09), !lightTheme, 0); }
+// ---- puffs of floor dust kicked up when something lands, whisked off down the tunnel ----
+let puffs = [];
+function puffAt(w, n, big) { for (let i = 0; i < n; i++) puffs.push({ p: [w[0] + (drand() - 0.5) * 0.9 * big, w[1] + (drand() - 0.5) * 0.9 * big, 0.08 + drand() * 0.25], v: [(drand() - 0.3) * 2.5, (drand() - 0.5) * 3, 0.6 + drand() * 1.8], r: (0.16 + drand() * 0.2) * big, a: 0.75 + drand() * 0.25 }); }
+function puffStep(dt) { const blow = visSpeed(S.vNow) * CELL * 60 * 0.7; for (const q of puffs) { q.v[0] += (blow - q.v[0]) * Math.min(1, dt * 2.5); q.v[2] -= q.v[2] * dt * 1.5; for (let k = 0; k < 3; k++) q.p[k] += q.v[k] * dt; q.r += dt * 0.35; q.a -= dt * (0.55 + blow * 0.12); } puffs = puffs.filter((q) => q.a > 0 && q.p[0] < LX + 1); }
+function puffDraw() { for (const q of puffs) E.sprite(ST(q.p), q.r * U, lightTheme ? "#a39a88" : "#cbbfa6", q.a * (lightTheme ? 0.4 : 0.3), false, 0); }
 // ---- the wake: wherever the air (averaged over a little while) has lost more than half its speed ----
 let wakePts = [];
 function wakeFind() {
@@ -1658,7 +1713,7 @@ function wakeFind() {
   }
   if (wakePts.length > 900) wakePts = [];   // the whole tunnel is not a wake: the air is still getting going
 }
-function wakeDraw(alpha) { if (alpha < 0.02) return; for (const w of wakePts) E.sprite(ST(w), 0.21 * U, PALT.wake, alpha * w[3] * (lightTheme ? 0.09 : 0.045), !lightTheme, 0); }
+function wakeDraw(alpha) { if (alpha < 0.02) return; for (const w of wakePts) E.sprite(ST(w), 0.22 * U, PALT.wake, alpha * w[3] * (lightTheme ? 0.11 : 0.07), !lightTheme, 0); }
 
 // ---- pressure paint: blue where the air pulls (suction), red where it pushes ----
 const RAMP = []; for (let i = 0; i < 64; i++) { const cp = -1.5 + (2.5 * i) / 63; RAMP.push(cp < 0 ? gMix("#f2efe9", "#1f5fbf", Math.pow(-cp / 1.5, 0.8)) : gMix("#f2efe9", "#d1261f", Math.pow(cp, 0.8))); }
@@ -1706,15 +1761,16 @@ function bobStep(dt) {
   for (let s = 0; s < 3; s++) stringStep(bob, bobV, chin, 0.32, 0.107, dt / 3, X, null);
 }
 // one frame of air: as many solver steps as the machine can spare
-function flowStep() {
+function flowStep(dt) {
   frameNo++;
   if (voxDirty && frameNo - voxAt >= 2) voxelise();
   const target = latticeU(S.vNow);
   const n = window.__mk2fixed ? 2 : stepsPer >= 1 ? stepsPer : frameNo % 2, t0 = performance.now();   // on a slow machine: one step every other frame, and the smoke just moves more slowly
-  for (let s = 0; s < n; s++) { lb.U += Math.max(-0.0012, Math.min(0.0009, target - lb.U)); lb.gy = lb.U * 0.03 * Math.sin(lb.steps * 0.011); lb.gz = lb.U * 0.02 * Math.sin(lb.steps * 0.0077 + 1); lb.step(); smokeStep(); uEff += (lb.U - uEff) * 0.03; }
+  for (let s = 0; s < n; s++) { lb.U += Math.max(-0.0012, Math.min(0.0009, target - lb.U)); lb.gy = lb.U * 0.03 * Math.sin(lb.steps * 0.011); lb.gz = lb.U * 0.02 * Math.sin(lb.steps * 0.0077 + 1); lb.step(); uEff += (lb.U - uEff) * 0.03; }
   if (n > 0) { const ms = (performance.now() - t0) / n; stepMs += (ms - stepMs) * 0.08; }
   if (frameNo % 30 === 0) stepsPer = stepMs > 15 ? 0.5 : stepMs > 8 ? 1 : stepMs < 3.2 ? 3 : 2;
   if (S.wake && frameNo % 6 === 0) wakeFind();
+  if (frameNo % 6 === 3) mistFind();
 }
 
 // ===================== the wind tunnel: what happens, and drawing it =====================
@@ -1726,6 +1782,7 @@ function storyTick() { if (storyQ.length && S.t - storyAt > 4.2) { storyAt = S.t
 const fill = (s, o) => { let out = s; for (const k in o) out = out.split("#" + k).join(o[k]); return out; };
 const kmh = (ms) => fmtN(ms * 3.6);
 const PAINT_K = 0.72;
+let shakeImp = 0; const bump = (a) => { if (a > shakeImp) shakeImp = a; };
 let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0, tableYaw = 90;
 
 function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
@@ -1736,24 +1793,26 @@ function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.sl
 function events(dt) {
   const kit = kitOf(S.pose), v = S.vNow / 3.6, f = tunnelForces(cfgNow(), v), m = marksNow();
   // the hat: off her head first, then the strap
-  if (S.hat === "on" && f.hatLifts) { S.hat = "off"; bob = null; voxDirty = true; tell(fill(TXT.hatOff, { V: fmtN(S.vNow) }), true); }
+  if (S.hat === "on" && f.hatLifts) { S.hat = "off"; bob = null; voxDirty = true; bump(1.5); tell(fill(TXT.hatOff, { V: fmtN(S.vNow) }), true); }
   else if (S.hat === "off" && f.strapGoes) { S.hat = "gone"; S.hats++; saveHats(); const X = bodyXf(); hatFly = { p: bob ? bob[1].slice() : chinAt(X), v: [8, (Math.sin(S.t * 7) * 1.5), 2.5], spin: 0, dead: 0 }; tell(fill(TXT.strap, { V: fmtN(S.vNow), N: fmtN(S.hats) }), true); }
   else if ((S.hat === "off" || S.hat === "gone") && S.phase === "up" && S.vNow < Math.min(40, m.hat * 3.6 * 0.5)) { reissueHat(); tell(TXT.newHat, true); }
+  S.rock = 0;
+  if (S.phase === "up" && !S.post && !kit.ball && f.ratio > 0.6 && f.ratio < 1) { S.tipKind = f.roll ? "roll" : "pitch"; const k = (f.ratio - 0.6) / 0.4; S.rock = k * k * 0.03 * Math.max(0, 0.5 + 0.5 * Math.sin(S.t * 6.1) * Math.sin(S.t * 2.3 + 1)); }   // the gusts start to rock her before they tip her
   if (S.phase === "up") {
-    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
+    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
     else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag) }; tell(fill(kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && f.roll) tell(fill(TXT.people, P)); }
     else { if ((S.pose === "stand" || S.pose === "brace") && !S.handSaid && S.yaw > 60 && S.yaw < 120 && f.side >= TUN.HAND_PUSH) { S.handSaid = true; tell(fill(TXT.hand, { V: fmtN(S.vNow) }), true); } if (kit.ball && !S.crisisSaid && f.re > 3.6e5 && S.vNow < 60) { S.crisisSaid = true; tell(TXT.crisis, true); } }
   } else if (S.phase === "tipping") {
     const goal = kit.ball ? 99 : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
-    if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); }
+    if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); if (S.tipA >= goal) { const X = bodyXf(); bump(9); puffAt(toWorld(X, [0.1, 0, 0.9]), 22, 1.5); } }   // 680 kg meets the floor
     else { S.slideV = Math.min(4.5, S.slideV + 7 * dt); if (kit.ball) S.tipA += (S.slideV * dt) / kit.ball.R; else S.slide += S.slideV * dt; }
-    if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; S.slideV = 0; }
+    if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; bump(4 + S.slideV); puffAt([NET - 0.5, bodyXf().t[1], 0], 10, 1.2); S.slideV = 0; }
     if (frameNo % 3 === 0) voxDirty = true;
   } else if (S.phase === "down") { if (S.vNow < Math.max(8, S.vTip * 0.4)) { standUp(false); if (S.hat !== "none") reissueHat(); } }
   // a hat that has let go: down the tunnel, through the net (mesh 300 mm) and into the fan
-  if (hatFly) { const h = hatFly, w = [0, 0, 0]; windAt(h.p, w); const sp = Math.max(6, Math.min(60, w[0] * 0.5 + 10)); h.v[0] += (sp - h.v[0]) * dt * 3; h.v[2] += (1.5 - h.p[2]) * dt * 4 - h.v[2] * dt; h.v[1] -= h.p[1] * dt * 3 + h.v[1] * dt; for (let k = 0; k < 3; k++) h.p[k] += h.v[k] * dt; h.spin += dt * 14; if (h.p[0] > LX + 0.4) { for (let k = 0; k < 16; k++) flyBits.push({ p: [LX + 0.45, h.p[1] + (k % 4 - 1.5) * 0.08, h.p[2] + (Math.floor(k / 4) - 1.5) * 0.08], v: [3 + (k % 5), Math.cos(k * 2.4) * 5, Math.sin(k * 2.4) * 5 + 2], a: 1 }); hatFly = null; setShake(3, 2); } }
+  if (hatFly) { const h = hatFly, w = [0, 0, 0]; windAt(h.p, w); const sp = Math.max(6, Math.min(60, w[0] * 0.5 + 10)); h.v[0] += (sp - h.v[0]) * dt * 3; h.v[2] += (1.5 - h.p[2]) * dt * 4 - h.v[2] * dt; h.v[1] -= h.p[1] * dt * 3 + h.v[1] * dt; for (let k = 0; k < 3; k++) h.p[k] += h.v[k] * dt; h.spin += dt * 14; if (h.p[0] > LX + 0.4) { for (let k = 0; k < 16; k++) flyBits.push({ p: [LX + 0.45, h.p[1] + (k % 4 - 1.5) * 0.08, h.p[2] + (Math.floor(k / 4) - 1.5) * 0.08], v: [3 + (k % 5), Math.cos(k * 2.4) * 5, Math.sin(k * 2.4) * 5 + 2], a: 1 }); hatFly = null; bump(6); } }
   for (const b of flyBits) { b.v[2] -= 9.81 * dt; for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt; b.a -= dt * 0.9; }
-  flyBits = flyBits.filter((b) => b.a > 0 && b.p[2] > 0); if (!flyBits.length) setShake(0, 0);
+  flyBits = flyBits.filter((b) => b.a > 0 && b.p[2] > 0);
   return f;
 }
 
@@ -1766,6 +1825,7 @@ function hud(f) {
   rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
   if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
   if (S.hat !== "none") rows.push(["Hat", S.hat === "on" ? "on" : S.hat === "off" ? "off, on its strap: " + fmtN(f.hatF) + " of " + TUN.STRAP + " N" : "gone"]);
+  if (S.vNow > 0.5) rows.push(["What you see", "slowed " + (slowMo(S.vNow) < 1.5 ? "hardly at all" : Math.round(slowMo(S.vNow)) + " times")]);
   rows.push(["Hats lost", fmtN(S.hats)]);
   const bar = (r, cls) => '<i class="bar"><b class="' + cls + '" style="width:' + Math.min(100, r * 100).toFixed(0) + '%"></b></i>';
   let h = ""; rows.forEach((r, i) => { h += "<div" + (i === 0 || i >= 4 && r[0] !== "Hats lost" ? ' class="opt"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>" + (i === 2 && !kit.ball ? bar(f.liftRatio, f.liftRatio >= 1 ? "bad" : "ok") : i === 3 && !S.post && !down ? bar(f.ratio, f.ratio > 0.8 ? "bad" : f.ratio > 0.5 ? "warn" : "ok") : ""); });
@@ -1785,7 +1845,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000 || 0.016)); last = now; S.t += dt;
   const rate = 230 * dt; S.vNow += Math.max(-rate * 1.6, Math.min(rate, S.v - S.vNow)); if (Math.abs(S.v - S.vNow) < 0.3) S.vNow = S.v;
   const f = events(dt);
-  flowStep(); tailStep(dt); if (S.hat === "off") bobStep(dt);
+  flowStep(dt); smokeStep(dt); puffStep(dt); tailStep(dt); if (S.hat === "off") bobStep(dt);
   const kit = kitOf(S.pose), X = bodyXf(), M = stageM(X), objs = [];
   objs.push({ cache: "bld", rev: 0, parts: buildingParts });
   objs.push({ cache: "rake", rev: 0, parts: rakeParts });
@@ -1808,8 +1868,11 @@ function tick(now) {
   if (hatFly) hatAt(hatFly.p, [Math.sin(hatFly.spin), 0.3, Math.cos(hatFly.spin)], hatFly.spin);
   for (const b of flyBits) E.sprite(ST(b.p), 0.07 * U, "#f8f8f3", b.a, false, 0);
   const wind = Math.min(1, S.vNow / 6);
-  if (S.smoke) smokeDraw(1);
+  if (S.smoke) { smokeDraw(1); dustDraw(1); }
   if (S.wake) wakeDraw(wind);
+  mistDraw(); puffDraw();
+  const rum = still.matches ? 0 : (S.vNow > 320 ? Math.pow((S.vNow - 320) / 880, 1.3) * 2.4 : 0) + shakeImp; shakeImp *= 0.86; if (shakeImp < 0.1) shakeImp = 0;
+  setShake(rum > 0.12 ? Math.sin(S.t * 71) * rum : 0, rum > 0.12 ? Math.cos(S.t * 93) * rum * 0.8 : 0);   // the building shakes when the fan is flat out, and when she lands
   sceneG.innerHTML = E.render(objs) + legend(paintK / PAINT_K);
   hud(f); storyTick(); syncMarks();
   requestAnimationFrame(tick);

@@ -24,12 +24,13 @@ function bodyXf() {
   const kit = kitOf(S.pose), ph = Math.PI - (S.yaw * Math.PI) / 180, c = Math.cos(ph), s = Math.sin(ph), st = kit.stance;
   let R = [c, -s, 0, s, c, 0, 0, 0, 1], t = [CX, 0, S.hover];
   if (kit.ball) { if (S.tipA > 0) { const roll = S.tipA, R2 = kit.ball.R; R = mul3(rodrigues([0, 1, 0], roll), R); const zc = kit.ball.c[2], drop = Math.min(0.07, roll * R2 * 0.25), cw = [CX + roll * R2, 0, zc - drop], rc = app3(R, [0, 0, zc]); t = [cw[0] - rc[0], cw[1] - rc[1], cw[2] - rc[2]]; } return { R, t }; }
-  if (S.tipA > 0) {
+  const tipA = S.tipA > 0 ? S.tipA : S.rock || 0;
+  if (tipA > 0) {
     let ax, pv;
     if (S.tipKind === "roll") { ax = [c, s, 0]; pv = [0, (-s > 0 ? 1 : -1) * st.halfY, 0]; } else { ax = [-s, c, 0]; pv = [c > 0 ? st.xFront : st.xRear, 0, 0]; }
     if (ax[1] < 0) ax = [-ax[0], -ax[1], 0];
     const P = app3(R, pv); P[0] += t[0]; P[1] += t[1];
-    const Q = rodrigues(ax, S.tipA), R1 = mul3(Q, R), d = app3(Q, [t[0] - P[0], t[1] - P[1], t[2] - P[2]]);
+    const Q = rodrigues(ax, tipA), R1 = mul3(Q, R), d = app3(Q, [t[0] - P[0], t[1] - P[1], t[2] - P[2]]);
     R = R1; t = [d[0] + P[0] + S.slide, d[1] + P[1], d[2] + P[2]];
     let lo = 0; for (const h of kit.hull) { const w = app3(R, h); if (w[2] + t[2] < lo) lo = w[2] + t[2]; }
     t[2] -= lo;

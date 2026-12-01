@@ -7,6 +7,7 @@ function storyTick() { if (storyQ.length && S.t - storyAt > 4.2) { storyAt = S.t
 const fill = (s, o) => { let out = s; for (const k in o) out = out.split("#" + k).join(o[k]); return out; };
 const kmh = (ms) => fmtN(ms * 3.6);
 const PAINT_K = 0.72;
+let shakeImp = 0; const bump = (a) => { if (a > shakeImp) shakeImp = a; };
 let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0, tableYaw = 90;
 
 function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
@@ -17,24 +18,26 @@ function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.sl
 function events(dt) {
   const kit = kitOf(S.pose), v = S.vNow / 3.6, f = tunnelForces(cfgNow(), v), m = marksNow();
   // the hat: off her head first, then the strap
-  if (S.hat === "on" && f.hatLifts) { S.hat = "off"; bob = null; voxDirty = true; tell(fill(TXT.hatOff, { V: fmtN(S.vNow) }), true); }
+  if (S.hat === "on" && f.hatLifts) { S.hat = "off"; bob = null; voxDirty = true; bump(1.5); tell(fill(TXT.hatOff, { V: fmtN(S.vNow) }), true); }
   else if (S.hat === "off" && f.strapGoes) { S.hat = "gone"; S.hats++; saveHats(); const X = bodyXf(); hatFly = { p: bob ? bob[1].slice() : chinAt(X), v: [8, (Math.sin(S.t * 7) * 1.5), 2.5], spin: 0, dead: 0 }; tell(fill(TXT.strap, { V: fmtN(S.vNow), N: fmtN(S.hats) }), true); }
   else if ((S.hat === "off" || S.hat === "gone") && S.phase === "up" && S.vNow < Math.min(40, m.hat * 3.6 * 0.5)) { reissueHat(); tell(TXT.newHat, true); }
+  S.rock = 0;
+  if (S.phase === "up" && !S.post && !kit.ball && f.ratio > 0.6 && f.ratio < 1) { S.tipKind = f.roll ? "roll" : "pitch"; const k = (f.ratio - 0.6) / 0.4; S.rock = k * k * 0.03 * Math.max(0, 0.5 + 0.5 * Math.sin(S.t * 6.1) * Math.sin(S.t * 2.3 + 1)); }   // the gusts start to rock her before they tip her
   if (S.phase === "up") {
-    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
+    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
     else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag) }; tell(fill(kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && f.roll) tell(fill(TXT.people, P)); }
     else { if ((S.pose === "stand" || S.pose === "brace") && !S.handSaid && S.yaw > 60 && S.yaw < 120 && f.side >= TUN.HAND_PUSH) { S.handSaid = true; tell(fill(TXT.hand, { V: fmtN(S.vNow) }), true); } if (kit.ball && !S.crisisSaid && f.re > 3.6e5 && S.vNow < 60) { S.crisisSaid = true; tell(TXT.crisis, true); } }
   } else if (S.phase === "tipping") {
     const goal = kit.ball ? 99 : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
-    if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); }
+    if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); if (S.tipA >= goal) { const X = bodyXf(); bump(9); puffAt(toWorld(X, [0.1, 0, 0.9]), 22, 1.5); } }   // 680 kg meets the floor
     else { S.slideV = Math.min(4.5, S.slideV + 7 * dt); if (kit.ball) S.tipA += (S.slideV * dt) / kit.ball.R; else S.slide += S.slideV * dt; }
-    if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; S.slideV = 0; }
+    if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; bump(4 + S.slideV); puffAt([NET - 0.5, bodyXf().t[1], 0], 10, 1.2); S.slideV = 0; }
     if (frameNo % 3 === 0) voxDirty = true;
   } else if (S.phase === "down") { if (S.vNow < Math.max(8, S.vTip * 0.4)) { standUp(false); if (S.hat !== "none") reissueHat(); } }
   // a hat that has let go: down the tunnel, through the net (mesh 300 mm) and into the fan
-  if (hatFly) { const h = hatFly, w = [0, 0, 0]; windAt(h.p, w); const sp = Math.max(6, Math.min(60, w[0] * 0.5 + 10)); h.v[0] += (sp - h.v[0]) * dt * 3; h.v[2] += (1.5 - h.p[2]) * dt * 4 - h.v[2] * dt; h.v[1] -= h.p[1] * dt * 3 + h.v[1] * dt; for (let k = 0; k < 3; k++) h.p[k] += h.v[k] * dt; h.spin += dt * 14; if (h.p[0] > LX + 0.4) { for (let k = 0; k < 16; k++) flyBits.push({ p: [LX + 0.45, h.p[1] + (k % 4 - 1.5) * 0.08, h.p[2] + (Math.floor(k / 4) - 1.5) * 0.08], v: [3 + (k % 5), Math.cos(k * 2.4) * 5, Math.sin(k * 2.4) * 5 + 2], a: 1 }); hatFly = null; setShake(3, 2); } }
+  if (hatFly) { const h = hatFly, w = [0, 0, 0]; windAt(h.p, w); const sp = Math.max(6, Math.min(60, w[0] * 0.5 + 10)); h.v[0] += (sp - h.v[0]) * dt * 3; h.v[2] += (1.5 - h.p[2]) * dt * 4 - h.v[2] * dt; h.v[1] -= h.p[1] * dt * 3 + h.v[1] * dt; for (let k = 0; k < 3; k++) h.p[k] += h.v[k] * dt; h.spin += dt * 14; if (h.p[0] > LX + 0.4) { for (let k = 0; k < 16; k++) flyBits.push({ p: [LX + 0.45, h.p[1] + (k % 4 - 1.5) * 0.08, h.p[2] + (Math.floor(k / 4) - 1.5) * 0.08], v: [3 + (k % 5), Math.cos(k * 2.4) * 5, Math.sin(k * 2.4) * 5 + 2], a: 1 }); hatFly = null; bump(6); } }
   for (const b of flyBits) { b.v[2] -= 9.81 * dt; for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt; b.a -= dt * 0.9; }
-  flyBits = flyBits.filter((b) => b.a > 0 && b.p[2] > 0); if (!flyBits.length) setShake(0, 0);
+  flyBits = flyBits.filter((b) => b.a > 0 && b.p[2] > 0);
   return f;
 }
 
@@ -47,6 +50,7 @@ function hud(f) {
   rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
   if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
   if (S.hat !== "none") rows.push(["Hat", S.hat === "on" ? "on" : S.hat === "off" ? "off, on its strap: " + fmtN(f.hatF) + " of " + TUN.STRAP + " N" : "gone"]);
+  if (S.vNow > 0.5) rows.push(["What you see", "slowed " + (slowMo(S.vNow) < 1.5 ? "hardly at all" : Math.round(slowMo(S.vNow)) + " times")]);
   rows.push(["Hats lost", fmtN(S.hats)]);
   const bar = (r, cls) => '<i class="bar"><b class="' + cls + '" style="width:' + Math.min(100, r * 100).toFixed(0) + '%"></b></i>';
   let h = ""; rows.forEach((r, i) => { h += "<div" + (i === 0 || i >= 4 && r[0] !== "Hats lost" ? ' class="opt"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>" + (i === 2 && !kit.ball ? bar(f.liftRatio, f.liftRatio >= 1 ? "bad" : "ok") : i === 3 && !S.post && !down ? bar(f.ratio, f.ratio > 0.8 ? "bad" : f.ratio > 0.5 ? "warn" : "ok") : ""); });
@@ -66,7 +70,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000 || 0.016)); last = now; S.t += dt;
   const rate = 230 * dt; S.vNow += Math.max(-rate * 1.6, Math.min(rate, S.v - S.vNow)); if (Math.abs(S.v - S.vNow) < 0.3) S.vNow = S.v;
   const f = events(dt);
-  flowStep(); tailStep(dt); if (S.hat === "off") bobStep(dt);
+  flowStep(dt); smokeStep(dt); puffStep(dt); tailStep(dt); if (S.hat === "off") bobStep(dt);
   const kit = kitOf(S.pose), X = bodyXf(), M = stageM(X), objs = [];
   objs.push({ cache: "bld", rev: 0, parts: buildingParts });
   objs.push({ cache: "rake", rev: 0, parts: rakeParts });
@@ -89,8 +93,11 @@ function tick(now) {
   if (hatFly) hatAt(hatFly.p, [Math.sin(hatFly.spin), 0.3, Math.cos(hatFly.spin)], hatFly.spin);
   for (const b of flyBits) E.sprite(ST(b.p), 0.07 * U, "#f8f8f3", b.a, false, 0);
   const wind = Math.min(1, S.vNow / 6);
-  if (S.smoke) smokeDraw(1);
+  if (S.smoke) { smokeDraw(1); dustDraw(1); }
   if (S.wake) wakeDraw(wind);
+  mistDraw(); puffDraw();
+  const rum = still.matches ? 0 : (S.vNow > 320 ? Math.pow((S.vNow - 320) / 880, 1.3) * 2.4 : 0) + shakeImp; shakeImp *= 0.86; if (shakeImp < 0.1) shakeImp = 0;
+  setShake(rum > 0.12 ? Math.sin(S.t * 71) * rum : 0, rum > 0.12 ? Math.cos(S.t * 93) * rum * 0.8 : 0);   // the building shakes when the fan is flat out, and when she lands
   sceneG.innerHTML = E.render(objs) + legend(paintK / PAINT_K);
   hud(f); storyTick(); syncMarks();
   requestAnimationFrame(tick);
