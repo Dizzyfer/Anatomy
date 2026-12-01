@@ -522,7 +522,7 @@ function fxDraw(dt, sim, objs) {
   // ---- foam on the water: slide it with the sea, let it fade, stamp new ----
   fdt = dt; const sx = (dxs / (TK.x1 - TK.x0)) * FW, sy = (dys / (TK.y1 - TK.y0)) * FH;
   foamCx.globalCompositeOperation = "copy"; foamCx.drawImage(foamCv, -sx, -sy); foamCx.globalCompositeOperation = "source-over"; foamCx.fillStyle = "rgba(0,0,0," + Math.min(1, dt * 0.45).toFixed(3) + ")"; foamCx.fillRect(0, 0, FW, FH); foamCx.globalCompositeOperation = "lighter";
-  const hs = S ? S.hs : seaHs(cfg.sea), kn = sp.u / D.KN, rt = S ? Math.min(1, 4 / simRate) : 1;
+  const hs = S ? S.hs : seaHs(cfg.sea), kn = sp.u / D.KN, rt = S ? Math.min(1, 4 / Math.max(1, simRate)) : 1;
   for (const b of sim.bodies || []) {
     const m = b.mat; if (!m || b.sunk) continue; const xa = b.s0 * DXS, xb2 = b.s1 * DXS;
     if (kn > 1.5 && !b.piece) { const k = Math.min(1, kn / 24) * rt, hot = Math.max(0, kn - 26) / 24; if (hot > 0 && rt > 0.5) for (let i = 0; i < 4; i++) { const sg = rn() > 0.5 ? 1 : -1, q = applyM(m, [-(6 + rn() * 30) * U, sg * (2 + rn() * 5) * U, TD * U]); puff([q[0], q[1], 0.5], [(rn() - 0.3) * 6, sg * (4 + rn() * 9) * hot, 6 + rn() * 16 * hot], { max: 1.2 + rn(), r: 1.5 + rn() * 2.5 * hot, gr: -16, col: SPRAY, a: 0.75 }); const w = applyM(m, [-(LOA + rn() * 12) * U, (rn() - 0.5) * 8 * U, TD * U]); puff([w[0], w[1], 0.5], [-(4 + rn() * 8) * hot * Math.cos(sp.psi), (rn() - 0.5) * 4, 8 + rn() * 22 * hot], { max: 1.4 + rn(), r: 1.6 + rn() * 2.6 * hot, gr: -15, col: SPRAY, a: 0.8 }); foamAt(w[0], w[1], 9, 1); } for (const sg of [-1, 1]) { const q = applyM(m, [-(4 + rn() * 14) * U, sg * (1.5 + rn() * 3) * U, TD * U]); foamAt(q[0], q[1], 3 + k * 5, 0.25 + 0.5 * k); if (rn() < k * 0.9) puff([q[0], q[1], 0.3], [sp.u * U * 0.15 * Math.cos(sp.psi) + (rn() - 0.5) * 3, sg * (2 + rn() * 4) * k - (rn() - 0.5), 2 + rn() * 5 * k + kn * 0.06], { max: 0.9 + rn() * 0.6, r: 0.8 + k * 1.6 + kn * 0.02, gr: -16, col: SPRAY, a: 0.7 }); }
@@ -630,7 +630,7 @@ function readOut(sim) {
   const sp = sim.sp; let t;
   if (!S) t = cfg.kn.toFixed(1) + " kn · " + D.SEA.NAME[cfg.sea].toLowerCase() + " · " + D.BERG.NAME[cfg.berg].toLowerCase();
   else if (S.tHit < 0) { const gap = Math.max(0, Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax * 0.8 - S.bodies[0].xcg); t = S.phase === "miss" ? "missed" : "iceberg " + gap.toFixed(0) + " m ahead · " + (sp.u / D.KN).toFixed(1) + " kn"; }
-  else { const b = S.bodies[0]; t = clockOf(S) + " · " + durOf(S.t - S.tHit) + " after the hit" + (S.phase === "flood" && !b.piece ? " · bow down " + (b.th * 57.3).toFixed(1) + "°" : S.phase === "float" ? " · afloat" : S.phase === "plunge" || S.phase === "down" ? " · gone" : "") + (simRate > 1.5 && !S.done ? " · ×" + Math.round(simRate) : ""); }
+  else { const b = S.bodies[0]; t = clockOf(S) + " · " + durOf(S.t - S.tHit) + " after the hit" + (S.phase === "flood" && !b.piece ? " · bow down " + (b.th * 57.3).toFixed(1) + "°" : S.phase === "float" ? " · afloat" : S.phase === "plunge" || S.phase === "down" ? " · gone" : "") + (rateTxt() ? " · " + rateTxt() : ""); }
   if (readout.textContent !== t) readout.textContent = t; storyTick();
 }
 // ---- the tray: the ship from the side, sixteen compartments, fifteen walls, and the water finding its way over them ----
@@ -654,7 +654,7 @@ function drawTray(sim) {
     }
   }
   g.font = "600 34px ui-monospace, SFMono-Regular, Menlo, monospace"; g.fillStyle = INK; g.textAlign = "left"; g.fillText(S && S.tHit >= 0 ? clockOf(S) : "23:40", 14, 38);
-  g.font = "500 24px ui-monospace, SFMono-Regular, Menlo, monospace"; g.globalAlpha = 0.75; g.fillText(S && S.tHit >= 0 ? "+" + durOf(S.t - S.tHit) + (simRate > 1.5 && !S.done ? "  ×" + Math.round(simRate) : "") : "ship's time", 130, 36);
+  g.font = "500 24px ui-monospace, SFMono-Regular, Menlo, monospace"; g.globalAlpha = 0.75; g.fillText(S && S.tHit >= 0 ? "+" + durOf(S.t - S.tHit) + (rateTxt() ? "  " + rateTxt() : "") : "ship's time", 130, 36);
   g.textAlign = "right"; g.fillStyle = "#f0b545"; g.globalAlpha = 1; g.fillText("stops at E deck", W - 14, 30); g.fillStyle = lightTheme ? "#5d6672" : "#aab4c0"; g.fillText("stops at D deck", W - 14, 58);
   if (S && S.tHit >= 0) { const n = COMP.filter((c) => c.V > 0.03 * c.cap).length; g.textAlign = "left"; g.fillStyle = INK; g.globalAlpha = 0.8; g.fillText(n + " of 16 flooded", 14, H - 14); g.globalAlpha = 1; }
 }
@@ -662,6 +662,11 @@ const makeXcg = () => XCG0; const XCG0 = makeBody(0, NS).xcg;
 
 // ===================== running it =====================
 const $ = (id) => document.getElementById(id);
+// time: 0 on the dial is automatic (the toy picks a speed for each stretch); anything else is yours
+const RATES = [null, 0, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1200];
+let rateIx = 0;
+const manual = () => RATES[rateIx] !== null, slowK = () => (manual() && RATES[rateIx] < 1 ? RATES[rateIx] : 1);
+const rateTxt = () => { if (manual()) { const r = RATES[rateIx]; return r === 0 ? "paused" : "×" + r; } return S && simRate > 1.5 && !S.done ? "×" + Math.round(simRate) : ""; };
 let axGoal = 0, yLean = 0, idle = null, roll = 0, dmgRev = 0, lastAssess = -1, lightsOn = true, fallen = [false, false, false, false], last = performance.now(), hold = false;
 function fresh() {      // back to steaming along with nothing in the way
   S = null; running = false; verdict = ""; simRate = 1; fallen = [false, false, false, false]; lightsOn = true; dmgRev++;
@@ -680,21 +685,23 @@ function advance(dt) {
   if (!S || hold) return;
   const sp = S.sp, b0 = S.bodies[0]; let rate = 1;
   const etaF = (xb, b) => etaW(sp.X + (b.X + (b.xcg - xb) * Math.cos(b.th)) * Math.cos(sp.psi), sp.Y + (b.X + (b.xcg - xb)) * Math.sin(sp.psi), seaT);
+  const dk = dt * slowK();
   if (S.done) {      // the story is over, but the sea is not
-    if (S.phase === "miss") { sp.helm = 0; steer(sp, dt, S.t); sp.r += (-0.03 * sp.psi - sp.r) * Math.min(1, dt * 0.4); planStep(sp, S.bg, dt); S.t += dt; bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
-    if (S.phase === "float") { bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
+    if (S.phase === "miss" && dk > 0) { sp.helm = 0; steer(sp, dk, S.t); sp.r += (-0.03 * sp.psi - sp.r) * Math.min(1, dk * 0.4); planStep(sp, S.bg, dk); S.t += dk; bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false); }
+    if (S.phase === "float" && dk > 0) { bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false); }
     return;
   }
-  if (S.phase === "run") bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false);
+  if (S.phase === "run" && dk > 0) bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false);
   if (S.phase === "run") { const gap = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax - b0.xcg, eta = gap / Math.max(1, sp.u); rate = clamp(eta / 8, 1, 12); if (S.t > S.sight / Math.max(1, sp.u0) + 4) rate = Math.max(rate, 3.5); }      // a long swing clear of it is not worth watching in real time
   else if (S.phase === "flood") { let om = 1e-9, vz = 1e-9; for (const b of S.bodies) if (!b.sunk) { om = Math.max(om, Math.abs(b.om)); vz = Math.max(vz, Math.abs(b.vz)); } rate = clamp(Math.min(0.02 / om, 1.6 / vz), 1, 900); if (S.tBreak > 0) rate = S.t - S.tBreak < 25 ? Math.min(rate, 3) : clamp(rate, 9, 40); }
   else if (S.phase === "plunge") rate = 1.6;
   if (S.slowUntil && now < S.slowUntil) rate = Math.min(rate, 30);
   if (S.phase === "flood" && S.slowBerg && now < S.slowBerg) rate = Math.min(rate, 5);      // let the berg slide astern at a speed you can watch
-  simRate += (rate - simRate) * Math.min(1, dt * (rate < simRate ? 6 : 1.2)); S.realtime = simRate < 4;
+  if (manual()) simRate = RATES[rateIx]; else simRate += (rate - simRate) * Math.min(1, dt * (rate < simRate ? 6 : 1.2));
+  S.realtime = simRate < 4;
   S.acc += dt * simRate; const eta = etaF;
   let n = 0, ne = S.events.length; while (n++ < 700 && !S.done) { const h = stepSize(S, dt * simRate); if (S.acc < h) break; simTick(S, h, eta); S.acc -= h; }
-  if (S.acc > 2) S.acc = 2;
+  if (S.acc > Math.max(2, dt * simRate * 1.5)) S.acc = Math.max(2, dt * simRate * 1.5);      // if the sums can't keep up with the dial, don't let the backlog build
   for (let i = ne; i < S.events.length; i++) onEvent(S.events[i]);
   if (S.tHit >= 0 && S.assessT !== lastAssess) { lastAssess = S.assessT; dmgRev++; }
 }
@@ -720,7 +727,7 @@ function floodBox(b, c, m) {
 }
 function drawFrame(dt) {
   const sim = S || idle, sp = sim.sp, b0 = sim.bodies ? sim.bodies[0] : sim.body;
-  if (!S) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
+  if (!S && dt > 0) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
   // keep the ice in the picture: lean the view towards it while it is about
   let lean = 0; if (S && !S.bg.gone && (S.phase === "run" || S.phase === "hit" || S.phase === "miss") && Math.abs(S.bg.X - sp.X) < 330) { const edge = (S.bg.Y - sp.Y) * U + Math.sign(sp.Y - S.bg.Y) * S.bg.rmax * U * 0.5; lean = clamp(edge - (edge < 0 ? TK.y0 + 16 : TK.y1 - 16), -17, 17) * (edge < TK.y0 + 16 || edge > TK.y1 - 16 ? 1 : 0); }
   yLean += (lean - yLean) * Math.min(1, dt * 0.9);
@@ -738,8 +745,8 @@ function drawFrame(dt) {
 }
 const listOf = (S) => { if (S.tHit < 0 || !S.cfg.helm) return 0; const t = S.t - S.tHit; return -0.06 * Math.exp(-t / 2400) * Math.min(1, t / 30) * Math.min(1, (S.area || 1) / 1); };      // the starboard side fills first, so she leans that way for a while
 function tick(t) {
-  const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; now += dt; seaT += dt;
-  advance(dt); drawFrame(dt);
+  const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; now += dt; const dv = dt * slowK(); seaT += dv;      // slow motion and pause take the sea and the spray with them
+  advance(dt); drawFrame(dv);
   requestAnimationFrame(tick);
 }
 
@@ -748,15 +755,18 @@ function syncUI() {
   $("kn").value = cfg.kn; $("kn-out").textContent = cfg.kn.toFixed(1) + " kn"; $("sea").value = cfg.sea; $("sea-out").textContent = D.SEA.NAME[cfg.sea] + (hs > 0 ? ", " + hs.toFixed(1) + " m" : ""); $("berg").value = cfg.berg; $("berg-out").textContent = D.BERG.NAME[cfg.berg] + ", " + bd.hgt.toFixed(0) + " m high";
   $("helm").setAttribute("aria-pressed", String(!!cfg.helm)); $("helm").textContent = cfg.helm ? "Hard over (what they did)" : "Hold course (ram it)";
   $("night").setAttribute("aria-pressed", String(isNight()));
+  $("rate").value = rateIx; $("rate-out").textContent = !manual() ? "Auto" : RATES[rateIx] === 0 ? "Paused" : "×" + RATES[rateIx]; $("auto").setAttribute("aria-pressed", String(!manual()));
 }
+const setRate = (i) => { rateIx = clamp(i, 0, RATES.length - 1); if (S) S.acc = 0; syncUI(); };
 const setCfg = (k, v) => { cfg[k] = v; syncUI(); if (!S || S.done) fresh(); };      // a dial moved mid-run waits for the next iceberg; otherwise it puts a new ship on the sea
 $("kn").addEventListener("input", (e) => setCfg("kn", +e.target.value)); $("sea").addEventListener("input", (e) => setCfg("sea", +e.target.value)); $("berg").addEventListener("input", (e) => setCfg("berg", +e.target.value));
 $("helm").addEventListener("click", () => setCfg("helm", cfg.helm ? 0 : 1));
 $("night").addEventListener("click", () => { Object.assign(cfg, D.NIGHT); syncUI(); go(); });
+$("rate").addEventListener("input", (e) => setRate(+e.target.value)); $("auto").addEventListener("click", () => setRate(manual() ? 0 : 4));
 $("spawn").addEventListener("click", () => go(true)); $("go").addEventListener("click", () => go()); $("reset").addEventListener("click", () => fresh());
-window.__fig = { E, x: setX, get S() { return S; }, cfg, go, spawn: () => go(true), fresh, set: (o) => { Object.assign(cfg, o); syncUI(); fresh(); }, hold: (v) => { hold = v; }, state: () => (S ? { phase: S.phase, t: S.t, tHit: S.tHit, rate: simRate, crush: S.dm.crush, trim: S.bodies[0].th * 57.3, bodies: S.bodies.length, ev: S.events.map((e) => e.name).join(",") } : null) };
+window.__fig = { E, x: setX, rate: (i) => setRate(i), get S() { return S; }, cfg, go, spawn: () => go(true), fresh, set: (o) => { Object.assign(cfg, o); syncUI(); fresh(); }, hold: (v) => { hold = v; }, state: () => (S ? { phase: S.phase, t: S.t, tHit: S.tHit, rate: simRate, crush: S.dm.crush, trim: S.bodies[0].th * 57.3, bodies: S.bodies.length, ev: S.events.map((e) => e.name).join(",") } : null) };
 stage.addEventListener("keydown", (ev) => {
-  const k = ev.key.toLowerCase(), f = { " ": () => go(true), i: () => go(true), f: () => go(), n: () => { Object.assign(cfg, D.NIGHT); syncUI(); go(); }, h: () => setCfg("helm", cfg.helm ? 0 : 1), r: () => fresh(), x: () => setX(!E.xrayOn), arrowright: () => setCfg("kn", Math.min(50, cfg.kn + 0.5)), arrowleft: () => setCfg("kn", Math.max(2, cfg.kn - 0.5)), arrowup: () => setCfg("berg", Math.min(5, cfg.berg + 1)), arrowdown: () => setCfg("berg", Math.max(0, cfg.berg - 1)), s: () => setCfg("sea", (cfg.sea + 1) % 7) }[k];
+  const k = ev.key.toLowerCase(), f = { " ": () => go(true), i: () => go(true), f: () => go(), n: () => { Object.assign(cfg, D.NIGHT); syncUI(); go(); }, h: () => setCfg("helm", cfg.helm ? 0 : 1), r: () => fresh(), x: () => setX(!E.xrayOn), arrowright: () => setCfg("kn", Math.min(50, cfg.kn + 0.5)), arrowleft: () => setCfg("kn", Math.max(2, cfg.kn - 0.5)), arrowup: () => setCfg("berg", Math.min(5, cfg.berg + 1)), arrowdown: () => setCfg("berg", Math.max(0, cfg.berg - 1)), s: () => setCfg("sea", (cfg.sea + 1) % 7), ".": () => setRate(Math.max(1, rateIx) + 1), ",": () => setRate(Math.max(1, rateIx - 1)), a: () => setRate(0), p: () => setRate(rateIx === 1 ? 0 : 1) }[k];
   if (f) { ev.preventDefault(); f(); }
 });
 syncUI(); fresh(); requestAnimationFrame(tick);
@@ -778,7 +788,7 @@ body[data-theme=light] .mk-over .tag.ice{fill:#0b3a66;stroke:#fff}body[data-them
 const stage = stageHtml({
   W, H, fig: "Fig 33", title: "Sinking the Titanic", xray: true,
   label: "An ocean liner with four funnels steaming through a block of sea cut out like a diorama, with the sea bed underneath and an iceberg ahead whose bulk below the water is far bigger than the ice above it. A side-on diagram shows her sixteen compartments and the fifteen bulkheads between them, filling with water from the bow and spilling over each bulkhead top in turn. Depending on the speed, the sea and the size of the ice she misses, scrapes, folds her bow, floats low, or breaks in two and goes to the bottom. A cow stands on the forecastle and ends up on an ice floe.",
-  keysHelp: "Sinking the Titanic: drag to rotate, X to see inside; space or I spawns an iceberg right ahead, F sights one far off, N is the real night, H the helm, R a new ship; left and right change the speed, up and down the iceberg, S the sea",
+  keysHelp: "Sinking the Titanic: drag to rotate, X to see inside; space or I spawns an iceberg right ahead, F sights one far off, N is the real night, H the helm, R a new ship; left and right change the speed, up and down the iceberg, S the sea; comma and full stop slow time down and speed it up, P pauses, A hands the clock back",
   extra: `<div class="tray" aria-hidden="true"><canvas id="tray" width="900" height="290"></canvas></div>`,
 });
 
@@ -787,6 +797,7 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Titanic controls">
   <div class="ctl-row"><span class="ctl-label">Sea</span><div class="slide"><input id="sea" type="range" min="0" max="6" step="1" value="0" aria-label="Sea state, from flat calm to storm"><i class="mark" style="left:0%" title="The real night: flat calm"></i></div><output id="sea-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Iceberg</span><div class="slide"><input id="berg" type="range" min="0" max="5" step="1" value="3" aria-label="Iceberg size"><i class="mark" style="left:calc(60% - 9px)" title="The real night: 15 to 30 m high, about 120 m long"></i></div><output id="berg-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Helm</span><button type="button" id="helm" aria-pressed="true">Hard over (what they did)</button></div>
+  <div class="ctl-row"><span class="ctl-label">Time</span><div class="slide"><input id="rate" type="range" min="0" max="13" step="1" value="0" aria-label="Time-lapse: automatic at the left, then paused, slow motion, real time and up to 1200 times faster"></div><output id="rate-out">Auto</output><button type="button" id="auto" aria-pressed="true" title="Let the toy pick the speed for each stretch (A)">Auto</button></div>
   <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="spawn" class="danger" title="Drop an iceberg right in front of her, now (Space)">Spawn iceberg</button><button type="button" id="go" title="Put the iceberg where a lookout would first see it for this sea and this size of ice. She may miss it. (F)">Sight it far off</button><button type="button" id="night" aria-pressed="true" title="14 April 1912: 22.5 knots, flat calm, medium berg, helm hard over (N)">The real night</button><button type="button" id="reset">New ship</button></div>
 </div>`;
 

@@ -1,5 +1,10 @@
 // ===================== running it =====================
 const $ = (id) => document.getElementById(id);
+// time: 0 on the dial is automatic (the toy picks a speed for each stretch); anything else is yours
+const RATES = [null, 0, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1200];
+let rateIx = 0;
+const manual = () => RATES[rateIx] !== null, slowK = () => (manual() && RATES[rateIx] < 1 ? RATES[rateIx] : 1);
+const rateTxt = () => { if (manual()) { const r = RATES[rateIx]; return r === 0 ? "paused" : "×" + r; } return S && simRate > 1.5 && !S.done ? "×" + Math.round(simRate) : ""; };
 let axGoal = 0, yLean = 0, idle = null, roll = 0, dmgRev = 0, lastAssess = -1, lightsOn = true, fallen = [false, false, false, false], last = performance.now(), hold = false;
 function fresh() {      // back to steaming along with nothing in the way
   S = null; running = false; verdict = ""; simRate = 1; fallen = [false, false, false, false]; lightsOn = true; dmgRev++;
@@ -18,21 +23,23 @@ function advance(dt) {
   if (!S || hold) return;
   const sp = S.sp, b0 = S.bodies[0]; let rate = 1;
   const etaF = (xb, b) => etaW(sp.X + (b.X + (b.xcg - xb) * Math.cos(b.th)) * Math.cos(sp.psi), sp.Y + (b.X + (b.xcg - xb)) * Math.sin(sp.psi), seaT);
+  const dk = dt * slowK();
   if (S.done) {      // the story is over, but the sea is not
-    if (S.phase === "miss") { sp.helm = 0; steer(sp, dt, S.t); sp.r += (-0.03 * sp.psi - sp.r) * Math.min(1, dt * 0.4); planStep(sp, S.bg, dt); S.t += dt; bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
-    if (S.phase === "float") { bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
+    if (S.phase === "miss" && dk > 0) { sp.helm = 0; steer(sp, dk, S.t); sp.r += (-0.03 * sp.psi - sp.r) * Math.min(1, dk * 0.4); planStep(sp, S.bg, dk); S.t += dk; bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false); }
+    if (S.phase === "float" && dk > 0) { bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false); }
     return;
   }
-  if (S.phase === "run") bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false);
+  if (S.phase === "run" && dk > 0) bodyStep(b0, Math.min(dk, 0.05), (xb) => etaF(xb, b0), false);
   if (S.phase === "run") { const gap = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax - b0.xcg, eta = gap / Math.max(1, sp.u); rate = clamp(eta / 8, 1, 12); if (S.t > S.sight / Math.max(1, sp.u0) + 4) rate = Math.max(rate, 3.5); }      // a long swing clear of it is not worth watching in real time
   else if (S.phase === "flood") { let om = 1e-9, vz = 1e-9; for (const b of S.bodies) if (!b.sunk) { om = Math.max(om, Math.abs(b.om)); vz = Math.max(vz, Math.abs(b.vz)); } rate = clamp(Math.min(0.02 / om, 1.6 / vz), 1, 900); if (S.tBreak > 0) rate = S.t - S.tBreak < 25 ? Math.min(rate, 3) : clamp(rate, 9, 40); }
   else if (S.phase === "plunge") rate = 1.6;
   if (S.slowUntil && now < S.slowUntil) rate = Math.min(rate, 30);
   if (S.phase === "flood" && S.slowBerg && now < S.slowBerg) rate = Math.min(rate, 5);      // let the berg slide astern at a speed you can watch
-  simRate += (rate - simRate) * Math.min(1, dt * (rate < simRate ? 6 : 1.2)); S.realtime = simRate < 4;
+  if (manual()) simRate = RATES[rateIx]; else simRate += (rate - simRate) * Math.min(1, dt * (rate < simRate ? 6 : 1.2));
+  S.realtime = simRate < 4;
   S.acc += dt * simRate; const eta = etaF;
   let n = 0, ne = S.events.length; while (n++ < 700 && !S.done) { const h = stepSize(S, dt * simRate); if (S.acc < h) break; simTick(S, h, eta); S.acc -= h; }
-  if (S.acc > 2) S.acc = 2;
+  if (S.acc > Math.max(2, dt * simRate * 1.5)) S.acc = Math.max(2, dt * simRate * 1.5);      // if the sums can't keep up with the dial, don't let the backlog build
   for (let i = ne; i < S.events.length; i++) onEvent(S.events[i]);
   if (S.tHit >= 0 && S.assessT !== lastAssess) { lastAssess = S.assessT; dmgRev++; }
 }
@@ -58,7 +65,7 @@ function floodBox(b, c, m) {
 }
 function drawFrame(dt) {
   const sim = S || idle, sp = sim.sp, b0 = sim.bodies ? sim.bodies[0] : sim.body;
-  if (!S) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
+  if (!S && dt > 0) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
   // keep the ice in the picture: lean the view towards it while it is about
   let lean = 0; if (S && !S.bg.gone && (S.phase === "run" || S.phase === "hit" || S.phase === "miss") && Math.abs(S.bg.X - sp.X) < 330) { const edge = (S.bg.Y - sp.Y) * U + Math.sign(sp.Y - S.bg.Y) * S.bg.rmax * U * 0.5; lean = clamp(edge - (edge < 0 ? TK.y0 + 16 : TK.y1 - 16), -17, 17) * (edge < TK.y0 + 16 || edge > TK.y1 - 16 ? 1 : 0); }
   yLean += (lean - yLean) * Math.min(1, dt * 0.9);
@@ -76,7 +83,7 @@ function drawFrame(dt) {
 }
 const listOf = (S) => { if (S.tHit < 0 || !S.cfg.helm) return 0; const t = S.t - S.tHit; return -0.06 * Math.exp(-t / 2400) * Math.min(1, t / 30) * Math.min(1, (S.area || 1) / 1); };      // the starboard side fills first, so she leans that way for a while
 function tick(t) {
-  const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; now += dt; seaT += dt;
-  advance(dt); drawFrame(dt);
+  const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; now += dt; const dv = dt * slowK(); seaT += dv;      // slow motion and pause take the sea and the spray with them
+  advance(dt); drawFrame(dv);
   requestAnimationFrame(tick);
 }

@@ -31,7 +31,7 @@ function fxDraw(dt, sim, objs) {
   // ---- foam on the water: slide it with the sea, let it fade, stamp new ----
   fdt = dt; const sx = (dxs / (TK.x1 - TK.x0)) * FW, sy = (dys / (TK.y1 - TK.y0)) * FH;
   foamCx.globalCompositeOperation = "copy"; foamCx.drawImage(foamCv, -sx, -sy); foamCx.globalCompositeOperation = "source-over"; foamCx.fillStyle = "rgba(0,0,0," + Math.min(1, dt * 0.45).toFixed(3) + ")"; foamCx.fillRect(0, 0, FW, FH); foamCx.globalCompositeOperation = "lighter";
-  const hs = S ? S.hs : seaHs(cfg.sea), kn = sp.u / D.KN, rt = S ? Math.min(1, 4 / simRate) : 1;
+  const hs = S ? S.hs : seaHs(cfg.sea), kn = sp.u / D.KN, rt = S ? Math.min(1, 4 / Math.max(1, simRate)) : 1;
   for (const b of sim.bodies || []) {
     const m = b.mat; if (!m || b.sunk) continue; const xa = b.s0 * DXS, xb2 = b.s1 * DXS;
     if (kn > 1.5 && !b.piece) { const k = Math.min(1, kn / 24) * rt, hot = Math.max(0, kn - 26) / 24; if (hot > 0 && rt > 0.5) for (let i = 0; i < 4; i++) { const sg = rn() > 0.5 ? 1 : -1, q = applyM(m, [-(6 + rn() * 30) * U, sg * (2 + rn() * 5) * U, TD * U]); puff([q[0], q[1], 0.5], [(rn() - 0.3) * 6, sg * (4 + rn() * 9) * hot, 6 + rn() * 16 * hot], { max: 1.2 + rn(), r: 1.5 + rn() * 2.5 * hot, gr: -16, col: SPRAY, a: 0.75 }); const w = applyM(m, [-(LOA + rn() * 12) * U, (rn() - 0.5) * 8 * U, TD * U]); puff([w[0], w[1], 0.5], [-(4 + rn() * 8) * hot * Math.cos(sp.psi), (rn() - 0.5) * 4, 8 + rn() * 22 * hot], { max: 1.4 + rn(), r: 1.6 + rn() * 2.6 * hot, gr: -15, col: SPRAY, a: 0.8 }); foamAt(w[0], w[1], 9, 1); } for (const sg of [-1, 1]) { const q = applyM(m, [-(4 + rn() * 14) * U, sg * (1.5 + rn() * 3) * U, TD * U]); foamAt(q[0], q[1], 3 + k * 5, 0.25 + 0.5 * k); if (rn() < k * 0.9) puff([q[0], q[1], 0.3], [sp.u * U * 0.15 * Math.cos(sp.psi) + (rn() - 0.5) * 3, sg * (2 + rn() * 4) * k - (rn() - 0.5), 2 + rn() * 5 * k + kn * 0.06], { max: 0.9 + rn() * 0.6, r: 0.8 + k * 1.6 + kn * 0.02, gr: -16, col: SPRAY, a: 0.7 }); }
@@ -139,7 +139,7 @@ function readOut(sim) {
   const sp = sim.sp; let t;
   if (!S) t = cfg.kn.toFixed(1) + " kn · " + D.SEA.NAME[cfg.sea].toLowerCase() + " · " + D.BERG.NAME[cfg.berg].toLowerCase();
   else if (S.tHit < 0) { const gap = Math.max(0, Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax * 0.8 - S.bodies[0].xcg); t = S.phase === "miss" ? "missed" : "iceberg " + gap.toFixed(0) + " m ahead · " + (sp.u / D.KN).toFixed(1) + " kn"; }
-  else { const b = S.bodies[0]; t = clockOf(S) + " · " + durOf(S.t - S.tHit) + " after the hit" + (S.phase === "flood" && !b.piece ? " · bow down " + (b.th * 57.3).toFixed(1) + "°" : S.phase === "float" ? " · afloat" : S.phase === "plunge" || S.phase === "down" ? " · gone" : "") + (simRate > 1.5 && !S.done ? " · ×" + Math.round(simRate) : ""); }
+  else { const b = S.bodies[0]; t = clockOf(S) + " · " + durOf(S.t - S.tHit) + " after the hit" + (S.phase === "flood" && !b.piece ? " · bow down " + (b.th * 57.3).toFixed(1) + "°" : S.phase === "float" ? " · afloat" : S.phase === "plunge" || S.phase === "down" ? " · gone" : "") + (rateTxt() ? " · " + rateTxt() : ""); }
   if (readout.textContent !== t) readout.textContent = t; storyTick();
 }
 // ---- the tray: the ship from the side, sixteen compartments, fifteen walls, and the water finding its way over them ----
@@ -163,7 +163,7 @@ function drawTray(sim) {
     }
   }
   g.font = "600 34px ui-monospace, SFMono-Regular, Menlo, monospace"; g.fillStyle = INK; g.textAlign = "left"; g.fillText(S && S.tHit >= 0 ? clockOf(S) : "23:40", 14, 38);
-  g.font = "500 24px ui-monospace, SFMono-Regular, Menlo, monospace"; g.globalAlpha = 0.75; g.fillText(S && S.tHit >= 0 ? "+" + durOf(S.t - S.tHit) + (simRate > 1.5 && !S.done ? "  ×" + Math.round(simRate) : "") : "ship's time", 130, 36);
+  g.font = "500 24px ui-monospace, SFMono-Regular, Menlo, monospace"; g.globalAlpha = 0.75; g.fillText(S && S.tHit >= 0 ? "+" + durOf(S.t - S.tHit) + (rateTxt() ? "  " + rateTxt() : "") : "ship's time", 130, 36);
   g.textAlign = "right"; g.fillStyle = "#f0b545"; g.globalAlpha = 1; g.fillText("stops at E deck", W - 14, 30); g.fillStyle = lightTheme ? "#5d6672" : "#aab4c0"; g.fillText("stops at D deck", W - 14, 58);
   if (S && S.tHit >= 0) { const n = COMP.filter((c) => c.V > 0.03 * c.cap).length; g.textAlign = "left"; g.fillStyle = INK; g.globalAlpha = 0.8; g.fillText(n + " of 16 flooded", 14, H - 14); g.globalAlpha = 1; }
 }
