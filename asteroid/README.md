@@ -1,0 +1,58 @@
+# Asteroid
+
+A globe, an asteroid, and the sums for what happens when one meets the other. Tap the Earth to choose where it lands, set its size and speed from the real to the ridiculous, and launch. Small ones burn out in the sky. Bigger ones flatten forests, dig craters, start fires or throw waves across an ocean. Past that you can boil the seas, melt the crust, and finally break the planet into pieces. No people are shown.
+
+**[▶ Play with it](https://dizzyfer.github.io/Anatomy/asteroid/)** · [light version](https://dizzyfer.github.io/Anatomy/asteroid/light.html)
+
+## What you can do
+
+- **Aim:** tap anywhere on the globe. Land or sea matters: land burns and craters, sea makes a wave.
+- **Size:** half a metre to the size of the Earth. A tick marks Ceres, the largest thing in the asteroid belt, at about 940 km.
+- **Speed:** 11 km/s, which is the slowest anything can arrive, up to 99 per cent of the speed of light. A tick at about 72 km/s marks the fastest that anything in orbit round the Sun can hit us. Everything past it is make-believe, kept going with the same arithmetic plus relativity.
+- **Angle** and **what it is made of** (comet ice, stone or iron). Iron gets through the air where stone of the same size does not.
+- **Real ones:** Chelyabinsk 2013, Tunguska 1908, Meteor Crater and Chicxulub, each aimed where it fell and run with published sizes and speeds. The words afterwards say what really happened, including where the sums get it wrong.
+- **Time:** slow it down, speed it up or pause it. Each stage otherwise runs at a pace that suits it, from slow motion for the hit to thousands of times faster for a wave crossing an ocean.
+
+Keyboard: Space = launch, R = new Earth, left/right = size, up/down = speed, G = angle, M = what it is made of, 1 to 4 = the real ones, comma and full stop = slower and faster, P = pause.
+
+## What you see
+
+- **The globe** to aim at, then **ground zero**: a block of countryside or of open sea, drawn to whatever scale fits what is about to happen, with a ruler along one edge and a height stick at one corner.
+- **In the air:** the streak, the point where it starts to break up, and the burst. A card fills in with the numbers as each thing happens.
+- **On land:** the fireball, what catches fire, the crater being dug and settling, rock thrown out, the blast front crossing the block, trees going over away from the centre, and timber houses, brick blocks and steel towers each falling at their own pressure.
+- **At sea:** the hole in the water, the plume, and the wave leaving it.
+- **Back on the globe:** rings for how far the fire, the flattened houses and the broken windows reach, and the wave crossing the ocean with its height as it goes.
+- **Too big for a block:** the fireball and the shock crossing the planet, the oceans boiled off, the surface molten, or the Earth in eighty pieces.
+
+## What comes out of it
+
+Results of the sums, not things written in:
+
+- **Most of what arrives never lands.** A metre of stone, which turns up about once a month, bursts about 50 km up with the energy of 75 tonnes of TNT. Nothing reaches the ground.
+- **Stone and iron part company around 50 m.** Sixty metres of stone at 15 km/s bursts about 10 km up and flattens forest (Tunguska). Fifty metres of iron at 13 km/s reaches the ground still doing 11 and digs a hole 1.5 km across (Meteor Crater is 1.2).
+- **A shallow, high burst does little at the ground.** Chelyabinsk comes out at 475 kilotons, bursting 33 km up, which matches. The blast at the ground comes out far too weak to break a window, which does not: the real one hurt about 1,500 people with flying glass. A long shallow trail is exactly what this kind of model handles worst.
+- **Speed below 15 km/s at the ground means no fireball worth the name,** so a slow iron makes a crater without setting the district alight.
+- **At sea, the hole in the water is far bigger than the asteroid.** A 300 m stone opens one 7 km across and throws up a wall about 500 m high round it, but the wave falls away quickly: about 25 m at 100 km and under a metre at 2,600 km.
+- **Ten kilometres ends the dinosaurs.** Everything that can burn within 1,200 km is alight and windows go 5,000 km away. The crater comes out at about 130 km across; the real one is 180 to 200.
+- **The Earth is hard to kill.** Boiling the oceans takes a body over 700 km across. Melting the whole surface takes one of 2,000 km or more. Something the size of Mars at 15 km/s delivers about a fifth of what it takes to pull the planet apart. To pass that you need another Earth, or something small going at nearly the speed of light: 10 km of stone at 0.99 c does it three times over.
+
+## The numbers
+
+Real, with where each came from:
+
+- Everything about a single impact (where it breaks up and bursts, speed at the ground, crater width and depth, fireball size, what ignites at what distance, blast pressure with distance and what it knocks down, earthquake magnitude, wave heights from a hit at sea, how often such a thing arrives): Collins, Melosh and Marcus, "Earth Impact Effects Program", Meteoritics and Planetary Science 40 (2005), with the authors' later corrections and their tsunami addition. Checked here against the paper's three worked examples (a 40 m iron, a 1.75 km stone and an 18 km stone at 20 km/s) and its Tunguska-like case: energy, speed lost in the air, crater, fireball, magnitude and blast all agree, apart from the blast very close to the largest one.
+- Chelyabinsk (about 19 m, 19.2 km/s, a shallow 18 degrees, burst about 30 km up, 400 to 500 kilotons, about 1,500 hurt mostly by glass), Tunguska (50 to 60 m of stone, about 15 km/s, about 30 degrees, burst 5 to 10 km up, 10 to 15 megatons, 2,150 square km of forest flattened), Meteor Crater (about 50 m of iron, about 12.8 km/s, 1.2 km across, 170 m deep, about 10 megatons, 50,000 years ago), Chicxulub (about 10 km, about 20 km/s, 45 to 60 degrees, 180 to 200 km across, 66 million years ago): the Wikipedia article on each, which cites the papers.
+- Gravitational binding energy of the Earth, 2.49 × 10^32 J using the density profile from seismology: Wikipedia, "Gravitational binding energy".
+- About 5 × 10^27 J to turn one ocean to steam, but an impactor over 700 km across (about 1.2 × 10^29 J at 17 km/s) to actually do it, and 2,000 to 2,700 km to melt the whole surface: Citron and Stewart, "Large impacts onto the early Earth" (2022).
+- Slowest arrival 11.2 km/s and a typical asteroid about 17 km/s: Wikipedia, "Impact event". The 72 km/s tick is arithmetic: the Earth's 29.8 km/s round the Sun plus the 42.1 km/s of something falling in from far away, met head-on.
+- Mean ocean depth 3,682 m: NOAA and Woods Hole, as quoted by NIST.
+- Ceres about 939 km across: Wikipedia.
+- Land and sea: Natural Earth's 1:50m coastline (public domain), through the world-atlas package, packed onto a half-degree grid.
+
+Made up: the depth of the sea at any particular spot (open ocean is taken at the mean and shelved towards the nearest coast, so a hit near land makes a smaller wave); how long each stage takes on screen; how fast the fronts cross the globe in the planet-wrecking cases; how the Earth comes apart (eighty pieces sharing whatever energy is left over once gravity has been paid); the air burst's flash, and every flame, splash and puff of dust. Trees, houses and small asteroids are drawn far bigger than they are. The place names are rough boxes on a map. The sums treat the Earth as flat near the impact and the air as one simple layer, and their authors call the wave heights crude; so do I.
+
+Sources: [Collins, Melosh & Marcus 2005, with errata and additions](https://impact.ese.ic.ac.uk/ImpactEarth/ImpactEffects/effects.pdf) · [Citron & Stewart 2022](https://arxiv.org/abs/2201.09349) · [Wikipedia: gravitational binding energy](https://en.wikipedia.org/wiki/Gravitational_binding_energy) · [Chelyabinsk meteor](https://en.wikipedia.org/wiki/Chelyabinsk_meteor) · [Tunguska event](https://en.wikipedia.org/wiki/Tunguska_event) · [Meteor Crater](https://en.wikipedia.org/wiki/Meteor_Crater) · [Chicxulub crater](https://en.wikipedia.org/wiki/Chicxulub_crater) · [Impact event](https://en.wikipedia.org/wiki/Impact_event) · [Ceres](https://en.wikipedia.org/wiki/Ceres_(dwarf_planet)) · [NIST: how deep are Earth's oceans](https://www.nist.gov/pml/owm/how-deep-are-earths-oceans) · [Natural Earth](https://www.naturalearthdata.com/) · [world-atlas](https://github.com/topojson/world-atlas)
+
+## How it's built
+
+Mark II: drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo: soft shadows, ambient occlusion, ink outlines, bloom, x-ray), on top of the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22). Drag to rotate, pinch or ctrl-scroll to zoom, double click to reset the view. To rebuild, copy this repo's `mk2/` folder into an Anatomy checkout, drop `src/build.mjs` in as `examples/asteroid/build.mjs` and run `node build.mjs` (`--light` for the light theme).
