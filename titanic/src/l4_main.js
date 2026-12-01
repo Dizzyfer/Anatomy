@@ -1,13 +1,18 @@
 // ===================== running it =====================
 const $ = (id) => document.getElementById(id);
-let axGoal = 0, idle = null, roll = 0, dmgRev = 0, lastAssess = -1, lightsOn = true, fallen = [false, false, false, false], last = performance.now(), hold = false;
+let axGoal = 0, yLean = 0, idle = null, roll = 0, dmgRev = 0, lastAssess = -1, lightsOn = true, fallen = [false, false, false, false], last = performance.now(), hold = false;
 function fresh() {      // back to steaming along with nothing in the way
   S = null; running = false; verdict = ""; simRate = 1; fallen = [false, false, false, false]; lightsOn = true; dmgRev++;
   for (const c of COMP) { c.V = 0; c.holes = []; c.w = -1e9; } for (const k of BULK) k.gone = false;
   idle = { body: makeBody(0, NS), sp: makeShipPlan(cfg.kn), dm: null }; idle.sp.X = frame[0]; idle.sp.Y = frame[1];
   setWaves(seaHs(cfg.sea)); fxReset(); storyQ = []; labels = []; say(D.TEXT.idle);
 }
-function go() { fresh(); S = newSim(cfg); S.sp.X = frame[0]; S.sp.Y = frame[1]; S.bg.X += frame[0]; S.bg.Y += frame[1]; running = true; idle = null; setWaves(S.hs); tell(fill(cfg.helm ? D.TEXT.sightHelm : D.TEXT.sightRam, { D: Math.round(S.sight), K: cfg.kn, T: Math.round(S.sight / (cfg.kn * D.KN)) }), true); }
+function go(spawn) {      // spawn: drop the berg right in front of her instead of where a lookout would first see it
+  const was = !S && idle ? idle.body : null; if (S) fresh();
+  S = newSim({ ...cfg, spawn: !!spawn }); S.sp.X = frame[0]; S.sp.Y = frame[1]; S.bg.X += frame[0]; S.bg.Y += frame[1]; if (was) { S.bodies[0].zc = was.zc; S.bodies[0].th = was.th; }
+  running = true; idle = null; setWaves(S.hs); verdict = "";
+  tell(fill(spawn ? D.TEXT.spawn : cfg.helm ? D.TEXT.sightHelm : D.TEXT.sightRam, { D: Math.round(S.sight), K: cfg.kn, T: Math.round(S.sight / (cfg.kn * D.KN)), H: cfg.helm ? "Helm hard over, for what it is worth." : "Holding course." }), true);
+}
 const stepSize = (S, budget) => { const sp = S.sp; if (S.phase === "hit" || (S.phase === "run" && Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) < S.bg.rmax + LOA * 0.62 + 5)) return 1 / 240; if (S.phase === "run") return 1 / 30; return budget >= 0.25 ? 0.25 : budget >= 0.05 ? 0.05 : 1 / 60; };
 function advance(dt) {
   if (!S || hold) return;
@@ -19,7 +24,7 @@ function advance(dt) {
     return;
   }
   if (S.phase === "run") bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false);
-  if (S.phase === "run") { const gap = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax - b0.xcg, eta = gap / Math.max(1, sp.u); rate = clamp(eta / 8, 1, 12); }
+  if (S.phase === "run") { const gap = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax - b0.xcg, eta = gap / Math.max(1, sp.u); rate = clamp(eta / 8, 1, 12); if (S.t > S.sight / Math.max(1, sp.u0) + 4) rate = Math.max(rate, 3.5); }      // a long swing clear of it is not worth watching in real time
   else if (S.phase === "flood") { let om = 1e-9, vz = 1e-9; for (const b of S.bodies) if (!b.sunk) { om = Math.max(om, Math.abs(b.om)); vz = Math.max(vz, Math.abs(b.vz)); } rate = clamp(Math.min(0.02 / om, 1.6 / vz), 1, 900); if (S.tBreak > 0) rate = S.t - S.tBreak < 25 ? Math.min(rate, 3) : clamp(rate, 9, 40); }
   else if (S.phase === "plunge") rate = 1.6;
   if (S.slowUntil && now < S.slowUntil) rate = Math.min(rate, 30);
@@ -54,7 +59,10 @@ function floodBox(b, c, m) {
 function drawFrame(dt) {
   const sim = S || idle, sp = sim.sp, b0 = sim.bodies ? sim.bodies[0] : sim.body;
   if (!S) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
-  frame[0] = sp.X; frame[1] = sp.Y; axGoal = S && S.tHit >= 0 && S.phase !== "hit" ? (S.dm.crush > 8 && !S.cfg.helm ? 20 : 4) : D.TANK.ax0; TK.ax += (axGoal - TK.ax) * Math.min(1, dt * 0.5);
+  // keep the ice in the picture: lean the view towards it while it is about
+  let lean = 0; if (S && !S.bg.gone && (S.phase === "run" || S.phase === "hit" || S.phase === "miss") && Math.abs(S.bg.X - sp.X) < 330) { const edge = (S.bg.Y - sp.Y) * U + Math.sign(sp.Y - S.bg.Y) * S.bg.rmax * U * 0.5; lean = clamp(edge - (edge < 0 ? TK.y0 + 16 : TK.y1 - 16), -17, 17) * (edge < TK.y0 + 16 || edge > TK.y1 - 16 ? 1 : 0); }
+  yLean += (lean - yLean) * Math.min(1, dt * 0.9);
+  frame[0] = sp.X; frame[1] = sp.Y + yLean / U; axGoal = S && S.tHit >= 0 && S.phase !== "hit" ? (S.dm.crush > 8 && !S.cfg.helm ? 20 : 4) : D.TANK.ax0; TK.ax += (axGoal - TK.ax) * Math.min(1, dt * 0.5);
   const hs = S ? S.hs : seaHs(cfg.sea), wl = etaW(sp.X, sp.Y - 20, seaT) - etaW(sp.X, sp.Y + 20, seaT), heel = S && S.phase === "run" ? -sp.r * sp.u * 0.55 : 0;
   roll += ((wl * 0.02 + heel + (S ? listOf(S) : 0)) - roll) * Math.min(1, dt * 2);
   waterUniforms();

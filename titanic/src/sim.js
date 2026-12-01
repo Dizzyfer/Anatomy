@@ -7,8 +7,8 @@ function newSim(cfg) {
   for (const c of COMP) { c.V = 0; c.holes = []; c.w = -1e9; c.over = false; c.spill = 0; c.inflow = 0; } for (const k of BULK) k.gone = false;
   const body = makeBody(0, NS), sp = makeShipPlan(cfg.kn), bg = makeBerg(cfg.berg, BSEED[Math.round(cfg.berg)]), dm = newDamage();
   const [ylo, yhi] = bergHalfY(bg, 0); let rmin = 0; for (let k = 0; k < NK; k++) if (Math.abs(bg.sn[k]) < 0.2 && bg.cs[k] < 0) rmin = Math.max(rmin, bergR(bg, 0, k));
-  const sight = sightDist(cfg);
-  bg.X = body.xcg + sight + rmin; bg.Y = cfg.helm ? PH.AIM * (yhi - ylo) - yhi : -(ylo + yhi) / 2; sp.helm = cfg.helm ? 1 : 0;
+  const sight = cfg.spawn ? PH.SPAWN : sightDist(cfg);      // spawned: dropped in front of her, close enough to see at once
+  bg.X = body.xcg + sight + rmin; bg.Y = cfg.helm && !cfg.spawn ? PH.AIM * (yhi - ylo) - yhi : -(ylo + yhi) / 2; sp.helm = cfg.helm ? 1 : 0;
   return { cfg, t: 0, phase: "run", sp, bg, dm, bodies: [body], sight, rmin, tHit: -1, tLast: 0, acc: 0, hs: seaHs(cfg.sea), events: [], tSunk: -1, tFloat: -1, tBreak: -1, breakXb: 0, breakAng: 0, peakG: 0, uHit: 0, stable: 0, assessT: 0, done: false, maxTrim: 0, floodT: 0, tMiss: -1, missBy: 0, dmin: 1e9, vLast: 0, vT: 0, spilled: {} };
 }
 const ev = (S, name, data) => S.events.push({ name, t: S.t, ...(data || {}) });
@@ -65,7 +65,7 @@ function simTick(S, h, eta) {
   if (S.phase === "run") {
     const dist = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y); if (dist < S.dmin) S.dmin = dist; if (sp.psi > 0.7) sp.helm = 0;      // far enough round: steady her
     const aft = (S.bg.X - sp.X) * Math.cos(sp.psi) + (S.bg.Y - sp.Y) * Math.sin(sp.psi) < -(LOA - S.bodies[0].xcg) - 15;      // the ice is behind the stern
-    if (dist > S.dmin + 80 || aft) { S.phase = "miss"; S.tMiss = S.t; S.done = true; ev(S, "miss"); }
+    if (dist > S.dmin + 30 || aft) { S.phase = "miss"; S.tMiss = S.t; S.done = true; ev(S, "miss"); }
   } else if (S.phase === "hit") {
     if ((S.t - S.tLast > 3 && sp.g < 0.01) || S.bg.gone || S.t - S.tHit > 24 || (Math.abs(sp.u) < 0.6 && S.t - S.tHit > 5)) { if (S.dm.crush > 6 && !S.bg.gone && Math.abs(sp.u) < 1.5) sp.u = -1.1;      // what is left of the bow springs back off the ice
       S.phase = "flood"; const holes = assess(S.dm, S.bg); for (const c of COMP) c.holes = holes[c.i]; S.nOpen = COMP.filter((c) => c.holes.length).length; S.area = COMP.reduce((a, c) => a + c.holes.reduce((q, hh) => q + hh.a, 0), 0); ev(S, "assess"); if (!S.nOpen) { S.phase = "float"; S.tFloat = S.t; S.done = true; } }

@@ -17,4 +17,4 @@ const SHIP = {
 const NIGHT = { kn: 22.5, sea: 0, berg: 3, helm: 1 };
 const BERG = { LEN: [5, 12, 40, 110, 170, 210], HGT: [1, 3.5, 10, 23, 55, 85], NAME: ["Growler", "Bergy bit", "Small berg", "Medium berg", "Large berg", "Very large berg"] };
 const SEA = { HS: [0, 0.3, 0.9, 1.9, 3.3, 5.5, 8.5], NAME: ["Flat calm", "Ripples", "Slight", "Moderate", "Rough", "Very rough", "Storm"] };
-const PHYS = { RHO: 1025, G: 9.81, CD_HOLE: 0.6, SEAM_GAP: 0.26, SEAM_D0: 0.02, TEAR: 1.6, SPILL_W: 0.019, DOWN_W: 0.03, M_ULT: 3.3e9, BOILER_G: 0.57, SIGHT: 460, AIM: 0.856, DEPTH: 100, ICE_SHARE: 0.1, ICE_T: 1.0e6, SKIN: 4, SLOP: 0.6 };
+const PHYS = { RHO: 1025, G: 9.81, CD_HOLE: 0.6, SEAM_GAP: 0.26, SEAM_D0: 0.02, TEAR: 1.6, SPILL_W: 0.019, DOWN_W: 0.03, M_ULT: 3.3e9, BOILER_G: 0.57, SIGHT: 460, AIM: 0.856, DEPTH: 100, ICE_SHARE: 0.1, ICE_T: 1.0e6, SKIN: 4, SLOP: 0.6, SPAWN: 140 };

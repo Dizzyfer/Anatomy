@@ -8,12 +8,12 @@ A toy ocean with a toy Titanic in it. Pick her speed, the sea state and the size
 
 - **Three dials:** speed (2 to 50 knots; her real top speed was about 23), sea state (flat calm to storm) and iceberg size (growler to very large). Each has a small **1912** tick where the real night sat: about 22 knots, a flat calm, a medium berg.
 - **Helm:** hard over, which is what the officer of the watch ordered, or hold course and ram it.
-- **Full ahead** runs it. **The real night** sets all four to 1912 and runs that.
+- **Spawn iceberg** drops one of the chosen size right in front of her, 140 m off, so there is always something to hit. **Sight it far off** puts it where a lookout would first see it for that sea and that size of ice, which gives her room to swing clear, and sometimes she does. **The real night** sets all four dials to 1912 and runs it from first sighting. A tag follows the ice in, because a growler is very easy to lose.
 - **Watch the tray:** the diagram in the corner is the ship from the side with her sixteen compartments and the fifteen bulkheads between them. Amber bulkheads stopped at E deck, grey ones a deck higher. Water comes in through the holes, the bow settles, and when the sea inside reaches the top of a bulkhead it spills over into a compartment nothing ever holed. That overflow is what sinks her, and it is the thing to watch.
 - **X-ray** turns the hull to glass so you can see the bulkheads, the boilers and the water inside.
 - **Break it properly:** 50 knots into a large berg folds a quarter of the ship, tears the boilers off their seatings, takes the funnels down and puts ice on the foredeck. A growler at the same speed gets shoved aside or shattered.
 
-Keyboard: Space = full ahead, N = the real night, H = helm, R = new ship, left/right = speed, up/down = iceberg, S = sea, X = x-ray.
+Keyboard: Space or I = spawn an iceberg, F = sight one far off, N = the real night, H = helm, R = new ship, left/right = speed, up/down = iceberg, S = sea, X = x-ray.
 
 ## What comes out of it
 

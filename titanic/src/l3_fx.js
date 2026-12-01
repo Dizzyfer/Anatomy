@@ -124,11 +124,14 @@ function storyEvent(e) {
   if (e.name === "gone") tell(fill(isNight() ? T.goneNight : T.gone, { C: clockOf(S), H: durOf(S.tSunk - S.tHit) }), true);
   if (e.name === "rest") tell(fill(T.rest, { D: PH.DEPTH }));
   if (e.name === "afloat") { const b = S.bodies[0], n = COMP.filter((c) => c.V > 0.03 * c.cap).length, bow = -(keelZ(b, 2) + TD); tell(fill(n ? T.afloat : T.dry, { Q: n, F: bow.toFixed(1) }), true); tell(T.cow); }
-  if (e.name === "miss") { tell(fill(T.miss, { M: Math.max(1, S.dmin - S.bg.rmax * 0.5).toFixed(0) }), true); }
+  if (e.name === "miss") { tell(fill(T.miss, { M: (Math.round(Math.max(5, S.dmin - S.bg.rmax * 0.85 - BH2) / 5) * 5).toFixed(0) }), true); }
 }
 function storyTick() { if (storyQ.length && now - storyAt > 4.2) { storyAt = now; say(storyQ.shift()); } }
 function hud(sim) {
   let s = ""; labels = labels.filter((l) => now - l.t < 4.5);
+  // a tag on the ice while it is still coming, pinned to the edge of the tank if it has not got there yet: small ice is easy to lose
+  if (S && !S.bg.gone && (S.phase === "run" || S.phase === "miss")) { const bg = S.bg, c = toStage(bg.X, bg.Y, 0), out = Math.min(c[0] - TK.x0, TK.x1 - c[0], c[1] - TK.y0, TK.y1 - c[1]) < -0.7 * bg.rmax * U, q = [clamp(c[0], TK.x0 + 3, TK.x1 - 3), clamp(c[1], TK.y0 + 3, TK.y1 - 3), (out ? 2 : bg.hgt * U + 5)], p = iso(q), d = Math.max(0, Math.hypot(bg.X - S.sp.X, bg.Y - S.sp.Y) - bg.rmax * 0.8 - S.bodies[0].xcg);
+    s += '<g><path class="lead ice" d="M' + p[0].toFixed(1) + " " + (p[1] - 4).toFixed(1) + "V" + (p[1] - 24).toFixed(1) + '"/><text class="tag ice" x="' + p[0].toFixed(1) + '" y="' + (p[1] - 30).toFixed(1) + '" text-anchor="middle">' + bg.name + (S.phase === "run" ? " " + d.toFixed(0) + " m" : "") + (out ? " (off the edge)" : "") + "</text></g>"; }
   for (const l of labels) { if (!l.b.mat) continue; const p = iso(applyM(l.b.mat, l.p)), a = Math.min(1, (4.5 - (now - l.t)) * 1.5); s += '<g opacity="' + a.toFixed(2) + '"><path class="lead" d="M' + p[0].toFixed(1) + " " + (p[1] + 26).toFixed(1) + "V" + (p[1] + 4).toFixed(1) + '"/><text class="tag" x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="middle">' + l.text + "</text></g>"; }
   return s;
 }
