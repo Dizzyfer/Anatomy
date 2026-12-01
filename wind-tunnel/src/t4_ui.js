@@ -13,13 +13,20 @@ function syncUI() {
   yawEl.value = String(S.yaw); $("yaw-out").textContent = S.yaw === 0 ? "nose to the wind" : S.yaw === 90 ? "side on" : S.yaw === 180 ? "tail to the wind" : S.yaw + "° off the wind";
   for (const a of [0, 90, 180]) $("o" + a).setAttribute("aria-pressed", String(S.yaw === a));
   for (const b of document.querySelectorAll("[data-pose]")) b.setAttribute("aria-pressed", String(b.dataset.pose === S.pose));
-  $("hat").setAttribute("aria-pressed", String(S.hat !== "none")); $("post").setAttribute("aria-pressed", String(S.post));
+  $("hat").setAttribute("aria-pressed", String(S.hat !== "none")); $("hat").disabled = !!GUESTS[S.pose]; $("post").setAttribute("aria-pressed", String(S.post));
   $("smoke").setAttribute("aria-pressed", String(S.smoke)); $("paint").setAttribute("aria-pressed", String(S.paint)); $("wake").setAttribute("aria-pressed", String(S.wake));
 }
 const setWind = (v) => { S.v = Math.round(clamp(v, 0, VMAX)); syncUI(); };
 const setYaw = (a) => { a = Math.round(clamp(a, 0, 180)); if (a === S.yaw) return; S.yaw = a; newSetup(); syncUI(); };
-const setPose = (p) => { if (p === S.pose) return; S.pose = p; newSetup(); syncUI(); if (p === "ball") tell(TXT.ball, true); else if (p === "brace") tell(TXT.brace, true); else if (p === "lie") tell(TXT.lie, true); };
-const setHat = (on) => { S.hat = on ? "on" : "none"; bob = null; hatFly = null; marks = null; voxDirty = true; syncUI(); };
+const setPose = (p) => {
+  if (p === S.pose) return; const g = !!GUESTS[p], was = !!GUESTS[S.pose];
+  if (g && !was) S.hatWas = S.hat !== "none";   // a guest goes in bare-headed; Gertie gets her hat back afterwards if she had one
+  S.pose = p; if (g) S.hat = "none"; else if (was) S.hat = S.hatWas === false ? "none" : "on";
+  newSetup();
+  { const m = marksNow(), lim = Math.min(m.tip, S.post ? m.fly : Infinity) * 3.6; if (isFinite(lim) && Math.max(S.v, S.vNow) > lim * 0.95) { S.v = Math.floor(lim * 0.5); S.vNow = Math.min(S.vNow, S.v); } }   // if this wind would take it at once, ease off and let it stand there first
+  syncUI(); tell(g ? TXT["g_" + p] : p === "ball" ? TXT.ball : p === "brace" ? TXT.brace : p === "lie" ? TXT.lie : TXT.back, true);
+};
+const setHat = (on) => { if (GUESTS[S.pose]) return; S.hat = on ? "on" : "none"; bob = null; hatFly = null; marks = null; voxDirty = true; syncUI(); };
 const setPost = (on) => { S.post = on; newSetup(); syncUI(); tell(on ? TXT.post : TXT.free, true); };
 windEl.addEventListener("input", () => setWind(s2v(+windEl.value)));
 yawEl.addEventListener("input", () => setYaw(+yawEl.value));
@@ -34,7 +41,7 @@ stage.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase(); let used = true;
   if (k === "arrowright" || k === "arrowup") setWind(S.v + (ev.shiftKey ? 50 : 10)); else if (k === "arrowleft" || k === "arrowdown") setWind(S.v - (ev.shiftKey ? 50 : 10));
   else if (k === "1") setYaw(0); else if (k === "2") setYaw(90); else if (k === "3") setYaw(180); else if (k === "[") setYaw(S.yaw - 5); else if (k === "]") setYaw(S.yaw + 5);
-  else if (k === "g") { const P = ["stand", "lie", "brace", "ball"]; setPose(P[(P.indexOf(S.pose) + 1) % 4]); } else if (k === "h") setHat(S.hat === "none"); else if (k === "p") setPost(!S.post);
+  else if (k === "g") { const P = ["stand", "lie", "brace", "ball"]; setPose(P[(P.indexOf(S.pose) + 1) % 4]); } else if (k === "n") { const P = Object.keys(GUESTS); setPose(P[(P.indexOf(S.pose) + 1) % P.length]); } else if (k === "h") setHat(S.hat === "none"); else if (k === "p") setPost(!S.post);
   else if (k === "s") { S.smoke = !S.smoke; syncUI(); } else if (k === "c") { S.paint = !S.paint; syncUI(); } else if (k === "w") { S.wake = !S.wake; syncUI(); } else if (k === "0" || k === " ") setWind(0); else used = false;
   if (used) ev.preventDefault();
 });

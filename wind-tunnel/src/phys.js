@@ -16,8 +16,8 @@ const TUN = {
 const ballCd = (v, d) => { const re = (v * d) / AIR.NU, t = Math.min(1, Math.max(0, (Math.log(Math.max(re, 1)) - Math.log(2.2e5)) / (Math.log(3.8e5) - Math.log(2.2e5)))), s = t * t * (3 - 2 * t); return TUN.CD_SUB + (TUN.CD_SUPER - TUN.CD_SUB) * s; };
 // how big she looks from each side: a cloud of points inside her, squashed flat along the wind and counted. Angles 0 (nose to the wind) to 90 (side on) in 5 degree steps
 function outlineTable(kit, hat) {
-  const h = 0.025, pts = [], top = (kit.top || 1.6) + 0.25;
-  for (let x = -1.2; x < 1.8; x += h) for (let y = -0.8; y < 0.8; y += h) for (let z = h / 2; z < top; z += h) if (kit.solid(x, y, z) || (hat && kit.hatSolid(x, y, z))) pts.push(x, y, z);
+  const h = 0.025, pts = [], top = (kit.top || 1.6) + 0.25, B = kit.bounds || [-1.2, 1.8, -0.8, 0.8];
+  for (let x = B[0] - 0.05; x < B[1] + 0.05; x += h) for (let y = B[2] - 0.05; y < B[3] + 0.05; y += h) for (let z = h / 2; z < top; z += h) if (kit.solid(x, y, z) || (hat && kit.hatSolid(x, y, z))) pts.push(x, y, z);
   const A = [], H = [], c = 0.04, vol = (pts.length / 3) * h * h * h;
   for (let k = 0; k <= 18; k++) { const a = (k * 5 * Math.PI) / 180, sn = Math.sin(a), cs = Math.cos(a), seen = new Set(); let zs = 0; for (let i = 0; i < pts.length; i += 3) { const u = Math.floor((pts[i] * sn + pts[i + 1] * cs + 4) / c), w = Math.floor(pts[i + 2] / c), key = u * 512 + w; if (!seen.has(key)) { seen.add(key); zs += (w + 0.5) * c; } } A.push(seen.size * c * c); H.push(zs / seen.size); }
   return { A, H, vol };
@@ -25,10 +25,10 @@ function outlineTable(kit, hat) {
 const tabAt = (T, yaw) => { let a = Math.abs(((yaw % 360) + 540) % 360 - 180); if (a > 90) a = 180 - a; const k = Math.min(17.999, a / 5), i = Math.floor(k), f = k - i; return T[i] + (T[i + 1] - T[i]) * f; };
 // everything the gauges show, for a speed in m/s. cfg: { pose, yaw (0 = nose to the wind, 90 = side on, 180 = tail to the wind), hat ("on", "off" = hanging by its strap, "gone", "none"), out: outlineTable, stance, ball }
 function tunnelForces(cfg, v) {
-  const q = 0.5 * AIR.RHO * v * v, W = GERTIE.MASS * AIR.G, yaw = (cfg.yaw * Math.PI) / 180, sn = Math.abs(Math.sin(yaw)), cs = Math.cos(yaw), st = cfg.stance;
-  const A = cfg.ball ? Math.PI * cfg.ball.R * cfg.ball.R : tabAt(cfg.out.A, cfg.yaw), h = tabAt(cfg.out.H, cfg.yaw), cd = cfg.ball ? ballCd(v, cfg.ball.R * 2) : TUN.CD;
+  const q = 0.5 * AIR.RHO * v * v, W = (cfg.mass || GERTIE.MASS) * AIR.G, yaw = (cfg.yaw * Math.PI) / 180, sn = Math.abs(Math.sin(yaw)), cs = Math.cos(yaw), st = cfg.stance;
+  const A = cfg.ball ? Math.PI * cfg.ball.R * cfg.ball.R : tabAt(cfg.out.A, cfg.yaw), h = tabAt(cfg.out.H, cfg.yaw), cd = cfg.ball ? ballCd(v, cfg.ball.R * 2) : cfg.cd ? (cs >= 0 ? cfg.cd.f : cfg.cd.t) * cs * cs + cfg.cd.s * sn * sn : TUN.CD;
   const cla0 = W / (0.5 * AIR.RHO * TUN.V_FLY * TUN.V_FLY);                    // lift area that makes lift = weight at 1,000 km/h, nose to the wind
-  const cla = cfg.ball ? 0 : cla0 * (cs * cs * (cs >= 0 ? 1 : TUN.LIFT_TAIL) + sn * sn * TUN.LIFT_SIDE) * (cfg.pose === "lie" ? TUN.LIFT_LIE : 1);
+  const cla = cfg.ball ? 0 : cfg.cla ? (cs >= 0 ? cfg.cla.f : cfg.cla.t) * cs * cs + cfg.cla.s * sn * sn : cla0 * (cs * cs * (cs >= 0 ? 1 : TUN.LIFT_TAIL) + sn * sn * TUN.LIFT_SIDE) * (cfg.pose === "lie" ? TUN.LIFT_LIE : 1);
   const hatF = cfg.hat === "on" ? q * TUN.HAT_CDA : cfg.hat === "off" ? q * TUN.HAT_CDA_OFF : 0;
   const drag = q * cd * A + (cfg.hat === "on" ? hatF : 0), lift = q * cla, side = drag * sn, along = drag * Math.abs(cs);
   const hold = Math.max(0, W - lift), rollM = side * h, rollR = hold * st.halfY, pitchArm = cs >= 0 ? st.comX - st.xRear : st.xFront - st.comX, pitchM = along * h, pitchR = hold * pitchArm;

@@ -11,7 +11,7 @@ let shakeImp = 0; const bump = (a) => { if (a > shakeImp) shakeImp = a; };
 let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0, tableYaw = 90;
 
 function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
-function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(TXT.up, true); }
+function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(kitOf(S.pose).guest ? TXT.gUp : TXT.up, true); }
 // anything that changes the set-up puts her back on her feet with her hat on
 function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; S.handSaid = false; S.crisisSaid = false; if (S.hat !== "none") { S.hat = "on"; bob = null; hatFly = null; } voxDirty = true; tail = null; gRev++; lastPaint = -99; }
 
@@ -24,11 +24,11 @@ function events(dt) {
   S.rock = 0;
   if (S.phase === "up" && !S.post && !kit.ball && f.ratio > 0.6 && f.ratio < 1) { S.tipKind = f.roll ? "roll" : "pitch"; const k = (f.ratio - 0.6) / 0.4; S.rock = k * k * 0.03 * Math.max(0, 0.5 + 0.5 * Math.sin(S.t * 6.1) * Math.sin(S.t * 2.3 + 1)); }   // the gusts start to rock her before they tip her
   if (S.phase === "up") {
-    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
-    else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag) }; tell(fill(kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && f.roll) tell(fill(TXT.people, P)); }
+    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(kit.guest ? TXT.gFly : TXT.fly, { V: fmtN(S.vNow), NAME: kit.name }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
+    else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag), NAME: kit.name }; tell(fill(kit.guest ? (f.liftRatio > 0.8 ? TXT.gLift : TXT.gTip) + " " + TXT["q_" + S.pose] : kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && !kit.guest && f.roll) tell(fill(TXT.people, P)); }
     else { if ((S.pose === "stand" || S.pose === "brace") && !S.handSaid && S.yaw > 60 && S.yaw < 120 && f.side >= TUN.HAND_PUSH) { S.handSaid = true; tell(fill(TXT.hand, { V: fmtN(S.vNow) }), true); } if (kit.ball && !S.crisisSaid && f.re > 3.6e5 && S.vNow < 60) { S.crisisSaid = true; tell(TXT.crisis, true); } }
   } else if (S.phase === "tipping") {
-    const goal = kit.ball ? 99 : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
+    const goal = kit.ball ? 99 : kit.tip ? kit.tip[S.tipKind] : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
     if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); if (S.tipA >= goal) { const X = bodyXf(); bump(9); puffAt(toWorld(X, [0.1, 0, 0.9]), 22, 1.5); } }   // 680 kg meets the floor
     else { S.slideV = Math.min(4.5, S.slideV + 7 * dt); if (kit.ball) S.tipA += (S.slideV * dt) / kit.ball.R; else S.slide += S.slideV * dt; }
     if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; bump(4 + S.slideV); puffAt([NET - 0.5, bodyXf().t[1], 0], 10, 1.2); S.slideV = 0; }
@@ -45,8 +45,8 @@ function hud(f) {
   const kit = kitOf(S.pose), m = marksNow(), pct = (x) => Math.round(Math.min(9.99, x) * 100), down = S.phase === "down" || S.phase === "tipping";
   const rows = [["Wind", fmtN(S.vNow) + " km/h" + (S.vNow > 120 ? " · Mach " + f.mach.toFixed(2) : "")]];
   rows.push(["Drag", fmtN(f.drag) + " N" + (f.drag >= 300 ? " · " + (f.drag / TUN.PERSON).toFixed(1) + " people" : "")]);
-  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of her weight"]);
-  rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? "she is down" : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
+  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of " + (kit.guest ? "its" : "her") + " weight"]);
+  rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? (kit.guest ? "it is down" : "she is down") : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
   rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
   if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
   if (S.hat !== "none") rows.push(["Hat", S.hat === "on" ? "on" : S.hat === "off" ? "off, on its strap: " + fmtN(f.hatF) + " of " + TUN.STRAP + " N" : "gone"]);
@@ -87,6 +87,7 @@ function tick(now) {
   if (pk > 0 && lastPaint === frameNo) paintStart();
   objs.push({ cache: "gertie", rev: S.pose + gRev, m: M, parts: () => kit.parts(pk > 0 ? paintFn : null, pk, RAMP) });
   if (tail) objs.push({ parts: gertieTail(tail.map((p) => [p[0] - OX, p[1], p[2]]), U) });
+  if (kit.guest) { const bk = kitOf("stand"), hm = gertieHatM(bk), RR = mul3(BOSS.R, [hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], hm[6], hm[7], hm[8]]), ho = ST(toWorld(BOSS, bk.hatSeat.o)); objs.push({ cache: "boss", rev: 0, m: stageM(BOSS), parts: () => bk.parts(null, 0) }, { cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], ho[0], ho[1], ho[2]], parts: () => gertieHat(U) }, { cache: "bosstail", rev: 0, parts: () => gertieTail(gertieTailRest(bk).map((p) => { const w = toWorld(BOSS, p); return [w[0] - OX, w[1], w[2]]; }), U) }); }
   if (S.hat === "on") { const h = gertieHatM(kit), R = X.R, hr = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]], RR = mul3(R, hr), o = ST(toWorld(X, kit.hatSeat.o)); objs.push({ cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], o[0], o[1], o[2]], parts: () => gertieHat(U) }); }
   const hatAt = (p, ez, spin) => { const z = gNorm(ez), x0 = gNorm(gCross([Math.sin(spin), Math.cos(spin), 0.01], z)), y0 = gCross(z, x0), o = ST(p); objs.push({ cache: "hat2", rev: 0, m: [x0[0], y0[0], z[0], x0[1], y0[1], z[1], x0[2], y0[2], z[2], o[0], o[1], o[2]], parts: () => gertieHat(U, false) }); };
   if (S.hat === "off" && bob) { const chin = chinAt(X), d = gSub(bob[1], chin); hatAt(bob[1], d, 0.3); for (const s of [-1, 1]) E.line(ST(chin), ST(gAdd(bob[1], [0, s, 0], 0.09)), 1.6, "#26262b", 0.95, false); }

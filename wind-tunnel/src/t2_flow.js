@@ -4,7 +4,7 @@
 let voxDirty = true, voxAt = 0, uEff = 0, stepMs = 5, stepsPer = 2, frameNo = 0;
 const w2c = (w, o) => { o[0] = w[0] / CELL; o[1] = (w[1] + LY / 2) / CELL; o[2] = w[2] / CELL; return o; };
 function voxelise() {
-  const kit = kitOf(S.pose), X = bodyXf(), R = X.R, t = X.t, hat = S.hat === "on", mid = toWorld(X, kit.ball ? kit.ball.c : [0.25, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), rr = kit.ball ? 0.8 : 1.75;
+  const kit = kitOf(S.pose), X = bodyXf(), R = X.R, t = X.t, hat = S.hat === "on", mid = toWorld(X, midOf(kit)), rr = radOf(kit);
   lb.setSolid((i, j, k) => {
     const wx = (i + 0.5) * CELL, wy = -LY / 2 + (j + 0.5) * CELL, wz = (k + 0.5) * CELL, ax = wx - mid[0], ay = wy - mid[1], az = wz - mid[2];
     if (ax * ax + ay * ay + az * az > rr * rr) return false;
@@ -81,7 +81,7 @@ function dustDraw(alpha) {
 let mistPts = [];
 function mistFind() {
   mistPts = []; const mach = S.vNow / 3.6 / AIR.SOUND; if (mach < 0.7 || uEff < 0.03) return;
-  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, kit.ball ? kit.ball.c : [0.2, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
+  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, midOf(kit)), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
   let lo = 0; const hit = [];
   for (let k = Math.max(1, k0 - 9); k <= Math.min(NZ, k0 + 10); k++) for (let j = Math.max(1, j0 - 12); j <= Math.min(NY, j0 + 12); j++) for (let i = Math.max(1, i0 - 13); i <= Math.min(NX, i0 + 15); i++) {
     if ((i + j + k) % 2) continue; const q = lb.idx(i, j, k); if (lb.solid[q]) continue; const cp = (lb.pAvg[q] - ref) / q2; if (cp < -1) { hit.push(i, j, k, cp); if (cp < lo) lo = cp; }
@@ -123,7 +123,7 @@ function paintStart() { paintX = bodyXf(); pRef = lb.pressureAt(2.5, 2.5, NZ - 2
 
 // ---- her tail, and her hat when it is hanging by its strap: beads on a string, pushed by the air they are in ----
 const TAILN = 10; let tail = null, tailV = null, bob = null, bobV = [0, 0, 0];
-function tailReset() { const kit = kitOf(S.pose), X = bodyXf(); tail = gertieTailRest(kit).map((p) => toWorld(X, p)); tailV = tail.map(() => [0, 0, 0]); }
+function tailReset() { const kit = kitOf(S.pose), X = bodyXf(); if (!kit.tailRoot) { tail = null; return; } tail = gertieTailRest(kit).map((p) => toWorld(X, p)); tailV = tail.map(() => [0, 0, 0]); }
 const windAt = (w, out) => { lb.sample(w[0] / CELL, (w[1] + LY / 2) / CELL, w[2] / CELL, out, false); const k = lb.U > 0.004 ? S.vNow / 3.6 / lb.U : 0; out[0] *= k; out[1] *= k; out[2] *= k; return out; };
 function stringStep(pts, vel, root, seg, kd, dt, X, kit) {
   const w = [0, 0, 0], n = pts.length;
@@ -141,7 +141,8 @@ function stringStep(pts, vel, root, seg, kd, dt, X, kit) {
   for (let i = 1; i < n; i++) { const v = vel[i]; for (let k = 0; k < 3; k++) if (!(Math.abs(v[k]) < 80)) v[k] = Math.sign(v[k] || 0) * 80; }
 }
 function tailStep(dt) {
-  const kit = kitOf(S.pose), X = bodyXf(), root = toWorld(X, kit.tailRoot);
+  const kit = kitOf(S.pose), X = bodyXf(); if (!kit.tailRoot) { tail = null; return; }
+  const root = toWorld(X, kit.tailRoot);
   if (!tail || !(tail[TAILN - 1][0] === tail[TAILN - 1][0])) tailReset();
   const seg = (kit.ball ? 0.5 : 1.0) / (TAILN - 1), h = dt / 3;
   for (let s = 0; s < 3; s++) stringStep(tail, tailV, root, seg, 0.027, h, X, kit);

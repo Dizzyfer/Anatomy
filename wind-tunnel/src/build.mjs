@@ -26,7 +26,23 @@ const TXT = {
   brace: "Legs wide. Her weight now has a longer lever to hold her down, so it takes more wind to tip her.",
   lie: "Lying down. Less of her for the wind to catch, and it catches her lower.",
   post: "She is on a post now, like a roundabout horse: she can go up, and nowhere else. This is the way to find out what it takes to fly.",
-  free: "Off the post. She stands on her own four feet."
+  free: "Off the post. She stands on her own four feet.",
+  back: "Gertie is back in the tunnel. Somebody has to show them how it is done.",
+  gTip: "#V km/h. Over it goes: the #NAME took a push of #F N.",
+  gLift: "#V km/h. The wind gets under the #NAME and it is off.",
+  gFly: "#V km/h. Lift now matches its weight, and the #NAME is flying.",
+  gUp: "The wind drops, and it is stood back up.",
+  g_car: "A small city car: about 900 kg, low and wide. Slippery nose on, a barn door side on. Gertie supervises from the desk.",
+  g_tuk: "A tuk-tuk: 362 kg on three wheels, tall and narrow. One front wheel gives it less to stand on than it looks.",
+  g_bike: "A naked middleweight on its side stand, about 200 kg. From this side the wind pushes it over the stand.",
+  g_bin: "A 240 litre wheelie bin, empty, lid down. Bin day in a gale.",
+  g_dunny: "A portable dunny, about 100 kg, unoccupied. Tall, flat-sided and light for its size.",
+  g_ply: "A sheet of plywood on edge, 2.4 m by 1.2 m. Face on to the wind it is as bad as a shape gets: drag coefficient 1.28. Turn it side on and the wind barely notices.",
+  g_tramp: "A backyard trampoline, 2.4 m across. Not much for the wind to push on, but a great deal for it to lift.",
+  g_duck: "A giant inflatable duck. It weighs about as much as a large house cat.",
+  g_drop: "A teardrop, the shape the air likes best. It weighs exactly what Gertie does, and nose on it has about a twenty-fifth of her drag.",
+  q_car: "It is now parked on its side.", q_tuk: "Three wheels were never going to be enough.", q_bike: "Every rider has walked back to this.", q_bin: "Bin day.",
+  q_dunny: "Nobody was in it.", q_ply: "Anyone who has carried one across a yard saw that coming.", q_tramp: "It is next door's trampoline now.", q_duck: "Quack.", q_drop: "Even the perfect shape has a bad side."
 };
 
 const PLATE = { x: -68, y: -30, w: 142, d: 60, r: 2 };
@@ -98,7 +114,7 @@ function gGrid(nu, nv, fn, wrap, mid) {
   const P = [], N = [], I = [];
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) P.push(fn(i, j));
   const at = (i, j) => P[Math.min(nu - 1, Math.max(0, i)) * nv + (wrap ? (j + nv) % nv : Math.min(nv - 1, Math.max(0, j)))];
-  for (let i = 0; i < nu; i++) { const c = mid(i); for (let j = 0; j < nv; j++) { let n = gNorm(gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1)))); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
+  for (let i = 0; i < nu; i++) { const c = mid(i); for (let j = 0; j < nv; j++) { const cr = gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))); let n = gNorm(cr); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-12) n = gNorm(d); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
   const jn = wrap ? nv : nv - 1;
   for (let i = 0; i < nu - 1; i++) for (let j = 0; j < jn; j++) { const a = i * nv + j, b = i * nv + ((j + 1) % nv), c = (i + 1) * nv + ((j + 1) % nv), d = (i + 1) * nv + j; I.push(a, b, c, a, c, d); }
   return { P, N, I };
@@ -527,8 +543,8 @@ const TUN = {
 const ballCd = (v, d) => { const re = (v * d) / AIR.NU, t = Math.min(1, Math.max(0, (Math.log(Math.max(re, 1)) - Math.log(2.2e5)) / (Math.log(3.8e5) - Math.log(2.2e5)))), s = t * t * (3 - 2 * t); return TUN.CD_SUB + (TUN.CD_SUPER - TUN.CD_SUB) * s; };
 // how big she looks from each side: a cloud of points inside her, squashed flat along the wind and counted. Angles 0 (nose to the wind) to 90 (side on) in 5 degree steps
 function outlineTable(kit, hat) {
-  const h = 0.025, pts = [], top = (kit.top || 1.6) + 0.25;
-  for (let x = -1.2; x < 1.8; x += h) for (let y = -0.8; y < 0.8; y += h) for (let z = h / 2; z < top; z += h) if (kit.solid(x, y, z) || (hat && kit.hatSolid(x, y, z))) pts.push(x, y, z);
+  const h = 0.025, pts = [], top = (kit.top || 1.6) + 0.25, B = kit.bounds || [-1.2, 1.8, -0.8, 0.8];
+  for (let x = B[0] - 0.05; x < B[1] + 0.05; x += h) for (let y = B[2] - 0.05; y < B[3] + 0.05; y += h) for (let z = h / 2; z < top; z += h) if (kit.solid(x, y, z) || (hat && kit.hatSolid(x, y, z))) pts.push(x, y, z);
   const A = [], H = [], c = 0.04, vol = (pts.length / 3) * h * h * h;
   for (let k = 0; k <= 18; k++) { const a = (k * 5 * Math.PI) / 180, sn = Math.sin(a), cs = Math.cos(a), seen = new Set(); let zs = 0; for (let i = 0; i < pts.length; i += 3) { const u = Math.floor((pts[i] * sn + pts[i + 1] * cs + 4) / c), w = Math.floor(pts[i + 2] / c), key = u * 512 + w; if (!seen.has(key)) { seen.add(key); zs += (w + 0.5) * c; } } A.push(seen.size * c * c); H.push(zs / seen.size); }
   return { A, H, vol };
@@ -536,10 +552,10 @@ function outlineTable(kit, hat) {
 const tabAt = (T, yaw) => { let a = Math.abs(((yaw % 360) + 540) % 360 - 180); if (a > 90) a = 180 - a; const k = Math.min(17.999, a / 5), i = Math.floor(k), f = k - i; return T[i] + (T[i + 1] - T[i]) * f; };
 // everything the gauges show, for a speed in m/s. cfg: { pose, yaw (0 = nose to the wind, 90 = side on, 180 = tail to the wind), hat ("on", "off" = hanging by its strap, "gone", "none"), out: outlineTable, stance, ball }
 function tunnelForces(cfg, v) {
-  const q = 0.5 * AIR.RHO * v * v, W = GERTIE.MASS * AIR.G, yaw = (cfg.yaw * Math.PI) / 180, sn = Math.abs(Math.sin(yaw)), cs = Math.cos(yaw), st = cfg.stance;
-  const A = cfg.ball ? Math.PI * cfg.ball.R * cfg.ball.R : tabAt(cfg.out.A, cfg.yaw), h = tabAt(cfg.out.H, cfg.yaw), cd = cfg.ball ? ballCd(v, cfg.ball.R * 2) : TUN.CD;
+  const q = 0.5 * AIR.RHO * v * v, W = (cfg.mass || GERTIE.MASS) * AIR.G, yaw = (cfg.yaw * Math.PI) / 180, sn = Math.abs(Math.sin(yaw)), cs = Math.cos(yaw), st = cfg.stance;
+  const A = cfg.ball ? Math.PI * cfg.ball.R * cfg.ball.R : tabAt(cfg.out.A, cfg.yaw), h = tabAt(cfg.out.H, cfg.yaw), cd = cfg.ball ? ballCd(v, cfg.ball.R * 2) : cfg.cd ? (cs >= 0 ? cfg.cd.f : cfg.cd.t) * cs * cs + cfg.cd.s * sn * sn : TUN.CD;
   const cla0 = W / (0.5 * AIR.RHO * TUN.V_FLY * TUN.V_FLY);                    // lift area that makes lift = weight at 1,000 km/h, nose to the wind
-  const cla = cfg.ball ? 0 : cla0 * (cs * cs * (cs >= 0 ? 1 : TUN.LIFT_TAIL) + sn * sn * TUN.LIFT_SIDE) * (cfg.pose === "lie" ? TUN.LIFT_LIE : 1);
+  const cla = cfg.ball ? 0 : cfg.cla ? (cs >= 0 ? cfg.cla.f : cfg.cla.t) * cs * cs + cfg.cla.s * sn * sn : cla0 * (cs * cs * (cs >= 0 ? 1 : TUN.LIFT_TAIL) + sn * sn * TUN.LIFT_SIDE) * (cfg.pose === "lie" ? TUN.LIFT_LIE : 1);
   const hatF = cfg.hat === "on" ? q * TUN.HAT_CDA : cfg.hat === "off" ? q * TUN.HAT_CDA_OFF : 0;
   const drag = q * cd * A + (cfg.hat === "on" ? hatF : 0), lift = q * cla, side = drag * sn, along = drag * Math.abs(cs);
   const hold = Math.max(0, W - lift), rollM = side * h, rollR = hold * st.halfY, pitchArm = cs >= 0 ? st.comX - st.xRear : st.xFront - st.comX, pitchM = along * h, pitchR = hold * pitchArm;
@@ -561,6 +577,157 @@ function tunnelMarks(cfg, vmax) {
   };
 }
 
+// ===================== guests in the wind tunnel =====================
+// Things that are not Gertie. Same conventions as hers: metres, x towards the front, +y to the right, z up, origin on the floor.
+// Each guest has a weight, a drag coefficient nose on (f), side on (s) and tail on (t), a lift area in m2 for each, what it stands on,
+// meshes to draw and the same shape as a solid for the air. Where a figure has a source it is given; the rest are estimates.
+const GUESTS = {
+  car: { name: "city car", mass: 900, cd: { f: 0.35, s: 1.0, t: 0.4 }, cla: { f: 0.6, s: 0.7, t: 0.6 } },          // boxy vehicles run 0.35 to 0.45 (Wikipedia, Automobile drag coefficient); size and weight are a typical small car, not a particular one
+  tuk: { name: "tuk-tuk", mass: 362, cd: { f: 0.6, s: 1.0, t: 0.7 }, cla: { f: 0.3, s: 0.3, t: 0.3 } },             // 2,635 x 1,300 x 1,700 mm, wheelbase 2,000 mm, kerb weight 362 kg: Bajaj RE petrol (Bajaj Auto)
+  bike: { name: "motorbike", mass: 200, cd: { f: 0.9, s: 1.0, t: 0.9 }, cla: { f: 0.05, s: 0.05, t: 0.05 } },       // a naked middleweight, about 200 kg: estimate
+  bin: { name: "wheelie bin", mass: 13, cd: { f: 1.1, s: 1.1, t: 1.1 }, cla: { f: 0, s: 0, t: 0 } },                // 240 litre: 1,100 max x 580 x 740 max mm (Test Valley Borough Council); empty weight is an estimate
+  dunny: { name: "dunny", mass: 100, cd: { f: 1.2, s: 1.2, t: 1.2 }, cla: { f: 0.1, s: 0.1, t: 0.1 } },             // 88 to 92 in high, 43 to 47 in wide, 46 to 48 in deep, 200 to 250 lb empty (Satellite Industries)
+  ply: { name: "sheet of ply", mass: 25, cd: { f: 1.28, s: 0.1, t: 1.28 }, cla: { f: 0, s: 0, t: 0 } },             // a flat plate face on to the wind: 1.28 (NASA Glenn, Shape effects on drag). 2.4 x 1.2 m; weight an estimate
+  tramp: { name: "trampoline", mass: 40, cd: { f: 0.9, s: 0.9, t: 0.9 }, cla: { f: 1.4, s: 1.4, t: 1.4 } },         // 8 ft across; weight and lift are estimates
+  duck: { name: "duck", mass: 6, cd: { f: 0.5, s: 0.5, t: 0.5 }, cla: { f: 0.15, s: 0.15, t: 0.15 } },              // an inflatable. All estimates
+  drop: { name: "teardrop", mass: 680, cd: { f: 0.045, s: 1.0, t: 0.12 }, cla: { f: 0, s: 0, t: 0 } },              // a streamlined section: 0.045 (NASA Glenn). Gertie's weight, on purpose
+};
+// a box with its faces cut into squares no bigger than d, so that pressure paint has something to colour
+function gSlab(x0, x1, y0, y1, z0, z1, d) {
+  const P = [], N = [], I = [], lo = [x0, y0, z0], hi = [x1, y1, z1], dd = d || 0.2;
+  for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
+    const u = (a + 1) % 3, v = (a + 2) % 3, nu = Math.max(1, Math.ceil((hi[u] - lo[u]) / dd)), nv = Math.max(1, Math.ceil((hi[v] - lo[v]) / dd)), b = P.length, n = [0, 0, 0]; n[a] = s ? 1 : -1;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = [0, 0, 0]; p[a] = s ? hi[a] : lo[a]; p[u] = lo[u] + ((hi[u] - lo[u]) * i) / nu; p[v] = lo[v] + ((hi[v] - lo[v]) * j) / nv; P.push(p); N.push(n); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = b + i * (nv + 1) + j; I.push(q, q + nv + 1, q + nv + 2, q, q + nv + 2, q + 1); }
+  }
+  return { P, N, I };
+}
+const gLerpRow = (rows, x) => { const n = rows.length; if (x <= rows[0][0]) return rows[0]; if (x >= rows[n - 1][0]) return rows[n - 1]; let i = 0; while (rows[i + 1][0] < x) i++; const a = rows[i], b = rows[i + 1], t = (x - a[0]) / (b[0] - a[0] || 1); return a.map((v, k) => v + (b[k] - v) * t); };
+// a body laid along x: rows of [x, half width, bottom, top], each section a rounded box (pw = how square)
+function gBodyX(rows, nu, nv, pw) {
+  const x0 = rows[0][0], x1 = rows[rows.length - 1][0], e = 2 / pw;
+  const g = gGrid(nu + 2, nv, (i, j) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), x = x0 + ((x1 - x0) * k) / (nu - 1), r = gLerpRow(rows, x), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2, zm = (r[2] + r[3]) / 2; return [x, r[1] * end * gSgnPow(Math.cos(a), e), zm + ((r[3] - r[2]) / 2) * end * gSgnPow(Math.sin(a), e)]; }, true, (i) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), x = x0 + ((x1 - x0) * k) / (nu - 1), r = gLerpRow(rows, x); return [x, 0, (r[2] + r[3]) / 2]; });
+  g.inside = (x, y, z) => { if (x < x0 || x > x1) return false; const r = gLerpRow(rows, x), zm = (r[2] + r[3]) / 2; return Math.pow(Math.abs(y / r[1]), pw) + Math.pow(Math.abs((z - zm) / ((r[3] - r[2]) / 2)), pw) < 1; };
+  return g;
+}
+// a body standing up: rows of [z, half depth, half width]
+function gBodyZ(rows, nu, nv, pw, cx) {
+  const z0 = rows[0][0], z1 = rows[rows.length - 1][0], e = 2 / pw;
+  const g = gGrid(nu + 2, nv, (i, j) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), z = z0 + ((z1 - z0) * k) / (nu - 1), r = gLerpRow(rows, z), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2; return [cx + r[1] * end * gSgnPow(Math.cos(a), e), r[2] * end * gSgnPow(Math.sin(a), e), z]; }, true, (i) => [cx, 0, z0 + ((z1 - z0) * Math.min(nu - 1, Math.max(0, i - 1))) / (nu - 1)]);
+  g.inside = (x, y, z) => { if (z < z0 || z > z1) return false; const r = gLerpRow(rows, z); return Math.abs(x - cx) < r[1] && Math.abs(y) < r[2]; };
+  return g;
+}
+const gBlob = (c, rx, ry, rz, nu, nv, warp) => { const g = gGrid(nu, nv, (i, j) => { const f = (i / (nu - 1)) * Math.PI, a = (j / nv) * Math.PI * 2, p = [c[0] - rx * Math.cos(f), c[1] + ry * Math.sin(f) * Math.cos(a), c[2] + rz * Math.sin(f) * Math.sin(a)]; return warp ? warp(p) : p; }, true, () => c); g.inside = (x, y, z) => { const dx = (x - c[0]) / rx, dy = (y - c[1]) / ry, dz = (z - c[2]) / rz; return dx * dx + dy * dy + dz * dz < 1; }; return g; };
+const gWheel = (x, y, r, w) => gLimb([[x, y - w / 2, r], [x, y + w / 2, r]], [r, r], 20);
+
+function guestKit(id, U) {
+  const G = GUESTS[id], kit = { pose: id, U, guest: true, name: G.name, mass: G.mass, cd: G.cd, cla: G.cla, tip: { roll: Math.PI / 2, pitch: Math.PI / 2 } }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
+  const skin = [], extra = [], tests = [];
+  const paintable = (g, col, vcol, o) => { skin.push({ g, col, vcol, o: o || {} }); if (g.inside) tests.push(g.inside); };
+  const fixed = (g, col, o) => extra.push({ g, col, o: o || {} });
+  const boxT = (x0, x1, y0, y1, z0, z1) => tests.push((x, y, z) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1);
+  const slab = (x0, x1, y0, y1, z0, z1, col, o, solid) => { const g = gSlab(x0, x1, y0, y1, z0, z1, 0.18); if (o && o.fixed) fixed(g, col, o); else paintable(g, col, null, o); if (solid !== false) boxT(x0, x1, y0, y1, z0, z1); };
+  const tyre = (x, y, r, w) => { fixed(gWheel(x, y, r, w), "#1b1c1f", { mat: "rubber" }); fixed(gWheel(x, y, r * 0.58, w + 0.012), "#b9c0c7", { mat: "metal" }); boxT(x - r, x + r, y - w / 2 - 0.02, y + w / 2 + 0.02, 0, 2 * r); };
+  let B = [-1, 1, -0.5, 0.5, 1];   // the box she fits in: x0, x1, y0, y1, top
+  if (id === "car") {
+    const rows = [[-1.35, 0.45, 0.45, 0.95], [-1.32, 0.68, 0.3, 1.3], [-1.2, 0.76, 0.24, 1.47], [-0.8, 0.79, 0.22, 1.54], [-0.2, 0.8, 0.22, 1.55], [0.3, 0.8, 0.22, 1.52], [0.55, 0.795, 0.22, 1.28], [0.8, 0.79, 0.22, 1.03], [1.1, 0.77, 0.24, 0.93], [1.28, 0.7, 0.28, 0.84], [1.35, 0.5, 0.4, 0.72]];
+    const g = gBodyX(rows, 44, 40, 4), paint = "#16a0a6", glass = "#17212b";
+    const vc = g.P.map((p) => { const r = gLerpRow(rows, p[0]), top = r[3], x = p[0], z = p[2], ay = Math.abs(p[1]); if (z > 1.04 && z < top - 0.075 && x > -1.08 && x < 0.66 && ay > 0.6 && Math.abs(x + 0.22) > 0.045) return glass; if (x > 0.34 && x < 0.76 && z > 1.08 && ay < 0.66 && z > top - 0.05) return glass; if (x < -1.2 && z > 1.02 && z < 1.4 && ay < 0.6) return glass; if (z < 0.36) return "#2a2e33"; return paint; });
+    paintable(g, paint, vc, { mat: "gloss" });
+    for (const sx of [-0.85, 0.85]) for (const sy of [-0.69, 0.69]) tyre(sx, sy, 0.28, 0.19);
+    for (const s of [-1, 1]) { fixed(gBlob([1.3, s * 0.5, 0.72], 0.06, 0.13, 0.07, 6, 10), "#fff6d8", { mat: "gloss" }); fixed(gBlob([-1.33, s * 0.55, 0.9], 0.04, 0.1, 0.09, 6, 10), "#d3202a", { mat: "gloss" }); }
+    kit.stance = { halfY: 0.785, xFront: 0.85, xRear: -0.85, comX: 0.1, comZ: 0.55 }; B = [-1.35, 1.35, -0.8, 0.8, 1.55]; kit.tip = { roll: Math.PI / 2, pitch: Math.PI };
+  } else if (id === "tuk") {
+    const tub = gBodyX([[-1.3, 0.5, 0.3, 0.9], [-1.25, 0.62, 0.26, 0.95], [0.2, 0.62, 0.26, 0.95], [0.6, 0.55, 0.26, 0.95], [0.95, 0.3, 0.3, 0.9], [1.22, 0.14, 0.42, 0.82], [1.26, 0.05, 0.5, 0.75]], 30, 32, 4);
+    paintable(tub, "#1f8a4c", null, { mat: "gloss" });
+    paintable(gBodyX([[-1.32, 0.58, 1.58, 1.66], [-1.26, 0.65, 1.56, 1.7], [0.7, 0.65, 1.56, 1.7], [0.82, 0.58, 1.58, 1.66]], 16, 24, 5), "#f4c20d", null, { mat: "satin" });
+    slab(-1.31, -1.22, -0.6, 0.6, 0.9, 1.58, "#2a2d31", { mat: "matte" });
+    slab(-0.78, -0.66, -0.55, 0.55, 0.95, 1.3, "#3a3128", { mat: "matte", fixed: true }, false);
+    for (const s of [-1, 1]) fixed(gLimb([[0.95, s * 0.5, 0.92], [0.72, s * 0.56, 1.58]], [0.022, 0.022], 6), "#22252a", { mat: "satin" });
+    fixed({ P: [[0.95, -0.5, 0.94], [0.95, 0.5, 0.94], [0.72, 0.56, 1.57], [0.72, -0.56, 1.57]], N: [[0.94, 0, 0.34], [0.94, 0, 0.34], [0.94, 0, 0.34], [0.94, 0, 0.34]], I: [0, 1, 2, 0, 2, 3] }, "#9fd0ea", { opacity: 0.34, mat: "glass" });
+    tests.push((x, y, z) => z > 0.92 && z < 1.58 && Math.abs(y) < 0.56 && Math.abs(x - (0.95 - (z - 0.92) * 0.35)) < 0.07);
+    fixed(gBlob([1.22, 0, 0.8], 0.06, 0.08, 0.08, 6, 10), "#fff6d8", { mat: "gloss" });
+    tyre(1.0, 0, 0.2, 0.1); tyre(-1.0, -0.55, 0.2, 0.11); tyre(-1.0, 0.55, 0.2, 0.11);
+    kit.stance = { halfY: 0.36, xFront: 1.0, xRear: -1.0, comX: -0.3, comZ: 0.6 }; B = [-1.32, 1.3, -0.66, 0.66, 1.7];   // three wheels: the line she tips about runs from the front wheel to a back one, 0.36 m from her centre of mass
+  } else if (id === "bin") {
+    paintable(gBodyZ([[0.1, 0.25, 0.21], [0.5, 0.3, 0.25], [0.97, 0.345, 0.285]], 12, 32, 7, 0.02), "#1f5c3a", null, { mat: "plastic" });
+    slab(-0.37, 0.41, -0.3, 0.3, 0.97, 1.04, "#f2c21a", { mat: "plastic" });
+    fixed(gLimb([[-0.39, -0.26, 1.0], [-0.39, 0.26, 1.0]], [0.022, 0.022], 8), "#16402a", { mat: "plastic" });
+    tyre(-0.3, -0.265, 0.1, 0.05); tyre(-0.3, 0.265, 0.1, 0.05);
+    kit.stance = { halfY: 0.27, xFront: 0.27, xRear: -0.38, comX: 0, comZ: 0.5 }; B = [-0.42, 0.42, -0.31, 0.31, 1.05];
+  } else if (id === "dunny") {
+    slab(-0.6, 0.6, -0.575, 0.575, 0.08, 2.15, "#2f7fc4", { mat: "plastic" });
+    slab(-0.64, 0.64, -0.61, 0.61, 2.15, 2.27, "#eef2f4", { mat: "plastic" });
+    slab(0.6, 0.615, -0.38, 0.38, 0.14, 2.0, "#56a0dd", { mat: "plastic", fixed: true }, false);
+    slab(0.615, 0.635, 0.24, 0.3, 1.0, 1.18, "#dfe5ea", { mat: "metal", fixed: true }, false);
+    fixed(gBlob([0.62, 0.27, 1.3], 0.012, 0.035, 0.035, 5, 10), "#3fbf5a", { mat: "gloss" });   // vacant
+    for (const s of [-1, 1]) { slab(-0.35, 0.35, s * 0.577 - 0.004, s * 0.577 + 0.004, 1.85, 2.02, "#1c2530", { mat: "matte", fixed: true }, false); slab(-0.64, 0.64, s * 0.4 - 0.07, s * 0.4 + 0.07, 0, 0.08, "#3b3f45", { mat: "matte", fixed: true }); }
+    fixed(gLimb([[-0.5, 0.45, 1.6], [-0.5, 0.45, 2.5]], [0.04, 0.04], 10), "#eef2f4", { mat: "plastic" });
+    kit.stance = { halfY: 0.575, xFront: 0.6, xRear: -0.6, comX: 0, comZ: 1.0 }; B = [-0.64, 0.64, -0.61, 0.61, 2.27];
+  } else if (id === "ply") {
+    const g = gSlab(-0.01, 0.01, -1.2, 1.2, 0.07, 1.27, 0.16); paintable(g, "#d8b582", g.P.map((p, i) => ((Math.floor(p[1] * 4.2 + 9) + Math.floor(p[2] * 2.1)) % 3 === 0 ? "#cfa974" : "#d8b582")), { mat: "matte" });
+    boxT(-0.04, 0.04, -1.2, 1.2, 0.07, 1.27);
+    for (const s of [-1, 1]) slab(-0.22, 0.22, s * 0.88 - 0.07, s * 0.88 + 0.07, 0, 0.09, "#b98e56", { mat: "matte", fixed: true });
+    kit.stance = { halfY: 0.95, xFront: 0.22, xRear: -0.22, comX: 0, comZ: 0.62 }; B = [-0.22, 0.22, -1.2, 1.2, 1.27];
+  } else if (id === "tramp") {
+    const ring = (r0, r1, z, n) => gGrid(n, 48, (i, j) => { const r = r0 + ((r1 - r0) * i) / (n - 1), a = (j / 48) * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a), z]; }, true, (i) => [0, 0, z - 1]);
+    fixed(ring(0, 1.03, 0.615, 5), "#17181b", { mat: "matte" }); paintable(ring(1.02, 1.22, 0.63, 3), "#2b6fd6", null, { mat: "satin" });
+    fixed(gGrid(49, 8, (i, j) => { const A = ((i % 48) / 48) * Math.PI * 2, a = (j / 8) * Math.PI * 2, r = 1.2 + 0.026 * Math.cos(a); return [r * Math.cos(A), r * Math.sin(A), 0.6 + 0.026 * Math.sin(a)]; }, true, (i) => { const A = ((i % 48) / 48) * Math.PI * 2; return [1.2 * Math.cos(A), 1.2 * Math.sin(A), 0.6]; }), "#9aa3ab", { mat: "metal" });
+    kit.feet = [];
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, p = (d, z) => [1.19 * Math.cos(a + d), 1.19 * Math.sin(a + d), z]; fixed(gLimb([p(-0.3, 0.6), p(-0.3, 0.03), p(0.3, 0.03), p(0.3, 0.6)], [0.02, 0.02, 0.02, 0.02], 6), "#9aa3ab", { mat: "metal" }); kit.feet.push(p(-0.3, 0), p(0.3, 0)); }
+    tests.push((x, y, z) => z > 0.53 && z < 0.69 && x * x + y * y < 1.22 * 1.22);
+    kit.stance = { halfY: 0.9, xFront: 0.9, xRear: -0.9, comX: 0, comZ: 0.55 }; B = [-1.22, 1.22, -1.22, 1.22, 0.66]; kit.tip = { roll: Math.PI, pitch: Math.PI };
+  } else if (id === "duck") {
+    const yel = "#ffd21f";
+    paintable(gBlob([0, 0, 0.48], 0.75, 0.52, 0.46, 20, 28, (p) => { const t = Math.max(0, (-p[0] - 0.25) / 0.5); return [p[0], p[1] * (1 - 0.35 * t * t), Math.max(0.03, p[2] + 0.36 * t * t)]; }), yel, null, { mat: "gloss" });
+    paintable(gBlob([0.38, 0, 1.08], 0.34, 0.34, 0.34, 14, 22), yel, null, { mat: "gloss" });
+    paintable(gBlob([0.72, 0, 1.02], 0.2, 0.17, 0.07, 8, 14), "#f47b20", null, { mat: "gloss" });
+    for (const s of [-1, 1]) { fixed(gBlob([-0.05, s * 0.5, 0.56], 0.38, 0.09, 0.22, 10, 12), "#f7c40d", { mat: "gloss" }); fixed(gBlob([0.62, s * 0.2, 1.2], 0.045, 0.045, 0.055, 6, 10), "#111114", { mat: "gloss" }); }
+    kit.stance = { halfY: 0.4, xFront: 0.5, xRear: -0.5, comX: 0, comZ: 0.5 }; B = [-0.78, 0.94, -0.6, 0.6, 1.43];
+  } else if (id === "drop") {
+    const th = (c) => 0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c * c * c - 0.1036 * c * c * c * c; let tm = 0; for (let c = 0; c <= 1; c += 0.01) tm = Math.max(tm, th(c));
+    const rad = (x) => { const c = Math.min(1, Math.max(0, (1.3 - x) / 2.6)); return (0.4 * Math.max(0, th(c))) / tm; }, zc = 0.78;
+    const g = gGrid(42, 28, (i, j) => { const u = i / 41, x = 1.3 - 2.6 * u * u * (3 - 2 * u) * 0.5 - 2.6 * u * 0.5, r = rad(x), a = (j / 28) * Math.PI * 2; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => { const u = i / 41; return [1.3 - 2.6 * u * u * (3 - 2 * u) * 0.5 - 2.6 * u * 0.5, 0, zc]; });
+    g.inside = (x, y, z) => { if (x < -1.3 || x > 1.3) return false; const r = rad(x); return y * y + (z - zc) * (z - zc) < r * r; };
+    paintable(g, "#cfd6dc", null, { mat: "chrome" });
+    for (const sx of [-0.35, 0.75]) { slab(sx - 0.05, sx + 0.05, -0.2, 0.2, 0.04, zc - rad(sx) + 0.05, "#4a5058", { mat: "steel", fixed: true }); slab(sx - 0.12, sx + 0.12, -0.3, 0.3, 0, 0.04, "#4a5058", { mat: "steel", fixed: true }); }
+    kit.stance = { halfY: 0.3, xFront: 0.87, xRear: -0.47, comX: 0.25, comZ: zc }; B = [-1.3, 1.3, -0.4, 0.4, zc + 0.4];
+  } else if (id === "bike") {
+    // built upright, then leant ten degrees onto its side stand
+    const red = "#c8102e", dark = "#2b2d32", th = (10 * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th), lean = (p) => [p[0], p[1] * cs - p[2] * sn, p[1] * sn + p[2] * cs], unlean = (x, y, z) => [x, y * cs + z * sn, -y * sn + z * cs];
+    const put = (g, col, o, paint) => { g.P = g.P.map(lean); g.N = g.N.map(lean); if (paint) skin.push({ g, col, vcol: null, o: o || {} }); else fixed(g, col, o); };
+    for (const [x, w] of [[0.72, 0.11], [-0.72, 0.16]]) { put(gWheel(x, 0, 0.3, w), "#1b1c1f", { mat: "rubber" }); put(gWheel(x, 0, 0.2, w + 0.012), "#3a3d43", { mat: "metal" }); put(gWheel(x, 0, 0.15, w + 0.03), "#c5ccd3", { mat: "metal" }); }
+    put(gSlab(-0.18, 0.3, -0.2, 0.2, 0.3, 0.62, 0.16), dark, { mat: "iron" }, true); put(gSlab(0.04, 0.33, -0.19, 0.19, 0.6, 0.74, 0.16), "#3a3d43", { mat: "iron" });
+    put(gSlab(0.36, 0.4, -0.16, 0.16, 0.42, 0.72, 0.16), "#17181b", { mat: "matte" });
+    put(gBlob([0.12, 0, 0.87], 0.33, 0.17, 0.135, 14, 18), red, { mat: "gloss" }, true);
+    put(gBodyX([[-0.66, 0.05, 0.86, 0.9], [-0.56, 0.12, 0.81, 0.91], [-0.2, 0.15, 0.77, 0.87], [-0.1, 0.1, 0.77, 0.85]], 12, 14, 3), "#17181b", { mat: "matte" });
+    put(gBodyX([[-0.64, 0.05, 0.78, 0.84], [-0.5, 0.1, 0.74, 0.82], [-0.25, 0.1, 0.72, 0.79]], 8, 12, 3), red, { mat: "gloss" });
+    for (const s of [-1, 1]) { put(gLimb([[0.72, s * 0.1, 0.3], [0.47, s * 0.1, 1.0]], [0.026, 0.03], 8), "#c9a24a", { mat: "metal" }); put(gLimb([[0.45, s * 0.1, 0.95], [-0.08, s * 0.12, 0.74], [-0.12, s * 0.13, 0.42]], [0.026, 0.026, 0.026], 6), dark, { mat: "satin" }); put(gLimb([[-0.12, s * 0.13, 0.42], [-0.72, s * 0.13, 0.3]], [0.03, 0.026], 6), "#aab2ba", { mat: "metal" }); }
+    put(gLimb([[0.44, -0.36, 1.03], [0.47, -0.1, 1.07], [0.47, 0.1, 1.07], [0.44, 0.36, 1.03]], [0.014, 0.014, 0.014, 0.014], 6), "#17181b", { mat: "satin" });
+    put(gBlob([0.6, 0, 0.9], 0.07, 0.1, 0.1, 8, 14), "#fff6d8", { mat: "gloss" }); put(gBlob([0.56, 0, 0.9], 0.1, 0.11, 0.11, 8, 14), "#17181b", { mat: "satin" });
+    for (let k = 0; k < 4; k++) { const y = (k - 1.5) * 0.09; put(gLimb([[0.32, y, 0.62], [0.44, y, 0.5], [0.4, y * 0.8, 0.3], [0.12, y * 0.4 + 0.06, 0.2], [-0.15, 0.1, 0.2]], [0.018, 0.018, 0.018, 0.018, 0.018], 6), "#b9b3a6", { mat: "metal" }); }   // four pipes: an inline four
+    put(gLimb([[-0.15, 0.13, 0.22], [-0.5, 0.17, 0.31]], [0.05, 0.062], 10), "#2f3136", { mat: "metal" });
+    put(gLimb([[-0.05, -0.12, 0.3], [-0.12, -0.36, 0.064]], [0.012, 0.012], 6), "#17181b", { mat: "satin" });
+    const upright = [(x, y, z) => Math.abs(y) < 0.1 && ((x - 0.72) * (x - 0.72) + (z - 0.3) * (z - 0.3) < 0.1 || (x + 0.72) * (x + 0.72) + (z - 0.3) * (z - 0.3) < 0.1), (x, y, z) => x > -0.64 && x < 0.62 && Math.abs(y) < 0.2 && z > 0.26 && z < 1.0, (x, y, z) => x > 0.4 && x < 0.5 && Math.abs(y) < 0.37 && z > 0.98 && z < 1.09];
+    tests.push((x, y, z) => { const q = unlean(x, y, z); return upright.some((t) => t(q[0], q[1], q[2])); });
+    kit.stance = { halfY: 0.21, xFront: 0.72, xRear: -0.72, comX: 0, comZ: 0.5 }; B = [-1.02, 1.02, -0.62, 0.3, 1.1];   // 0.21 m: from her centre of mass to the line between the stand and a tyre
+  }
+  kit.bounds = B; kit.top = B[4]; kit.mid = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, B[4] / 2]; kit.rad = Math.hypot(B[1] - B[0], B[3] - B[2], B[4]) / 2 + 0.2;
+  kit.hull = kit.feet ? kit.feet.slice() : []; for (const x of [B[0], B[1]]) for (const y of [B[2], B[3]]) for (const z of [0, B[4]]) kit.hull.push([x, y, z]);
+  if (id === "tramp") { kit.hull = kit.feet.slice(); for (let k = 0; k < 8; k++) kit.hull.push([1.22 * Math.cos(k * 0.785), 1.22 * Math.sin(k * 0.785), 0.63]); }
+  const luts = {};
+  kit.parts = (paint, k, ramp) => {
+    const out = [], pk = paint ? Math.round((k || 0) * 20) / 20 : 0;
+    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c) => gMix(base, c, kk))); };
+    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? s.g.P.map((p, i) => { const b = s.vcol ? s.vcol[i] : s.col, l = paint(p, s.g.N[i]); return l < 0 ? b : lut(b, pk * 0.62)[l]; }) : s.vcol || undefined }, s.o));
+    for (const e of extra) out.push(Object.assign({ mesh: e.meshU || (e.meshU = e.g.P.map(S)), idx: e.g.I, norm: e.g.N, col: e.col }, e.o));
+    return out;
+  };
+  kit.solid = (x, y, z) => { if (z < 0) return false; for (const t of tests) if (t(x, y, z)) return true; return false; };
+  kit.hatSolid = () => false;
+  return kit;
+}
+
 // ===================== the wind tunnel: set-up =====================
 // The tunnel is worked in metres: x down the tunnel from the inlet, y across, z up. U stage units to the metre.
 const U = 16, CELL = 0.12, NX = 62, NY = 30, NZ = 25, LX = NX * CELL, LY = NY * CELL, LZ = NZ * CELL, OX = 3.6, CX = 2.7, NET = LX - 0.45;
@@ -568,16 +735,19 @@ const ST = (p) => [(p[0] - OX) * U, p[1] * U, p[2] * U];
 const TXT = D.TXT, VMAX = 1200;
 const lb = makeLBM(NX, NY, NZ);
 const kits = {}, outs = {};
-const kitOf = (pose) => kits[pose] || (kits[pose] = gertieKit(pose, U));
+const kitOf = (pose) => kits[pose] || (kits[pose] = GUESTS[pose] ? guestKit(pose, U) : gertieKit(pose, U));
+const midOf = (kit) => kit.mid || (kit.ball ? kit.ball.c : [0.25, 0, 0.9 + (G_POSE[kit.pose].dz || 0)]), radOf = (kit) => kit.rad || (kit.ball ? 0.8 : 1.75);
 const outOf = (pose, hat) => { const k = pose + (hat ? "h" : ""); return outs[k] || (outs[k] = outlineTable(kitOf(pose), hat)); };
 // what the tunnel is doing. v is what the dial asks for (km/h), vNow what the fan has got to
 const S = { v: 30, vNow: 30, yaw: 90, pose: "stand", hat: "on", post: false, smoke: true, paint: true, wake: true, phase: "up", tipA: 0, tipW: 0, tipKind: "roll", slide: 0, slideV: 0, hover: 0, vTip: 0, hats: 0, t: 0, flew: false, handSaid: false, crisisSaid: false };
 try { S.hats = +(localStorage.getItem("gertie-hats") || 0) || 0; } catch (e) { S.hats = 0; }
 const saveHats = () => { try { localStorage.setItem("gertie-hats", String(S.hats)); } catch (e) { /* private window: the count just does not carry over */ } };
 const fmtN = (n) => { const s = String(Math.round(n)); let out = ""; for (let i = 0; i < s.length; i++) { if (i && (s.length - i) % 3 === 0) out += ","; out += s[i]; } return out; };
-const cfgNow = (hat) => { const kit = kitOf(S.pose), down = S.phase === "down" && !kit.ball; return { pose: down ? "lie" : S.pose, yaw: S.yaw, hat: hat || S.hat, out: outOf(down ? "lie" : S.pose, false), stance: kitOf(down ? "lie" : S.pose).stance, ball: kit.ball }; };
+const cfgNow = (hat) => { const kit = kitOf(S.pose), down = S.phase === "down" && !kit.ball && !kit.guest; if (kit.guest) return { pose: S.pose, yaw: S.yaw, hat: "none", out: outOf(S.pose, false), stance: kit.stance, mass: kit.mass, cd: kit.cd, cla: kit.cla }; return { pose: down ? "lie" : S.pose, yaw: S.yaw, hat: hat || S.hat, out: outOf(down ? "lie" : S.pose, false), stance: kitOf(down ? "lie" : S.pose).stance, ball: kit.ball }; };
 let marks = null;
 const marksNow = () => marks || (marks = tunnelMarks(Object.assign(cfgNow(S.hat === "none" ? "none" : "on"), { pose: S.pose, out: outOf(S.pose, false), stance: kitOf(S.pose).stance }), VMAX / 3.6));
+// when a guest is in the tunnel, Gertie supervises from the desk on the far side
+const BOSS = { R: [0, -1, 0, 1, 0, 0, 0, 0, 1], t: [4.75, -LY / 2 - 1.15, 0.1] };
 
 // ---- where she is: a turn on the turntable, then (if she has gone over) a turn about her downwind feet, a slide to the net, or a rise up the post ----
 const rodrigues = (a, t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c, x = a[0], y = a[1], z = a[2]; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k]; };
@@ -627,6 +797,10 @@ function buildingParts() {
   // the catch net: mesh 300 mm. It stops cows. It does not stop hats.
   for (let y = -hy + 0.3; y < hy - 0.05; y += 0.3) p.push(bx(NET, NET + 0.012, y - 0.006, y + 0.006, 0, LZ, PALT.net, { mat: "matte" }));
   for (let z = 0.3; z < LZ - 0.05; z += 0.3) p.push(bx(NET, NET + 0.012, -hy, hy, z - 0.006, z + 0.006, PALT.net, { mat: "matte" }));
+  // the far side: a platform and a control desk, where Gertie stands when something else is in the tunnel
+  p.push(bx(3.7, 6.7, -hy - 2.0, -hy - 0.3, -0.16, 0.1, PALT.floor2, { mat: "concrete" }));
+  p.push(bx(5.5, 6.3, -hy - 1.05, -hy - 0.6, 0.1, 0.92, PALT.steel, { mat: "steel", bevel: 0.3 }), bx(5.53, 6.27, -hy - 1.02, -hy - 0.63, 0.92, 0.96, PALT.dark, { mat: "satin" }));
+  { const c = ST([5.75, -hy - 0.82, 0.96]); p.push(cyl(c[0], c[1], 0.07 * U, c[2], c[2] + 0.05 * U, "#d3202a", 16, { mat: "gloss" })); const d = ST([6.07, -hy - 0.82, 0.96]); p.push(cyl(d[0], d[1], 0.018 * U, d[2], d[2] + 0.2 * U, PALT.pipe, 8, { mat: "metal" }), sphere([d[0], d[1], d[2] + 0.22 * U], 0.04 * U, "#17181b", { lat: 6, lon: 10 })); }
   // the fan housing
   const c = ST([LX + 0.55, 0, 1.5]), ro = 1.5 * U, ri = 1.38 * U;
   p.push(lathe([[ri, -0.42 * U], [ro, -0.42 * U], [ro, 0.42 * U], [ri, 0.42 * U], [ri, -0.42 * U]], PALT.steel, { c, axis: "x", seg: 40, mat: "steel", closed: true }));
@@ -663,7 +837,7 @@ const ringParts = () => [lathe([[0.26 * U, 0], [0.34 * U, 0], [0.34 * U, 0.05 * 
 let voxDirty = true, voxAt = 0, uEff = 0, stepMs = 5, stepsPer = 2, frameNo = 0;
 const w2c = (w, o) => { o[0] = w[0] / CELL; o[1] = (w[1] + LY / 2) / CELL; o[2] = w[2] / CELL; return o; };
 function voxelise() {
-  const kit = kitOf(S.pose), X = bodyXf(), R = X.R, t = X.t, hat = S.hat === "on", mid = toWorld(X, kit.ball ? kit.ball.c : [0.25, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), rr = kit.ball ? 0.8 : 1.75;
+  const kit = kitOf(S.pose), X = bodyXf(), R = X.R, t = X.t, hat = S.hat === "on", mid = toWorld(X, midOf(kit)), rr = radOf(kit);
   lb.setSolid((i, j, k) => {
     const wx = (i + 0.5) * CELL, wy = -LY / 2 + (j + 0.5) * CELL, wz = (k + 0.5) * CELL, ax = wx - mid[0], ay = wy - mid[1], az = wz - mid[2];
     if (ax * ax + ay * ay + az * az > rr * rr) return false;
@@ -740,7 +914,7 @@ function dustDraw(alpha) {
 let mistPts = [];
 function mistFind() {
   mistPts = []; const mach = S.vNow / 3.6 / AIR.SOUND; if (mach < 0.7 || uEff < 0.03) return;
-  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, kit.ball ? kit.ball.c : [0.2, 0, 0.9 + (G_POSE[S.pose].dz || 0)]), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
+  const X = bodyXf(), kit = kitOf(S.pose), c = toWorld(X, midOf(kit)), i0 = Math.round(c[0] / CELL), j0 = Math.round((c[1] + LY / 2) / CELL), k0 = Math.round(c[2] / CELL), q2 = 1.5 * uEff * uEff, ref = lb.pressureAt(2.5, 2.5, NZ - 2.5) || 0;
   let lo = 0; const hit = [];
   for (let k = Math.max(1, k0 - 9); k <= Math.min(NZ, k0 + 10); k++) for (let j = Math.max(1, j0 - 12); j <= Math.min(NY, j0 + 12); j++) for (let i = Math.max(1, i0 - 13); i <= Math.min(NX, i0 + 15); i++) {
     if ((i + j + k) % 2) continue; const q = lb.idx(i, j, k); if (lb.solid[q]) continue; const cp = (lb.pAvg[q] - ref) / q2; if (cp < -1) { hit.push(i, j, k, cp); if (cp < lo) lo = cp; }
@@ -782,7 +956,7 @@ function paintStart() { paintX = bodyXf(); pRef = lb.pressureAt(2.5, 2.5, NZ - 2
 
 // ---- her tail, and her hat when it is hanging by its strap: beads on a string, pushed by the air they are in ----
 const TAILN = 10; let tail = null, tailV = null, bob = null, bobV = [0, 0, 0];
-function tailReset() { const kit = kitOf(S.pose), X = bodyXf(); tail = gertieTailRest(kit).map((p) => toWorld(X, p)); tailV = tail.map(() => [0, 0, 0]); }
+function tailReset() { const kit = kitOf(S.pose), X = bodyXf(); if (!kit.tailRoot) { tail = null; return; } tail = gertieTailRest(kit).map((p) => toWorld(X, p)); tailV = tail.map(() => [0, 0, 0]); }
 const windAt = (w, out) => { lb.sample(w[0] / CELL, (w[1] + LY / 2) / CELL, w[2] / CELL, out, false); const k = lb.U > 0.004 ? S.vNow / 3.6 / lb.U : 0; out[0] *= k; out[1] *= k; out[2] *= k; return out; };
 function stringStep(pts, vel, root, seg, kd, dt, X, kit) {
   const w = [0, 0, 0], n = pts.length;
@@ -800,7 +974,8 @@ function stringStep(pts, vel, root, seg, kd, dt, X, kit) {
   for (let i = 1; i < n; i++) { const v = vel[i]; for (let k = 0; k < 3; k++) if (!(Math.abs(v[k]) < 80)) v[k] = Math.sign(v[k] || 0) * 80; }
 }
 function tailStep(dt) {
-  const kit = kitOf(S.pose), X = bodyXf(), root = toWorld(X, kit.tailRoot);
+  const kit = kitOf(S.pose), X = bodyXf(); if (!kit.tailRoot) { tail = null; return; }
+  const root = toWorld(X, kit.tailRoot);
   if (!tail || !(tail[TAILN - 1][0] === tail[TAILN - 1][0])) tailReset();
   const seg = (kit.ball ? 0.5 : 1.0) / (TAILN - 1), h = dt / 3;
   for (let s = 0; s < 3; s++) stringStep(tail, tailV, root, seg, 0.027, h, X, kit);
@@ -838,7 +1013,7 @@ let shakeImp = 0; const bump = (a) => { if (a > shakeImp) shakeImp = a; };
 let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0, tableYaw = 90;
 
 function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
-function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(TXT.up, true); }
+function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(kitOf(S.pose).guest ? TXT.gUp : TXT.up, true); }
 // anything that changes the set-up puts her back on her feet with her hat on
 function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; S.handSaid = false; S.crisisSaid = false; if (S.hat !== "none") { S.hat = "on"; bob = null; hatFly = null; } voxDirty = true; tail = null; gRev++; lastPaint = -99; }
 
@@ -851,11 +1026,11 @@ function events(dt) {
   S.rock = 0;
   if (S.phase === "up" && !S.post && !kit.ball && f.ratio > 0.6 && f.ratio < 1) { S.tipKind = f.roll ? "roll" : "pitch"; const k = (f.ratio - 0.6) / 0.4; S.rock = k * k * 0.03 * Math.max(0, 0.5 + 0.5 * Math.sin(S.t * 6.1) * Math.sin(S.t * 2.3 + 1)); }   // the gusts start to rock her before they tip her
   if (S.phase === "up") {
-    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(TXT.fly, { V: fmtN(S.vNow) }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
-    else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag) }; tell(fill(kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && f.roll) tell(fill(TXT.people, P)); }
+    if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(kit.guest ? TXT.gFly : TXT.fly, { V: fmtN(S.vNow), NAME: kit.name }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
+    else if (f.ratio >= 1) { S.phase = "tipping"; S.tipKind = f.roll ? "roll" : "pitch"; S.vTip = S.vNow; S.tipW = 0.5; const P = { V: fmtN(S.vNow), P: (f.drag / TUN.PERSON).toFixed(1), Q: fmtN(Math.ceil(f.drag / TUN.PERSON_LOW)), F: fmtN(f.drag), NAME: kit.name }; tell(fill(kit.guest ? (f.liftRatio > 0.8 ? TXT.gLift : TXT.gTip) + " " + TXT["q_" + S.pose] : kit.ball ? TXT.ballTip : f.roll ? TXT.tipRoll : f.back ? TXT.tipBack : TXT.tipNose, P), true); if (!kit.ball && !kit.guest && f.roll) tell(fill(TXT.people, P)); }
     else { if ((S.pose === "stand" || S.pose === "brace") && !S.handSaid && S.yaw > 60 && S.yaw < 120 && f.side >= TUN.HAND_PUSH) { S.handSaid = true; tell(fill(TXT.hand, { V: fmtN(S.vNow) }), true); } if (kit.ball && !S.crisisSaid && f.re > 3.6e5 && S.vNow < 60) { S.crisisSaid = true; tell(TXT.crisis, true); } }
   } else if (S.phase === "tipping") {
-    const goal = kit.ball ? 99 : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
+    const goal = kit.ball ? 99 : kit.tip ? kit.tip[S.tipKind] : S.tipKind === "roll" ? Math.PI / 2 : Math.PI;
     if (S.tipA < goal && !kit.ball) { S.tipW += (3 + 6 * Math.sin(Math.min(Math.PI / 2, S.tipA + 0.2))) * dt; S.tipA = Math.min(goal, S.tipA + S.tipW * dt); if (S.tipA >= goal) { const X = bodyXf(); bump(9); puffAt(toWorld(X, [0.1, 0, 0.9]), 22, 1.5); } }   // 680 kg meets the floor
     else { S.slideV = Math.min(4.5, S.slideV + 7 * dt); if (kit.ball) S.tipA += (S.slideV * dt) / kit.ball.R; else S.slide += S.slideV * dt; }
     if (reachX(bodyXf()) >= NET - 0.02) { S.phase = "down"; bump(4 + S.slideV); puffAt([NET - 0.5, bodyXf().t[1], 0], 10, 1.2); S.slideV = 0; }
@@ -872,8 +1047,8 @@ function hud(f) {
   const kit = kitOf(S.pose), m = marksNow(), pct = (x) => Math.round(Math.min(9.99, x) * 100), down = S.phase === "down" || S.phase === "tipping";
   const rows = [["Wind", fmtN(S.vNow) + " km/h" + (S.vNow > 120 ? " · Mach " + f.mach.toFixed(2) : "")]];
   rows.push(["Drag", fmtN(f.drag) + " N" + (f.drag >= 300 ? " · " + (f.drag / TUN.PERSON).toFixed(1) + " people" : "")]);
-  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of her weight"]);
-  rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? "she is down" : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
+  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of " + (kit.guest ? "its" : "her") + " weight"]);
+  rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? (kit.guest ? "it is down" : "she is down") : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
   rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
   if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
   if (S.hat !== "none") rows.push(["Hat", S.hat === "on" ? "on" : S.hat === "off" ? "off, on its strap: " + fmtN(f.hatF) + " of " + TUN.STRAP + " N" : "gone"]);
@@ -914,6 +1089,7 @@ function tick(now) {
   if (pk > 0 && lastPaint === frameNo) paintStart();
   objs.push({ cache: "gertie", rev: S.pose + gRev, m: M, parts: () => kit.parts(pk > 0 ? paintFn : null, pk, RAMP) });
   if (tail) objs.push({ parts: gertieTail(tail.map((p) => [p[0] - OX, p[1], p[2]]), U) });
+  if (kit.guest) { const bk = kitOf("stand"), hm = gertieHatM(bk), RR = mul3(BOSS.R, [hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], hm[6], hm[7], hm[8]]), ho = ST(toWorld(BOSS, bk.hatSeat.o)); objs.push({ cache: "boss", rev: 0, m: stageM(BOSS), parts: () => bk.parts(null, 0) }, { cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], ho[0], ho[1], ho[2]], parts: () => gertieHat(U) }, { cache: "bosstail", rev: 0, parts: () => gertieTail(gertieTailRest(bk).map((p) => { const w = toWorld(BOSS, p); return [w[0] - OX, w[1], w[2]]; }), U) }); }
   if (S.hat === "on") { const h = gertieHatM(kit), R = X.R, hr = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]], RR = mul3(R, hr), o = ST(toWorld(X, kit.hatSeat.o)); objs.push({ cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], o[0], o[1], o[2]], parts: () => gertieHat(U) }); }
   const hatAt = (p, ez, spin) => { const z = gNorm(ez), x0 = gNorm(gCross([Math.sin(spin), Math.cos(spin), 0.01], z)), y0 = gCross(z, x0), o = ST(p); objs.push({ cache: "hat2", rev: 0, m: [x0[0], y0[0], z[0], x0[1], y0[1], z[1], x0[2], y0[2], z[2], o[0], o[1], o[2]], parts: () => gertieHat(U, false) }); };
   if (S.hat === "off" && bob) { const chin = chinAt(X), d = gSub(bob[1], chin); hatAt(bob[1], d, 0.3); for (const s of [-1, 1]) E.line(ST(chin), ST(gAdd(bob[1], [0, s, 0], 0.09)), 1.6, "#26262b", 0.95, false); }
@@ -945,13 +1121,20 @@ function syncUI() {
   yawEl.value = String(S.yaw); $("yaw-out").textContent = S.yaw === 0 ? "nose to the wind" : S.yaw === 90 ? "side on" : S.yaw === 180 ? "tail to the wind" : S.yaw + "° off the wind";
   for (const a of [0, 90, 180]) $("o" + a).setAttribute("aria-pressed", String(S.yaw === a));
   for (const b of document.querySelectorAll("[data-pose]")) b.setAttribute("aria-pressed", String(b.dataset.pose === S.pose));
-  $("hat").setAttribute("aria-pressed", String(S.hat !== "none")); $("post").setAttribute("aria-pressed", String(S.post));
+  $("hat").setAttribute("aria-pressed", String(S.hat !== "none")); $("hat").disabled = !!GUESTS[S.pose]; $("post").setAttribute("aria-pressed", String(S.post));
   $("smoke").setAttribute("aria-pressed", String(S.smoke)); $("paint").setAttribute("aria-pressed", String(S.paint)); $("wake").setAttribute("aria-pressed", String(S.wake));
 }
 const setWind = (v) => { S.v = Math.round(clamp(v, 0, VMAX)); syncUI(); };
 const setYaw = (a) => { a = Math.round(clamp(a, 0, 180)); if (a === S.yaw) return; S.yaw = a; newSetup(); syncUI(); };
-const setPose = (p) => { if (p === S.pose) return; S.pose = p; newSetup(); syncUI(); if (p === "ball") tell(TXT.ball, true); else if (p === "brace") tell(TXT.brace, true); else if (p === "lie") tell(TXT.lie, true); };
-const setHat = (on) => { S.hat = on ? "on" : "none"; bob = null; hatFly = null; marks = null; voxDirty = true; syncUI(); };
+const setPose = (p) => {
+  if (p === S.pose) return; const g = !!GUESTS[p], was = !!GUESTS[S.pose];
+  if (g && !was) S.hatWas = S.hat !== "none";   // a guest goes in bare-headed; Gertie gets her hat back afterwards if she had one
+  S.pose = p; if (g) S.hat = "none"; else if (was) S.hat = S.hatWas === false ? "none" : "on";
+  newSetup();
+  { const m = marksNow(), lim = Math.min(m.tip, S.post ? m.fly : Infinity) * 3.6; if (isFinite(lim) && Math.max(S.v, S.vNow) > lim * 0.95) { S.v = Math.floor(lim * 0.5); S.vNow = Math.min(S.vNow, S.v); } }   // if this wind would take it at once, ease off and let it stand there first
+  syncUI(); tell(g ? TXT["g_" + p] : p === "ball" ? TXT.ball : p === "brace" ? TXT.brace : p === "lie" ? TXT.lie : TXT.back, true);
+};
+const setHat = (on) => { if (GUESTS[S.pose]) return; S.hat = on ? "on" : "none"; bob = null; hatFly = null; marks = null; voxDirty = true; syncUI(); };
 const setPost = (on) => { S.post = on; newSetup(); syncUI(); tell(on ? TXT.post : TXT.free, true); };
 windEl.addEventListener("input", () => setWind(s2v(+windEl.value)));
 yawEl.addEventListener("input", () => setYaw(+yawEl.value));
@@ -966,7 +1149,7 @@ stage.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase(); let used = true;
   if (k === "arrowright" || k === "arrowup") setWind(S.v + (ev.shiftKey ? 50 : 10)); else if (k === "arrowleft" || k === "arrowdown") setWind(S.v - (ev.shiftKey ? 50 : 10));
   else if (k === "1") setYaw(0); else if (k === "2") setYaw(90); else if (k === "3") setYaw(180); else if (k === "[") setYaw(S.yaw - 5); else if (k === "]") setYaw(S.yaw + 5);
-  else if (k === "g") { const P = ["stand", "lie", "brace", "ball"]; setPose(P[(P.indexOf(S.pose) + 1) % 4]); } else if (k === "h") setHat(S.hat === "none"); else if (k === "p") setPost(!S.post);
+  else if (k === "g") { const P = ["stand", "lie", "brace", "ball"]; setPose(P[(P.indexOf(S.pose) + 1) % 4]); } else if (k === "n") { const P = Object.keys(GUESTS); setPose(P[(P.indexOf(S.pose) + 1) % P.length]); } else if (k === "h") setHat(S.hat === "none"); else if (k === "p") setPost(!S.post);
   else if (k === "s") { S.smoke = !S.smoke; syncUI(); } else if (k === "c") { S.paint = !S.paint; syncUI(); } else if (k === "w") { S.wake = !S.wake; syncUI(); } else if (k === "0" || k === " ") setWind(0); else used = false;
   if (used) ev.preventDefault();
 });
@@ -993,15 +1176,16 @@ const CSS = `.slide{position:relative;flex:1 1 150px;min-width:120px;display:fle
 const stage = stageHtml({
   W, H, fig: "Fig 36", title: "Wind Tunnel", xray: false,
   label: "A cow in a hard hat and an orange hi-vis vest stands on a turntable in a glass-sided wind tunnel, with a honeycomb and a rake of smoke nozzles upstream and a catch net and a fan downstream. Threads of smoke bend round her, her hide is tinted red where the air presses and blue where it pulls, and a haze marks the wake behind her. As the wind rises her hat blows off and hangs by its strap, then she tips over and slides to the net, or, held on a post, lifts off the floor.",
-  keysHelp: "Wind tunnel: left and right change the wind (hold shift for bigger steps), 0 or space stops the fan; 1, 2 and 3 turn her head on, side on and tail on, and the square brackets turn her five degrees at a time; G changes the cow, H takes her hat off, P puts her on the post; S, C and W show or hide the smoke, the pressure colours and the wake; drag to look round",
+  keysHelp: "Wind tunnel: left and right change the wind (hold shift for bigger steps), 0 or space stops the fan; 1, 2 and 3 turn her head on, side on and tail on, and the square brackets turn her five degrees at a time; G changes the cow, N brings in the next guest, H takes her hat off, P puts her on the post; S, C and W show or hide the smoke, the pressure colours and the wake; drag to look round",
   extra: `<dl class="card" id="card"></dl>`,
 });
 
 const CONTROLS = `<div class="ctl" role="group" aria-label="Wind tunnel controls">
-  <div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="slide"><input id="wind" type="range" min="0" max="1000" step="1" value="0" aria-label="Wind speed, from still air to 1,200 kilometres an hour"><i class="mark" id="mk-hat" data-t="hat" hidden></i><i class="mark lo" id="mk-tip" data-t="over she goes" hidden></i><i class="mark hi" id="mk-hand" data-t="3,000 N" hidden></i><i class="mark" id="mk-fly" data-t="flies" hidden></i></div><output id="wind-out"></output></div>
+  <div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="slide"><input id="wind" type="range" min="0" max="1000" step="1" value="0" aria-label="Wind speed, from still air to 1,200 kilometres an hour"><i class="mark" id="mk-hat" data-t="hat" hidden></i><i class="mark lo" id="mk-tip" data-t="goes over" hidden></i><i class="mark hi" id="mk-hand" data-t="3,000 N" hidden></i><i class="mark" id="mk-fly" data-t="flies" hidden></i></div><output id="wind-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Facing</span><button type="button" id="o0" aria-pressed="false" title="Nose to the wind (1)">Head on</button><button type="button" id="o90" aria-pressed="true" title="Side to the wind (2)">Side on</button><button type="button" id="o180" aria-pressed="false" title="Tail to the wind (3)">Tail on</button></div>
   <div class="ctl-row"><span class="ctl-label">Turn her</span><div class="slide"><input id="yaw" type="range" min="0" max="180" step="1" value="90" aria-label="How far she is turned from facing the wind, in degrees"></div><output id="yaw-out"></output></div>
   <div class="ctl-row wide"><span class="ctl-label">Cow</span><button type="button" data-pose="stand" aria-pressed="true">Gertie<small>standing</small></button><button type="button" data-pose="lie" aria-pressed="false">Lying down<small>low profile</small></button><button type="button" data-pose="brace" aria-pressed="false">Braced<small>legs wide</small></button><button type="button" data-pose="ball" aria-pressed="false">Spherical cow<small>as in physics</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Guests</span><button type="button" data-pose="car" aria-pressed="false">City car<small>900 kg</small></button><button type="button" data-pose="tuk" aria-pressed="false">Tuk-tuk<small>three wheels</small></button><button type="button" data-pose="bike" aria-pressed="false">Motorbike<small>on its stand</small></button><button type="button" data-pose="bin" aria-pressed="false">Wheelie bin<small>empty</small></button><button type="button" data-pose="dunny" aria-pressed="false">Dunny<small>unoccupied</small></button><button type="button" data-pose="ply" aria-pressed="false">Sheet of ply<small>2.4 × 1.2 m</small></button><button type="button" data-pose="tramp" aria-pressed="false">Trampoline<small>backyard</small></button><button type="button" data-pose="duck" aria-pressed="false">Giant duck<small>inflatable</small></button><button type="button" data-pose="drop" aria-pressed="false">Teardrop<small>680 kg</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Kit</span><button type="button" id="hat" aria-pressed="true" title="Hard hat on or off (H)">Hard hat</button><button type="button" id="post" aria-pressed="false" title="Put her on a post so she can only go up (P)">On a post</button></div>
   <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="smoke" aria-pressed="true" title="Smoke (S)">Smoke</button><button type="button" id="paint" aria-pressed="true" title="Pressure colours (C)">Pressure</button><button type="button" id="wake" aria-pressed="true" title="The wake (W)">Wake</button></div>
   <div class="ctl-row"><span class="ctl-label">Fan</span><button type="button" id="stop" title="Stop the fan (0)">Stop</button><button type="button" id="gale" class="danger" title="Everything it has">Flat out</button></div>
@@ -1009,13 +1193,13 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Wind tunnel controls
 
 const foot = footHtml({
   theme, slug: "wind-tunnel",
-  real: "her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from.",
-  made: "the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.",
+  real: "her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The guests: a tuk-tuk of 2,635 by 1,300 by 1,700 mm and 362 kg (Bajaj RE); a 240 litre wheelie bin of up to 1,100 by 580 by 740 mm (Test Valley Borough Council); a portable toilet about 2.3 m high and 90 to 115 kg empty (Satellite Industries); a flat plate's drag coefficient of 1.28 for the plywood and a streamlined section's 0.045 for the teardrop (NASA Glenn); boxy vehicles at 0.35 to 0.45 for the car (Wikipedia). The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from.",
+  made: "the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down; for the guests, every drag coefficient not listed as real, all of their lift, and the weights of the car, the motorbike, the bin, the plywood, the trampoline and the duck. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Wind Tunnel", fig: "Fig 36", hint: "Turn the wind up and see what goes first", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it.",
+  caption: "Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it. And when she wants a rest there are guests: a city car, a tuk-tuk, a motorbike, a wheelie bin, a dunny, a sheet of ply, a trampoline, a giant duck and a teardrop, each with its own weight and its own way of losing to the wind, while she supervises from the desk.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);
