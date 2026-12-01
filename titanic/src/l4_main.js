@@ -51,7 +51,7 @@ function shipObjects(sim, out) {
   for (const b of sim.bodies) {
     const xa = b.s0 * DXS, xb2 = b.s1 * DXS, lift = (!S || S.tHit < 0) ? Math.min(44, Math.max(0, sp.u / D.KN - 26)) : 0; b.th -= lift * 0.0022; b.zc += lift * 0.035; const m = bodyMatrix(b, sp, roll * (b.piece ? 0.4 : 1)); b.th += lift * 0.0022; b.zc -= lift * 0.035;      // past anything her engines could do she starts to plane. Don't ask.
     b.mat = m;
-    out.push({ cache: "hull" + b.s0 + "_" + b.s1, rev: dmgRev * 4 + (lightsOn ? 1 : 0) + fallen.reduce((a, f, i) => a + (f ? 8 << i : 0), 0) * 1000, m, parts: () => [hullLoft(xa, xb2, dm, crush, b.s0 > 0, b.s1 < NS, true, E.xrayOn), ...topsides(xa, xb2, lightsOn, fallen), ...sternGear(xa, xb2), ...innards(xa, xb2)] });
+    out.push({ cache: "hull" + b.s0 + "_" + b.s1, rev: dmgRev * 4 + (lightsOn ? 1 : 0) + fallen.reduce((a, f, i) => a + (f ? 8 << i : 0), 0) * 1000, m, parts: () => [hullLoft(xa, xb2, dm, crush, b.s0 > 0, b.s1 < NS, true, E.xrayOn), ...topsides(Math.max(xa, crush > 3 ? crush + 1 : 0), xb2, lightsOn, fallen), ...sternGear(xa, xb2), ...innards(Math.max(xa, crush > 3 ? crush : 0), xb2)] });
     if (xr && !b.sunk) { const c = applyM(m, [-(xa + xb2) * 0.5 * U, 0, TD * U]); E.water.holes.push({ x: c[0], y: c[1], L: (xb2 - xa) * 0.5 * U * Math.cos(b.th), B: BH2 * U * 0.97, a: Math.atan2(m[3], m[0]) }); }
     if (xr) for (const c of b.comps) if (c.V > 1) out.push({ parts: [floodBox(b, c, m)] });
   }

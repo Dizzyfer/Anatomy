@@ -19,8 +19,8 @@ function hullLoft(xa, xb2, dm, crush, capA, capB, shell, coarse) {
   xs.forEach((x, r) => {
     let sec = section(x, dm, crush), xd = x;
     if (crush > 0 && x < crush) {        // folded: pushed back against the fold line, mushroomed out past the width the hull has there, torn and wrinkled
-      const f = section(crush, null, 0), h = hash1(r * 3.1), w = 0.75 + 0.75 * hash1(r * 7.7), n2 = f.length;
-      xd = crush - (crush - x) * 0.3 - (h - 0.5) * 2; sec = sec.map((q, i) => { const j2 = hash1(r * 1.3 + i * 0.7), edge = i > 1 && i < n2 - 2; return [f[i][0] * w * (0.7 + 0.7 * j2) + (edge ? (j2 - 0.5) * 3 : 0), Math.max(keelH(crush), q[1] * 0.55 + f[i][1] * 0.45 + (edge ? (hash1(r * 5.3 + i * 2.1) - 0.5) * 5.5 : 0) + (h - 0.5) * 1.6), hash1(r * 2.9 + i) > 0.6 ? "#5a4a40" : hash1(r + i * 4.1) > 0.5 ? "#2a2523" : q[2]]; });
+      const f = section(crush, null, 0), h = hash1(r * 3.1), w = (0.9 + 0.9 * hash1(r * 7.7)) * (1 + Math.min(0.5, crush / 240)), n2 = f.length;
+      xd = crush - (crush - x) * PH.ICE_SHARE * 0.85 - (h - 0.5) * 1.6;      // what is left of the bow is a wad of steel sitting in the hollow it punched in the ice sec = sec.map((q, i) => { const j2 = hash1(r * 1.3 + i * 0.7), edge = i > 1 && i < n2 - 2; return [f[i][0] * w * (0.7 + 0.7 * j2) + (edge ? (j2 - 0.5) * 3 : 0), Math.max(keelH(crush), q[1] * 0.55 + f[i][1] * 0.45 + (edge ? (hash1(r * 5.3 + i * 2.1) - 0.5) * 5.5 : 0) + (h - 0.5) * 1.6), hash1(r * 2.9 + i) > 0.6 ? "#5a4a40" : hash1(r + i * 4.1) > 0.5 ? "#2a2523" : q[2]]; });
     } else if (crush > 0 && x < crush * 1.34) { const a = 1 - (x - crush) / (crush * 0.34 + 0.01); sec = sec.map((q, i) => [q[0] * (1 + 0.07 * a * Math.sin(x * 1.7 + i)), q[1] + 0.35 * a * Math.sin(x * 2.3 + i * 1.3), q[2]]); }
     if ((capA && r === 0) || (capB && r === xs.length - 1)) sec = sec.map((q, i) => [q[0] * (0.9 + 0.12 * hash1(i * 3.3 + x)), q[1], q[2]]);
     rings.push(sec.map((q) => [-xd * U, q[0] * U, q[1] * U])); vcol.push(sec.map((q) => q[2]));
@@ -77,21 +77,41 @@ function bodyMatrix(b, sp, roll) {
 }
 const applyM = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[9], m[3] * p[0] + m[4] * p[1] + m[5] * p[2] + m[10], m[6] * p[0] + m[7] * p[1] + m[8] * p[2] + m[11]];
 // the iceberg: slices stacked from the keel of the ice up to its peaks. Rings in metres about its own centre.
+// Where the hull has bitten in (bg.cr) or a slab has come away (bg.cal) the ice is cut back to that face, top to bottom: what was above a gouge falls.
+const winMax = (a, k, w) => { let m = 0; for (let j = -w; j <= w; j++) m = Math.max(m, a[(k + j + NK) % NK]); return m; };
 function bergParts(bg, tilt) {
-  const NP = 44, rings = [], vcol = [], dd = Math.min(bg.draft, PH.DEPTH - 9), rn2 = mulberry(77 + Math.round(bg.size * 10)), peaks = [0, 1, 2].map(() => [rn2() * 6.283, 0.5 + rn2() * 0.5]);
+  const NP = 90, rings = [], vcol = [], dd = Math.min(bg.draft, PH.DEPTH - 9), rn2 = mulberry(77 + Math.round(bg.size * 10)), peaks = [0, 1, 2].map(() => [rn2() * 6.283, 0.5 + rn2() * 0.5]);
   const lv = [[-dd, 0.35, 0], [-dd * 0.8, 0.72, 0], [-dd * 0.5, 0.98, 0], [-dd * 0.22, 1.02, 0], [-Math.min(dd * 0.1, 9), 1, 0], [-0.8, 1, 0], [0.9, 1, 1], [bg.hgt * 0.3, 0.86, 1], [bg.hgt * 0.62, 0.6, 1], [bg.hgt * 0.86, 0.33, 1], [bg.hgt, 0.1, 1]];
   const cb = Math.cos(bg.psi), sb = Math.sin(bg.psi), c0 = toStage(bg.X, bg.Y, bg.bob || 0), rU = bg.rmax * U, inside = Math.min(c0[0] - TK.x0, TK.x1 - c0[0]), lm = 0.2 + 0.8 * sstep(-0.7 * rU, 0.45 * rU, inside);      // it looms up out of the dark as it comes into the tank
   if (inside < -0.75 * rU) return [];
+  const xr = E.xrayOn, cal = bg.cal, crk = new Set((bg.cracks || []).map((k) => Math.round((k / NK) * NP) % NP));
+  const put = (lx, ly, z) => [Math.min(TK.x1 - 0.05, Math.max(TK.x0 + 0.05, c0[0] + (lx * cb - ly * sb) * U * lm + z * lm * U * tilt[0])), Math.min(TK.y1 - 0.05, Math.max(TK.y0 + 0.05, c0[1] - (lx * sb + ly * cb) * U * lm + z * lm * U * tilt[1])), Math.max(ZF + 0.3, c0[2] + z * lm * U)];
   lv.forEach(([z, f, up], li) => {
     const ring = [], cols = [];
     for (let p = 0; p < NP; p++) {
-      const k = Math.round((p / NP) * NK) % NK, a = (k / NK) * 6.283; let r = up ? bg.R[k] - bg.cr[1][k] * Math.max(0, 1 - z / 14) : bg.R[k] + bg.ext[k] * (z > -14 ? 1 : Math.max(0, 1 + (z + 14) / 30)) - bg.cr[0][k] * (z > -13 ? 1 : 0);
+      const k = Math.round((p / NP) * NK) % NK, a = (k / NK) * 6.283, slab = cal ? cal[k] * (z < -dd * 0.6 ? 0.5 : 1) : 0;
       let ff = f; if (up && li > 6) { for (const [pa, ph2] of peaks) ff += 0.28 * ph2 * Math.max(0, Math.cos(a - pa)) * (li - 6) * 0.25; ff *= 0.9 + 0.25 * hash1(p * 3.7 + li * 1.9); } else if (!up) ff *= 0.92 + 0.16 * hash1(p * 2.3 + li * 5.1);
-      r = Math.max(0.3, r * ff) * lm; const lx = r * Math.cos(a), ly = r * Math.sin(a), zz = z * lm;
-      let x = c0[0] + (lx * cb - ly * sb) * U + zz * U * tilt[0], y = c0[1] - (lx * sb + ly * cb) * U + zz * U * tilt[1];
-      ring.push([Math.min(TK.x1 - 0.05, Math.max(TK.x0 + 0.05, x)), Math.min(TK.y1 - 0.05, Math.max(TK.y0 + 0.05, y)), Math.max(ZF + 0.3, c0[2] + zz * U)]); cols.push(up ? (hash1(p * 1.7 + li) > 0.5 ? "#eef6fb" : "#dcebf5") : "#8fc4dc");
+      const base = up ? bg.R[k] : bg.R[k] + bg.ext[k] * (z > -14 ? 1 : Math.max(0, 1 + (z + 14) / 30)), bite = (up ? winMax(bg.cr[1], k, 2) : z > -13 ? winMax(bg.cr[0], k, 2) : 0) + slab;
+      let r = base * ff, cut = 0; if (bite > 0.25) { const face = base - bite; if (face < r) { cut = r - face; r = face - Math.min(2.2, cut * 0.35) * hash1(p * 5.9 + li * 3.3); } }
+      const crack = crk.has(p) && li > 2; if (crack) r *= 0.955;
+      r = Math.max(0.3, r); const q = put(r * Math.cos(a), r * Math.sin(a), z);
+      ring.push(q); cols.push(crack ? (up ? "#7fb9d8" : "#4f93b8") : cut > 0.3 ? (up ? (hash1(p * 1.3 + li * 2.7) > 0.5 ? "#a8dcf4" : "#c2e9fa") : "#69b3d8") : up ? (hash1(p * 1.7 + li) > 0.5 ? "#eef6fb" : "#dcebf5") : "#8fc4dc");
     }
     rings.push(ring.reverse()); vcol.push(cols.reverse());
   });
-  return [loft(rings, "#e8f2f8", { vcol, crease: 0.985, mat: "satin", rough: 0.5, cap: "#eef6fb" })];
+  const out = [loft(rings, "#e8f2f8", { vcol, crease: 0.985, mat: "satin", rough: 0.5, cap: "#eef6fb", shell: true })];
+  if (xr) {      // glass, with what the hit has done to the inside of it: the bruise where it was struck and the cracks running in from there
+    const sheet = (k, depth, col, op) => { const a = (k / NK) * 6.283, ca = Math.cos(a), sa = Math.sin(a), R = bg.R[k], r1 = R * 0.97, r0 = Math.max(0.1, 1 - depth) * R, zt = bg.hgt * 0.55, zb = -Math.min(dd * 0.55, 60), A = put(r1 * ca, r1 * sa, 1), B = put(r1 * 0.75 * ca, r1 * 0.75 * sa, zt), C = put(r0 * ca, r0 * sa, zt * 0.7), Dd = put(r0 * ca, r0 * sa, zb), Ee = put(r1 * ca, r1 * sa, zb * 0.8); out.push(tris([[A, B, C], [A, C, Dd], [A, Dd, Ee]], col, { flat: true, opacity: op, emit: [col, 0.8], mat: "matte" })); };
+    for (const k of bg.cracks || []) sheet(k, 0.35 + 0.5 * hash1(k * 0.37), "#8fe9ff", 0.42);
+    let kc = -1, best = 0.3; for (let k = 0; k < NK; k++) { const v = Math.max(bg.cr[0][k], bg.cr[1][k]); if (v > best) { best = v; kc = k; } }
+    if (kc >= 0) { const a = (kc / NK) * 6.283, R = bg.R[kc] - best, rr = Math.min(R * 0.6, 4 + best * 2.2), o = [(R - rr * 0.4) * Math.cos(a), (R - rr * 0.4) * Math.sin(a)], pts = [], n = 9; for (let i = 0; i < n; i++) { const t = (i / n) * 6.283, w = rr * (0.7 + 0.5 * hash1(i * 3.1 + kc)); pts.push([put(o[0] + Math.cos(t) * w * Math.cos(a + 1.5708), o[1] + Math.cos(t) * w * Math.sin(a + 1.5708), Math.sin(t) * w * 0.7 - 2), put(o[0] - rr * 1.3 * Math.cos(a), o[1] - rr * 1.3 * Math.sin(a), -2)]); }
+      const fan = [], tip = put(o[0] + rr * 0.4 * Math.cos(a), o[1] + rr * 0.4 * Math.sin(a), -2); for (let i = 0; i < n; i++) { const q0 = pts[i][0], q1 = pts[(i + 1) % n][0]; fan.push([tip, q0, q1], [pts[i][1], q1, q0]); } out.push(tris(fan, "#ffffff", { flat: true, opacity: 0.5, emit: ["#dff6ff", bg.F > 0 ? 0.9 : 0.4], mat: "matte" })); }
+  }
+  return out;
+}
+// a lump of ice that has come away: a rough rounded block, most of it under the water
+function lumpParts(seed, r) {
+  const rings = [], vcol = [], NPL = 9, prof = [[-0.95, 0.3], [-0.6, 0.8], [-0.15, 1], [0.2, 0.9], [0.45, 0.55], [0.6, 0.15]];
+  prof.forEach(([z, f], li) => { const ring = [], cols = []; for (let p = 0; p < NPL; p++) { const a = (p / NPL) * 6.283, rr = r * f * (0.72 + 0.5 * hash1(seed * 1.7 + p * 3.3 + li * 0.9)); ring.push([rr * Math.cos(a) * 1.25, rr * Math.sin(a), z * r * 0.8]); cols.push(z > 0.15 ? (hash1(seed + p + li * 2.1) > 0.5 ? "#eef6fb" : "#d4e9f5") : "#9fd0e6"); } rings.push(ring); vcol.push(cols); });
+  return [loft(rings, "#e8f2f8", { vcol, crease: 0.985, mat: "satin", cap: "#eef6fb" })];
 }

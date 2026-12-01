@@ -16,9 +16,20 @@ function makeBerg(size, seed) {
   // mass from the shape: plan area above and below the water times how tall each part is, and ice at 900 kg/m3
   let up = 0, dn = 0; for (let k = 0; k < NK; k++) { up += R[k] * R[k]; dn += (R[k] + ext[k]) * (R[k] + ext[k]); } up *= 3.1416 / NK; dn *= 3.1416 / NK;
   const mass = 900 * (up * d.hgt * 0.5 + dn * draft * 0.75), cs = [], sn = []; for (let k = 0; k < NK; k++) { cs.push(Math.cos((k / NK) * 6.283)); sn.push(Math.sin((k / NK) * 6.283)); }
-  return { size, ...d, mass, R, ext, cs, sn, cr: [new Float64Array(NK), new Float64Array(NK)], draft, rmax: Math.max(...R) + shelf * 1.3, X: 0, Y: 0, psi: 0, vx: 0, vy: 0, r: 0, m: mass * 1.5, I: 0.5 * mass * 1.5 * a * bb, Hlo: Math.min(TD, draft), Hhi: Math.min(12, d.hgt), hit: 0, split: PH.ICE_T * d.len * 0.7 * (d.hgt + draft) * 0.6, broken: false, F: 0 };
+  return { size, ...d, mass, R, ext, cs, sn, cr: [new Float64Array(NK), new Float64Array(NK)], draft, rmax: Math.max(...R) + shelf * 1.3, X: 0, Y: 0, psi: 0, vx: 0, vy: 0, r: 0, m: mass * 1.5, I: 0.5 * mass * 1.5 * a * bb, Hlo: Math.min(TD, draft), Hhi: Math.min(12, d.hgt), hit: 0, split: PH.ICE_T * d.len * 0.7 * (d.hgt + draft) * 0.6, broken: false, F: 0, E: 0, q: 0, qs: iceQstar(mass), cal: new Float64Array(NK), cracks: [], slabs: [], vCal: 0, rng: mulberry(seed + 1000) };
 }
+// how much energy per kilogram it takes to break a lump of ice this size in half: Benz & Asphaug (1999), their fit for ice, which works in cm, grams and ergs
+const iceQstar = (mass) => { const rcm = Math.cbrt(mass / 900 / 4.19) * 100; return 1e-4 * (PH.ICE_Q0 * Math.pow(rcm, PH.ICE_QA) + PH.ICE_QB * 0.9 * Math.pow(rcm, PH.ICE_QBE)); };
 const bergR = (bg, lev, k) => bg.R[k] + (lev === 0 ? bg.ext[k] : 0) - bg.cr[lev][k];
+// what the hit does to the ice besides the gouge: cracks, then slabs letting go either side of where it was struck (the face she is pressed against stays; the slabs are for show and do not change the hit). By the threshold's own definition half of it has gone at q = 1; the straight line up to there is a guess.
+function iceWear(bg) {
+  const dx = bg.cx - bg.X, dy = bg.cy - bg.Y, cb = Math.cos(bg.psi), sb = Math.sin(bg.psi), ang = Math.atan2(-dx * sb + dy * cb, dx * cb + dy * sb), kc = ((Math.round((ang / 6.2832) * NK) % NK) + NK) % NK, rn = bg.rng;
+  while (bg.cracks.length < Math.floor(Math.min(1, bg.q) * 14)) bg.cracks.push((((kc + Math.round((rn() - 0.5) * (40 + 200 * bg.q))) % NK) + NK) % NK);
+  const sh = Math.min(0.5, 0.5 * bg.q), V = (sh * bg.mass) / 900, dV = V - bg.vCal; if (dV < Math.max(25, (0.004 * bg.mass) / 900)) return;
+  bg.vCal = V; const sig = 8 + 60 * sh, kk = kc + (rn() > 0.5 ? 1 : -1) * Math.round(16 + sig * (1.3 + rn())), R = bg.R[kc], arc = 2.5 * ((sig / NK) * 6.2832) * R, H = (bg.hgt + bg.draft * 0.75) * 0.6, d = Math.min(0.25 * R, dV / (arc * H));
+  for (let j = -Math.round(3 * sig); j <= 3 * sig; j++) { const k = (((kk + j) % NK) + NK) % NK; bg.cal[k] = Math.min(0.7 * bg.R[k], bg.cal[k] + d * Math.exp(-0.5 * (j / sig) * (j / sig))); }
+  bg.slabs.push({ k: ((kk % NK) + NK) % NK, V: dV });
+}
 const bergHalfY = (bg, lev) => { let lo = 0, hi = 0; for (let k = 0; k < NK; k++) { const y = bergR(bg, lev, k) * bg.sn[k]; lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
 
 // the ship on the plane: CG at (X, Y), heading psi (0 = along +x, positive to port), u ahead, v to port, r turning
@@ -68,7 +79,9 @@ function collideStep(sp, bg, dm, dt, xcg) {
   sp.u += (fu / sp.mx) * dt; sp.v += (fv / sp.my) * dt; sp.r += (N / sp.Iz) * dt;
   if (sp.u < 0) sp.u = Math.max(sp.u, -0.5);
   bg.F = Fabs; if (Fabs > 0) { bg.cx = cxs / Fabs; bg.cy = cys / Fabs; bg.work = work / dt; } else bg.work = 0;
-  if (Fabs > bg.split) bg.broken = true;        // more push than the ice can hold together against: it comes apart
+  bg.E += work; bg.q = bg.E / (bg.mass * bg.qs);        // energy of the hit per kilogram of ice, as a fraction of what breaks ice this size up
+  if (Fabs > 0) iceWear(bg);
+  if (Fabs > bg.split || bg.q >= 1) bg.broken = true;        // more push than the ice can hold together against: it comes apart
   dm.energy += work; sp.g = -fu / (sp.m * GR); if (sp.g > sp.peakG) sp.peakG = sp.g; if (touched) bg.hit += dt;
   return touched;
 }
