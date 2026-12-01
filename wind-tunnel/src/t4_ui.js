@@ -6,7 +6,7 @@ let marksShown = null;
 function syncMarks() {
   const m = marksNow(); if (marksShown === m) return; marksShown = m;
   const put = (id, v, on) => { const e = $(id), ok = on && isFinite(v) && v * 3.6 <= VMAX; e.hidden = !ok; if (ok) { e.style.left = "calc(8px + (100% - 16px) * " + (v2s(v * 3.6) / 1000).toFixed(4) + ")"; e.title = e.dataset.t + ": " + kmh(v) + " km/h"; } };
-  put("mk-hat", m.hat, S.hat !== "none"); put("mk-tip", m.tip, !S.post); put("mk-hand", m.hand, !S.post && (S.pose === "stand" || S.pose === "brace") && S.yaw > 60 && S.yaw < 120); put("mk-fly", m.fly, S.post);
+  put("mk-hat", m.hat, S.hat !== "none"); put("mk-tip", m.tip, !S.post); put("mk-hand", m.hand, !S.post && (S.pose === "stand" || S.pose === "brace") && S.yaw > 60 && S.yaw < 120); put("mk-fly", m.fly, S.post); put("mk-press", m.press, true);
 }
 function syncUI() {
   windEl.value = String(Math.round(v2s(S.v))); $("wind-out").textContent = fmtN(S.v) + " km/h";

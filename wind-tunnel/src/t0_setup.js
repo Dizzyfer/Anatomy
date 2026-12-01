@@ -16,8 +16,6 @@ const fmtN = (n) => { const s = String(Math.round(n)); let out = ""; for (let i 
 const cfgNow = (hat) => { const kit = kitOf(S.pose), down = S.phase === "down" && !kit.ball && !kit.guest; if (kit.guest) return { pose: S.pose, yaw: S.yaw, hat: "none", out: outOf(S.pose, false), stance: kit.stance, mass: kit.mass, cd: kit.cd, cla: kit.cla }; return { pose: down ? "lie" : S.pose, yaw: S.yaw, hat: hat || S.hat, out: outOf(down ? "lie" : S.pose, false), stance: kitOf(down ? "lie" : S.pose).stance, ball: kit.ball }; };
 let marks = null;
 const marksNow = () => marks || (marks = tunnelMarks(Object.assign(cfgNow(S.hat === "none" ? "none" : "on"), { pose: S.pose, out: outOf(S.pose, false), stance: kitOf(S.pose).stance }), VMAX / 3.6));
-// when a guest is in the tunnel, Gertie supervises from the desk on the far side
-const BOSS = { R: [0, -1, 0, 1, 0, 0, 0, 0, 1], t: [4.75, -LY / 2 - 1.15, 0.1] };
 
 // ---- where she is: a turn on the turntable, then (if she has gone over) a turn about her downwind feet, a slide to the net, or a rise up the post ----
 const rodrigues = (a, t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c, x = a[0], y = a[1], z = a[2]; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k]; };

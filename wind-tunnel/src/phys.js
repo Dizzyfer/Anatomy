@@ -45,7 +45,7 @@ function tunnelMarks(cfg, vmax) {
   let tip = find((v) => tunnelForces(on, v).ratio >= 1); if (tip > vHat) tip = find((v) => tunnelForces(bare, v).ratio >= 1);
   return {
     hat: vHat, strap: cfg.hat === "none" ? Infinity : find((v) => tunnelForces(off, v).strapGoes),
-    tip, fly: find((v) => tunnelForces(bare, v).liftRatio >= 1),
+    tip, fly: find((v) => tunnelForces(bare, v).liftRatio >= 1), press: find((v) => tunnelForces(bare, v).liftRatio <= -1),
     hand: find((v) => tunnelForces(Object.assign({}, bare, { yaw: 90 }), v).drag >= TUN.HAND_PUSH),
   };
 }

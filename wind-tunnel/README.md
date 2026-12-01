@@ -9,7 +9,7 @@ Gertie, 680 kg of Holstein and Chief Safety Officer of this workshop, stands in 
 - **Wind:** 0 to 1,200 km/h. Ticks on the dial mark where things happen for the set-up you have chosen. The fan takes a moment to get there, so things go in order.
 - **Facing:** head on, side on, tail on, or any angle in between.
 - **Cow:** Gertie standing, lying down, braced with her legs wide, or the spherical cow of the physics joke: the same 680 kg as a ball 1.09 m across.
-- **Guests:** when Gertie wants a rest, something else goes in and she supervises from the desk: a city car, a tuk-tuk, a motorbike on its stand, a wheelie bin, a dunny, a sheet of plywood, a backyard trampoline, a giant inflatable duck, and a teardrop.
+- **Guests:** Gertie steps out and something else goes in: a half-scale Formula 1 car in her colours, a city car, a tuk-tuk, a motorbike on its stand, a wheelie bin, a dunny, a sheet of plywood, a giant inflatable duck, and a teardrop.
 - **Hard hat:** on or off. It adds a little drag and it is the first thing to go.
 - **On a post:** like a roundabout horse, so that she can only go up. This is how you find out what it takes to fly, because left to stand on her own feet she falls over long before.
 - **Show:** smoke, pressure colours, wake.
@@ -45,27 +45,30 @@ Each has its own weight, its own outline measured off its model, and its own way
 
 | Guest | Weight | Goes over, side on | Goes over, nose on | Flies, on the post |
 |---|---|---|---|---|
-| City car | 900 kg | 217 | 383, backwards | 558 |
-| Tuk-tuk | 362 kg | 117 | 202 | 500 |
-| Motorbike, on its side stand | 200 kg | 102, over the stand | 320 | 911 |
+| Formula 1 car, half-scale model | 99 kg | 150: the wind gets under it | never: the wings hold it down | 171, but only tail first |
+| City car | 900 kg | 228 | 397, backwards | 558 |
+| Tuk-tuk | 362 kg | 128 | 197 | 500 |
+| Motorbike, on its side stand | 200 kg | 101, over the stand | 317 | 911 |
 | Wheelie bin, 240 litre, empty | 13 kg | 43 | 56 | never |
-| Dunny (portable toilet), unoccupied | 100 kg | 56 | 58 | 456 |
-| Sheet of plywood, 2.4 × 1.2 m, on edge | 25 kg | 850, edge on | 21, face on | never |
-| Trampoline, 2.4 m | 40 kg | 70: the wind gets under it | 70 | 77 |
-| Giant inflatable duck | 6 kg | 31 | 38 | 91 |
+| Dunny (portable toilet), unoccupied | 100 kg | 54 | 58 | 456 |
+| Sheet of plywood, 2.4 × 1.2 m, on edge | 25 kg | 799, edge on | 22, face on | never |
+| Giant inflatable duck | 6 kg | 30 | 37 | 91 |
 | Teardrop | 680 kg | 190 | never | never |
 | Gertie, for comparison | 680 kg | 142 | 373, backwards | 1,000 |
+
+The racing car is the odd one out. Nose on, its wings press it down harder the faster the air goes: at about 106 km/h the model is carrying its own weight again in downforce, and in principle could drive along the ceiling. Turn it round and the same wings lift it, and it is gone by about 160.
 
 The teardrop weighs exactly what Gertie does. Nose on it has about a twenty-fifth of her drag, so the wind cannot shift it; side on it is just a fat tube, and it goes at 190.
 
 Where the guests' figures come from:
 
+- **Formula 1 car:** "At around 150 km/h, the car generates as much downforce as it weighs", with a minimum weight of 795 kg: [Mercedes-AMG F1](https://www.mercedesamgf1.com/news/feature-downforce-in-formula-one-explained). That one sentence fixes the nose-on downforce here. The teams may not put a full-size car in a tunnel: models are limited to 60% and the air to 50 m/s, which is 180 km/h ([The Race](https://the-race.com/formula-1/gary-anderson-how-f1-uses-windtunnels-and-how-itll-change/)). Ours is a half-scale model because that is what fits: a quarter of the wing area and, scaled by volume, an eighth of the weight, which is why it reaches its own weight in downforce at 106 km/h and not 150. Its shape is our own generic open-wheeler in a Holstein livery, not any team's car. Its drag, and the lift it makes sideways and backwards, are estimates.
 - **Tuk-tuk:** 2,635 × 1,300 × 1,700 mm, wheelbase 2,000 mm, kerb weight 362 kg: the petrol Bajaj RE, from [Bajaj Auto](https://bajajauto.com/three-wheelers/re/specifications). On three wheels the line it tips about runs from the front wheel to a back one, which passes 0.36 m from its centre of mass: a good deal less than half its width.
 - **Wheelie bin:** 240 litre, up to 1,100 high × 580 wide × 740 deep (mm): [Test Valley Borough Council](https://testvalley.gov.uk/wasteandrecycling/bin-specifications). They give no empty weight; 13 kg is our estimate.
 - **Dunny:** 88 to 92 in high, 43 to 47 in wide, 46 to 48 in deep, 200 to 250 lb empty: [Satellite Industries](https://www.satelliteindustries.com/blog/portable-toilet-dimensions/). Built here at 2.27 × 1.15 × 1.2 m and 100 kg.
 - **Plywood:** a flat plate face on to the wind has a drag coefficient of 1.28, and a streamlined section 0.045, which is used for the **teardrop**: NASA Glenn, [Shape effects on drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/). NASA's figure is for an aerofoil section, not a body of revolution, so treat it as the right order of size.
 - **City car:** modern cars run at 0.25 to 0.3 and boxy ones at 0.35 to 0.45: Wikipedia, [Automobile drag coefficient](https://en.wikipedia.org/wiki/Automobile_drag_coefficient). This one is 0.35 nose on. It is a made-up small car 2.7 m long, not any real model.
-- **Estimates, all of them:** the weights of the car, the motorbike, the plywood, the trampoline and the duck; every drag coefficient not listed above (the guests are treated as blunt, about 1, side on); and all of the guests' lift, which is what decides when the trampoline, the duck and the car leave the floor. The motorbike is shown with the wind coming from the side that pushes it over its stand.
+- **Estimates, all of them:** the weights of the car, the motorbike, the plywood and the duck; every drag coefficient not listed above (the guests are treated as blunt, about 1, side on); and all of the guests' lift other than the racing car's downforce nose on, which is what decides when the duck and the cars leave the floor. The motorbike is shown with the wind coming from the side that pushes it over its stand.
 
 ## The numbers
 

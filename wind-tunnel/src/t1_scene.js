@@ -20,10 +20,6 @@ function buildingParts() {
   // the catch net: mesh 300 mm. It stops cows. It does not stop hats.
   for (let y = -hy + 0.3; y < hy - 0.05; y += 0.3) p.push(bx(NET, NET + 0.012, y - 0.006, y + 0.006, 0, LZ, PALT.net, { mat: "matte" }));
   for (let z = 0.3; z < LZ - 0.05; z += 0.3) p.push(bx(NET, NET + 0.012, -hy, hy, z - 0.006, z + 0.006, PALT.net, { mat: "matte" }));
-  // the far side: a platform and a control desk, where Gertie stands when something else is in the tunnel
-  p.push(bx(3.7, 6.7, -hy - 2.0, -hy - 0.3, -0.16, 0.1, PALT.floor2, { mat: "concrete" }));
-  p.push(bx(5.5, 6.3, -hy - 1.05, -hy - 0.6, 0.1, 0.92, PALT.steel, { mat: "steel", bevel: 0.3 }), bx(5.53, 6.27, -hy - 1.02, -hy - 0.63, 0.92, 0.96, PALT.dark, { mat: "satin" }));
-  { const c = ST([5.75, -hy - 0.82, 0.96]); p.push(cyl(c[0], c[1], 0.07 * U, c[2], c[2] + 0.05 * U, "#d3202a", 16, { mat: "gloss" })); const d = ST([6.07, -hy - 0.82, 0.96]); p.push(cyl(d[0], d[1], 0.018 * U, d[2], d[2] + 0.2 * U, PALT.pipe, 8, { mat: "metal" }), sphere([d[0], d[1], d[2] + 0.22 * U], 0.04 * U, "#17181b", { lat: 6, lon: 10 })); }
   // the fan housing
   const c = ST([LX + 0.55, 0, 1.5]), ro = 1.5 * U, ri = 1.38 * U;
   p.push(lathe([[ri, -0.42 * U], [ro, -0.42 * U], [ro, 0.42 * U], [ri, 0.42 * U], [ri, -0.42 * U]], PALT.steel, { c, axis: "x", seg: 40, mat: "steel", closed: true }));

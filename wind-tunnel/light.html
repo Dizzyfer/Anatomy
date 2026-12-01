@@ -198,16 +198,16 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 <div class="mk-story" id="shot" aria-live="polite"></div>
 <div class="mk-tools"><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
 </div><div class="ctl" role="group" aria-label="Wind tunnel controls">
-  <div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="slide"><input id="wind" type="range" min="0" max="1000" step="1" value="0" aria-label="Wind speed, from still air to 1,200 kilometres an hour"><i class="mark" id="mk-hat" data-t="hat" hidden></i><i class="mark lo" id="mk-tip" data-t="goes over" hidden></i><i class="mark hi" id="mk-hand" data-t="3,000 N" hidden></i><i class="mark" id="mk-fly" data-t="flies" hidden></i></div><output id="wind-out"></output></div>
+  <div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="slide"><input id="wind" type="range" min="0" max="1000" step="1" value="0" aria-label="Wind speed, from still air to 1,200 kilometres an hour"><i class="mark" id="mk-hat" data-t="hat" hidden></i><i class="mark lo" id="mk-tip" data-t="goes over" hidden></i><i class="mark hi" id="mk-hand" data-t="3,000 N" hidden></i><i class="mark" id="mk-fly" data-t="flies" hidden></i><i class="mark lo" id="mk-press" data-t="own weight in downforce" hidden></i></div><output id="wind-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Facing</span><button type="button" id="o0" aria-pressed="false" title="Nose to the wind (1)">Head on</button><button type="button" id="o90" aria-pressed="true" title="Side to the wind (2)">Side on</button><button type="button" id="o180" aria-pressed="false" title="Tail to the wind (3)">Tail on</button></div>
   <div class="ctl-row"><span class="ctl-label">Turn her</span><div class="slide"><input id="yaw" type="range" min="0" max="180" step="1" value="90" aria-label="How far she is turned from facing the wind, in degrees"></div><output id="yaw-out"></output></div>
   <div class="ctl-row wide"><span class="ctl-label">Cow</span><button type="button" data-pose="stand" aria-pressed="true">Gertie<small>standing</small></button><button type="button" data-pose="lie" aria-pressed="false">Lying down<small>low profile</small></button><button type="button" data-pose="brace" aria-pressed="false">Braced<small>legs wide</small></button><button type="button" data-pose="ball" aria-pressed="false">Spherical cow<small>as in physics</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Guests</span><button type="button" data-pose="car" aria-pressed="false">City car<small>900 kg</small></button><button type="button" data-pose="tuk" aria-pressed="false">Tuk-tuk<small>three wheels</small></button><button type="button" data-pose="bike" aria-pressed="false">Motorbike<small>on its stand</small></button><button type="button" data-pose="bin" aria-pressed="false">Wheelie bin<small>empty</small></button><button type="button" data-pose="dunny" aria-pressed="false">Dunny<small>unoccupied</small></button><button type="button" data-pose="ply" aria-pressed="false">Sheet of ply<small>2.4 × 1.2 m</small></button><button type="button" data-pose="tramp" aria-pressed="false">Trampoline<small>backyard</small></button><button type="button" data-pose="duck" aria-pressed="false">Giant duck<small>inflatable</small></button><button type="button" data-pose="drop" aria-pressed="false">Teardrop<small>680 kg</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Guests</span><button type="button" data-pose="f1" aria-pressed="false">F1 car<small>half-scale model</small></button><button type="button" data-pose="car" aria-pressed="false">City car<small>900 kg</small></button><button type="button" data-pose="tuk" aria-pressed="false">Tuk-tuk<small>three wheels</small></button><button type="button" data-pose="bike" aria-pressed="false">Motorbike<small>on its stand</small></button><button type="button" data-pose="bin" aria-pressed="false">Wheelie bin<small>empty</small></button><button type="button" data-pose="dunny" aria-pressed="false">Dunny<small>unoccupied</small></button><button type="button" data-pose="ply" aria-pressed="false">Sheet of ply<small>2.4 × 1.2 m</small></button><button type="button" data-pose="duck" aria-pressed="false">Giant duck<small>inflatable</small></button><button type="button" data-pose="drop" aria-pressed="false">Teardrop<small>680 kg</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Kit</span><button type="button" id="hat" aria-pressed="true" title="Hard hat on or off (H)">Hard hat</button><button type="button" id="post" aria-pressed="false" title="Put her on a post so she can only go up (P)">On a post</button></div>
   <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="smoke" aria-pressed="true" title="Smoke (S)">Smoke</button><button type="button" id="paint" aria-pressed="true" title="Pressure colours (C)">Pressure</button><button type="button" id="wake" aria-pressed="true" title="The wake (W)">Wake</button></div>
   <div class="ctl-row"><span class="ctl-label">Fan</span><button type="button" id="stop" title="Stop the fan (0)">Stop</button><button type="button" id="gale" class="danger" title="Everything it has">Flat out</button></div>
 </div></figure>
-<p class="mk-cap">Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it. And when she wants a rest there are guests: a city car, a tuk-tuk, a motorbike, a wheelie bin, a dunny, a sheet of ply, a trampoline, a giant duck and a teardrop, each with its own weight and its own way of losing to the wind, while she supervises from the desk.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The guests: a tuk-tuk of 2,635 by 1,300 by 1,700 mm and 362 kg (Bajaj RE); a 240 litre wheelie bin of up to 1,100 by 580 by 740 mm (Test Valley Borough Council); a portable toilet about 2.3 m high and 90 to 115 kg empty (Satellite Industries); a flat plate's drag coefficient of 1.28 for the plywood and a streamlined section's 0.045 for the teardrop (NASA Glenn); boxy vehicles at 0.35 to 0.45 for the car (Wikipedia). The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from. <b>Made up:</b> the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down; for the guests, every drag coefficient not listed as real, all of their lift, and the weights of the car, the motorbike, the bin, the plywood, the trampoline and the duck. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/wind-tunnel">Source</a></p></main><script type="module">
+<p class="mk-cap">Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it. And when she steps out there are guests to put in her place: a half-scale Formula 1 car, a city car, a tuk-tuk, a motorbike, a wheelie bin, a dunny, a sheet of ply, a giant duck and a teardrop, each with its own weight and its own way of losing to the wind. The racing car is the odd one out: nose on, the wind holds it down.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The guests: a Formula 1 car that makes its own weight of 795 kg in downforce at about 150 km/h (Mercedes-AMG F1), tested as the teams must test, as a scale model (theirs may be no more than 60 per cent, in no more than 50 m/s of wind: The Race); a tuk-tuk of 2,635 by 1,300 by 1,700 mm and 362 kg (Bajaj RE); a 240 litre wheelie bin of up to 1,100 by 580 by 740 mm (Test Valley Borough Council); a portable toilet about 2.3 m high and 90 to 115 kg empty (Satellite Industries); a flat plate's drag coefficient of 1.28 for the plywood and a streamlined section's 0.045 for the teardrop (NASA Glenn); boxy vehicles at 0.35 to 0.45 for the car (Wikipedia). The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from. <b>Made up:</b> the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down; for the guests, every drag coefficient not listed as real, all of their lift, and the weights of the car, the motorbike, the bin, the plywood and the duck; the racing car's drag, its weight as a model, and what its wings do side on and backwards. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/wind-tunnel">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -984,7 +984,7 @@ o0=vec4(col,1.);}`;
   return E;
 }
 
-const D = {"W":1200,"H":720,"P":{"origin":[577.1135881286712,538.1992777879134],"scale":6.124138506623026,"azimuth":100,"elevation":22},"PLATE":{"x":-68,"y":-30,"w":142,"d":60,"r":2},"TXT":{"start":"Turn the wind up. The smoke shows where the air goes; the colours on her hide show where it pushes (red) and where it pulls (blue).","hatOff":"#V km/h. Her hat lifts off and hangs by its chin strap.","strap":"#V km/h. The pull on the strap reaches 250 N and it lets go, as the standard says it must. Hat number #N is through the net and into the fan. Gertie is fine.","newHat":"The wind drops. A new hat is issued.","tipRoll":"#V km/h. The push on her side now out-levers her weight on her downwind feet, and over she goes.","people":"That took #F N on a cow standing like a statue: #P people pushing by one estimate, #Q by another. A real cow leans into it. A 2005 study put that at nearly 3,000 N, five or six people. Cow tipping is a myth.","tipBack":"#V km/h, nose to the wind. The push on her front out-levers her weight on her back feet: over she goes, backwards. To see what it takes to fly, put her on the post.","tipNose":"#V km/h, tail to the wind. The push on her backside out-levers her weight on her front feet: over her nose she goes.","ballTip":"#V km/h. The spherical cow rolls out of her stand.","hand":"#V km/h. The wind is now pushing as hard as it takes to tip a cow by hand: nearly 3,000 N, by a 2005 study. That is more than four people at full shove. Cow tipping is a myth.","fly":"#V km/h. Lift now matches her weight. Gertie is flying, and looks mildly inconvenienced.","crisis":"Watch her drag coefficient. Past about 15 km/h the thin layer of air on the ball turns turbulent, clings on further round the back, and the wake shrinks: 0.5 falls to 0.2. More wind, less drag.","up":"The wind drops, and she gets up.","ball":"Assume a spherical cow: the same 680 kg, as a ball 1.09 m across. No legs to trip over, no top or bottom to make lift.","brace":"Legs wide. Her weight now has a longer lever to hold her down, so it takes more wind to tip her.","lie":"Lying down. Less of her for the wind to catch, and it catches her lower.","post":"She is on a post now, like a roundabout horse: she can go up, and nowhere else. This is the way to find out what it takes to fly.","free":"Off the post. She stands on her own four feet.","back":"Gertie is back in the tunnel. Somebody has to show them how it is done.","gTip":"#V km/h. Over it goes: the #NAME took a push of #F N.","gLift":"#V km/h. The wind gets under the #NAME and it is off.","gFly":"#V km/h. Lift now matches its weight, and the #NAME is flying.","gUp":"The wind drops, and it is stood back up.","g_car":"A small city car: about 900 kg, low and wide. Slippery nose on, a barn door side on. Gertie supervises from the desk.","g_tuk":"A tuk-tuk: 362 kg on three wheels, tall and narrow. One front wheel gives it less to stand on than it looks.","g_bike":"A naked middleweight on its side stand, about 200 kg. From this side the wind pushes it over the stand.","g_bin":"A 240 litre wheelie bin, empty, lid down. Bin day in a gale.","g_dunny":"A portable dunny, about 100 kg, unoccupied. Tall, flat-sided and light for its size.","g_ply":"A sheet of plywood on edge, 2.4 m by 1.2 m. Face on to the wind it is as bad as a shape gets: drag coefficient 1.28. Turn it side on and the wind barely notices.","g_tramp":"A backyard trampoline, 2.4 m across. Not much for the wind to push on, but a great deal for it to lift.","g_duck":"A giant inflatable duck. It weighs about as much as a large house cat.","g_drop":"A teardrop, the shape the air likes best. It weighs exactly what Gertie does, and nose on it has about a twenty-fifth of her drag.","q_car":"It is now parked on its side.","q_tuk":"Three wheels were never going to be enough.","q_bike":"Every rider has walked back to this.","q_bin":"Bin day.","q_dunny":"Nobody was in it.","q_ply":"Anyone who has carried one across a yard saw that coming.","q_tramp":"It is next door's trampoline now.","q_duck":"Quack.","q_drop":"Even the perfect shape has a bad side."}};
+const D = {"W":1200,"H":720,"P":{"origin":[577.1135881286712,538.1992777879134],"scale":6.124138506623026,"azimuth":100,"elevation":22},"PLATE":{"x":-68,"y":-30,"w":142,"d":60,"r":2},"TXT":{"start":"Turn the wind up. The smoke shows where the air goes; the colours on her hide show where it pushes (red) and where it pulls (blue).","hatOff":"#V km/h. Her hat lifts off and hangs by its chin strap.","strap":"#V km/h. The pull on the strap reaches 250 N and it lets go, as the standard says it must. Hat number #N is through the net and into the fan. Gertie is fine.","newHat":"The wind drops. A new hat is issued.","tipRoll":"#V km/h. The push on her side now out-levers her weight on her downwind feet, and over she goes.","people":"That took #F N on a cow standing like a statue: #P people pushing by one estimate, #Q by another. A real cow leans into it. A 2005 study put that at nearly 3,000 N, five or six people. Cow tipping is a myth.","tipBack":"#V km/h, nose to the wind. The push on her front out-levers her weight on her back feet: over she goes, backwards. To see what it takes to fly, put her on the post.","tipNose":"#V km/h, tail to the wind. The push on her backside out-levers her weight on her front feet: over her nose she goes.","ballTip":"#V km/h. The spherical cow rolls out of her stand.","hand":"#V km/h. The wind is now pushing as hard as it takes to tip a cow by hand: nearly 3,000 N, by a 2005 study. That is more than four people at full shove. Cow tipping is a myth.","fly":"#V km/h. Lift now matches her weight. Gertie is flying, and looks mildly inconvenienced.","crisis":"Watch her drag coefficient. Past about 15 km/h the thin layer of air on the ball turns turbulent, clings on further round the back, and the wake shrinks: 0.5 falls to 0.2. More wind, less drag.","up":"The wind drops, and she gets up.","ball":"Assume a spherical cow: the same 680 kg, as a ball 1.09 m across. No legs to trip over, no top or bottom to make lift.","brace":"Legs wide. Her weight now has a longer lever to hold her down, so it takes more wind to tip her.","lie":"Lying down. Less of her for the wind to catch, and it catches her lower.","post":"She is on a post now, like a roundabout horse: she can go up, and nowhere else. This is the way to find out what it takes to fly.","free":"Off the post. She stands on her own four feet.","back":"Gertie is back in the tunnel. Somebody has to show them how it is done.","gTip":"#V km/h. Over it goes: the #NAME took a push of #F N.","gLift":"#V km/h. The wind gets under the #NAME and it is off.","gFly":"#V km/h. Lift now matches its weight, and the #NAME is flying.","gUp":"The wind drops, and it is stood back up.","g_car":"A small city car: about 900 kg, low and wide. Slippery nose on, a barn door side on.","g_tuk":"A tuk-tuk: 362 kg on three wheels, tall and narrow. One front wheel gives it less to stand on than it looks.","g_bike":"A naked middleweight on its side stand, about 200 kg. From this side the wind pushes it over the stand.","g_bin":"A 240 litre wheelie bin, empty, lid down. Bin day in a gale.","g_dunny":"A portable dunny, about 100 kg, unoccupied. Tall, flat-sided and light for its size.","g_ply":"A sheet of plywood on edge, 2.4 m by 1.2 m. Face on to the wind it is as bad as a shape gets: drag coefficient 1.28. Turn it side on and the wind barely notices.","g_f1":"A half-scale Formula 1 model in Gertie's colours. Real teams may test nothing bigger than 60 per cent, in no more than 180 km/h of wind. You have 1,200. Nose on, the harder it blows the harder it sticks.","press":"#V km/h. The wings are now pressing it down with more than its own weight: it could, in principle, drive along the ceiling. A full-size car gets there at about 150 km/h.","g_duck":"A giant inflatable duck. It weighs about as much as a large house cat.","g_drop":"A teardrop, the shape the air likes best. It weighs exactly what Gertie does, and nose on it has about a twenty-fifth of her drag.","q_car":"It is now parked on its side.","q_tuk":"Three wheels were never going to be enough.","q_bike":"Every rider has walked back to this.","q_bin":"Bin day.","q_dunny":"Nobody was in it.","q_ply":"Anyone who has carried one across a yard saw that coming.","q_f1":"Wings only work the right way round.","q_duck":"Quack.","q_drop":"Even the perfect shape has a bad side."}};
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1047,7 +1047,7 @@ function gGrid(nu, nv, fn, wrap, mid) {
   const P = [], N = [], I = [];
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) P.push(fn(i, j));
   const at = (i, j) => P[Math.min(nu - 1, Math.max(0, i)) * nv + (wrap ? (j + nv) % nv : Math.min(nv - 1, Math.max(0, j)))];
-  for (let i = 0; i < nu; i++) { const c = mid(i); for (let j = 0; j < nv; j++) { const cr = gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))); let n = gNorm(cr); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-12) n = gNorm(d); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
+  for (let i = 0; i < nu; i++) { const c = mid ? mid(i) : null; for (let j = 0; j < nv; j++) { if (!c) { N.push(gNorm(gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))))); continue; } const cr = gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))); let n = gNorm(cr); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-12) n = gNorm(d); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
   const jn = wrap ? nv : nv - 1;
   for (let i = 0; i < nu - 1; i++) for (let j = 0; j < jn; j++) { const a = i * nv + j, b = i * nv + ((j + 1) % nv), c = (i + 1) * nv + ((j + 1) % nv), d = (i + 1) * nv + j; I.push(a, b, c, a, c, d); }
   return { P, N, I };
@@ -1505,27 +1505,27 @@ function tunnelMarks(cfg, vmax) {
   let tip = find((v) => tunnelForces(on, v).ratio >= 1); if (tip > vHat) tip = find((v) => tunnelForces(bare, v).ratio >= 1);
   return {
     hat: vHat, strap: cfg.hat === "none" ? Infinity : find((v) => tunnelForces(off, v).strapGoes),
-    tip, fly: find((v) => tunnelForces(bare, v).liftRatio >= 1),
+    tip, fly: find((v) => tunnelForces(bare, v).liftRatio >= 1), press: find((v) => tunnelForces(bare, v).liftRatio <= -1),
     hand: find((v) => tunnelForces(Object.assign({}, bare, { yaw: 90 }), v).drag >= TUN.HAND_PUSH),
   };
 }
 
 // ===================== guests in the wind tunnel =====================
 // Things that are not Gertie. Same conventions as hers: metres, x towards the front, +y to the right, z up, origin on the floor.
-// Each guest has a weight, a drag coefficient nose on (f), side on (s) and tail on (t), a lift area in m2 for each, what it stands on,
-// meshes to draw and the same shape as a solid for the air. Where a figure has a source it is given; the rest are estimates.
+// Each guest has a weight, a drag coefficient nose on (f), side on (s) and tail on (t), a lift area in m2 for each (negative
+// presses it down), what it stands on, meshes to draw and the same shape as a solid for the air. Where a figure has a source it is given.
 const GUESTS = {
+  f1: { name: "F1 model", mass: 99, cd: { f: 1.0, s: 1.1, t: 1.0 }, cla: { f: -1.83, s: 0.5, t: 0.7 } },             // half scale. A full-size car makes its own weight (795 kg) in downforce at about 150 km/h (Mercedes-AMG F1): that fixes the nose-on figure. Weight scaled by volume. The rest are estimates
   car: { name: "city car", mass: 900, cd: { f: 0.35, s: 1.0, t: 0.4 }, cla: { f: 0.6, s: 0.7, t: 0.6 } },          // boxy vehicles run 0.35 to 0.45 (Wikipedia, Automobile drag coefficient); size and weight are a typical small car, not a particular one
   tuk: { name: "tuk-tuk", mass: 362, cd: { f: 0.6, s: 1.0, t: 0.7 }, cla: { f: 0.3, s: 0.3, t: 0.3 } },             // 2,635 x 1,300 x 1,700 mm, wheelbase 2,000 mm, kerb weight 362 kg: Bajaj RE petrol (Bajaj Auto)
   bike: { name: "motorbike", mass: 200, cd: { f: 0.9, s: 1.0, t: 0.9 }, cla: { f: 0.05, s: 0.05, t: 0.05 } },       // a naked middleweight, about 200 kg: estimate
   bin: { name: "wheelie bin", mass: 13, cd: { f: 1.1, s: 1.1, t: 1.1 }, cla: { f: 0, s: 0, t: 0 } },                // 240 litre: 1,100 max x 580 x 740 max mm (Test Valley Borough Council); empty weight is an estimate
   dunny: { name: "dunny", mass: 100, cd: { f: 1.2, s: 1.2, t: 1.2 }, cla: { f: 0.1, s: 0.1, t: 0.1 } },             // 88 to 92 in high, 43 to 47 in wide, 46 to 48 in deep, 200 to 250 lb empty (Satellite Industries)
   ply: { name: "sheet of ply", mass: 25, cd: { f: 1.28, s: 0.1, t: 1.28 }, cla: { f: 0, s: 0, t: 0 } },             // a flat plate face on to the wind: 1.28 (NASA Glenn, Shape effects on drag). 2.4 x 1.2 m; weight an estimate
-  tramp: { name: "trampoline", mass: 40, cd: { f: 0.9, s: 0.9, t: 0.9 }, cla: { f: 1.4, s: 1.4, t: 1.4 } },         // 8 ft across; weight and lift are estimates
   duck: { name: "duck", mass: 6, cd: { f: 0.5, s: 0.5, t: 0.5 }, cla: { f: 0.15, s: 0.15, t: 0.15 } },              // an inflatable. All estimates
   drop: { name: "teardrop", mass: 680, cd: { f: 0.045, s: 1.0, t: 0.12 }, cla: { f: 0, s: 0, t: 0 } },              // a streamlined section: 0.045 (NASA Glenn). Gertie's weight, on purpose
 };
-// a box with its faces cut into squares no bigger than d, so that pressure paint has something to colour
+// ---- a small modelling kit: boxes, bodies, outlines pushed through like biscuit dough, and shapes turned on a lathe ----
 function gSlab(x0, x1, y0, y1, z0, z1, d) {
   const P = [], N = [], I = [], lo = [x0, y0, z0], hi = [x1, y1, z1], dd = d || 0.2;
   for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
@@ -1533,126 +1533,236 @@ function gSlab(x0, x1, y0, y1, z0, z1, d) {
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = [0, 0, 0]; p[a] = s ? hi[a] : lo[a]; p[u] = lo[u] + ((hi[u] - lo[u]) * i) / nu; p[v] = lo[v] + ((hi[v] - lo[v]) * j) / nv; P.push(p); N.push(n); }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = b + i * (nv + 1) + j; I.push(q, q + nv + 1, q + nv + 2, q, q + nv + 2, q + 1); }
   }
-  return { P, N, I };
+  const g = { P, N, I }; g.inside = (x, y, z) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1; return g;
 }
-const gLerpRow = (rows, x) => { const n = rows.length; if (x <= rows[0][0]) return rows[0]; if (x >= rows[n - 1][0]) return rows[n - 1]; let i = 0; while (rows[i + 1][0] < x) i++; const a = rows[i], b = rows[i + 1], t = (x - a[0]) / (b[0] - a[0] || 1); return a.map((v, k) => v + (b[k] - v) * t); };
-// a body laid along x: rows of [x, half width, bottom, top], each section a rounded box (pw = how square)
+const gLerpRow = (rows, x) => { const n = rows.length; if (x <= rows[0][0]) return rows[0]; if (x >= rows[n - 1][0]) return rows[n - 1]; let i = 0; while (rows[i + 1][0] < x) i++; const a = rows[i], b = rows[i + 1], t = (x - a[0]) / (b[0] - a[0] || 1), s = t * t * (3 - 2 * t) * 0.5 + t * 0.5; return a.map((v, k) => v + ((b[k] === undefined ? 0 : b[k]) - (v || 0)) * (k ? s : t)); };
+// a body laid along x: rows of [x, half width, bottom, top, off-centre], each section a rounded box (pw = how square)
 function gBodyX(rows, nu, nv, pw) {
-  const x0 = rows[0][0], x1 = rows[rows.length - 1][0], e = 2 / pw;
-  const g = gGrid(nu + 2, nv, (i, j) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), x = x0 + ((x1 - x0) * k) / (nu - 1), r = gLerpRow(rows, x), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2, zm = (r[2] + r[3]) / 2; return [x, r[1] * end * gSgnPow(Math.cos(a), e), zm + ((r[3] - r[2]) / 2) * end * gSgnPow(Math.sin(a), e)]; }, true, (i) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), x = x0 + ((x1 - x0) * k) / (nu - 1), r = gLerpRow(rows, x); return [x, 0, (r[2] + r[3]) / 2]; });
-  g.inside = (x, y, z) => { if (x < x0 || x > x1) return false; const r = gLerpRow(rows, x), zm = (r[2] + r[3]) / 2; return Math.pow(Math.abs(y / r[1]), pw) + Math.pow(Math.abs((z - zm) / ((r[3] - r[2]) / 2)), pw) < 1; };
+  const R = rows.map((r) => [r[0], r[1], r[2], r[3], r[4] || 0]), x0 = R[0][0], x1 = R[R.length - 1][0], e = 2 / pw, xAt = (i) => x0 + ((x1 - x0) * Math.min(nu - 1, Math.max(0, i - 1))) / (nu - 1);
+  const g = gGrid(nu + 2, nv, (i, j) => { const x = xAt(i), r = gLerpRow(R, x), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2, zm = (r[2] + r[3]) / 2; return [x, r[4] + r[1] * end * gSgnPow(Math.cos(a), e), zm + ((r[3] - r[2]) / 2) * end * gSgnPow(Math.sin(a), e)]; }, true, (i) => { const r = gLerpRow(R, xAt(i)); return [xAt(i), r[4], (r[2] + r[3]) / 2]; });
+  g.inside = (x, y, z) => { if (x < x0 || x > x1) return false; const r = gLerpRow(R, x), zm = (r[2] + r[3]) / 2; return Math.pow(Math.abs((y - r[4]) / r[1]), pw) + Math.pow(Math.abs((z - zm) / ((r[3] - r[2]) / 2)), pw) < 1; };
   return g;
 }
 // a body standing up: rows of [z, half depth, half width]
 function gBodyZ(rows, nu, nv, pw, cx) {
-  const z0 = rows[0][0], z1 = rows[rows.length - 1][0], e = 2 / pw;
-  const g = gGrid(nu + 2, nv, (i, j) => { const k = Math.min(nu - 1, Math.max(0, i - 1)), z = z0 + ((z1 - z0) * k) / (nu - 1), r = gLerpRow(rows, z), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2; return [cx + r[1] * end * gSgnPow(Math.cos(a), e), r[2] * end * gSgnPow(Math.sin(a), e), z]; }, true, (i) => [cx, 0, z0 + ((z1 - z0) * Math.min(nu - 1, Math.max(0, i - 1))) / (nu - 1)]);
+  const z0 = rows[0][0], z1 = rows[rows.length - 1][0], e = 2 / pw, zAt = (i) => z0 + ((z1 - z0) * Math.min(nu - 1, Math.max(0, i - 1))) / (nu - 1);
+  const g = gGrid(nu + 2, nv, (i, j) => { const z = zAt(i), r = gLerpRow(rows, z), end = i === 0 || i === nu + 1 ? 0 : 1, a = (j / nv) * Math.PI * 2; return [cx + r[1] * end * gSgnPow(Math.cos(a), e), r[2] * end * gSgnPow(Math.sin(a), e), z]; }, true, (i) => [cx, 0, zAt(i)]);
   g.inside = (x, y, z) => { if (z < z0 || z > z1) return false; const r = gLerpRow(rows, z); return Math.abs(x - cx) < r[1] && Math.abs(y) < r[2]; };
   return g;
 }
 const gBlob = (c, rx, ry, rz, nu, nv, warp) => { const g = gGrid(nu, nv, (i, j) => { const f = (i / (nu - 1)) * Math.PI, a = (j / nv) * Math.PI * 2, p = [c[0] - rx * Math.cos(f), c[1] + ry * Math.sin(f) * Math.cos(a), c[2] + rz * Math.sin(f) * Math.sin(a)]; return warp ? warp(p) : p; }, true, () => c); g.inside = (x, y, z) => { const dx = (x - c[0]) / rx, dy = (y - c[1]) / ry, dz = (z - c[2]) / rz; return dx * dx + dy * dy + dz * dz < 1; }; return g; };
-const gWheel = (x, y, r, w) => gLimb([[x, y - w / 2, r], [x, y + w / 2, r]], [r, r], 20);
+const gPolyArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
+const gInPoly = (poly, u, v) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if (a[1] > v !== b[1] > v && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+// an outline with some of its corners rounded: points are [u, v] or [u, v, how far back along each side the curve starts]
+function gRound(pts, k) {
+  const out = [], n = pts.length, kk = k || 5;
+  for (let i = 0; i < n; i++) { const p = pts[i], r = p[2] || 0, a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; if (!r) { out.push([p[0], p[1]]); continue; }
+    const l1 = Math.hypot(a[0] - p[0], a[1] - p[1]), l2 = Math.hypot(b[0] - p[0], b[1] - p[1]), r1 = Math.min(r, l1 * 0.48), r2 = Math.min(r, l2 * 0.48), s = [p[0] + ((a[0] - p[0]) / l1) * r1, p[1] + ((a[1] - p[1]) / l1) * r1], e = [p[0] + ((b[0] - p[0]) / l2) * r2, p[1] + ((b[1] - p[1]) / l2) * r2];
+    for (let j = 0; j <= kk; j++) { const t = j / kk, m = 1 - t; out.push([m * m * s[0] + 2 * m * t * p[0] + t * t * e[0], m * m * s[1] + 2 * m * t * p[1] + t * t * e[1]]); } }
+  return out;
+}
+const gArcPts = (cx, cy, r, a0, a1, n) => { const out = []; for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return out; };
+const G_AX = { x: (u, v, w) => [w, u, v], y: (u, v, w) => [u, w, v], z: (u, v, w) => [u, v, w] }, G_UN = { x: (x, y, z) => [y, z, x], y: (x, y, z) => [x, z, y], z: (x, y, z) => [x, y, z] };
+// push an outline along an axis. axis "y": the outline is a side view (x, z); "z": a plan (x, y); "x": an end view (y, z). bevel softens the two rims
+function gExtrude(profile, w0, w1, axis, o) {
+  const op = o || {}; let poly = profile.map((p) => [p[0], p[1]]); if (gPolyArea(poly) < 0) poly.reverse();
+  const dd = op.d || 0.14, dense = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / dd)); for (let k = 0; k < m; k++) dense.push([a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m]); }
+  poly = dense; const n = poly.length, map = G_AX[axis], un = G_UN[axis], bv = Math.min(op.bevel || 0, (w1 - w0) * 0.45), sm = Math.cos(((op.smooth || 40) * Math.PI) / 180), P = [], N = [], I = [];
+  const en = poly.map((p, i) => { const q = poly[(i + 1) % n], du = q[0] - p[0], dv = q[1] - p[1], l = Math.hypot(du, dv) || 1; return [dv / l, -du / l]; });
+  const vn = (i, edge) => { const a = en[(i + n - 1) % n], c = en[i % n]; if (a[0] * c[0] + a[1] * c[1] > sm) { const l = Math.hypot(a[0] + c[0], a[1] + c[1]) || 1; return [(a[0] + c[0]) / l, (a[1] + c[1]) / l]; } return en[edge]; };
+  const ins = poly.map((p, i) => { const a = en[(i + n - 1) % n], c = en[i], mx = a[0] + c[0], my = a[1] + c[1], l = Math.hypot(mx, my) || 1, m = [mx / l, my / l], k = bv / Math.max(0.45, m[0] * a[0] + m[1] * a[1]); return [p[0] - m[0] * k, p[1] - m[1] * k]; });
+  const nW = Math.max(1, Math.ceil((w1 - w0 - 2 * bv) / dd)), quad = (a, b, c, d) => I.push(a, b, c, a, c, d), V = (u, v, w, nu, nv, nw) => { P.push(map(u, v, w)); N.push(gNorm(map(nu, nv, nw))); return P.length - 1; };
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = poly[i], q = poly[j], n0 = vn(i, i), n1 = vn(j, i); let prev = null;
+    for (let k = 0; k <= nW; k++) { const w = w0 + bv + ((w1 - w0 - 2 * bv) * k) / nW, a = V(p[0], p[1], w, n0[0], n0[1], 0), b = V(q[0], q[1], w, n1[0], n1[1], 0); if (prev) quad(prev[0], prev[1], b, a); prev = [a, b]; }
+    if (bv > 0) for (const s of [0, 1]) { const wS = s ? w1 - bv : w0 + bv, wC = s ? w1 : w0, nw = s ? 0.75 : -0.75, ip = ins[i], iq = ins[j]; quad(V(p[0], p[1], wS, n0[0], n0[1], nw * 0.5), V(q[0], q[1], wS, n1[0], n1[1], nw * 0.5), V(iq[0], iq[1], wC, n1[0] * 0.5, n1[1] * 0.5, nw), V(ip[0], ip[1], wC, n0[0] * 0.5, n0[1] * 0.5, nw)); } }
+  const cap = gPatchTris(bv > 0 ? ins : poly, Math.max(dd, 0.1));
+  for (const s of [0, 1]) for (const t of cap) I.push(V(t[0][0], t[0][1], s ? w1 : w0, 0, 0, s ? 1 : -1), V(t[1][0], t[1][1], s ? w1 : w0, 0, 0, s ? 1 : -1), V(t[2][0], t[2][1], s ? w1 : w0, 0, 0, s ? 1 : -1));
+  const g = { P, N, I }; g.inside = (x, y, z) => { const q = un(x, y, z); return q[2] > w0 && q[2] < w1 && gInPoly(poly, q[0], q[1]); }; return g;
+}
+// turn an outline of [radius, y] round an axle that runs across the car at (cx, cz)
+function gLathe(prof, cx, cz, seg) {
+  const g = gGrid(prof.length, seg, (i, j) => { const a = (j / seg) * Math.PI * 2; return [cx + prof[i][0] * Math.cos(a), prof[i][1], cz + prof[i][0] * Math.sin(a)]; }, true, null);
+  let im = 0; for (let i = 0; i < prof.length; i++) if (prof[i][0] > prof[im][0]) im = i; if (g.N[im * seg][0] < 0) g.N = g.N.map((n) => [-n[0], -n[1], -n[2]]);
+  return g;
+}
+// a wheel: tyre, rim and hub in one piece, spokes painted on. Returns the mesh and its colours
+function gWheelPro(x, y, R, w, o) {
+  const op = o || {}, h = w / 2, rr = R * (op.rim || 0.62), tyre = "#1a1b1e", rim = op.rimCol || "#c3cad1", gap = op.gapCol || "#2a2d32", hub = op.hubCol || "#8f979f";
+  const prof = [[0.001, -h + 0.03], [rr * 0.28, -h + 0.026], [rr * 0.9, -h + 0.04], [rr, -h + 0.012], [rr + 0.012, -h + 0.01], [R - 0.035, -h], [R - 0.008, -h + 0.02], [R, -h + 0.045], [R, h - 0.045], [R - 0.008, h - 0.02], [R - 0.035, h], [rr + 0.012, h - 0.01], [rr, h - 0.012], [rr * 0.9, h - 0.04], [rr * 0.28, h - 0.026], [0.001, h - 0.03]].map((p) => [p[0], p[1] + y]);
+  const seg = 30, g = gLathe(prof, x, R, seg), role = [1, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1];
+  g.vcol = g.P.map((_, k) => { const i = Math.floor(k / seg), j = k % seg; return role[i] === 0 ? tyre : role[i] === 1 ? hub : op.band && (i === 3 || i === 12) ? op.band : op.cover ? op.cover : Math.floor(((j + 1) % seg) / 3) % 2 ? gap : rim; });
+  g.inside = (px, py, pz) => Math.abs(py - y) < h && (px - x) * (px - x) + (pz - R) * (pz - R) < R * R;
+  return g;
+}
 
 function guestKit(id, U) {
   const G = GUESTS[id], kit = { pose: id, U, guest: true, name: G.name, mass: G.mass, cd: G.cd, cla: G.cla, tip: { roll: Math.PI / 2, pitch: Math.PI / 2 } }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
   const skin = [], extra = [], tests = [];
-  const paintable = (g, col, vcol, o) => { skin.push({ g, col, vcol, o: o || {} }); if (g.inside) tests.push(g.inside); };
-  const fixed = (g, col, o) => extra.push({ g, col, o: o || {} });
-  const boxT = (x0, x1, y0, y1, z0, z1) => tests.push((x, y, z) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1);
-  const slab = (x0, x1, y0, y1, z0, z1, col, o, solid) => { const g = gSlab(x0, x1, y0, y1, z0, z1, 0.18); if (o && o.fixed) fixed(g, col, o); else paintable(g, col, null, o); if (solid !== false) boxT(x0, x1, y0, y1, z0, z1); };
-  const tyre = (x, y, r, w) => { fixed(gWheel(x, y, r, w), "#1b1c1f", { mat: "rubber" }); fixed(gWheel(x, y, r * 0.58, w + 0.012), "#b9c0c7", { mat: "metal" }); boxT(x - r, x + r, y - w / 2 - 0.02, y + w / 2 + 0.02, 0, 2 * r); };
-  let B = [-1, 1, -0.5, 0.5, 1];   // the box she fits in: x0, x1, y0, y1, top
-  if (id === "car") {
-    const rows = [[-1.35, 0.45, 0.45, 0.95], [-1.32, 0.68, 0.3, 1.3], [-1.2, 0.76, 0.24, 1.47], [-0.8, 0.79, 0.22, 1.54], [-0.2, 0.8, 0.22, 1.55], [0.3, 0.8, 0.22, 1.52], [0.55, 0.795, 0.22, 1.28], [0.8, 0.79, 0.22, 1.03], [1.1, 0.77, 0.24, 0.93], [1.28, 0.7, 0.28, 0.84], [1.35, 0.5, 0.4, 0.72]];
-    const g = gBodyX(rows, 44, 40, 4), paint = "#16a0a6", glass = "#17212b";
-    const vc = g.P.map((p) => { const r = gLerpRow(rows, p[0]), top = r[3], x = p[0], z = p[2], ay = Math.abs(p[1]); if (z > 1.04 && z < top - 0.075 && x > -1.08 && x < 0.66 && ay > 0.6 && Math.abs(x + 0.22) > 0.045) return glass; if (x > 0.34 && x < 0.76 && z > 1.08 && ay < 0.66 && z > top - 0.05) return glass; if (x < -1.2 && z > 1.02 && z < 1.4 && ay < 0.6) return glass; if (z < 0.36) return "#2a2e33"; return paint; });
-    paintable(g, paint, vc, { mat: "gloss" });
-    for (const sx of [-0.85, 0.85]) for (const sy of [-0.69, 0.69]) tyre(sx, sy, 0.28, 0.19);
-    for (const s of [-1, 1]) { fixed(gBlob([1.3, s * 0.5, 0.72], 0.06, 0.13, 0.07, 6, 10), "#fff6d8", { mat: "gloss" }); fixed(gBlob([-1.33, s * 0.55, 0.9], 0.04, 0.1, 0.09, 6, 10), "#d3202a", { mat: "gloss" }); }
-    kit.stance = { halfY: 0.785, xFront: 0.85, xRear: -0.85, comX: 0.1, comZ: 0.55 }; B = [-1.35, 1.35, -0.8, 0.8, 1.55]; kit.tip = { roll: Math.PI / 2, pitch: Math.PI };
+  let move = null;   // set to lean a whole model over
+  const prep = (g) => { if (move) { g.P = g.P.map(move); g.N = g.N.map(move); } return g; };
+  const paintable = (g, col, vcol, o, solid) => { skin.push({ g: prep(g), col, vcol, o: o || {} }); if (g.inside && solid !== false && !move) tests.push(g.inside); return g; };
+  const fixed = (g, col, o, solid) => { extra.push({ g: prep(g), col, o: Object.assign(g.vcol ? { vcol: g.vcol } : {}, o || {}) }); if (g.inside && solid && !move) tests.push(g.inside); return g; };
+  const wheel = (x, y, R, w, o) => fixed(gWheelPro(x, y, R, w, o), "#1a1b1e", { mat: "satin" }, true);
+  let B = [-1, 1, -0.5, 0.5, 1];   // the box it fits in: x0, x1, y0, y1, top
+  if (id === "f1") {
+    // a half-scale open-wheeler in the team's colours: Holstein, with hi-vis trim
+    const W = "#f3f0e8", K = "#1d1c20", OR = "#ff6a12", carbon = "#1b1c1f";
+    const spots = [[1.12, 0.03, 0.2, 0.13], [0.62, -0.1, 0.26, 0.17], [0.2, 0.26, 0.3, 0.2], [-0.25, -0.3, 0.22, 0.2], [-0.5, 0.06, 0.42, 0.17], [-0.88, 0.02, 0.26, 0.15], [0.3, -0.33, 0.2, 0.13], [-0.62, 0.3, 0.16, 0.14], [0.86, 0.1, 0.24, 0.09]];
+    const cow = (p) => { let m = 9; for (const s of spots) { const dx = (p[0] - s[0]) / (s[3] * 1.5), dy = (p[1] - s[1]) / s[3], dz = (p[2] - s[2]) / s[3]; m = Math.min(m, dx * dx + dy * dy + dz * dz - 1 - 0.22 * Math.sin(p[0] * 21 + p[1] * 17 + p[2] * 27)); } return m < -0.12 ? K : m > 0.12 ? W : gMix(K, W, (m + 0.12) / 0.24); };   // soft-edged, so the patches do not show the mesh
+    const hide = (g) => paintable(g, W, g.P.map(cow), { mat: "gloss" });
+    fixed(gExtrude(gRound([[0.5, -0.16], [0.3, -0.42, 0.06], [-0.72, -0.44, 0.05], [-1.02, -0.26, 0.05], [-1.02, 0.26, 0.05], [-0.72, 0.44, 0.05], [0.3, 0.42, 0.06], [0.5, 0.16]], 3), 0.028, 0.052, "z", { d: 0.2 }), carbon, { mat: "satin" }, true);
+    hide(gBodyX([[1.42, 0.03, 0.1, 0.13], [1.3, 0.06, 0.09, 0.165], [1.0, 0.09, 0.09, 0.215], [0.7, 0.13, 0.08, 0.265], [0.45, 0.17, 0.06, 0.31], [0.1, 0.2, 0.05, 0.33], [-0.15, 0.19, 0.05, 0.36], [-0.3, 0.15, 0.05, 0.47], [-0.6, 0.12, 0.05, 0.41], [-0.9, 0.08, 0.06, 0.31], [-1.14, 0.05, 0.08, 0.2], [-1.22, 0.02, 0.1, 0.16]].reverse(), 96, 40, 3));
+    for (const s of [-1, 1]) hide(gBodyX([[0.3, 0.02, 0.16, 0.2, s * 0.3], [0.22, 0.11, 0.1, 0.3, s * 0.3], [-0.1, 0.13, 0.08, 0.31, s * 0.3], [-0.5, 0.11, 0.07, 0.25, s * 0.26], [-0.85, 0.06, 0.07, 0.16, s * 0.18], [-0.97, 0.015, 0.08, 0.12, s * 0.14]].reverse(), 64, 32, 3.2));
+    for (const s of [-1, 1]) fixed(gBlob([0.265, s * 0.3, 0.2], 0.03, 0.085, 0.075, 6, 12), "#0b0b0d", { mat: "matte" });   // the mouths of the side pods
+    fixed(gBlob([0.1, 0, 0.332], 0.2, 0.105, 0.03, 8, 14), "#0b0b0d", { mat: "matte" }); fixed(gBlob([-0.2, 0, 0.36], 0.07, 0.09, 0.05, 6, 12), "#26262b", { mat: "satin" });
+    fixed(gBlob([-0.262, 0, 0.44], 0.03, 0.06, 0.035, 6, 12), "#0b0b0d", { mat: "matte" });
+    // the halo
+    fixed(gLimb([[0.4, 0, 0.31], [0.32, 0, 0.395]], [0.016, 0.014], 8), OR, { mat: "satin" });
+    for (const s of [-1, 1]) fixed(gLimb([[0.32, 0, 0.395], [0.2, s * 0.1, 0.405], [0.02, s * 0.165, 0.4], [-0.16, s * 0.175, 0.385], [-0.24, s * 0.15, 0.37]], [0.014, 0.014, 0.014, 0.014, 0.014], 8), OR, { mat: "satin" });
+    // wings: each element is a little aerofoil pushed across the car
+    const foil = (xl, zl, c, th, deg) => { const a = (deg * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), pt = (u, w) => [xl - u * ca - w * sa, zl + u * sa - w * ca + 2 * w * ca]; const top = [0, 0.08, 0.3, 0.6, 1].map((t) => pt(t * c, th * 2.4 * Math.sqrt(t) * (1 - t) + 0.004)), bot = [1, 0.6, 0.3, 0.08].map((t) => pt(t * c, -th * 0.9 * Math.sqrt(t) * (1 - t) - 0.004)); return top.concat(bot); };
+    const wing = (xl, zl, c, th, deg, y0, y1, col) => paintable(gExtrude(foil(xl, zl, c, th, deg), y0, y1, "y", { d: 0.12, smooth: 60 }), col, null, { mat: "gloss" });
+    wing(1.41, 0.05, 0.17, 0.02, 3, -0.46, 0.46, K); wing(1.27, 0.066, 0.12, 0.016, 13, -0.46, 0.46, W); wing(1.17, 0.092, 0.1, 0.014, 24, -0.46, 0.46, K);
+    for (const s of [-1, 1]) paintable(gExtrude(gRound([[1.43, 0.03], [1.08, 0.03], [1.06, 0.17, 0.03], [1.3, 0.13, 0.03]], 3), s * 0.466 - 0.006, s * 0.466 + 0.006, "y", { d: 0.12 }), OR, null, { mat: "gloss" });
+    wing(-1.03, 0.4, 0.19, 0.022, 9, -0.25, 0.25, K); wing(-1.19, 0.452, 0.1, 0.016, 32, -0.25, 0.25, W); wing(-1.08, 0.2, 0.1, 0.014, 12, -0.25, 0.25, carbon);
+    for (const s of [-1, 1]) paintable(gExtrude(gRound([[-1.0, 0.15], [-1.31, 0.15, 0.02], [-1.31, 0.51, 0.02], [-1.0, 0.47, 0.04]], 3), s * 0.256 - 0.006, s * 0.256 + 0.006, "y", { d: 0.12 }), OR, null, { mat: "gloss" });
+    fixed(gLimb([[-0.98, 0, 0.3], [-1.07, 0, 0.36], [-1.1, 0, 0.41]], [0.016, 0.012, 0.01], 6), carbon, { mat: "satin" });
+    fixed(gExtrude([[-0.98, 0.052], [-1.22, 0.052], [-1.22, 0.15], [-1.0, 0.09]], -0.27, 0.27, "y", { d: 0.2 }), carbon, { mat: "matte" }, true);
+    // wheels and what holds them on
+    const fx = 0.78, rx = -0.92, R = 0.18;
+    for (const s of [-1, 1]) { wheel(fx, s * 0.405, R, 0.14, { rim: 0.6, cover: "#26272c", band: OR }); wheel(rx, s * 0.38, R, 0.19, { rim: 0.6, cover: "#26272c", band: OR });
+      for (const [ax, x0, x1, zi, zo, yo] of [[fx, 0.93, 0.6, 0.235, 0.25, 0.33], [fx, 0.95, 0.6, 0.1, 0.115, 0.33], [rx, -0.72, -1.02, 0.25, 0.25, 0.28], [rx, -0.7, -1.04, 0.1, 0.115, 0.28]]) for (const xx of [x0, x1]) fixed(gLimb([[xx, s * (ax === fx ? 0.11 : 0.09), zi], [ax, s * yo, zo]], [0.008, 0.008], 5), carbon, { mat: "satin" });
+      fixed(gLimb([[0.26, s * 0.2, 0.33], [0.27, s * 0.26, 0.365]], [0.006, 0.006], 5), carbon, { mat: "satin" }); fixed(gSlab(0.245, 0.285, s * 0.275 - 0.035, s * 0.275 + 0.035, 0.355, 0.385, 0.1), K, { mat: "gloss" }); }
+    kit.stance = { halfY: 0.475, xFront: fx, xRear: rx, comX: -0.1, comZ: 0.15 }; B = [-1.31, 1.43, -0.48, 0.48, 0.51]; kit.tip = { roll: Math.PI, pitch: Math.PI };
+  } else if (id === "car") {
+    const paint = "#19a2a8", roof = "#f4f1ea", glass = "#131a22", trim = "#22252a", yw = 0.77, ar = 0.33, ax = 0.86, az = 0.29;
+    const lower = gRound([[-1.33, 0.36, 0.05], [-1.36, 0.56, 0.05], [-1.33, 0.93, 0.06], [0.62, 0.93, 0.02], [1.05, 0.85, 0.1], [1.31, 0.74, 0.08], [1.36, 0.56, 0.06], [1.33, 0.32, 0.05], [1.2, 0.25]], 4).concat(gArcPts(ax, az, ar, -7, 187, 12), [[-0.53, 0.25]], gArcPts(-ax, az, ar, -7, 187, 12), [[-1.2, 0.27]]);
+    paintable(gExtrude(lower, -yw, yw, "y", { bevel: 0.055, d: 0.13 }), paint, null, { mat: "gloss" });
+    const gh = [[-1.24, 0.92], [-1.15, 1.4, 0.07], [-0.92, 1.5, 0.08], [0.12, 1.52, 0.1], [0.3, 1.46, 0.06], [0.68, 0.92]];
+    fixed(gExtrude(gRound(gh, 4), -0.69, 0.69, "y", { bevel: 0.07, d: 0.13 }), glass, { mat: "gloss" }, true);
+    paintable(gExtrude(gRound([[-1.13, 1.41, 0.05], [-0.92, 1.505, 0.08], [0.12, 1.525, 0.1], [0.3, 1.465, 0.04], [0.26, 1.43], [0.1, 1.475, 0.08], [-0.9, 1.455, 0.06], [-1.09, 1.375]], 3), -0.7, 0.7, "y", { bevel: 0.05, d: 0.13 }), roof, null, { mat: "gloss" }, false);
+    for (const s of [-1, 1]) {   // pillars: body colour over the glass, at the sides only
+      const side = (poly) => paintable(gExtrude(poly, s > 0 ? 0.6 : -0.705, s > 0 ? 0.705 : -0.6, "y", { bevel: 0.03, d: 0.13 }), paint, null, { mat: "gloss" }, false);
+      side([[0.69, 0.92], [0.31, 1.465], [0.22, 1.45], [0.58, 0.92]]); side([[-1.25, 0.92], [-1.16, 1.4], [-0.98, 1.47], [-1.0, 0.92]]); side([[-0.24, 0.92], [-0.24, 1.47], [-0.16, 1.47], [-0.16, 0.92]]);
+      fixed(gSlab(-0.205, -0.195, s * 0.772 - 0.004, s * 0.772 + 0.004, 0.36, 0.92, 0.3), "#0f6c70", { mat: "matte" }); fixed(gSlab(-0.36, -0.24, s * 0.775 - 0.008, s * 0.775 + 0.008, 0.8, 0.83, 0.3), "#c3cad1", { mat: "metal" });
+      fixed(gBlob([0.56, s * 0.8, 0.97], 0.05, 0.035, 0.045, 6, 10), paint, { mat: "gloss" });
+      fixed(gBlob([1.325, s * 0.52, 0.68], 0.045, 0.14, 0.07, 6, 12), "#fff6d8", { mat: "gloss" }); fixed(gSlab(-1.365, -1.345, s * 0.6 - 0.09, s * 0.6 + 0.09, 0.66, 0.84, 0.3), "#d3202a", { mat: "gloss" });
+      wheel(ax, s * 0.675, az, 0.19); wheel(-ax, s * 0.675, az, 0.19);
+    }
+    fixed(gSlab(1.345, 1.365, -0.34, 0.34, 0.4, 0.52, 0.3), trim, { mat: "matte" }); fixed(gSlab(1.36, 1.37, -0.16, 0.16, 0.56, 0.63, 0.3), "#f4f1ea", { mat: "matte" }); fixed(gSlab(-1.37, -1.36, -0.16, 0.16, 0.5, 0.57, 0.3), "#f4f1ea", { mat: "matte" });
+    fixed(gSlab(-1.2, 1.2, -0.72, 0.72, 0.2, 0.3, 0.4), trim, { mat: "matte" });
+    kit.stance = { halfY: 0.77, xFront: ax, xRear: -ax, comX: 0.1, comZ: 0.55 }; B = [-1.36, 1.37, -0.8, 0.8, 1.53]; kit.tip = { roll: Math.PI / 2, pitch: Math.PI };
   } else if (id === "tuk") {
-    const tub = gBodyX([[-1.3, 0.5, 0.3, 0.9], [-1.25, 0.62, 0.26, 0.95], [0.2, 0.62, 0.26, 0.95], [0.6, 0.55, 0.26, 0.95], [0.95, 0.3, 0.3, 0.9], [1.22, 0.14, 0.42, 0.82], [1.26, 0.05, 0.5, 0.75]], 30, 32, 4);
-    paintable(tub, "#1f8a4c", null, { mat: "gloss" });
-    paintable(gBodyX([[-1.32, 0.58, 1.58, 1.66], [-1.26, 0.65, 1.56, 1.7], [0.7, 0.65, 1.56, 1.7], [0.82, 0.58, 1.58, 1.66]], 16, 24, 5), "#f4c20d", null, { mat: "satin" });
-    slab(-1.31, -1.22, -0.6, 0.6, 0.9, 1.58, "#2a2d31", { mat: "matte" });
-    slab(-0.78, -0.66, -0.55, 0.55, 0.95, 1.3, "#3a3128", { mat: "matte", fixed: true }, false);
-    for (const s of [-1, 1]) fixed(gLimb([[0.95, s * 0.5, 0.92], [0.72, s * 0.56, 1.58]], [0.022, 0.022], 6), "#22252a", { mat: "satin" });
-    fixed({ P: [[0.95, -0.5, 0.94], [0.95, 0.5, 0.94], [0.72, 0.56, 1.57], [0.72, -0.56, 1.57]], N: [[0.94, 0, 0.34], [0.94, 0, 0.34], [0.94, 0, 0.34], [0.94, 0, 0.34]], I: [0, 1, 2, 0, 2, 3] }, "#9fd0ea", { opacity: 0.34, mat: "glass" });
-    tests.push((x, y, z) => z > 0.92 && z < 1.58 && Math.abs(y) < 0.56 && Math.abs(x - (0.95 - (z - 0.92) * 0.35)) < 0.07);
-    fixed(gBlob([1.22, 0, 0.8], 0.06, 0.08, 0.08, 6, 10), "#fff6d8", { mat: "gloss" });
-    tyre(1.0, 0, 0.2, 0.1); tyre(-1.0, -0.55, 0.2, 0.11); tyre(-1.0, 0.55, 0.2, 0.11);
-    kit.stance = { halfY: 0.36, xFront: 1.0, xRear: -1.0, comX: -0.3, comZ: 0.6 }; B = [-1.32, 1.3, -0.66, 0.66, 1.7];   // three wheels: the line she tips about runs from the front wheel to a back one, 0.36 m from her centre of mass
-  } else if (id === "bin") {
-    paintable(gBodyZ([[0.1, 0.25, 0.21], [0.5, 0.3, 0.25], [0.97, 0.345, 0.285]], 12, 32, 7, 0.02), "#1f5c3a", null, { mat: "plastic" });
-    slab(-0.37, 0.41, -0.3, 0.3, 0.97, 1.04, "#f2c21a", { mat: "plastic" });
-    fixed(gLimb([[-0.39, -0.26, 1.0], [-0.39, 0.26, 1.0]], [0.022, 0.022], 8), "#16402a", { mat: "plastic" });
-    tyre(-0.3, -0.265, 0.1, 0.05); tyre(-0.3, 0.265, 0.1, 0.05);
-    kit.stance = { halfY: 0.27, xFront: 0.27, xRear: -0.38, comX: 0, comZ: 0.5 }; B = [-0.42, 0.42, -0.31, 0.31, 1.05];
-  } else if (id === "dunny") {
-    slab(-0.6, 0.6, -0.575, 0.575, 0.08, 2.15, "#2f7fc4", { mat: "plastic" });
-    slab(-0.64, 0.64, -0.61, 0.61, 2.15, 2.27, "#eef2f4", { mat: "plastic" });
-    slab(0.6, 0.615, -0.38, 0.38, 0.14, 2.0, "#56a0dd", { mat: "plastic", fixed: true }, false);
-    slab(0.615, 0.635, 0.24, 0.3, 1.0, 1.18, "#dfe5ea", { mat: "metal", fixed: true }, false);
-    fixed(gBlob([0.62, 0.27, 1.3], 0.012, 0.035, 0.035, 5, 10), "#3fbf5a", { mat: "gloss" });   // vacant
-    for (const s of [-1, 1]) { slab(-0.35, 0.35, s * 0.577 - 0.004, s * 0.577 + 0.004, 1.85, 2.02, "#1c2530", { mat: "matte", fixed: true }, false); slab(-0.64, 0.64, s * 0.4 - 0.07, s * 0.4 + 0.07, 0, 0.08, "#3b3f45", { mat: "matte", fixed: true }); }
-    fixed(gLimb([[-0.5, 0.45, 1.6], [-0.5, 0.45, 2.5]], [0.04, 0.04], 10), "#eef2f4", { mat: "plastic" });
-    kit.stance = { halfY: 0.575, xFront: 0.6, xRear: -0.6, comX: 0, comZ: 1.0 }; B = [-0.64, 0.64, -0.61, 0.61, 2.27];
-  } else if (id === "ply") {
-    const g = gSlab(-0.01, 0.01, -1.2, 1.2, 0.07, 1.27, 0.16); paintable(g, "#d8b582", g.P.map((p, i) => ((Math.floor(p[1] * 4.2 + 9) + Math.floor(p[2] * 2.1)) % 3 === 0 ? "#cfa974" : "#d8b582")), { mat: "matte" });
-    boxT(-0.04, 0.04, -1.2, 1.2, 0.07, 1.27);
-    for (const s of [-1, 1]) slab(-0.22, 0.22, s * 0.88 - 0.07, s * 0.88 + 0.07, 0, 0.09, "#b98e56", { mat: "matte", fixed: true });
-    kit.stance = { halfY: 0.95, xFront: 0.22, xRear: -0.22, comX: 0, comZ: 0.62 }; B = [-0.22, 0.22, -1.2, 1.2, 1.27];
-  } else if (id === "tramp") {
-    const ring = (r0, r1, z, n) => gGrid(n, 48, (i, j) => { const r = r0 + ((r1 - r0) * i) / (n - 1), a = (j / 48) * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a), z]; }, true, (i) => [0, 0, z - 1]);
-    fixed(ring(0, 1.03, 0.615, 5), "#17181b", { mat: "matte" }); paintable(ring(1.02, 1.22, 0.63, 3), "#2b6fd6", null, { mat: "satin" });
-    fixed(gGrid(49, 8, (i, j) => { const A = ((i % 48) / 48) * Math.PI * 2, a = (j / 8) * Math.PI * 2, r = 1.2 + 0.026 * Math.cos(a); return [r * Math.cos(A), r * Math.sin(A), 0.6 + 0.026 * Math.sin(a)]; }, true, (i) => { const A = ((i % 48) / 48) * Math.PI * 2; return [1.2 * Math.cos(A), 1.2 * Math.sin(A), 0.6]; }), "#9aa3ab", { mat: "metal" });
-    kit.feet = [];
-    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, p = (d, z) => [1.19 * Math.cos(a + d), 1.19 * Math.sin(a + d), z]; fixed(gLimb([p(-0.3, 0.6), p(-0.3, 0.03), p(0.3, 0.03), p(0.3, 0.6)], [0.02, 0.02, 0.02, 0.02], 6), "#9aa3ab", { mat: "metal" }); kit.feet.push(p(-0.3, 0), p(0.3, 0)); }
-    tests.push((x, y, z) => z > 0.53 && z < 0.69 && x * x + y * y < 1.22 * 1.22);
-    kit.stance = { halfY: 0.9, xFront: 0.9, xRear: -0.9, comX: 0, comZ: 0.55 }; B = [-1.22, 1.22, -1.22, 1.22, 0.66]; kit.tip = { roll: Math.PI, pitch: Math.PI };
-  } else if (id === "duck") {
-    const yel = "#ffd21f";
-    paintable(gBlob([0, 0, 0.48], 0.75, 0.52, 0.46, 20, 28, (p) => { const t = Math.max(0, (-p[0] - 0.25) / 0.5); return [p[0], p[1] * (1 - 0.35 * t * t), Math.max(0.03, p[2] + 0.36 * t * t)]; }), yel, null, { mat: "gloss" });
-    paintable(gBlob([0.38, 0, 1.08], 0.34, 0.34, 0.34, 14, 22), yel, null, { mat: "gloss" });
-    paintable(gBlob([0.72, 0, 1.02], 0.2, 0.17, 0.07, 8, 14), "#f47b20", null, { mat: "gloss" });
-    for (const s of [-1, 1]) { fixed(gBlob([-0.05, s * 0.5, 0.56], 0.38, 0.09, 0.22, 10, 12), "#f7c40d", { mat: "gloss" }); fixed(gBlob([0.62, s * 0.2, 1.2], 0.045, 0.045, 0.055, 6, 10), "#111114", { mat: "gloss" }); }
-    kit.stance = { halfY: 0.4, xFront: 0.5, xRear: -0.5, comX: 0, comZ: 0.5 }; B = [-0.78, 0.94, -0.6, 0.6, 1.43];
-  } else if (id === "drop") {
-    const th = (c) => 0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c * c * c - 0.1036 * c * c * c * c; let tm = 0; for (let c = 0; c <= 1; c += 0.01) tm = Math.max(tm, th(c));
-    const rad = (x) => { const c = Math.min(1, Math.max(0, (1.3 - x) / 2.6)); return (0.4 * Math.max(0, th(c))) / tm; }, zc = 0.78;
-    const g = gGrid(42, 28, (i, j) => { const u = i / 41, x = 1.3 - 2.6 * u * u * (3 - 2 * u) * 0.5 - 2.6 * u * 0.5, r = rad(x), a = (j / 28) * Math.PI * 2; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => { const u = i / 41; return [1.3 - 2.6 * u * u * (3 - 2 * u) * 0.5 - 2.6 * u * 0.5, 0, zc]; });
-    g.inside = (x, y, z) => { if (x < -1.3 || x > 1.3) return false; const r = rad(x); return y * y + (z - zc) * (z - zc) < r * r; };
-    paintable(g, "#cfd6dc", null, { mat: "chrome" });
-    for (const sx of [-0.35, 0.75]) { slab(sx - 0.05, sx + 0.05, -0.2, 0.2, 0.04, zc - rad(sx) + 0.05, "#4a5058", { mat: "steel", fixed: true }); slab(sx - 0.12, sx + 0.12, -0.3, 0.3, 0, 0.04, "#4a5058", { mat: "steel", fixed: true }); }
-    kit.stance = { halfY: 0.3, xFront: 0.87, xRear: -0.47, comX: 0.25, comZ: zc }; B = [-1.3, 1.3, -0.4, 0.4, zc + 0.4];
+    const green = "#1f8a4c", yel = "#f4c20d", dark = "#22252a", canvas = "#2d3036";
+    // the cab behind, the cowl in front, both pushed out from a side view
+    const tub = gRound([[0.78, 0.3], [0.78, 0.5, 0.03], [-0.22, 0.5, 0.03], [-0.25, 0.72, 0.04], [-0.72, 0.72, 0.04], [-0.8, 1.06, 0.04], [-1.22, 1.06, 0.08], [-1.32, 0.9, 0.06], [-1.33, 0.36, 0.05], [-1.26, 0.3]], 3).concat(gArcPts(-1.0, 0.2, 0.27, 170, 10, 8));
+    paintable(gExtrude(tub, -0.63, 0.63, "y", { bevel: 0.05, d: 0.13 }), green, null, { mat: "gloss" });
+    paintable(gExtrude(gRound([[0.7, 0.32], [1.24, 0.3, 0.05], [1.32, 0.6, 0.12], [1.2, 0.88, 0.1], [1.02, 0.97, 0.05], [0.82, 0.97, 0.03], [0.76, 0.5]], 4), -0.36, 0.36, "y", { bevel: 0.13, d: 0.12 }), green, null, { mat: "gloss" });
+    for (const s of [-1, 1]) fixed(gSlab(-1.29, 0.74, s * 0.634 - 0.005, s * 0.634 + 0.005, 0.4, 0.445, 0.3), yel, { mat: "gloss" });
+    // roof, back and the corner posts
+    const rp = []; for (let i = 0; i <= 12; i++) { const t = i / 12; rp.push([0.98 - 2.3 * t, 1.61 + 0.09 * Math.sin(t * Math.PI)]); } for (let i = 12; i >= 0; i--) { const t = i / 12; rp.push([0.98 - 2.3 * t, 1.55 + 0.085 * Math.sin(t * Math.PI)]); }
+    paintable(gExtrude(rp, -0.66, 0.66, "y", { bevel: 0.035, d: 0.13, smooth: 60 }), yel, null, { mat: "satin" });
+    paintable(gSlab(-1.33, -1.28, -0.62, 0.62, 1.04, 1.58, 0.16), canvas, null, { mat: "matte" }); fixed(gSlab(-1.336, -1.326, -0.3, 0.3, 1.2, 1.42, 0.3), "#8fa6b8", { mat: "gloss" });
+    for (const s of [-1, 1]) { fixed(gSlab(-1.3, -0.8, s * 0.632 - 0.012, s * 0.632 + 0.012, 1.04, 1.58, 0.2), canvas, { mat: "matte" }, true); fixed(gLimb([[1.02, s * 0.33, 0.96], [0.9, s * 0.5, 1.58]], [0.02, 0.02], 6), dark, { mat: "satin" }); fixed(gLimb([[-0.25, s * 0.61, 0.72], [-0.2, s * 0.62, 1.58]], [0.018, 0.018], 6), dark, { mat: "satin" }); }
+    fixed(gLimb([[0.9, -0.5, 1.56], [0.9, 0.5, 1.56]], [0.02, 0.02], 6), dark, { mat: "satin" });
+    fixed({ P: [[1.02, -0.33, 0.97], [1.02, 0.33, 0.97], [0.9, 0.5, 1.56], [0.9, -0.5, 1.56]], N: [[0.98, 0, 0.2], [0.98, 0, 0.2], [0.98, 0, 0.2], [0.98, 0, 0.2]], I: [0, 1, 2, 0, 2, 3] }, "#9fd0ea", { opacity: 0.32, mat: "glass" });
+    tests.push((x, y, z) => z > 0.96 && z < 1.58 && Math.abs(y) < 0.5 && Math.abs(x - (1.02 - (z - 0.96) * 0.19)) < 0.07);
+    // seats, handlebar, lamp, wheels
+    fixed(gSlab(-0.78, -0.3, -0.56, 0.56, 0.72, 0.8, 0.3), "#7a3b2a", { mat: "matte" }); fixed(gSlab(-0.84, -0.76, -0.56, 0.56, 0.8, 1.2, 0.3), "#7a3b2a", { mat: "matte" }); fixed(gSlab(0.2, 0.5, -0.2, 0.2, 0.5, 0.72, 0.3), "#7a3b2a", { mat: "matte" });
+    fixed(gLimb([[0.86, -0.28, 1.04], [0.92, 0, 1.0], [0.86, 0.28, 1.04]], [0.014, 0.014, 0.014], 6), dark, { mat: "satin" });
+    fixed(gBlob([1.3, 0, 0.74], 0.04, 0.085, 0.085, 6, 12), "#fff6d8", { mat: "gloss" }); fixed(gBlob([1.285, 0, 0.74], 0.05, 0.1, 0.1, 6, 12), "#c3cad1", { mat: "metal" });
+    fixed(gExtrude(gArcPts(1.0, 0.2, 0.25, 20, 165, 10).concat(gArcPts(1.0, 0.2, 0.225, 165, 20, 10)), -0.075, 0.075, "y", { d: 0.2, smooth: 60 }), green, { mat: "gloss" });
+    wheel(1.0, 0, 0.2, 0.1); wheel(-1.0, -0.56, 0.2, 0.11); wheel(-1.0, 0.56, 0.2, 0.11);
+    kit.stance = { halfY: 0.36, xFront: 1.0, xRear: -1.0, comX: -0.3, comZ: 0.6 }; B = [-1.34, 1.33, -0.66, 0.66, 1.7];   // three wheels: the line it tips about runs from the front wheel to a back one, 0.36 m from its centre of mass
   } else if (id === "bike") {
     // built upright, then leant ten degrees onto its side stand
-    const red = "#c8102e", dark = "#2b2d32", th = (10 * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th), lean = (p) => [p[0], p[1] * cs - p[2] * sn, p[1] * sn + p[2] * cs], unlean = (x, y, z) => [x, y * cs + z * sn, -y * sn + z * cs];
-    const put = (g, col, o, paint) => { g.P = g.P.map(lean); g.N = g.N.map(lean); if (paint) skin.push({ g, col, vcol: null, o: o || {} }); else fixed(g, col, o); };
-    for (const [x, w] of [[0.72, 0.11], [-0.72, 0.16]]) { put(gWheel(x, 0, 0.3, w), "#1b1c1f", { mat: "rubber" }); put(gWheel(x, 0, 0.2, w + 0.012), "#3a3d43", { mat: "metal" }); put(gWheel(x, 0, 0.15, w + 0.03), "#c5ccd3", { mat: "metal" }); }
-    put(gSlab(-0.18, 0.3, -0.2, 0.2, 0.3, 0.62, 0.16), dark, { mat: "iron" }, true); put(gSlab(0.04, 0.33, -0.19, 0.19, 0.6, 0.74, 0.16), "#3a3d43", { mat: "iron" });
-    put(gSlab(0.36, 0.4, -0.16, 0.16, 0.42, 0.72, 0.16), "#17181b", { mat: "matte" });
-    put(gBlob([0.12, 0, 0.87], 0.33, 0.17, 0.135, 14, 18), red, { mat: "gloss" }, true);
-    put(gBodyX([[-0.66, 0.05, 0.86, 0.9], [-0.56, 0.12, 0.81, 0.91], [-0.2, 0.15, 0.77, 0.87], [-0.1, 0.1, 0.77, 0.85]], 12, 14, 3), "#17181b", { mat: "matte" });
-    put(gBodyX([[-0.64, 0.05, 0.78, 0.84], [-0.5, 0.1, 0.74, 0.82], [-0.25, 0.1, 0.72, 0.79]], 8, 12, 3), red, { mat: "gloss" });
-    for (const s of [-1, 1]) { put(gLimb([[0.72, s * 0.1, 0.3], [0.47, s * 0.1, 1.0]], [0.026, 0.03], 8), "#c9a24a", { mat: "metal" }); put(gLimb([[0.45, s * 0.1, 0.95], [-0.08, s * 0.12, 0.74], [-0.12, s * 0.13, 0.42]], [0.026, 0.026, 0.026], 6), dark, { mat: "satin" }); put(gLimb([[-0.12, s * 0.13, 0.42], [-0.72, s * 0.13, 0.3]], [0.03, 0.026], 6), "#aab2ba", { mat: "metal" }); }
-    put(gLimb([[0.44, -0.36, 1.03], [0.47, -0.1, 1.07], [0.47, 0.1, 1.07], [0.44, 0.36, 1.03]], [0.014, 0.014, 0.014, 0.014], 6), "#17181b", { mat: "satin" });
-    put(gBlob([0.6, 0, 0.9], 0.07, 0.1, 0.1, 8, 14), "#fff6d8", { mat: "gloss" }); put(gBlob([0.56, 0, 0.9], 0.1, 0.11, 0.11, 8, 14), "#17181b", { mat: "satin" });
-    for (let k = 0; k < 4; k++) { const y = (k - 1.5) * 0.09; put(gLimb([[0.32, y, 0.62], [0.44, y, 0.5], [0.4, y * 0.8, 0.3], [0.12, y * 0.4 + 0.06, 0.2], [-0.15, 0.1, 0.2]], [0.018, 0.018, 0.018, 0.018, 0.018], 6), "#b9b3a6", { mat: "metal" }); }   // four pipes: an inline four
-    put(gLimb([[-0.15, 0.13, 0.22], [-0.5, 0.17, 0.31]], [0.05, 0.062], 10), "#2f3136", { mat: "metal" });
-    put(gLimb([[-0.05, -0.12, 0.3], [-0.12, -0.36, 0.064]], [0.012, 0.012], 6), "#17181b", { mat: "satin" });
-    const upright = [(x, y, z) => Math.abs(y) < 0.1 && ((x - 0.72) * (x - 0.72) + (z - 0.3) * (z - 0.3) < 0.1 || (x + 0.72) * (x + 0.72) + (z - 0.3) * (z - 0.3) < 0.1), (x, y, z) => x > -0.64 && x < 0.62 && Math.abs(y) < 0.2 && z > 0.26 && z < 1.0, (x, y, z) => x > 0.4 && x < 0.5 && Math.abs(y) < 0.37 && z > 0.98 && z < 1.09];
+    const red = "#c8102e", dark = "#26282d", blk = "#141518", th = (10 * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th), unlean = (x, y, z) => [x, y * cs + z * sn, -y * sn + z * cs];
+    move = (p) => [p[0], p[1] * cs - p[2] * sn, p[1] * sn + p[2] * cs];
+    const fw = 0.72, rw = -0.7, R = 0.3;
+    wheel(fw, 0, R, 0.11, { rim: 0.7, rimCol: "#2b2d32", gapCol: "#0e0f11" }); wheel(rw, 0, R, 0.16, { rim: 0.7, rimCol: "#2b2d32", gapCol: "#0e0f11" });
+    for (const s of [-1, 1]) fixed(gLathe([[0.05, s * 0.062], [0.15, s * 0.062], [0.15, s * 0.068], [0.05, s * 0.068]], fw, R, 20), "#c9d0d6", { mat: "metal" });
+    // engine: crankcase and a bank of cylinders leaning forward
+    paintable(gExtrude(gRound([[-0.22, 0.3, 0.04], [0.26, 0.28, 0.05], [0.34, 0.42, 0.03], [0.4, 0.7, 0.03], [0.18, 0.76, 0.03], [0.08, 0.56], [-0.2, 0.58, 0.04]], 3), -0.19, 0.19, "y", { bevel: 0.03, d: 0.14 }), dark, null, { mat: "iron" });
+    fixed(gLathe([[0.001, 0.2], [0.09, 0.2], [0.1, 0.19], [0.1, 0.17]], -0.02, 0.4, 16), "#8f979f", { mat: "metal" });
+    fixed(gSlab(0.4, 0.44, -0.17, 0.17, 0.4, 0.74, 0.3), blk, { mat: "matte" });
+    // tank, seat, tail
+    paintable(gExtrude(gRound([[0.44, 0.84, 0.05], [0.4, 0.97, 0.06], [0.2, 1.02, 0.1], [-0.04, 0.99, 0.08], [-0.14, 0.9, 0.05], [-0.14, 0.8, 0.03], [0.14, 0.76, 0.06]], 5), -0.165, 0.165, "y", { bevel: 0.07, d: 0.12 }), red, null, { mat: "gloss" });
+    fixed(gExtrude(gRound([[-0.14, 0.8], [-0.14, 0.9, 0.03], [-0.42, 0.87, 0.06], [-0.6, 0.93, 0.03], [-0.7, 0.92, 0.03], [-0.62, 0.84, 0.03], [-0.3, 0.79, 0.04]], 3), -0.13, 0.13, "y", { bevel: 0.04, d: 0.14 }), blk, { mat: "matte" });
+    fixed(gExtrude(gRound([[-0.3, 0.78], [-0.62, 0.83, 0.02], [-0.74, 0.9, 0.02], [-0.76, 0.86], [-0.6, 0.76, 0.04], [-0.3, 0.72]], 3), -0.1, 0.1, "y", { bevel: 0.03, d: 0.14 }), red, { mat: "gloss" });
+    fixed(gSlab(-0.78, -0.755, -0.06, 0.06, 0.84, 0.88, 0.3), "#d3202a", { mat: "gloss" });
+    // frame, swingarm, forks, bars, lamp
+    for (const s of [-1, 1]) { fixed(gLimb([[0.5, s * 0.07, 0.98], [0.1, s * 0.15, 0.74], [-0.14, s * 0.15, 0.74], [-0.22, s * 0.14, 0.42]], [0.024, 0.024, 0.024, 0.024], 6), dark, { mat: "satin" }); fixed(gLimb([[-0.14, s * 0.15, 0.74], [-0.56, s * 0.1, 0.84]], [0.018, 0.016], 6), dark, { mat: "satin" });
+      fixed(gLimb([[-0.2, s * 0.13, 0.42], [rw, s * 0.125, R]], [0.034, 0.028], 6), "#aab2ba", { mat: "metal" });
+      fixed(gLimb([[fw, s * 0.095, R], [0.6, s * 0.095, 0.66]], [0.03, 0.03], 8), "#3a3d43", { mat: "metal" }); fixed(gLimb([[0.6, s * 0.095, 0.66], [0.5, s * 0.095, 1.04]], [0.024, 0.024], 8), "#c9a24a", { mat: "metal" });
+      fixed(gLimb([[0.5, s * 0.06, 1.05], [0.47, s * 0.3, 1.09], [0.43, s * 0.36, 1.07]], [0.013, 0.013, 0.015], 6), blk, { mat: "satin" }); }
+    fixed(gSlab(0.46, 0.54, -0.12, 0.12, 1.02, 1.06, 0.3), "#3a3d43", { mat: "metal" });
+    fixed(gLathe([[0.001, 0], [0.095, 0], [0.105, 0.03], [0.105, 0.1], [0.06, 0.15], [0.001, 0.16]].map((p) => [p[0], p[1]]), 0, 0, 18), "#fff6d8", { mat: "gloss" });
+    { const g = extra[extra.length - 1].g, v = g.P.length / 18; g.vcol = g.P.map((_, k) => (Math.floor(k / 18) < 2 ? "#fff6d8" : blk)); extra[extra.length - 1].o.vcol = g.vcol; const cx = 0.69, cz = 0.93; for (let k = 0; k < g.P.length; k++) { const q = unlean(g.P[k][0], g.P[k][1], g.P[k][2]), n = unlean(g.N[k][0], g.N[k][1], g.N[k][2]); g.P[k] = move([cx - q[1], q[0], cz + q[2]]); g.N[k] = move([-n[1], n[0], n[2]]); } }   // a round lamp, turned to face forward
+    fixed(gExtrude(gArcPts(fw, R, 0.335, 25, 115, 8).concat(gArcPts(fw, R, 0.315, 115, 25, 8)), -0.065, 0.065, "y", { d: 0.2, smooth: 60 }), blk, { mat: "satin" });
+    // four pipes into one: an inline four
+    for (let k = 0; k < 4; k++) { const y = (k - 1.5) * 0.085; fixed(gLimb([[0.38, y, 0.66], [0.47, y, 0.52], [0.42, y * 0.8, 0.3], [0.14, y * 0.4 + 0.07, 0.2], [-0.16, 0.12, 0.2]], [0.018, 0.018, 0.018, 0.018, 0.018], 6), "#b9b3a6", { mat: "metal" }); }
+    fixed(gLimb([[-0.16, 0.14, 0.2], [-0.3, 0.17, 0.24], [-0.52, 0.19, 0.33]], [0.03, 0.055, 0.06], 12), "#33363b", { mat: "metal" });
+    fixed(gLimb([[-0.04, -0.13, 0.3], [-0.12, -0.36, 0.064]], [0.012, 0.012], 6), blk, { mat: "satin" });
+    move = null;
+    const upright = [(x, y, z) => Math.abs(y) < 0.1 && ((x - fw) * (x - fw) + (z - R) * (z - R) < R * R || (x - rw) * (x - rw) + (z - R) * (z - R) < R * R), (x, y, z) => x > -0.72 && x < 0.62 && Math.abs(y) < 0.2 && z > 0.26 && z < 1.02, (x, y, z) => x > 0.4 && x < 0.52 && Math.abs(y) < 0.37 && z > 1.0 && z < 1.1];
     tests.push((x, y, z) => { const q = unlean(x, y, z); return upright.some((t) => t(q[0], q[1], q[2])); });
-    kit.stance = { halfY: 0.21, xFront: 0.72, xRear: -0.72, comX: 0, comZ: 0.5 }; B = [-1.02, 1.02, -0.62, 0.3, 1.1];   // 0.21 m: from her centre of mass to the line between the stand and a tyre
+    kit.stance = { halfY: 0.21, xFront: fw, xRear: rw, comX: 0, comZ: 0.5 }; B = [-1.0, 1.02, -0.62, 0.3, 1.12];   // 0.21 m: from its centre of mass to the line between the stand and a tyre
+  } else if (id === "bin") {
+    const green = "#236b43", lid = "#f2c21a", dk = "#184a2f";
+    paintable(gBodyZ([[0.1, 0.25, 0.2], [0.5, 0.3, 0.245], [0.93, 0.34, 0.28]], 14, 36, 8, 0.02), green, null, { mat: "plastic" });
+    paintable(gBodyZ([[0.9, 0.355, 0.295], [0.97, 0.362, 0.3]], 3, 36, 9, 0.02), green, null, { mat: "plastic" });   // the rim
+    paintable(gExtrude(gRound([[0.44, 0.955], [0.45, 0.99, 0.02], [0.2, 1.045, 0.06], [-0.3, 1.045, 0.04], [-0.37, 1.0, 0.02], [-0.37, 0.97]], 3), -0.315, 0.315, "y", { bevel: 0.03, d: 0.13 }), lid, null, { mat: "plastic" });
+    fixed(gLimb([[-0.39, -0.24, 0.99], [-0.39, 0.24, 0.99]], [0.022, 0.022], 8), dk, { mat: "plastic" });
+    for (const s of [-1, 1]) { fixed(gLimb([[-0.36, s * 0.2, 0.93], [-0.45, s * 0.2, 0.95], [-0.45, s * 0.2, 0.98]], [0.016, 0.016, 0.016], 6), dk, { mat: "plastic" }); fixed(gSlab(-0.2, -0.17, s * 0.262, s * 0.262 + s * 0.012, 0.2, 0.86, 0.3), dk, { mat: "plastic" }); fixed(gSlab(0.1, 0.13, s * 0.27, s * 0.27 + s * 0.012, 0.2, 0.86, 0.3), dk, { mat: "plastic" }); wheel(-0.3, s * 0.265, 0.1, 0.05, { rim: 0.5, rimCol: "#4a4f55", gapCol: "#4a4f55", hubCol: "#6a7078" }); }
+    fixed(gLimb([[-0.45, -0.22, 0.98], [-0.45, 0.22, 0.98]], [0.016, 0.016], 8), dk, { mat: "plastic" }); fixed(gLimb([[-0.3, -0.26, 0.1], [-0.3, 0.26, 0.1]], [0.012, 0.012], 6), "#6a7078", { mat: "metal" });
+    fixed(gSlab(0.345, 0.352, -0.13, 0.13, 0.62, 0.8, 0.3), "#2f8456", { mat: "plastic" });
+    kit.stance = { halfY: 0.27, xFront: 0.27, xRear: -0.38, comX: 0, comZ: 0.5 }; B = [-0.46, 0.45, -0.32, 0.32, 1.05];
+  } else if (id === "dunny") {
+    const blue = "#2f7fc4", lt = "#58a2de", dk = "#215f96", wht = "#eef2f4";
+    paintable(gSlab(-0.58, 0.58, -0.555, 0.555, 0.08, 2.14, 0.18), blue, null, { mat: "plastic" });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) fixed(gSlab(sx * 0.6 - 0.035, sx * 0.6 + 0.035, sy * 0.575 - 0.035, sy * 0.575 + 0.035, 0.06, 2.16, 0.4), dk, { mat: "plastic" });
+    const arch = []; for (let i = 0; i <= 10; i++) { const t = i / 10; arch.push([-0.63 + 1.26 * t, 2.14 + 0.13 * Math.sin(t * Math.PI)]); } arch.push([0.63, 2.1], [-0.63, 2.1]);
+    paintable(gExtrude(arch.map((p) => [p[0], p[1]]), -0.66, 0.66, "x", { bevel: 0.02, d: 0.16, smooth: 60 }), wht, null, { mat: "plastic" });
+    fixed(gSlab(0.58, 0.6, -0.4, 0.4, 0.12, 2.02, 0.3), lt, { mat: "plastic" });
+    for (const z of [0.4, 1.7]) fixed(gSlab(0.6, 0.625, -0.44, -0.38, z, z + 0.14, 0.3), "#3a3f45", { mat: "metal" });
+    fixed(gSlab(0.6, 0.63, 0.24, 0.31, 1.0, 1.2, 0.3), "#dfe5ea", { mat: "metal" });
+    fixed(gLathe([[0.001, 0.602], [0.05, 0.602], [0.05, 0.612], [0.001, 0.612]], 0, 0, 14), "#3fbf5a", { mat: "gloss" });
+    { const g = extra[extra.length - 1].g; for (let k = 0; k < g.P.length; k++) { const p = g.P[k], n = g.N[k]; g.P[k] = [p[1], 0.275 + p[0], 1.34 + p[2]]; g.N[k] = [n[1], n[0], n[2]]; } }   // the vacant sign
+    for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) fixed(gSlab(-0.34, 0.34, s * 0.557, s * 0.557 + s * 0.004, 1.78 + k * 0.06, 1.81 + k * 0.06, 0.4), "#16324a", { mat: "matte" }); fixed(gSlab(-0.66, 0.66, s * 0.4 - 0.07, s * 0.4 + 0.07, 0, 0.08, 0.4), "#3b3f45", { mat: "matte" }, true); }
+    fixed(gLimb([[-0.46, 0.42, 1.9], [-0.46, 0.42, 2.52]], [0.04, 0.04], 10), wht, { mat: "plastic" }); fixed(gLimb([[-0.46, 0.42, 2.5], [-0.46, 0.42, 2.56]], [0.055, 0.055], 10), wht, { mat: "plastic" });
+    tests.push((x, y, z) => Math.abs(x) < 0.63 && Math.abs(y) < 0.61 && z < 2.26);
+    kit.stance = { halfY: 0.575, xFront: 0.6, xRear: -0.6, comX: 0, comZ: 1.0 }; B = [-0.64, 0.64, -0.61, 0.61, 2.27];
+  } else if (id === "ply") {
+    const g = gSlab(-0.009, 0.009, -1.2, 1.2, 0.09, 1.29, 0.12), face = "#dcb988";
+    paintable(g, face, g.P.map((p, i) => (Math.abs(g.N[i][0]) < 0.5 ? (Math.floor((p[0] + 0.009) / 0.0036) % 2 ? "#8a6a43" : "#e3c79c") : (Math.sin(p[1] * 9 + Math.sin(p[2] * 3.1) * 2.2) > 0.72 ? "#cda671" : face))), { mat: "matte" }, false);
+    tests.push((x, y, z) => Math.abs(x) < 0.04 && Math.abs(y) < 1.2 && z > 0.09 && z < 1.29);
+    for (const s of [-1, 1]) { fixed(gExtrude([[-0.24, 0], [0.24, 0], [0.24, 0.05], [0.05, 0.16], [0.012, 0.16], [0.012, 0.09], [-0.012, 0.09], [-0.012, 0.16], [-0.05, 0.16], [-0.24, 0.05]], s * 0.85 - 0.05, s * 0.85 + 0.05, "y", { bevel: 0.006, d: 0.3 }), "#b98e56", { mat: "matte" }, true); }
+    kit.stance = { halfY: 0.9, xFront: 0.24, xRear: -0.24, comX: 0, comZ: 0.62 }; B = [-0.24, 0.24, -1.2, 1.2, 1.29];
+  } else if (id === "duck") {
+    const yel = "#ffd21f", org = "#f47b20";
+    paintable(gBlob([0, 0, 0.5], 0.74, 0.54, 0.48, 26, 32, (p) => { const t = Math.max(0, (-p[0] - 0.2) / 0.54), u = Math.max(0, (p[0] - 0.1) / 0.64); return [p[0] - 0.06 * t * t, p[1] * (1 - 0.45 * t * t) * (1 - 0.12 * u * u), Math.max(0.03, p[2] + 0.42 * t * t * t + 0.05 * u)]; }), yel, null, { mat: "gloss" });
+    paintable(gBlob([0.36, 0, 1.1], 0.35, 0.35, 0.34, 18, 26), yel, null, { mat: "gloss" });
+    paintable(gBlob([0.72, 0, 1.045], 0.2, 0.16, 0.055, 10, 16, (p) => [p[0], p[1] * (1 + 0.25 * Math.max(0, (p[0] - 0.72) / 0.2)), p[2] + 0.03 * Math.max(0, (p[0] - 0.7) / 0.2)]), org, null, { mat: "gloss" });
+    fixed(gBlob([0.68, 0, 0.995], 0.15, 0.12, 0.035, 8, 14), "#e06a12", { mat: "gloss" });
+    for (const s of [-1, 1]) { fixed(gBlob([-0.08, s * 0.5, 0.58], 0.36, 0.1, 0.2, 12, 14, (p) => [p[0], p[1], p[2] + 0.12 * Math.max(0, (-p[0] - 0.1) / 0.34)]), "#f6c20c", { mat: "gloss" }); fixed(gBlob([0.61, s * 0.2, 1.22], 0.05, 0.045, 0.06, 8, 12), "#101013", { mat: "gloss" }); fixed(gBlob([0.645, s * 0.21, 1.245], 0.016, 0.016, 0.02, 5, 8), "#ffffff", { mat: "gloss" }); }
+    kit.stance = { halfY: 0.4, xFront: 0.5, xRear: -0.5, comX: 0, comZ: 0.5 }; B = [-0.8, 0.94, -0.6, 0.6, 1.45];
+  } else if (id === "drop") {
+    const th = (c) => 0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c * c * c - 0.1036 * c * c * c * c; let tm = 0; for (let c = 0; c <= 1; c += 0.01) tm = Math.max(tm, th(c));
+    const rad = (x) => { const c = Math.min(1, Math.max(0, (1.3 - x) / 2.6)); return (0.4 * Math.max(0, th(c))) / tm; }, zc = 0.78, xu = (u) => 1.3 - 2.6 * (u * u * (3 - 2 * u) * 0.5 + u * 0.5);
+    const g = gGrid(46, 32, (i, j) => { const x = xu(i / 45), r = rad(x), a = (j / 32) * Math.PI * 2; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => [xu(i / 45), 0, zc]);
+    g.inside = (x, y, z) => { if (x < -1.3 || x > 1.3) return false; const r = rad(x); return y * y + (z - zc) * (z - zc) < r * r; };
+    paintable(g, "#cfd6dc", null, { mat: "chrome" });
+    for (const sx of [-0.35, 0.75]) { const r = rad(sx), top = zc - r * 0.72, cr = []; for (let i = 0; i <= 8; i++) { const a = ((-136 + 92 * (i / 8)) * Math.PI) / 180; cr.push([(r + 0.012) * Math.cos(a), zc + (r + 0.012) * Math.sin(a)]); } fixed(gExtrude([[-0.3, 0], [0.3, 0], [0.3, 0.05], [0.12, 0.05]].concat([[cr[8][0], top]], cr.slice().reverse(), [[cr[0][0], top], [-0.12, 0.05], [-0.3, 0.05]]), sx - 0.04, sx + 0.04, "x", { bevel: 0.008, d: 0.3 }), "#4a5058", { mat: "steel" }, true); }
+    kit.stance = { halfY: 0.3, xFront: 0.79, xRear: -0.39, comX: 0.25, comZ: zc }; B = [-1.3, 1.3, -0.4, 0.4, zc + 0.4];
   }
   kit.bounds = B; kit.top = B[4]; kit.mid = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, B[4] / 2]; kit.rad = Math.hypot(B[1] - B[0], B[3] - B[2], B[4]) / 2 + 0.2;
-  kit.hull = kit.feet ? kit.feet.slice() : []; for (const x of [B[0], B[1]]) for (const y of [B[2], B[3]]) for (const z of [0, B[4]]) kit.hull.push([x, y, z]);
-  if (id === "tramp") { kit.hull = kit.feet.slice(); for (let k = 0; k < 8; k++) kit.hull.push([1.22 * Math.cos(k * 0.785), 1.22 * Math.sin(k * 0.785), 0.63]); }
+  kit.hull = []; for (const x of [B[0], B[1]]) for (const y of [B[2], B[3]]) for (const z of [0, B[4]]) kit.hull.push([x, y, z]);
   const luts = {};
   kit.parts = (paint, k, ramp) => {
     const out = [], pk = paint ? Math.round((k || 0) * 20) / 20 : 0;
-    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c) => gMix(base, c, kk))); };
-    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? s.g.P.map((p, i) => { const b = s.vcol ? s.vcol[i] : s.col, l = paint(p, s.g.N[i]); return l < 0 ? b : lut(b, pk * 0.62)[l]; }) : s.vcol || undefined }, s.o));
+    // a guest keeps its own colours where the air is doing nothing much, and is tinted blue or red only as far as the air pulls or pushes
+    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c, i) => { const cp = -1.5 + (2.5 * i) / 63; return gMix(base, cp < 0 ? "#2a6fe0" : "#e0382c", kk * 0.85 * Math.pow(Math.min(1, Math.abs(cp) / 1.3), 0.9)); })); };
+    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? s.g.P.map((p, i) => { const b = s.vcol ? s.vcol[i] : s.col, l = paint(p, s.g.N[i]); return l < 0 ? b : lut(b, pk)[l]; }) : s.vcol || undefined }, s.o));
     for (const e of extra) out.push(Object.assign({ mesh: e.meshU || (e.meshU = e.g.P.map(S)), idx: e.g.I, norm: e.g.N, col: e.col }, e.o));
     return out;
   };
@@ -1679,8 +1789,6 @@ const fmtN = (n) => { const s = String(Math.round(n)); let out = ""; for (let i 
 const cfgNow = (hat) => { const kit = kitOf(S.pose), down = S.phase === "down" && !kit.ball && !kit.guest; if (kit.guest) return { pose: S.pose, yaw: S.yaw, hat: "none", out: outOf(S.pose, false), stance: kit.stance, mass: kit.mass, cd: kit.cd, cla: kit.cla }; return { pose: down ? "lie" : S.pose, yaw: S.yaw, hat: hat || S.hat, out: outOf(down ? "lie" : S.pose, false), stance: kitOf(down ? "lie" : S.pose).stance, ball: kit.ball }; };
 let marks = null;
 const marksNow = () => marks || (marks = tunnelMarks(Object.assign(cfgNow(S.hat === "none" ? "none" : "on"), { pose: S.pose, out: outOf(S.pose, false), stance: kitOf(S.pose).stance }), VMAX / 3.6));
-// when a guest is in the tunnel, Gertie supervises from the desk on the far side
-const BOSS = { R: [0, -1, 0, 1, 0, 0, 0, 0, 1], t: [4.75, -LY / 2 - 1.15, 0.1] };
 
 // ---- where she is: a turn on the turntable, then (if she has gone over) a turn about her downwind feet, a slide to the net, or a rise up the post ----
 const rodrigues = (a, t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c, x = a[0], y = a[1], z = a[2]; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k]; };
@@ -1730,10 +1838,6 @@ function buildingParts() {
   // the catch net: mesh 300 mm. It stops cows. It does not stop hats.
   for (let y = -hy + 0.3; y < hy - 0.05; y += 0.3) p.push(bx(NET, NET + 0.012, y - 0.006, y + 0.006, 0, LZ, PALT.net, { mat: "matte" }));
   for (let z = 0.3; z < LZ - 0.05; z += 0.3) p.push(bx(NET, NET + 0.012, -hy, hy, z - 0.006, z + 0.006, PALT.net, { mat: "matte" }));
-  // the far side: a platform and a control desk, where Gertie stands when something else is in the tunnel
-  p.push(bx(3.7, 6.7, -hy - 2.0, -hy - 0.3, -0.16, 0.1, PALT.floor2, { mat: "concrete" }));
-  p.push(bx(5.5, 6.3, -hy - 1.05, -hy - 0.6, 0.1, 0.92, PALT.steel, { mat: "steel", bevel: 0.3 }), bx(5.53, 6.27, -hy - 1.02, -hy - 0.63, 0.92, 0.96, PALT.dark, { mat: "satin" }));
-  { const c = ST([5.75, -hy - 0.82, 0.96]); p.push(cyl(c[0], c[1], 0.07 * U, c[2], c[2] + 0.05 * U, "#d3202a", 16, { mat: "gloss" })); const d = ST([6.07, -hy - 0.82, 0.96]); p.push(cyl(d[0], d[1], 0.018 * U, d[2], d[2] + 0.2 * U, PALT.pipe, 8, { mat: "metal" }), sphere([d[0], d[1], d[2] + 0.22 * U], 0.04 * U, "#17181b", { lat: 6, lon: 10 })); }
   // the fan housing
   const c = ST([LX + 0.55, 0, 1.5]), ro = 1.5 * U, ri = 1.38 * U;
   p.push(lathe([[ri, -0.42 * U], [ro, -0.42 * U], [ro, 0.42 * U], [ri, 0.42 * U], [ri, -0.42 * U]], PALT.steel, { c, axis: "x", seg: 40, mat: "steel", closed: true }));
@@ -1948,7 +2052,7 @@ let flyBits = [], hatFly = null, gRev = 0, paintK = 0, lastPaint = -99, fanA = 0
 function reissueHat() { if (S.hat === "gone" || S.hat === "off") { S.hat = "on"; bob = null; hatFly = null; voxDirty = true; } }
 function standUp(quiet) { S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; voxDirty = true; tail = null; if (!quiet) tell(kitOf(S.pose).guest ? TXT.gUp : TXT.up, true); }
 // anything that changes the set-up puts her back on her feet with her hat on
-function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; S.handSaid = false; S.crisisSaid = false; if (S.hat !== "none") { S.hat = "on"; bob = null; hatFly = null; } voxDirty = true; tail = null; gRev++; lastPaint = -99; }
+function newSetup() { marks = null; S.phase = "up"; S.tipA = 0; S.tipW = 0; S.slide = 0; S.slideV = 0; S.hover = 0; S.flew = false; S.handSaid = false; S.crisisSaid = false; S.pressSaid = false; if (S.hat !== "none") { S.hat = "on"; bob = null; hatFly = null; } voxDirty = true; tail = null; gRev++; lastPaint = -99; }
 
 function events(dt) {
   const kit = kitOf(S.pose), v = S.vNow / 3.6, f = tunnelForces(cfgNow(), v), m = marksNow();
@@ -1957,6 +2061,7 @@ function events(dt) {
   else if (S.hat === "off" && f.strapGoes) { S.hat = "gone"; S.hats++; saveHats(); const X = bodyXf(); hatFly = { p: bob ? bob[1].slice() : chinAt(X), v: [8, (Math.sin(S.t * 7) * 1.5), 2.5], spin: 0, dead: 0 }; tell(fill(TXT.strap, { V: fmtN(S.vNow), N: fmtN(S.hats) }), true); }
   else if ((S.hat === "off" || S.hat === "gone") && S.phase === "up" && S.vNow < Math.min(40, m.hat * 3.6 * 0.5)) { reissueHat(); tell(TXT.newHat, true); }
   S.rock = 0;
+  if (S.phase === "up" && !S.pressSaid && f.liftRatio <= -1) { S.pressSaid = true; tell(fill(TXT.press, { V: fmtN(S.vNow) }), true); }
   if (S.phase === "up" && !S.post && !kit.ball && f.ratio > 0.6 && f.ratio < 1) { S.tipKind = f.roll ? "roll" : "pitch"; const k = (f.ratio - 0.6) / 0.4; S.rock = k * k * 0.03 * Math.max(0, 0.5 + 0.5 * Math.sin(S.t * 6.1) * Math.sin(S.t * 2.3 + 1)); }   // the gusts start to rock her before they tip her
   if (S.phase === "up") {
     if (S.post) { const want = f.liftRatio >= 1 ? Math.min(1.15, 0.45 + (f.liftRatio - 1) * 2.2) : 0; if (want > 0 && !S.flew) { S.flew = true; bump(5); puffAt([CX, 0, 0], 14, 1.3); tell(fill(kit.guest ? TXT.gFly : TXT.fly, { V: fmtN(S.vNow), NAME: kit.name }), true); } if (want === 0 && S.flew && S.hover < 0.05) S.flew = false; const tgt = want > 0 ? want + 0.05 * Math.sin(S.t * 2.3) : 0; S.hover += (tgt - S.hover) * Math.min(1, dt * 2.2); if (Math.abs(S.hover - (S.hoverVox || 0)) > 0.05) { S.hoverVox = S.hover; voxDirty = true; } }
@@ -1980,7 +2085,7 @@ function hud(f) {
   const kit = kitOf(S.pose), m = marksNow(), pct = (x) => Math.round(Math.min(9.99, x) * 100), down = S.phase === "down" || S.phase === "tipping";
   const rows = [["Wind", fmtN(S.vNow) + " km/h" + (S.vNow > 120 ? " · Mach " + f.mach.toFixed(2) : "")]];
   rows.push(["Drag", fmtN(f.drag) + " N" + (f.drag >= 300 ? " · " + (f.drag / TUN.PERSON).toFixed(1) + " people" : "")]);
-  rows.push(["Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(f.lift) + " N · " + pct(f.liftRatio) + "% of " + (kit.guest ? "its" : "her") + " weight"]);
+  rows.push([f.lift < -0.5 ? "Downforce" : "Lift", kit.ball ? "none: a ball has no top or bottom" : fmtN(Math.abs(f.lift)) + " N · " + pct(Math.abs(f.liftRatio)) + "% of " + (kit.guest ? "its" : "her") + " weight"]);
   rows.push([kit.ball ? "Rolling her off" : down ? "Over" : f.roll ? "Tipping sideways" : f.back ? "Tipping backwards" : "Tipping forwards", S.post ? "held by the post" : down ? (kit.guest ? "it is down" : "she is down") : fmtN(f.over) + " of " + fmtN(f.restore) + " N·m"]);
   rows.push(["Face to the wind", f.A.toFixed(2) + " m² × Cd " + f.cd.toFixed(2) + ""]);
   if (kit.ball) rows.push(["Reynolds number", f.re < 1e6 ? fmtN(Math.round(f.re / 1000) * 1000) : (f.re / 1e6).toFixed(1) + " million"]);
@@ -1988,9 +2093,9 @@ function hud(f) {
   if (S.vNow > 0.5) rows.push(["What you see", "slowed " + (slowMo(S.vNow) < 1.5 ? "hardly at all" : Math.round(slowMo(S.vNow)) + " times")]);
   rows.push(["Hats lost", fmtN(S.hats)]);
   const bar = (r, cls) => '<i class="bar"><b class="' + cls + '" style="width:' + Math.min(100, r * 100).toFixed(0) + '%"></b></i>';
-  let h = ""; rows.forEach((r, i) => { h += "<div" + (i === 0 || i >= 4 && r[0] !== "Hats lost" ? ' class="opt"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>" + (i === 2 && !kit.ball ? bar(f.liftRatio, f.liftRatio >= 1 ? "bad" : "ok") : i === 3 && !S.post && !down ? bar(f.ratio, f.ratio > 0.8 ? "bad" : f.ratio > 0.5 ? "warn" : "ok") : ""); });
+  let h = ""; rows.forEach((r, i) => { h += "<div" + (i === 0 || i >= 4 && r[0] !== "Hats lost" ? ' class="opt"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>" + (i === 2 && !kit.ball ? bar(Math.abs(f.liftRatio), f.liftRatio >= 1 ? "bad" : "ok") : i === 3 && !S.post && !down ? bar(f.ratio, f.ratio > 0.8 ? "bad" : f.ratio > 0.5 ? "warn" : "ok") : ""); });
   if (cardEl.dataset.h !== h) { cardEl.dataset.h = h; cardEl.innerHTML = h; }
-  const rd = fmtN(S.vNow) + " km/h · drag " + fmtN(f.drag) + " N · lift " + fmtN(f.lift) + " N · " + (S.post ? "lift " + pct(f.liftRatio) + "% of weight" : down ? "over" : "tipping " + pct(f.ratio) + "%");
+  const rd = fmtN(S.vNow) + " km/h · drag " + fmtN(f.drag) + (f.lift < -0.5 ? " N · downforce " : " N · lift ") + fmtN(Math.abs(f.lift)) + " N · " + (S.post ? (f.lift < -0.5 ? "pressed down" : "lift " + pct(f.liftRatio) + "% of weight") : down ? "over" : "tipping " + pct(f.ratio) + "%");
   if (readout.textContent !== rd) readout.textContent = rd;
 }
 // the key to the colours, bottom left of the stage
@@ -2022,7 +2127,6 @@ function tick(now) {
   if (pk > 0 && lastPaint === frameNo) paintStart();
   objs.push({ cache: "gertie", rev: S.pose + gRev, m: M, parts: () => kit.parts(pk > 0 ? paintFn : null, pk, RAMP) });
   if (tail) objs.push({ parts: gertieTail(tail.map((p) => [p[0] - OX, p[1], p[2]]), U) });
-  if (kit.guest) { const bk = kitOf("stand"), hm = gertieHatM(bk), RR = mul3(BOSS.R, [hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], hm[6], hm[7], hm[8]]), ho = ST(toWorld(BOSS, bk.hatSeat.o)); objs.push({ cache: "boss", rev: 0, m: stageM(BOSS), parts: () => bk.parts(null, 0) }, { cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], ho[0], ho[1], ho[2]], parts: () => gertieHat(U) }, { cache: "bosstail", rev: 0, parts: () => gertieTail(gertieTailRest(bk).map((p) => { const w = toWorld(BOSS, p); return [w[0] - OX, w[1], w[2]]; }), U) }); }
   if (S.hat === "on") { const h = gertieHatM(kit), R = X.R, hr = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]], RR = mul3(R, hr), o = ST(toWorld(X, kit.hatSeat.o)); objs.push({ cache: "hat", rev: 0, m: [RR[0], RR[1], RR[2], RR[3], RR[4], RR[5], RR[6], RR[7], RR[8], o[0], o[1], o[2]], parts: () => gertieHat(U) }); }
   const hatAt = (p, ez, spin) => { const z = gNorm(ez), x0 = gNorm(gCross([Math.sin(spin), Math.cos(spin), 0.01], z)), y0 = gCross(z, x0), o = ST(p); objs.push({ cache: "hat2", rev: 0, m: [x0[0], y0[0], z[0], x0[1], y0[1], z[1], x0[2], y0[2], z[2], o[0], o[1], o[2]], parts: () => gertieHat(U, false) }); };
   if (S.hat === "off" && bob) { const chin = chinAt(X), d = gSub(bob[1], chin); hatAt(bob[1], d, 0.3); for (const s of [-1, 1]) E.line(ST(chin), ST(gAdd(bob[1], [0, s, 0], 0.09)), 1.6, "#26262b", 0.95, false); }
@@ -2047,7 +2151,7 @@ let marksShown = null;
 function syncMarks() {
   const m = marksNow(); if (marksShown === m) return; marksShown = m;
   const put = (id, v, on) => { const e = $(id), ok = on && isFinite(v) && v * 3.6 <= VMAX; e.hidden = !ok; if (ok) { e.style.left = "calc(8px + (100% - 16px) * " + (v2s(v * 3.6) / 1000).toFixed(4) + ")"; e.title = e.dataset.t + ": " + kmh(v) + " km/h"; } };
-  put("mk-hat", m.hat, S.hat !== "none"); put("mk-tip", m.tip, !S.post); put("mk-hand", m.hand, !S.post && (S.pose === "stand" || S.pose === "brace") && S.yaw > 60 && S.yaw < 120); put("mk-fly", m.fly, S.post);
+  put("mk-hat", m.hat, S.hat !== "none"); put("mk-tip", m.tip, !S.post); put("mk-hand", m.hand, !S.post && (S.pose === "stand" || S.pose === "brace") && S.yaw > 60 && S.yaw < 120); put("mk-fly", m.fly, S.post); put("mk-press", m.press, true);
 }
 function syncUI() {
   windEl.value = String(Math.round(v2s(S.v))); $("wind-out").textContent = fmtN(S.v) + " km/h";
