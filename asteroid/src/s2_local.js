@@ -81,16 +81,15 @@ const SEA_PAL = lightTheme
   : { Deep: [0.012, 0.055, 0.105], Shal: [0.05, 0.25, 0.34], SkyA: [0.05, 0.08, 0.15], SkyB: [0.22, 0.3, 0.42], Sun: [0.75, 0.82, 0.95], Abs: [0.032, 0.014, 0.01], FoamCol: [0.82, 0.9, 0.97] };
 const SWELL = [[1, 0.2, 0.22, 0.16, 0.9, 0, 0.3], [0.5, 0.86, 0.35, 0.1, 1.2, 1.7, 0.3], [-0.7, 0.7, 0.6, 0.06, 1.7, 3.1, 0.3]];
 function seaSetup(R, seaT) {
-  const o = R.o, s = o.sea, sc = R.sc, t = R.t, rings = [];
-  if (s && t > 0) {
-    const Tw = R.Tw, g = Math.min(1, t / Tw), fall = sstepN(1.1, 2.4, t / Tw), amp = (Math.min(s.dw, s.depth * 1.02) / sc) * Math.pow(g, 0.4) * (1 - fall), w = Math.max(0.8, ((s.Dw / 2) * 0.72 * Math.pow(g, 0.35)) / sc);
-    if (amp > 0.01) rings.push([0, 0, 0, -Math.min(amp, R.floorU * 0.98), w, 0]);
-    if (t > Tw * 1.2) { const tt = t - Tw * 1.2, bob = Math.exp(-tt / (Tw * 2.2)) * Math.cos((tt / Tw) * 2.1); rings.push([0, 0, 0, ((0.28 * Math.min(s.dw, s.depth)) / sc) * bob, w * 0.45, 0.6]); }
-    const cw = s.speed, launch = Tw * 0.55, wr = Math.max(1.4, (s.Dw * 0.3) / sc);
-    if (t > launch) { const r = s.rimR + cw * (t - launch), a = (r > s.rimR ? (s.rimA * s.rimR) / r : s.rimA) * Math.min(1, (t - launch) / (Tw * 0.4)); if (r / sc < BW * 1.6) { rings.push([0, 0, r / sc, a / sc, wr, 0.35]); rings.push([0, 0, r / sc - wr * 1.9, (-0.45 * a) / sc, wr * 1.2, 0]); } R.waveR = r; R.waveA = a; }
-    const l2 = Tw * 2.6; if (t > l2 && s.colA > 0) { const r = cw * 0.8 * (t - l2), a = r > s.colR ? s.colA * Math.pow(s.colR / r, s.q) : s.colA * Math.min(1, r / s.colR); if (r / sc < BW * 1.6) rings.push([0, 0, r / sc, a / sc, wr * 0.9, 0.35]); }
+  const sc = R.sc, t = R.t, h = R.prof; let prof = null;
+  if (R.rad && t > 0) {      // the hole opens (how fast is a guess), then it is let go and the wave theory takes over
+    const Tw = R.Tw, NR = h.length, rMax = R.rad.rMax;
+    if (t < Tw) { const g = Math.pow(t / Tw, 0.5), gr = 0.3 + 0.7 * g, P = R.prof0; for (let j = 0; j < NR; j++) { const f = Math.min(NR - 1.001, j / gr), i = Math.floor(f); h[j] = (P[i] + (P[i + 1] - P[i]) * (f - i)) * g; } }
+    else R.rad.eval(t - Tw, h, 1 / sc);
+    let jm = 0, hm = 0; const jmin = Math.floor(((0.6 * R.hole.Rc) / rMax) * (NR - 1)); for (let j = 0; j < NR; j++) { if (h[j] < -R.floorU * 0.985) h[j] = -R.floorU * 0.985; if (j > jmin && h[j] > hm) { hm = h[j]; jm = j; } }
+    R.waveR = (jm / (NR - 1)) * rMax; R.waveA = hm * sc; prof = { x: 0, y: 0, rMax: rMax / sc, h };
   }
-  E.water = { on: true, x0: -BW, x1: BW, y0: -BW, y1: BW, floor: -R.floorU, nx: 120, ny: 120, pal: SEA_PAL, waves: SWELL.map((q) => [q[0], q[1], q[2], q[3] * R.swell, q[4], q[5], q[6]]), t: seaT, off: [0, 0], rip: 0.16, crest: 0.62, holes: [], rings };
+  E.water = { on: true, x0: -BW, x1: BW, y0: -BW, y1: BW, floor: -R.floorU, nx: 150, ny: 150, pal: SEA_PAL, waves: SWELL.map((q) => [q[0], q[1], q[2], q[3] * R.swell, q[4], q[5], q[6]]), t: seaT, off: [0, 0], rip: 0.16, crest: 0.62, holes: [], rings: [], prof };
 }
 function seabedParts(R) {
   const o = [prism(rrect(-BW, BW, -BW, BW, 1.5, 4), "z", -R.floorU - 5, -R.floorU, lightTheme ? "#a8966f" : "#4b4538", { cap: lightTheme ? "#c9b78f" : "#6f6654", mat: "concrete", bevel: 0.4 })];

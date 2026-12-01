@@ -6,8 +6,10 @@ const veil = stage.querySelector(".veil");
 const nice = (x) => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; };
 const niceUp = (x) => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 5 ? 5 : m <= 7.5 ? 7.5 : 10) * e; };
 function swap(to, fn) { swapTo = to; swapAt = now + 0.26; swapFn = fn; if (veil) veil.style.opacity = "1"; }
+function setGlobeSt(v) { globeSt = v; globeRev++; if (E.globe) { E.globe.img = v ? dryEarth() || earthImg : earthImg; E.globe.rev++; } }
+function clearOver() { overPix.data.fill(0); overCx.putImageData(overPix, 0, 0); if (E.globe) E.globe.overRev++; }
 function fresh() {      // a new Earth, nothing on its way
-  run = null; parts = []; storyQ = []; shakeA = 0; setShake(0, 0); E.water = null; if (globeSt) { globeSt = 0; globeRev++; }
+  run = null; parts = []; storyQ = []; shakeA = 0; setShake(0, 0); E.water = null; if (globeSt) setGlobeSt(0); clearOver();
   if (scene !== "globe") swap("globe", null); else E.goal.zoom = 1.02;
   card(null); aimText();
 }
@@ -23,12 +25,16 @@ function launch() {
   const sn = Math.sin(clamp(cfg.ang, 5, 90) * DEG); R.sn = sn; R.cs = Math.cos(clamp(cfg.ang, 5, 90) * DEG);
   R.zEnd = o.airburst ? o.zBurst : 0; R.zTop = Math.max(R.zEnd + 14 * R.sc, Math.min(110e3, 90 * R.sc)); R.tStart = -(R.zTop - R.zEnd) / (o.v0 * sn);
   R.Tform = o.crater ? 0.8 * Math.sqrt(o.crater.Dtc / KK.G) : 0; R.Tw = o.sea ? 1.1 * Math.sqrt(o.sea.Dw / KK.G) : 0; R.quiet = o.airburst && o.pZero < 1000;
-  R.Tend = R.quiet ? 16 : Math.max(8, 3.2 * R.Tform, (1.5 * BW * R.sc + R.zEnd) / KK.C0, o.sea ? 3 * R.Tw + (1.4 * BW * R.sc) / o.sea.speed : 0); R.r0 = (R.Tend * 0.45) / (Math.exp(0.45 * 9.5) - 1);
+  R.Tend = R.quiet ? 16 : Math.max(8, 3.2 * R.Tform, (1.5 * BW * R.sc + R.zEnd) / KK.C0, o.sea ? 3.5 * R.Tw + (1.2 * BW * R.sc) / Math.sqrt((KK.G * o.sea.Dw) / 12.6) : 0); R.r0 = (R.Tend * 0.45) / (Math.exp(0.45 * 9.5) - 1);
   R.slab = Math.max(12, (o.crater && land ? o.crater.dtc / R.sc : 0) + 5); R.floorU = clamp(depth / R.sc, 4, 36); R.swell = clamp(60 / R.sc, 0.15, 1);
   { let pt = 100; for (let i = 0; i < 60; i++) { if (windOf(pt) >= 40) break; pt *= 1.12; } R.rWind40 = reach(o.press, pt, Math.PI * KK.R_EARTH); }
-  R.waveEnd = o.sea && o.sea.rimA > 0.5 ? Math.min(1.5e7, Math.max(o.sea.rimR * 2, o.sea.rimA * o.sea.rimR)) : 0;      // out to where it is down to a metre
-  R.after = R.regime === "local" && (o.rGlass > 60e3 || R.waveEnd > 150e3 || o.fate === "extinction");
-  R.Taft = Math.max(o.rGlass / KK.C0, o.sea ? R.waveEnd / o.sea.speed : 0, 600); R.Tshock = (Math.PI * KK.R_EARTH) / 5000;
+  R.waveEnd = 0;
+  if (o.sea && R.regime === "local") {      // the wave: the hole, what linear wave theory makes of it, and how its height falls off with distance
+    R.hole = makeHole(o.sea.Dw, o.sea.dw, depth); R.law = waveLaw(R.hole); R.rad = makeRadial(R.hole, 1.45 * BW * R.sc, 256, 720); R.prof = new Float32Array(256); R.prof0 = new Float32Array(257); R.rad.eval(0, R.prof0, 1 / R.sc); R.prof0[256] = R.prof0[255]; R.lip = 0; for (let j = 0; j < 256; j++) R.lip = Math.max(R.lip, R.prof0[j] * R.sc);
+    let d = 60e3; while (d < 1.5e7 && R.law.at(d) > 0.5) d *= 1.2; R.waveEnd = d;      // out to where it is down to half a metre
+  }
+  R.after = R.regime === "local" && (o.rGlass > 60e3 || R.waveEnd > 400e3 || o.fate === "extinction");
+  R.Taft = Math.max(o.rGlass / KK.C0, R.law ? Math.min(R.waveEnd, 1.5e7) / R.law.speed : 0, 600); R.Tshock = (Math.PI * KK.R_EARTH) / 5000;
   R.vFrag = o.fate === "gone" ? Math.sqrt((2 * Math.max(o.E0 - KK.E_BIND, 0.05 * KK.E_BIND)) / KK.M_EARTH) : 0;
   if (R.regime === "local" && land) makeTokens(R); else { R.trees = []; R.blds = []; }
   R.ev = D.EVENTS.find((e) => cfg.L === e.L && cfg.v === e.v && cfg.ang === e.ang && cfg.stuff === e.stuff && Math.abs(cfg.lat - e.lat) < 0.01) || null;
@@ -48,12 +54,12 @@ function onZero(R) {      // the burst or the hit
     if (!R.quiet) { if (o.rTrees > 200) tell(fill(TX.trees, { T: fmtDist(o.rTrees), U: fmtDist(R.rWind40) })); else if (R.rWind40 > 200) tell(fill(TX.treesSome, { U: fmtDist(R.rWind40) })); tell(fill(o.rTimber > 200 ? TX.blast : o.rGlass > 200 ? TX.blastGlass : TX.blastNone, { T: fmtDist(o.rTimber), G: fmtDist(o.rGlass), P: (o.pZero / 1000).toFixed(1) })); }
   } else {
     const lost = Math.round((1 - o.vG / o.v0) * 100);
-    tell(fill(o.sea ? TX.sea : TX.ground, { V: fmtV(o.vG), P: lost < 1 ? "almost none" : lost + " per cent", E: fmtE(o.Eg), D: o.sea ? fmtDist(o.sea.Dw) : "", H: o.sea ? fmtDist(o.sea.depth) : "", A: o.sea ? fmtH(o.sea.rimA) : "" }), true);
+    tell(fill(o.sea ? TX.sea : TX.ground, { V: fmtV(o.vG), P: lost < 1 ? "almost none" : lost + " per cent", E: fmtE(o.Eg), D: o.sea ? fmtDist(o.sea.Dw) : "", H: o.sea ? fmtDist(o.sea.depth) : "", A: o.sea ? fmtH(R.lip || o.sea.rimA) : "" }), true);
     if (o.crater && R.regime === "local") tell(fill(o.sea ? TX.craterSea : TX.crater, { D: fmtDist(o.crater.Dfr), H: fmtDist(o.crater.depth), K: o.crater.complex ? "the kind with a flat floor and a peak in the middle" : "a plain bowl" }));
     if (o.fireball > 0 && R.regime === "local") tell(fill(TX.fire, { R: fmtDist(2 * o.fireball), F: fmtDist(o.rFire) })); else if (R.regime === "local" && o.vG <= KK.V_FIREBALL) tell(TX.noFire);
     if (R.regime === "local") tell(fill(TX.blast, { T: fmtDist(o.rTimber), G: fmtDist(o.rGlass) }));
     if (o.quake > 4) tell(fill(TX.quake, { M: o.quake.toFixed(1) }));
-    if (o.sea && o.sea.rimA > 0.5) tell(fill(TX.wave, { A1: fmtH(o.sea.wave(1e5)), A2: fmtH(o.sea.wave(1e6)), C: fmtDist(R.coast), W: fmtH(o.sea.wave(Math.max(R.coast, o.sea.rimR))), T: fmtTime(R.coast / o.sea.speed) }));
+    if (R.law) tell(fill(TX.wave, { A1: fmtH(R.law.at(1e5)), A2: fmtH(R.law.at(1e6)), B1: fmtH(o.sea.wave(1e5)), B2: fmtH(o.sea.wave(1e6)), S: Math.round((R.law.speed * 3.6) / 10) * 10 }));
     if (R.regime === "local") {
       const n = o.sea ? 90 : 120; for (let i = 0; i < n; i++) { const a = rn() * 6.283, sp = 12 + rn() * 34, e = 0.5 + rn() * 0.7; puff([Math.cos(a) * 2, Math.sin(a) * 2, 0.5], [Math.cos(a) * Math.cos(e) * sp, Math.sin(a) * Math.cos(e) * sp, Math.sin(e) * sp], { max: 2.5 + rn() * 2.5, r: 0.7 + rn() * 1.6, gr: -22, drag: 0.15, col: o.sea ? STEAMC : rn() > 0.5 ? DUST : "#5a4c3e", a: 0.9, floor: -1 }); }
       burst([0, 0, 1], 40, 7, { col: o.sea ? STEAMC : DUST, r: 4, max: 7, drag: 1.2, grow: 2.2, a: 0.55, up: 1.6 });
@@ -75,10 +81,10 @@ function advance(dtw) {
     if (R.Tform > 0) { R.cProg = R.t < R.Tform ? R.t / R.Tform : Math.min(2, 1 + (R.t - R.Tform) / (1.6 * R.Tform)); R.eProg = sstepN(0.5, 1.8, R.t / R.Tform); }
     R.burnK = o.fireball > 0 ? Math.min(1, R.wt / 1.6) : 0;
     tokenStep(R, dtw);
-    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; const rm = Math.max(o.rGlass, R.waveEnd * 0.5, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
+    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; startOcean(R); if (R.oc) tell(TX.ocean, true); const rm = Math.max(o.rGlass, R.oc ? R.waveEnd * 0.6 : 0, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
   } else if (R.phase === "after") {
-    simRate = Math.max(1, (R.Taft - R.t0) / 11); R.t += dtw * simRate;
-    if (R.t >= R.Taft) { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
+    simRate = Math.max(1, (R.Taft - R.t0) / (R.oc ? 16 : 11)); R.t += dtw * simRate; if (R.oc) { oceanStep(R); if ((R.cardT = (R.cardT || 0) + dtw) > 0.3) { R.cardT = 0; card(R); } }
+    if (R.t >= R.Taft) { R.phase = "done"; if (R.oc && R.worst > 0.3) { const g = [90 - (Math.floor(R.worstC / MASK_W) + 0.5) * 0.5, -180 + ((R.worstC % MASK_W) + 0.5) * 0.5]; tell(fill(TX.coast, { A: fmtH(R.worst), P: fmtLL(g[0], g[1]), T: fmtTime(R.worstT) })); } if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
   } else if (R.phase === "gimpact") {
     if (R.broke) { simRate = (RG * MPU) / R.vFrag / 3.4; R.t += dtw * simRate; if (R.t - R.tBreak > (5.5 * RG * MPU) / R.vFrag && R.phase !== "done") { R.phase = "done"; } }
     else { simRate = R.Tshock / (o.fate === "gone" ? 4.5 : 9); R.t += dtw * simRate; if (o.fate === "gone" && R.t >= R.Tshock * 0.96) { R.broke = true; R.tBreak = R.t; if (!FRAGS) buildFragments(); shakeA = 16; E.goal.zoom = 0.62; tell(fill(TX.gone, { V: fmtV(R.vFrag), X: (o.E0 / KK.E_BIND).toFixed(o.E0 / KK.E_BIND < 10 ? 1 : 0) }), true); tell(TX.gone2); for (let i = 0; i < 3; i++) puff([0, 0, 0], [0, 0, 0], { max: 0.7 + i * 0.4, r: 50 + i * 20, col: HOT, a: 0.8, add: true, kind: 1, grow: 60 }); }
@@ -92,6 +98,32 @@ function globalZero(R) {
   for (let i = 0; i < 3; i++) puff(P, [0, 0, 0], { max: 0.5 + i * 0.3, r: 16 + i * 10, col: HOT, a: 0.9, add: true, kind: 1, grow: 30 });
   for (let i = 0; i < 140; i++) { const a = rn() * 6.283, h = vadd(vmul(R.f.n, Math.cos(a)), vmul(R.f.e, Math.sin(a))), e = 0.3 + rn() * 1.1, sp = 8 + rn() * 26, v = vadd(vmul(h, Math.cos(e) * sp), vmul(R.f.up, Math.sin(e) * sp)); puff(P, v, { max: 2 + rn() * 4, r: 0.8 + rn() * 2.2, drag: 0.5, col: rn() > 0.4 ? FIRE : HOT, a: 0.9, add: true, kind: 1 }); }
   tell(fill(TX.gzero, { E: fmtE(o.E0), B: o.E0 >= KK.E_BIND ? "more than" : (o.E0 / KK.E_BIND * 100).toFixed(o.E0 / KK.E_BIND < 0.01 ? 3 : 1) + " per cent of" }), true); card(R);
+}
+// ---- the wave on the globe ----
+// What crosses an ocean is a group of waves, and its energy travels at the group speed of its dominant wavelength, which changes with the depth under it.
+// So the grid carries that group: a long-wave equation whose speed in each cell is the group speed there for the frequency the hole produced.
+const FSIM = [[500e3, 0.1437], [800e3, 0.1105], [1200e3, 0.0865], [2000e3, 0.0619], [3000e3, 0.0478], [5000e3, 0.0362], [8000e3, 0.0292], [14000e3, 0.023]];      // how a unit hump's peak falls off on this grid, measured once in open water
+const fsim = (d) => { if (d <= FSIM[0][0]) return FSIM[0][1]; for (let i = 1; i < FSIM.length; i++) if (d <= FSIM[i][0]) { const a = FSIM[i - 1], b = FSIM[i], f = Math.log(d / a[0]) / Math.log(b[0] / a[0]); return Math.exp(Math.log(a[1]) * (1 - f) + Math.log(b[1]) * f); } return FSIM[FSIM.length - 1][1]; };
+function startOcean(R) {
+  R.oc = null; if (!R.law || !DEPTH || Math.abs(R.lat) > 72 || R.waveEnd < 400e3) return;
+  const g = KK.G, H0 = R.hole.H, cg = (k, h) => { const om = Math.sqrt(g * k * Math.tanh(k * h)), x = 2 * k * h; return (om / (2 * k)) * (1 + (x > 40 ? 0 : x / Math.sinh(x))); };
+  let lo = 1e-7, hi = 1; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (cg(m, H0) > R.law.speed) lo = m; else hi = m; } const k0 = Math.sqrt(lo * hi), om0 = Math.sqrt(g * k0 * Math.tanh(k0 * H0));
+  const NT = 72, tab = new Float32Array(NT + 1), hOf = (n) => 20 * Math.pow(7000 / 20, n / NT);
+  for (let n = 0; n <= NT; n++) { const h = hOf(n); let a = 1e-8, b = 10; for (let i = 0; i < 60; i++) { const m = Math.sqrt(a * b); if (g * m * Math.tanh(m * h) < om0 * om0) a = m; else b = m; } const c = cg(Math.sqrt(a * b), h); tab[n] = (c * c) / g; }
+  const N = MASK_W * MASK_H, eff = new Float32Array(N), lg = Math.log(7000 / 20); for (let c = 0; c < N; c++) if (DEPTH[c] > 0) eff[c] = tab[clamp(Math.round((Math.log(Math.max(20, DEPTH[c]) / 20) / lg) * NT), 0, NT)];
+  const oc = makeOcean(eff, MASK_W, MASK_H, 75), a500 = R.law.at(500e3); oc.hump(R.lat, R.lon, 90e3, a500 / FSIM[0][1]);
+  let any = 0; for (let c = 0; c < N; c++) if (oc.eta[c] !== 0) { any = 1; break; } if (!any) return;
+  const corr = new Float32Array(N), f0 = R.lat * DEG, l0 = R.lon * DEG, coast = [];
+  for (let j = oc.j0; j < oc.j1; j++) { const f = (90 - (j + 0.5) * 0.5) * DEG, sf = Math.sin(f) * Math.sin(f0), cf = Math.cos(f) * Math.cos(f0); for (let i = 0; i < MASK_W; i++) { const c = j * MASK_W + i; if (!oc.wet[c]) continue; const d = KK.R_EARTH * Math.acos(clamp(sf + cf * Math.cos((-180 + (i + 0.5) * 0.5) * DEG - l0), -1, 1)); corr[c] = d < 500e3 ? 1 : (R.law.at(d) / a500) / (fsim(d) / FSIM[0][1]); if (!oc.wet[c - 1] || !oc.wet[c + 1] || !oc.wet[c - MASK_W] || !oc.wet[c + MASK_W]) coast.push(c); } }
+  R.oc = oc; R.corr = corr; R.coast2 = coast; R.coastMax = new Float32Array(N); R.worst = 0; R.worstC = 0; R.worstT = 0; R.seaMax = 0;
+}
+const COAST_RAMP = [[0.5, 255, 232, 120], [3, 255, 170, 60], [10, 255, 84, 48], [30, 255, 60, 200]];
+function oceanStep(R) {
+  const oc = R.oc; let n = 0; while (oc.t < R.t - R.Tw && n < 10) { oc.step(); oc.damp(R.coast2, 0.93); n++; } if (!n && R.painted) return; R.painted = 1;
+  const e = oc.eta, corr = R.corr, px = overPix.data, W = MASK_W, ref = Math.max(0.2, R.law.at(Math.max(300e3, R.law.speed * oc.t)), 0.85 * (R.seaMax || 0)), cut = 0.12 * ref; let sm = 0;
+  for (let j = oc.j0; j < oc.j1; j++) for (let i = 0; i < W; i++) { const c = j * W + i, q = c * 4; if (!oc.wet[c]) { px[q + 3] = 0; continue; } const v = e[c] * corr[c], av = v < 0 ? -v : v; if (av > sm) sm = av; if (av < cut) { px[q + 3] = 0; continue; } const a = Math.min(1, (av - cut) / (ref - cut)); if (v > 0) { px[q] = 150 + 105 * a; px[q + 1] = 235 + 20 * a; px[q + 2] = 255; px[q + 3] = 235 * Math.sqrt(a); } else { px[q] = 20; px[q + 1] = 60 + 50 * a; px[q + 2] = 200; px[q + 3] = 150 * a; } }
+  for (const c of R.coast2) { const av = Math.abs(e[c] * corr[c]); if (av > R.coastMax[c]) { R.coastMax[c] = av; if (av > R.worst && oc.t > 600) { R.worst = av; R.worstC = c; R.worstT = oc.t + R.Tw; } } const m = R.coastMax[c]; if (m >= COAST_RAMP[0][0]) { let k = 0; while (k < 3 && m >= COAST_RAMP[k + 1][0]) k++; const q = c * 4; px[q] = COAST_RAMP[k][1]; px[q + 1] = COAST_RAMP[k][2]; px[q + 2] = COAST_RAMP[k][3]; px[q + 3] = 255; } }
+  R.seaMax = sm; overCx.putImageData(overPix, 0, 0); E.globe.overRev++;
 }
 // ---- the picture: the globe ----
 const facing = (p) => vdot(p, E.cam().t) > RG * 0.12;
@@ -109,12 +141,11 @@ function drawGlobe(dtw, objs) {
     if (R.phase === "approach") { const k = Math.min(1, R.wt / 2.3), dist = lerpN(RG * 2.3 + rad, rad * 0.6, k * k * (3 - 2 * k)), pos = vadd(P, vmul(q, dist)); objs.push(rockObj(pos, rad, R.wt * 1.3, R.kind)); if (dist < RG * 0.5) { E.sprite([pos[0], pos[1], pos[2] + ZOFF], rad * 2.2 + 2.5, FIRE, 0.75, true, 1); puff(vadd(pos, vmul(q, rad)), vmul(q, 4), { max: 0.7, r: rad * 0.8 + 0.8, col: FIRE, add: true, kind: 1, a: 0.6, drag: 1 }); } if (rad <= 0.5 && facing(pos)) hud += svgLabel(vadd(pos, [0, 0, 1]), fmtLen(o.L) + " (drawn bigger than it is)", "aim", 18); }
     const t = R.t;
     if (R.phase === "after" || (R.phase === "done" && R.regime === "local" && scene === "globe")) {
-      const live = R.phase === "after", zb = o.airburst ? o.zBurst : 0, front = Math.sqrt(Math.max(0, Math.pow(KK.C0 * t, 2) - zb * zb)), A = (r) => r / KK.R_EARTH, lab = (r, text, cls, b, dy) => { const p = around(f, A(r), b || 0, RG * 1.012); if (facing(p)) hud += svgLabel(p, text, cls, dy || 16); };
+      const live = R.phase === "after", zb = o.airburst ? o.zBurst : 0, front = Math.sqrt(Math.max(0, Math.pow(KK.C0 * t, 2) - zb * zb)), A = (r) => r / KK.R_EARTH, lab = (r, text, cls, b, dy) => { const p = vmul(f.up, RG * 1.012); if (facing(p)) hud += svgLabel(p, text, cls, dy || 16); };
       if (o.rFire > 60e3) { objs.push({ parts: [capParts(f, A(Math.min(o.rFire, 1.9e7)), RG * 1.003, "#241812", { opacity: 0.62, mat: "matte" }), ...ringParts(f, A(Math.min(o.rFire, 1.9e7)), RG * 1.006, "#ff8a2a", 0.14, null, { emit: ["#ff8a2a", live ? 1.3 : 0.5] })] }); lab(Math.min(o.rFire, 1.9e7), "alight to " + fmtDist(o.rFire), "fire", 2.2, 44); }
       if (o.crater && o.crater.Dfr > 120e3) objs.push({ parts: [capParts(f, A(o.crater.Dfr / 2), RG * 1.005, (k) => (k > 0.8 ? "#3a2a22" : "#c2491a"), { emit: ["#ff5a14", 0.5], mat: "matte" })] });
       if (o.rTimber > 60e3 && front > o.rTimber) { objs.push({ parts: ringParts(f, A(o.rTimber), RG * 1.007, "#ff5a4a", 0.12, null, { emit: ["#ff5a4a", 0.6] }) }); lab(o.rTimber, "houses down to " + fmtDist(o.rTimber), "blast", -2.2, 30); }
       if (o.rGlass > 60e3) { if (front < o.rGlass && live) objs.push({ parts: ringParts(f, A(Math.max(1e4, front)), RG * 1.01, "#ffffff", 0.2, null, { emit: ["#ffffff", 1.4] }) }); else { objs.push({ parts: ringParts(f, A(o.rGlass), RG * 1.007, "#bcd3ea", 0.1, null, { emit: ["#bcd3ea", 0.5] }) }); if (A(o.rGlass) < 2.6) lab(o.rGlass, "windows gone to " + fmtDist(o.rGlass), "", 0, 16); } }
-      if (o.sea && R.waveEnd > 150e3) { const rw = Math.min(R.waveEnd, o.sea.rimR + o.sea.speed * Math.max(0, t - R.Tw * 0.55)), a = o.sea.wave(rw); if (rw < R.waveEnd - 1 || live) { objs.push({ parts: ringParts(f, A(rw), RG * 1.008, "#7fe9ff", 0.2, (la, lo) => !isLand(la, lo), { emit: ["#7fe9ff", 1.5] }) }); let lp = null; for (let b = 0; b < 6.28 && !lp; b += 0.3) { const p = around(f, A(rw), b, RG * 1.012), g = x2g(p); if (facing(p) && !isLand(g[0], g[1])) lp = p; } if (lp) hud += svgLabel(lp, "wave " + fmtH(a) + " high, " + fmtDist(rw) + " out", "wave", 58); } }
       if (o.fate === "extinction") objs.push({ parts: [sphere([0, 0, 0], RG * 1.035, "#4a443f", { opacity: Math.min(0.55, R.wt * 0.05), flat: true, mat: "matte", lat: 20, lon: 36 })] });
       objs.push({ parts: ringParts(f, 0.008, RG * 1.008, "#ffffff", 0.14, null, { emit: ["#ffffff", 1] }) });
     }
@@ -124,9 +155,9 @@ function drawGlobe(dtw, objs) {
         const af = Math.min(1.15, o.fireball > 0 ? o.fireball / KK.R_EARTH : 0.35), g = Math.min(1, wt / 1.2), cool = Math.max(0, 1 - Math.max(0, wt - 1.2) / 2.2);
         if (cool > 0.02) objs.push({ parts: [capParts(f, Math.max(0.02, af * g), RG * 1.014, (k) => (k < 0.35 ? "#fff2cc" : k < 0.7 ? "#ffc266" : "#ff8a2e"), { flat: true, emit: ["#ffa040", 0.5 * cool], opacity: 0.85 * cool, mat: "matte" })] });
         const lava = o.fate === "melted" || o.fate === "gone";
-        if (!lava && o.fate === "boiled") { if (as > 0.5 && !globeSt) { globeSt = 1; globeRev++; } objs.push({ parts: [capParts(f, Math.min(Math.PI * 0.999, Math.max(0.05, as * 0.93)), RG * 1.006, "#2a1c14", { opacity: 0.42, mat: "matte" })] }); }
+        if (!lava && o.fate === "boiled") { if (as > 0.5 && !globeSt) setGlobeSt(1); objs.push({ parts: [capParts(f, Math.min(Math.PI * 0.999, Math.max(0.05, as * 0.93)), RG * 1.006, "#2a1c14", { opacity: 0.42, mat: "matte" })] }); }
         if (lava) objs.push({ parts: [capParts(f, Math.min(Math.PI * 0.999, Math.max(0.05, as * 0.93)), RG * 1.005, (k, i) => (hash2(i >> 1, Math.round(k * 30)) > 0.78 ? "#f08a2a" : hash2((i >> 1) * 3, Math.round(k * 30)) > 0.55 ? "#9a2c0c" : "#2e120a"), { emit: ["#ff4a10", 0.3], mat: "matte" })] });
-        else if (o.crater) objs.push({ parts: [capParts(f, Math.min(1.2, o.crater.Dtc / 2 / KK.R_EARTH) * g, RG * 1.006, (k) => (k > 0.82 ? "#3a2a22" : "#d2551c"), { emit: ["#ff5a14", 0.7], mat: "matte" })] });
+        else if (o.crater) objs.push({ parts: [capParts(f, Math.min(1.2, o.crater.Dtc / 2 / KK.R_EARTH) * g, RG * 1.006, (k) => (k > 0.82 ? "#2a1c16" : k > 0.5 ? "#6a2410" : "#a8401a"), { emit: ["#ff5a14", 0.22], mat: "matte" })] });
         if (as < Math.PI) objs.push({ parts: ringParts(f, Math.max(0.03, as), RG * 1.012, "#ffffff", 0.26, null, { emit: ["#ffffff", 1.6] }) });
         const sh = o.fate === "boiled" ? ["#e9eef2", 0.3] : o.fate === "extinction" ? ["#4a443f", 0.5] : null; if (sh) objs.push({ parts: [sphere([0, 0, 0], RG * 1.04, sh[0], { opacity: sh[1] * clamp(as / Math.PI, 0, 1), flat: true, mat: "matte", lat: 20, lon: 36 })] });
         if (rn() < 0.7) { const b = rn() * 6.283, p = around(f, Math.min(Math.PI, as), b, RG * 1.01); puff(p, vmul(vnorm(p), 3 + rn() * 5), { max: 1.2 + rn(), r: 1 + rn() * 2, col: lava ? FIRE : DUST, a: 0.6, add: lava, kind: lava ? 1 : 0, drag: 1 }); }
@@ -189,7 +220,7 @@ function tick(tm) {
   const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx];
   if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
   advance(dtw); spin += dtw;
-  ZOFF = scene === "globe" ? 16 : 0; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : drawLocal(dtw, objs);
+  ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : drawLocal(dtw, objs);
   if (ZOFF) for (const ob of objs) { if (ob.cache) { ob.m = ob.m ? ob.m.slice() : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; ob.m[11] += ZOFF; } else ob.xf = (v) => [v[0], v[1], v[2] + ZOFF]; }
   fxStep(dtw);
   const svg = E.render(objs); sceneG.innerHTML = svg + hud;

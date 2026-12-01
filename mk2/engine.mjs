@@ -123,7 +123,7 @@ export function mk2(stage, P, opt = {}) {
     if (part.emit && part.emit[1] > 0) { const g = lin(part.emit[0]), t = part.emit[1], k = part.emitK ?? 1.6; c = [c[0] + (g[0] - c[0]) * t * 0.7, c[1] + (g[1] - c[1]) * t * 0.7, c[2] + (g[2] - c[2]) * t * 0.7]; er = g[0] * t * k; eg = g[1] * t * k; eb = g[2] * t * k; }
     cr = c[0]; cg = c[1]; cb = c[2];
     const m = part.mat ?? ob.mat ?? E.mat, mm = typeof m === "string" ? MATS[m] || MATS.satin : m;
-    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.flat ? 1 : 0;
+    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.tex ? 2 : part.flat ? 1 : 0;
     ca = part.opacity ?? (m === "glass" ? 0.22 : m === "water" ? 0.55 : 1);
   }
   const SM = Math.cos(0.62); // corners sharper than about 35 degrees stay crisp
@@ -380,7 +380,7 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 in vec3 vPos;in vec3 vNrm;in vec4 vCol;in vec3 vEmi;in vec3 vMat;
 uniform vec3 uR,uU,uT,uL,uLX,uLY,uLZ,uLC;uniform float uLR,uShT;uniform sampler2DShadow uSh;
-uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;
+uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;uniform sampler2D uEarth,uOver;uniform vec4 uGc;
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float shadow(vec3 p,vec3 n,float nl){
@@ -401,8 +401,13 @@ vec3 tone(vec3 c){vec3 x=max(c-.72,0.);c=min(c,.72)+.28*(1.-exp(-x*3.2));return 
 void main(){
   vec3 N=normalize(vNrm);if(dot(N,uT)<0.)N=-N;
   vec3 base=vCol.rgb;float metal=vMat.x,rough=clamp(vMat.y,.05,1.),nv=max(dot(N,uT),0.);
+  vec3 gEm=vec3(0.);float gOn=0.;
+  if(vMat.z>1.5){vec3 q=normalize(vPos-uGc.xyz);vec2 uv=vec2(atan(-q.y,q.x)*.15915494+.5,.5-asin(clamp(q.z,-1.,1.))*.31830989);
+    vec3 tx=pow(textureLod(uEarth,uv,0.).rgb,vec3(2.2));vec4 ov=textureLod(uOver,uv,0.);vec3 oc=pow(ov.rgb,vec3(2.2));
+    float wt=smoothstep(0.,.02,tx.b-max(tx.r,tx.g)*1.2);tx+=wt*vec3(.0,.006,.022);rough=mix(.85,.34,wt);metal=0.;
+    base=mix(tx,oc,ov.a*.8);gEm=oc*ov.a*uGc.w;gOn=1.;}
   vec3 surf,gloss=vec3(0.);
-  if(vMat.z>.5){surf=base;}else{
+  if(vMat.z>.5&&vMat.z<1.5){surf=base;}else{
     float nl=dot(N,uL),sh=nl>0.?shadow(vPos,N,nl):0.,dif=max(nl,0.)*sh;
     vec3 amb=mix(uGnd,uSky,N.z*.5+.5);
     vec3 Hh=normalize(uL+uT);float nh=max(dot(N,Hh),0.);
@@ -413,6 +418,7 @@ void main(){
     gloss=F*D*.25*dif*uKey*1.6+env(reflect(-uT,N),rough)*Fr*mix(.4,1.,sh)*(1.-rough*.55);
     surf=base*(1.-metal)*(amb+uKey*dif);
   }
+  if(gOn>.5){float rim=pow(1.-nv,2.6);surf+=vec3(.16,.4,.95)*rim*.5+gEm;}
   vec3 nvw=vec3(dot(N,uR),dot(N,uU),nv);
   if(uMode==0){
     o0=vec4(tone(surf+gloss+vEmi),1.);
@@ -488,12 +494,13 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   // ---- water: a block of sea with a moving surface. The scene behind it is read back and tinted by how much water the eye looks through ----
   const VS_WATER = `#version 300 es
 layout(location=0) in vec2 aUV;layout(location=1) in vec3 aKN;
-${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];
+${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];uniform sampler2D uProf;uniform vec4 uProfI;
 out vec3 vP;out vec3 vN;out float vKind;out float vCrest;out float vSurf;
 void main(){vec2 xy=mix(uBox.xy,uBox.zw,aUV),w=xy+uOff;vec3 d=vec3(0.),n=vec3(0.,0.,1.);float cr=0.;
 for(int i=0;i<8;i++){float a=uW[i].z;if(a<=0.)continue;float th=dot(uW[i].xy,w)-uW[i].w*uTime+uWq[i].x,s=sin(th),c=cos(th),kk=length(uW[i].xy);vec2 dir=uW[i].xy/kk;
 d.z+=a*s;d.xy+=uWq[i].y*a*dir*c;n.xy-=uW[i].xy*a*c;n.z-=uWq[i].y*kk*a*s;cr+=kk*a*s;}
 for(int i=0;i<6;i++){float w=uRing2[i].x;if(w<=0.)continue;vec2 q=xy-uRing[i].xy;float rr=length(q),dd=rr-uRing[i].z,g=uRing[i].w*exp(-dd*dd/(w*w));d.z+=g;if(rr>1e-4)n.xy+=(q/rr)*g*2.*dd/(w*w);cr+=max(g,0.)*uRing2[i].y;}
+if(uProfI.w>1.5){vec2 q=xy-uProfI.xy;float rr=length(q),f=clamp(rr/uProfI.z,0.,1.)*(uProfI.w-1.),i0=floor(f);float h0=texelFetch(uProf,ivec2(int(i0),0),0).r,h1=texelFetch(uProf,ivec2(int(min(i0+1.,uProfI.w-1.)),0),0).r,sl=(h1-h0)*(uProfI.w-1.)/uProfI.z;d.z+=mix(h0,h1,f-i0);if(rr>1e-4)n.xy-=(q/rr)*sl;cr+=abs(sl)*.55;}
 float e=min(min(aUV.x,1.-aUV.x),min(aUV.y,1.-aUV.y));d.xy*=smoothstep(0.,.05,e);
 vec3 p=vec3(xy+d.xy,d.z);vSurf=d.z;if(aKN.x>1.5)p.z=uZf;
 vKind=aKN.x>.5?1.:0.;vN=vKind>.5?vec3(aKN.yz,0.):n;vCrest=cr;vP=p;gl_Position=clip(scr(p));}`;
@@ -538,7 +545,7 @@ col=mix(col,uFoamCol,clamp(max(max(shore,crest),fm),0.,1.)*.95);
 col=body+uSkyB*.035;col+=uFoamCol*.5*smoothstep(.55,0.,below);col*=mix(1.,.72,smoothstep(0.,1.,below/max(1.,vSurf-uZf)));
 }
 o0=vec4(col,1.);}`;
-  let pWater = null, gW = null, foamTex = null, foamRev = -1;
+  let pWater = null, gW = null, foamTex = null, foamRev = -1, profTex = null;
   function waterMesh(nx, ny) {
     const a = []; const q = (u0, v0, u1, v1) => { a.push(u0, v0, 0, 0, 0, u1, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v1, 0, 0, 0); };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) q(i / nx, j / ny, (i + 1) / nx, (j + 1) / ny);
@@ -559,6 +566,8 @@ o0=vec4(col,1.);}`;
     if (w.foam) { if (!foamTex) { foamTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, foamTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } bindTex(2, foamTex); if (w.foamRev !== foamRev) { foamRev = w.foamRev; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, w.foam); } gl.uniform1i(p.u("uFoam"), 2); }
     gl.uniform1f(p.u("uFoamOn"), w.foam ? 1 : 0); const fr = w.foamRect || [w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0]; gl.uniform4f(p.u("uFoamRect"), fr[0], fr[1], fr[2], fr[3]);
     gl.uniform2f(p.u("uRes"), 1 / T.w, 1 / T.h); gl.uniform4f(p.u("uBox"), w.x0, w.y0, w.x1, w.y1); gl.uniform1f(p.u("uZf"), w.floor); gl.uniform1f(p.u("uTime"), w.t || 0); gl.uniform2f(p.u("uOff"), w.off ? w.off[0] : 0, w.off ? w.off[1] : 0); { const rg = new Float32Array(24), rg2 = new Float32Array(24); (w.rings || []).slice(0, 6).forEach((q, n) => { rg[n * 4] = q[0]; rg[n * 4 + 1] = q[1]; rg[n * 4 + 2] = q[2]; rg[n * 4 + 3] = q[3]; rg2[n * 4] = q[4]; rg2[n * 4 + 1] = q[5] || 0; }); gl.uniform4fv(p.u("uRing"), rg); gl.uniform4fv(p.u("uRing2"), rg2); }
+    { const pf = w.prof; if (!profTex) { profTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, profTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1)); }
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, profTex); if (pf && pf.h) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pf.h.length, 1, 0, gl.RED, gl.FLOAT, pf.h); gl.uniform1i(p.u("uProf"), 5); gl.uniform4f(p.u("uProfI"), pf ? pf.x : 0, pf ? pf.y : 0, pf ? pf.rMax : 1, pf && pf.h ? pf.h.length : 0); gl.activeTexture(gl.TEXTURE0); }
     const W8 = new Float32Array(32), Q8 = new Float32Array(32); (w.waves || []).slice(0, 8).forEach((v, i) => { W8[i * 4] = v[0] * v[2]; W8[i * 4 + 1] = v[1] * v[2]; W8[i * 4 + 2] = v[3]; W8[i * 4 + 3] = v[4]; Q8[i * 4] = v[5] || 0; Q8[i * 4 + 1] = v[6] ?? 0.4; });
     for (let i = 0; i < 8; i++) if (W8[i * 4] === 0 && W8[i * 4 + 1] === 0) W8[i * 4] = 1;
     gl.uniform4fv(p.u("uW"), W8); gl.uniform4fv(p.u("uWq"), Q8);
@@ -611,6 +620,16 @@ o0=vec4(col,1.);}`;
     return r;
   }
   const bindTex = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+  // a picture wrapped round a sphere (E.globe = { img, rev, over, overRev, c: [x, y, z], glow }): parts made with tex: true take their colour from it
+  let blankTex = null, gTex = null, gRev = null, oTex = null, oRev = null;
+  const picTex = (t, src, rep) => { t = t || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  function globeTextures() {
+    if (!blankTex) { blankTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blankTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+    const G = E.globe;
+    if (G && G.img) { if (!gTex || gRev !== G.rev) { gTex = picTex(gTex, G.img, true); gRev = G.rev; } if (G.over && (!oTex || oRev !== G.overRev)) { oTex = picTex(oTex, G.over, true); oRev = G.overRev; } }
+    bindTex(5, G && G.img && gTex ? gTex : blankTex); bindTex(6, G && G.over && oTex ? oTex : blankTex); gl.uniform1i(pMain.u("uEarth"), 5); gl.uniform1i(pMain.u("uOver"), 6);
+    const c = (G && G.c) || [0, 0, 0]; gl.uniform4f(pMain.u("uGc"), c[0], c[1], c[2], G ? G.glow ?? 1 : 0); gl.activeTexture(gl.TEXTURE0);
+  }
   function camUniforms(p, r) {
     const s = Math.min(r.width / W, r.height / H);
     gl.uniform4f(p.u("uCam"), cam.sA, cam.cA, cam.sE, cam.cE); gl.uniform3f(p.u("uOK"), cam.ox, cam.oy, cam.k);
@@ -640,7 +659,7 @@ o0=vec4(col,1.);}`;
     // 2 opaque geometry: colour, glow, normals, depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fA); gl.viewport(0, 0, T.w, T.h);
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 2, [0.5, 0.5, 0, 0]); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain);
+    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain); globeTextures();
     gl.uniform3fv(pMain.u("uR"), cam.r); gl.uniform3fv(pMain.u("uU"), cam.u); gl.uniform3fv(pMain.u("uT"), cam.t); gl.uniform3fv(pMain.u("uL"), Ld);
     gl.uniform1f(pMain.u("uShT"), 2 / SH); bindTex(0, shTex); gl.uniform1i(pMain.u("uSh"), 0);
     const L = E.light;
@@ -665,7 +684,7 @@ o0=vec4(col,1.);}`;
     drawWater(r, lt, Ld);
     // 5 see-through things on top: x-ray shells, glass, lines, sprites
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(pMain.p); bindTex(0, shTex);
+    gl.useProgram(pMain.p); bindTex(0, shTex); globeTextures();
     if (gS.count) { gl.uniform1i(pMain.u("uMode"), 2); gl.bindVertexArray(gS.vao); gl.drawArrays(gl.TRIANGLES, 0, gS.count); }
     if (tRanges.length) { gl.uniform1i(pMain.u("uMode"), 1); gl.bindVertexArray(gT.vao); for (const t of tRanges.sort((a, b) => a.d - b.d)) gl.drawArrays(gl.TRIANGLES, t.start, t.count); }
     if (gL.count) { gl.useProgram(pLine.p); camUniforms(pLine, r); gl.uniform1f(pLine.u("uAddOK"), 1); gl.bindVertexArray(gL.vao); gl.drawArrays(gl.TRIANGLES, 0, gL.count); }

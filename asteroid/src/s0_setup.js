@@ -16,8 +16,24 @@ const isLand = (lat, lon) => { const j = clamp(Math.floor((90 - lat) * (MASK_H /
 const walk = (lat, lon, b, d) => { const a = d / KK.R_EARTH, f = lat * DEG, l = lon * DEG, f2 = Math.asin(clamp(Math.sin(f) * Math.cos(a) + Math.cos(f) * Math.sin(a) * Math.cos(b), -1, 1)), l2 = l + Math.atan2(Math.sin(b) * Math.sin(a) * Math.cos(f), Math.cos(a) - Math.sin(f) * Math.sin(f2)); return [f2 / DEG, ((l2 / DEG + 540) % 360) - 180]; };
 // how far to the nearest coast (m): the first ring of sample points on which the map changes from what is under the target
 const coastDist = (lat, lon) => { const here = isLand(lat, lon); for (let d = 30e3; d < 6000e3; d *= 1.18) for (let k = 0; k < 24; k++) { const q = walk(lat, lon, (k / 24) * 6.2832, d); if (isLand(q[0], q[1]) !== here) return d; } return 6000e3; };
-// the sea is not one depth, and there is no chart in here: open ocean at the mean depth, shelving towards the coast. A guess, and labelled as one.
-const seaDepth = (lat, lon) => { const c = coastDist(lat, lon); return Math.round(lerpN(150, KK.OCEAN_DEPTH, sstepN(20e3, 420e3, c))); };
+// ---- the picture of the Earth, and the depth of the sea read off it ----
+// NASA's Blue Marble has the sea floor shaded in: pale blue on the shelves, near black over the abyss. That shade is the only chart in here.
+// It is pinned to a handful of typical depths (shelf seas about 100 m, mid-ocean ridges about 2,800 m, abyssal plains about 5,500 m), so trust it to a factor of two.
+const LUM_DEPTH = [[0, 6500], [6, 5500], [18, 3800], [27, 2800], [39, 2000], [62, 100], [90, 40]];
+const depthOfLum = (l) => { for (let i = 1; i < LUM_DEPTH.length; i++) if (l <= LUM_DEPTH[i][0]) { const a = LUM_DEPTH[i - 1], b = LUM_DEPTH[i]; return a[1] + ((b[1] - a[1]) * (l - a[0])) / (b[0] - a[0]); } return 40; };
+let DEPTH = null, EPIX = null, earthOK = false, dryCanvas = null;
+const earthImg = new Image(), overCv = document.createElement("canvas"); overCv.width = MASK_W; overCv.height = MASK_H; const overCx = overCv.getContext("2d"), overPix = overCx.createImageData(MASK_W, MASK_H);
+earthImg.onload = () => {
+  const cv = document.createElement("canvas"); cv.width = MASK_W; cv.height = MASK_H; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(earthImg, 0, 0, MASK_W, MASK_H); EPIX = cx.getImageData(0, 0, MASK_W, MASK_H).data;
+  DEPTH = new Float32Array(MASK_W * MASK_H);
+  for (let c = 0; c < MASK_W * MASK_H; c++) { if (MASK[c]) continue; const r = EPIX[c * 4], g = EPIX[c * 4 + 1], b = EPIX[c * 4 + 2]; DEPTH[c] = Math.min(r, g, b) > 120 ? KK.OCEAN_DEPTH : b < Math.max(r, g) ? 60 : depthOfLum(0.3 * r + 0.6 * g + 0.1 * b); }      // under sea ice there is no reading: the mean is used
+  earthOK = true; globeRev++; E.globe = { img: earthImg, rev: 1, over: overCv, overRev: 0, c: [0, 0, ZOFF], glow: 1.2 }; if (!run) aimText();
+};
+earthImg.src = D.EARTH;
+const cellOf = (lat, lon) => clamp(Math.floor((90 - lat) * (MASK_H / 180)), 0, MASK_H - 1) * MASK_W + ((((Math.floor((lon + 180) * (MASK_W / 360)) % MASK_W) + MASK_W) % MASK_W));
+const seaDepth = (lat, lon) => { if (!DEPTH) return KK.OCEAN_DEPTH; let s = 0, n = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const d = DEPTH[cellOf(lat + dj * 0.5, lon + di * 0.5)]; if (d > 0) { s += d; n++; } } return n ? Math.round(s / n / 10) * 10 : 60; };
+// the Earth with its seas boiled off: the same picture with the blue taken out, so the sea floor shows as rock
+function dryEarth() { if (dryCanvas || !earthOK) return dryCanvas; const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 512; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(earthImg, 0, 0, 1024, 512); const im = cx.getImageData(0, 0, 1024, 512), d = im.data; for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (b > Math.max(r, g) * 1.15 && Math.min(r, g, b) < 120) { const l = 0.3 * r + 0.6 * g + 0.1 * b; d[i] = 58 + l * 1.5; d[i + 1] = 44 + l * 1.2; d[i + 2] = 34 + l * 0.9; } else { d[i] = r * 0.62 + 30; d[i + 1] = g * 0.5 + 22; d[i + 2] = b * 0.45 + 16; } } cx.putImageData(im, 0, 0); dryCanvas = cv; return cv; }
 const placeName = (lat, lon, land) => {
   const B = (a0, a1, o0, o1) => lat >= a0 && lat <= a1 && lon >= o0 && lon <= o1;
   if (land) {

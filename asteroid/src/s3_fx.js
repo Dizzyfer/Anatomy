@@ -11,7 +11,7 @@ function fxStep(dt) {
 const FIRE = "#ffb14a", HOT = "#fff1c9", SMOKE = lightTheme ? "#4a4a4f" : "#6d7078", DUST = lightTheme ? "#9a8a70" : "#a89a82", STEAMC = lightTheme ? "#ffffff" : "#d5dde6";
 const fill = (t, o) => { for (const k in o) t = t.split("#" + k).join(o[k]); return t; };
 const tell = (t, first) => { if (first) { storyQ = []; storyAt = now; say(t); } else storyQ.push(t); };
-function storyTick() { if (storyQ.length && now - storyAt > 4.6) { storyAt = now; say(storyQ.shift()); } }
+function storyTick() { if (storyQ.length && now - storyAt > 3.9) { storyAt = now; say(storyQ.shift()); } }
 const isoZ = (p) => iso([p[0], p[1], p[2] + ZOFF]);
 const svgLabel = (p, text, cls, dy) => { const q = isoZ(p); return '<g><path class="lead ' + (cls || "") + '" d="M' + q[0].toFixed(1) + " " + (q[1] - 3).toFixed(1) + "V" + (q[1] - (dy || 22)).toFixed(1) + '"/><text class="tag ' + (cls || "") + '" x="' + q[0].toFixed(1) + '" y="' + (q[1] - (dy || 22) - 5).toFixed(1) + '" text-anchor="middle">' + text + "</text></g>"; };
 const svgLine = (a, b, cls) => { const p = isoZ(a), q = isoZ(b); return '<path class="rule ' + (cls || "") + '" d="M' + p[0].toFixed(1) + " " + p[1].toFixed(1) + "L" + q[0].toFixed(1) + " " + q[1].toFixed(1) + '"/>'; };
@@ -29,7 +29,7 @@ function card(R) {
     if (o.rTimber > 200) add("Houses down to", o.rTimber > 1.9e7 ? "everywhere" : fmtDist(o.rTimber));
     if (o.rGlass > 200) add("Windows gone to", o.rGlass > 1.9e7 ? "everywhere" : fmtDist(o.rGlass));
     if (o.quake > 3 && !o.airburst) add("Quake", "magnitude " + o.quake.toFixed(1));
-    if (o.sea && o.sea.rimA > 0.5) { add("Wave at 100 km", fmtH(o.sea.wave(1e5))); add("At the coast", fmtH(o.sea.wave(Math.max(R.coast, o.sea.rimR))) + ", " + fmtDist(R.coast) + " away"); }
+    if (R.law) { add("Wave at 100 km", fmtH(R.law.at(1e5))); add("At 1,000 km", fmtH(R.law.at(1e6))); add("Travels at", Math.round((R.law.speed * 3.6) / 10) * 10 + " km/h"); if (R.oc && R.phase !== "main") { add("Highest at sea now", fmtH(R.seaMax || 0)); add("Worst at a coast", R.worst > 0.3 ? fmtH(R.worst) : "nothing yet"); } }
     if (o.fate !== "local") add("The planet", o.fate === "gone" ? "destroyed" : o.fate === "melted" ? "surface melted" : o.fate === "boiled" ? "oceans boiled" : "mass extinction");
   }
   const h = rows.join(""); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; el.hidden = false; }

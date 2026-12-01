@@ -15,7 +15,11 @@ function earthCol(lat, lon, st) {
   const dj = (n - 0.5) * 7, dk = (n2 - 0.5) * 5; for (const d of DESERTS) if (inBox(lat + dj, lon + dk, d[0], d[1], d[2], d[3])) return mixHex("#cfae74", "#b8905a", n2);
   const a = Math.abs(lat); return a < 14 ? mixHex("#2c6a34", "#3d8040", n2) : a < 36 ? mixHex("#5d8a3e", "#8a9a52", n) : a < 56 ? mixHex("#4c7c3a", "#6f8f4a", n2) : mixHex("#56705a", "#7d8a5a", n);
 }
+const PAL6 = ["#0b2a5a", "#1f5f9f", "#3d6b35", "#b59a63", "#e8eef2", "#6b6a4a"], PAL6V = PAL6.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+// nearest of six plain colours to the picture at a place: what the pieces of a broken Earth are painted with
+function palAt(lat, lon) { if (!EPIX) return isLand(lat, lon) ? 2 : 0; const c = cellOf(lat, lon) * 4, r = EPIX[c], g = EPIX[c + 1], b = EPIX[c + 2]; let best = 0, bd = 1e9; for (let i = 0; i < 6; i++) { const d = Math.pow(r * 1.6 - PAL6V[i][0], 2) + Math.pow(g * 1.6 - PAL6V[i][1], 2) + Math.pow(b * 1.6 - PAL6V[i][2], 2); if (d < bd) { bd = d; best = i; } } return best; }
 function globeParts(st) {
+  if (earthOK) return [sphere([0, 0, 0], RG, "#164a85", { tex: true, lat: 56, lon: 112, mat: "satin" })];
   const rings = [], vcol = [], NLAT = 120, NLON = 240;
   for (let j = 0; j <= NLAT; j++) { const lat = 90 - (j / NLAT) * 180, ring = [], cols = [], la = clamp(lat, -89.5, 89.5); for (let i = 0; i < NLON; i++) { const lon = -180 + (i / NLON) * 360; ring.push(g2x(lat, lon, RG)); cols.push(earthCol(la, lon, st)); } rings.push(ring); vcol.push(cols); }
   return [loft(rings, "#164a85", { vcol, crease: 0.2, mat: "satin", rough: 0.6 })];
@@ -48,10 +52,10 @@ function buildFragments() {
   const split = (fs) => fs.flatMap(([a, b, c]) => { const ab = vnorm(vadd(a, b)), bc = vnorm(vadd(b, c)), ca = vnorm(vadd(c, a)); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
   F = split(F); const RI = RG * 0.52;
   FRAGS = F.map(([a, b, c], n) => {
-    const cdir = vnorm(vadd(vadd(a, b), c)), c0 = vmul(cdir, RG * 0.78), loc = (p) => vsub(p, c0), small = split(split(split([[a, b, c]]))), land = [], sea = [], ice = [];
-    for (const [p, q, r] of small) { const g = x2g(vadd(vadd(p, q), r)), col = earthCol(clamp(g[0], -89, 89), g[1], 0), tri = [loc(vmul(p, RG)), loc(vmul(q, RG)), loc(vmul(r, RG))]; (isLand(g[0], g[1]) ? (col.charAt(1) === "e" || col.charAt(1) === "d" ? ice : land) : sea).push(tri); }
+    const cdir = vnorm(vadd(vadd(a, b), c)), c0 = vmul(cdir, RG * 0.78), loc = (p) => vsub(p, c0), small = split(split(split(split([[a, b, c]])))), grp = PAL6.map(() => []);
+    for (const [p, q, r] of small) { const g = x2g(vadd(vadd(p, q), r)); grp[palAt(clamp(g[0], -89, 89), g[1])].push([loc(vmul(p, RG)), loc(vmul(q, RG)), loc(vmul(r, RG))]); }
     const side = [], inner = [loc(vmul(a, RI)), loc(vmul(b, RI)), loc(vmul(c, RI))]; for (const [p, q] of [[a, b], [b, c], [c, a]]) { side.push([loc(vmul(p, RG)), loc(vmul(q, RG)), loc(vmul(q, RI))], [loc(vmul(p, RG)), loc(vmul(q, RI)), loc(vmul(p, RI))]); }
-    const parts = []; if (sea.length) parts.push(tris(sea, "#164a85", { mat: "satin" })); if (land.length) parts.push(tris(land, "#4f7f3a", { mat: "matte" })); if (ice.length) parts.push(tris(ice, "#e6edf2", { mat: "matte" }));
+    const parts = []; grp.forEach((g, i) => { if (g.length) parts.push(tris(g, PAL6[i], { mat: i < 2 ? "satin" : "matte" })); });
     parts.push(tris(side, "#b23c12", { flat: true, emit: ["#ff5a14", 0.1], mat: "matte" }), tris([inner], "#f0903a", { flat: true, emit: ["#ff9a3a", 0.22], mat: "matte" }));
     return { parts, c0, dir: cdir, ax: vnorm([hash1(n * 3.1) - 0.5, hash1(n * 5.7) - 0.5, hash1(n * 9.3) - 0.5]), w: (hash1(n * 2.3) - 0.5) * 2.4, k: 0.55 + 0.9 * hash1(n * 7.7) };
   });
