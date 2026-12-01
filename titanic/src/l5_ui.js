@@ -1,0 +1,17 @@
+function syncUI() {
+  const bd = bergDims(cfg.berg), hs = seaHs(cfg.sea);
+  $("kn").value = cfg.kn; $("kn-out").textContent = cfg.kn.toFixed(1) + " kn"; $("sea").value = cfg.sea; $("sea-out").textContent = D.SEA.NAME[cfg.sea] + (hs > 0 ? ", " + hs.toFixed(1) + " m" : ""); $("berg").value = cfg.berg; $("berg-out").textContent = D.BERG.NAME[cfg.berg] + ", " + bd.hgt.toFixed(0) + " m high";
+  $("helm").setAttribute("aria-pressed", String(!!cfg.helm)); $("helm").textContent = cfg.helm ? "Hard over (what they did)" : "Hold course (ram it)";
+  $("night").setAttribute("aria-pressed", String(isNight()));
+}
+const setCfg = (k, v) => { cfg[k] = v; syncUI(); fresh(); };      // touching a dial puts a new ship on the sea
+$("kn").addEventListener("input", (e) => setCfg("kn", +e.target.value)); $("sea").addEventListener("input", (e) => setCfg("sea", +e.target.value)); $("berg").addEventListener("input", (e) => setCfg("berg", +e.target.value));
+$("helm").addEventListener("click", () => setCfg("helm", cfg.helm ? 0 : 1));
+$("night").addEventListener("click", () => { Object.assign(cfg, D.NIGHT); syncUI(); go(); });
+$("go").addEventListener("click", () => go()); $("reset").addEventListener("click", () => fresh());
+window.__fig = { E, x: setX, get S() { return S; }, cfg, go, fresh, set: (o) => { Object.assign(cfg, o); syncUI(); fresh(); }, hold: (v) => { hold = v; }, state: () => (S ? { phase: S.phase, t: S.t, tHit: S.tHit, rate: simRate, crush: S.dm.crush, trim: S.bodies[0].th * 57.3, bodies: S.bodies.length, ev: S.events.map((e) => e.name).join(",") } : null) };
+stage.addEventListener("keydown", (ev) => {
+  const k = ev.key.toLowerCase(), f = { " ": () => go(), n: () => { Object.assign(cfg, D.NIGHT); syncUI(); go(); }, h: () => setCfg("helm", cfg.helm ? 0 : 1), r: () => fresh(), x: () => setX(!E.xrayOn), arrowright: () => setCfg("kn", Math.min(50, cfg.kn + 0.5)), arrowleft: () => setCfg("kn", Math.max(2, cfg.kn - 0.5)), arrowup: () => setCfg("berg", Math.min(5, cfg.berg + 1)), arrowdown: () => setCfg("berg", Math.max(0, cfg.berg - 1)), s: () => setCfg("sea", (cfg.sea + 1) % 7) }[k];
+  if (f) { ev.preventDefault(); f(); }
+});
+syncUI(); fresh(); requestAnimationFrame(tick);

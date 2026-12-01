@@ -1,0 +1,74 @@
+// ===================== running it =====================
+const $ = (id) => document.getElementById(id);
+let axGoal = 0, idle = null, roll = 0, dmgRev = 0, lastAssess = -1, lightsOn = true, fallen = [false, false, false, false], last = performance.now(), hold = false;
+function fresh() {      // back to steaming along with nothing in the way
+  S = null; running = false; verdict = ""; simRate = 1; fallen = [false, false, false, false]; lightsOn = true; dmgRev++;
+  for (const c of COMP) { c.V = 0; c.holes = []; c.w = -1e9; } for (const k of BULK) k.gone = false;
+  idle = { body: makeBody(0, NS), sp: makeShipPlan(cfg.kn), dm: null }; idle.sp.X = frame[0]; idle.sp.Y = frame[1];
+  setWaves(seaHs(cfg.sea)); fxReset(); storyQ = []; labels = []; say(D.TEXT.idle);
+}
+function go() { fresh(); S = newSim(cfg); S.sp.X = frame[0]; S.sp.Y = frame[1]; S.bg.X += frame[0]; S.bg.Y += frame[1]; running = true; idle = null; setWaves(S.hs); tell(fill(cfg.helm ? D.TEXT.sightHelm : D.TEXT.sightRam, { D: Math.round(S.sight), K: cfg.kn, T: Math.round(S.sight / (cfg.kn * D.KN)) }), true); }
+const stepSize = (S, budget) => { const sp = S.sp; if (S.phase === "hit" || (S.phase === "run" && Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) < S.bg.rmax + LOA * 0.62 + 5)) return 1 / 240; if (S.phase === "run") return 1 / 30; return budget >= 0.25 ? 0.25 : budget >= 0.05 ? 0.05 : 1 / 60; };
+function advance(dt) {
+  if (!S || hold) return;
+  const sp = S.sp, b0 = S.bodies[0]; let rate = 1;
+  const etaF = (xb, b) => etaW(sp.X + (b.X + (b.xcg - xb) * Math.cos(b.th)) * Math.cos(sp.psi), sp.Y + (b.X + (b.xcg - xb)) * Math.sin(sp.psi), seaT);
+  if (S.done) {      // the story is over, but the sea is not
+    if (S.phase === "miss") { sp.helm = 0; steer(sp, dt, S.t); sp.r += (-0.03 * sp.psi - sp.r) * Math.min(1, dt * 0.4); planStep(sp, S.bg, dt); S.t += dt; bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
+    if (S.phase === "float") { bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false); }
+    return;
+  }
+  if (S.phase === "run") bodyStep(b0, Math.min(dt, 0.05), (xb) => etaF(xb, b0), false);
+  if (S.phase === "run") { const gap = Math.hypot(S.bg.X - sp.X, S.bg.Y - sp.Y) - S.bg.rmax - b0.xcg, eta = gap / Math.max(1, sp.u); rate = clamp(eta / 8, 1, 12); }
+  else if (S.phase === "flood") { let om = 1e-9, vz = 1e-9; for (const b of S.bodies) if (!b.sunk) { om = Math.max(om, Math.abs(b.om)); vz = Math.max(vz, Math.abs(b.vz)); } rate = clamp(Math.min(0.02 / om, 1.6 / vz), 1, 900); if (S.tBreak > 0) rate = S.t - S.tBreak < 25 ? Math.min(rate, 3) : clamp(rate, 9, 40); }
+  else if (S.phase === "plunge") rate = 1.6;
+  if (S.slowUntil && now < S.slowUntil) rate = Math.min(rate, 30);
+  if (S.phase === "flood" && S.slowBerg && now < S.slowBerg) rate = Math.min(rate, 5);      // let the berg slide astern at a speed you can watch
+  simRate += (rate - simRate) * Math.min(1, dt * (rate < simRate ? 6 : 1.2)); S.realtime = simRate < 4;
+  S.acc += dt * simRate; const eta = etaF;
+  let n = 0, ne = S.events.length; while (n++ < 700 && !S.done) { const h = stepSize(S, dt * simRate); if (S.acc < h) break; simTick(S, h, eta); S.acc -= h; }
+  if (S.acc > 2) S.acc = 2;
+  for (let i = ne; i < S.events.length; i++) onEvent(S.events[i]);
+  if (S.tHit >= 0 && S.assessT !== lastAssess) { lastAssess = S.assessT; dmgRev++; }
+}
+function onEvent(e) { if (e.name === "assess") S.slowBerg = now + 4.5; fxEvent(e); }
+// ---- the picture ----
+function shipObjects(sim, out) {
+  const sp = sim.sp, dm = sim.dm, crush = dm ? dm.crush : 0, xr = E.xrayOn;
+  E.water.holes = [];
+  for (const b of sim.bodies) {
+    const xa = b.s0 * DXS, xb2 = b.s1 * DXS, lift = (!S || S.tHit < 0) ? Math.max(0, sp.u / D.KN - 26) : 0; b.th -= lift * 0.0022; b.zc += lift * 0.035; const m = bodyMatrix(b, sp, roll * (b.piece ? 0.4 : 1)); b.th += lift * 0.0022; b.zc -= lift * 0.035;      // past anything her engines could do she starts to plane. Don't ask.
+    b.mat = m;
+    out.push({ cache: "hull" + b.s0 + "_" + b.s1, rev: dmgRev * 4 + (lightsOn ? 1 : 0) + fallen.reduce((a, f, i) => a + (f ? 8 << i : 0), 0) * 1000, m, parts: () => [hullLoft(xa, xb2, dm, crush, b.s0 > 0, b.s1 < NS, true, E.xrayOn), ...topsides(xa, xb2, lightsOn, fallen), ...sternGear(xa, xb2), ...innards(xa, xb2)] });
+    if (xr && !b.sunk) { const c = applyM(m, [-(xa + xb2) * 0.5 * U, 0, TD * U]); E.water.holes.push({ x: c[0], y: c[1], L: (xb2 - xa) * 0.5 * U * Math.cos(b.th), B: BH2 * U * 0.97, a: Math.atan2(m[3], m[0]) }); }
+    if (xr) for (const c of b.comps) if (c.V > 1) out.push({ parts: [floodBox(b, c, m)] });
+  }
+}
+// the water inside one compartment: level with the world, whatever the ship is doing
+function floodBox(b, c, m) {
+  const x0 = Math.max(c.x0, b.s0 * DXS) + 0.3, x1 = Math.min(c.x1, b.s1 * DXS) - 0.3, cs = Math.max(0.12, Math.cos(b.th)), P = [];
+  for (const x of [x0, x1]) { const k = keelH(x), top = Math.min(deckH(x), Math.max(k + 0.05, (c.w - keelZ(b, x)) / cs)), bw = halfB(x, Math.max(k + 1, top * 0.6)) * 0.94; P.push([applyM(m, [-x * U, -bw * U, k * U]), applyM(m, [-x * U, bw * U, k * U]), applyM(m, [-x * U, bw * U, top * U]), applyM(m, [-x * U, -bw * U, top * U])]); }
+  const [A, B] = P, q = (a, b2, c2, d) => [[a, b2, c2], [a, c2, d]];
+  return tris([...q(A[0], A[1], A[2], A[3]), ...q(B[0], B[1], B[2], B[3]), ...q(A[0], B[0], B[3], A[3]), ...q(A[1], B[1], B[2], A[2]), ...q(A[3], A[2], B[2], B[3])], lightTheme ? "#2f8fd0" : "#3aa0e8", { mat: "water", opacity: 0.55, flat: true });
+}
+function drawFrame(dt) {
+  const sim = S || idle, sp = sim.sp, b0 = sim.bodies ? sim.bodies[0] : sim.body;
+  if (!S) { sp.u += (cfg.kn * D.KN - sp.u) * Math.min(1, dt); sp.X += sp.u * dt; bodyStep(idle.body, Math.min(dt, 0.05), (xb) => etaW(sp.X + (idle.body.xcg - xb), sp.Y, seaT), false); idle.bodies = [idle.body]; }
+  frame[0] = sp.X; frame[1] = sp.Y; axGoal = S && S.tHit >= 0 && S.phase !== "hit" ? (S.dm.crush > 8 && !S.cfg.helm ? 20 : 4) : D.TANK.ax0; TK.ax += (axGoal - TK.ax) * Math.min(1, dt * 0.5);
+  const hs = S ? S.hs : seaHs(cfg.sea), wl = etaW(sp.X, sp.Y - 20, seaT) - etaW(sp.X, sp.Y + 20, seaT), heel = S && S.phase === "run" ? -sp.r * sp.u * 0.55 : 0;
+  roll += ((wl * 0.02 + heel + (S ? listOf(S) : 0)) - roll) * Math.min(1, dt * 2);
+  waterUniforms();
+  const objs = [{ parts: seabed() }];
+  if (S && !S.bg.gone) objs.push({ parts: bergParts(S.bg, [0, 0]) });
+  shipObjects(sim, objs);
+  fxDraw(dt, sim, objs);
+  const svg = E.render(objs);
+  sceneG.innerHTML = svg + hud(sim);
+  drawTray(sim); readOut(sim);
+}
+const listOf = (S) => { if (S.tHit < 0 || !S.cfg.helm) return 0; const t = S.t - S.tHit; return -0.06 * Math.exp(-t / 2400) * Math.min(1, t / 30) * Math.min(1, (S.area || 1) / 1); };      // the starboard side fills first, so she leans that way for a while
+function tick(t) {
+  const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; now += dt; seaT += dt;
+  advance(dt); drawFrame(dt);
+  requestAnimationFrame(tick);
+}

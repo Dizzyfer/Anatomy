@@ -485,6 +485,89 @@ vec4 A=.5*(texture(uC,vUv+dir*(1./3.-.5))+texture(uC,vUv+dir*(2./3.-.5)));vec4 B
 vec4 c=(lB<lMin||lB>lMax)?A:B;
 vec3 bl=(texture(uB1,vUv).rgb*.55+texture(uB2,vUv).rgb*.8+texture(uB3,vUv).rgb*1.)*uBloom;
 o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
+  // ---- water: a block of sea with a moving surface. The scene behind it is read back and tinted by how much water the eye looks through ----
+  const VS_WATER = `#version 300 es
+layout(location=0) in vec2 aUV;layout(location=1) in vec3 aKN;
+${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];
+out vec3 vP;out vec3 vN;out float vKind;out float vCrest;out float vSurf;
+void main(){vec2 xy=mix(uBox.xy,uBox.zw,aUV),w=xy+uOff;vec3 d=vec3(0.),n=vec3(0.,0.,1.);float cr=0.;
+for(int i=0;i<8;i++){float a=uW[i].z;if(a<=0.)continue;float th=dot(uW[i].xy,w)-uW[i].w*uTime+uWq[i].x,s=sin(th),c=cos(th),kk=length(uW[i].xy);vec2 dir=uW[i].xy/kk;
+d.z+=a*s;d.xy+=uWq[i].y*a*dir*c;n.xy-=uW[i].xy*a*c;n.z-=uWq[i].y*kk*a*s;cr+=kk*a*s;}
+float e=min(min(aUV.x,1.-aUV.x),min(aUV.y,1.-aUV.y));d.xy*=smoothstep(0.,.05,e);
+vec3 p=vec3(xy+d.xy,d.z);vSurf=d.z;if(aKN.x>1.5)p.z=uZf;
+vKind=aKN.x>.5?1.:0.;vN=vKind>.5?vec3(aKN.yz,0.):n;vCrest=cr;vP=p;gl_Position=clip(scr(p));}`;
+  const FS_WATER = `#version 300 es
+precision highp float;
+in vec3 vP;in vec3 vN;in float vKind;in float vCrest;in float vSurf;
+uniform sampler2D uPre,uD,uFoam;uniform vec2 uRes,uDep,uOff;uniform vec3 uT,uL,uR,uU;uniform vec4 uBox,uFoamRect;uniform float uZf,uTime,uRip,uCrest,uHoleOn,uFoamOn;
+uniform vec3 uDeep,uShal,uSkyA,uSkyB,uSun,uAbs,uFoamCol;uniform vec4 uHole[3];uniform vec4 uHole2[3];
+layout(location=0) out vec4 o0;
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+void main(){
+vec2 suv=gl_FragCoord.xy*uRes;float d=texture(uD,suv).r,zw=uDep.x-(gl_FragCoord.z*2.-1.)*uDep.y,zs=uDep.x-(d*2.-1.)*uDep.y;
+if(zs>zw+.03)discard;
+bool top=vKind<.5;vec3 N=normalize(vN);
+if(!top&&dot(N,uT)<=0.)discard;
+vec2 wxy=vP.xy+uOff;
+if(top&&uHoleOn>.5){for(int i=0;i<3;i++){if(uHole[i].z<=0.)continue;vec2 q=vP.xy-uHole[i].xy,l=vec2(q.x*uHole2[i].x+q.y*uHole2[i].y,-q.x*uHole2[i].y+q.y*uHole2[i].x);l.x-=uHole2[i].z;float f=abs(l.x)/uHole[i].z;if(f<1.&&abs(l.y)<uHole[i].w*(1.-f*f*f*f))discard;}}
+float thick=d>=.99999?1e4:zw-zs;
+vec3 rd=-uT;float tx=1e4;if(rd.z<0.)tx=min(tx,(uZf-vP.z)/rd.z);
+if(rd.x>1e-4)tx=min(tx,(uBox.z-vP.x)/rd.x);else if(rd.x<-1e-4)tx=min(tx,(uBox.x-vP.x)/rd.x);
+if(rd.y>1e-4)tx=min(tx,(uBox.w-vP.y)/rd.y);else if(rd.y<-1e-4)tx=min(tx,(uBox.y-vP.y)/rd.y);
+float path=min(thick,max(tx,0.));
+if(top){float r1=n2(wxy*.9+vec2(uTime*.7,uTime*.4)),r2=n2(wxy*2.3-vec2(uTime*.9,uTime*1.3));N=normalize(N+vec3((r1-.5),(r2-.5),0.)*uRip);}
+vec2 off=vec2(dot(N,uR),-dot(N,uU))*.012*clamp(path*.08,0.,1.)*(top?1.:.25);
+vec2 s2=suv+off;float d2=texture(uD,s2).r;if(uDep.x-(d2*2.-1.)*uDep.y>zw)s2=suv;
+vec4 sc=texture(uPre,s2);
+vec3 Tr=exp(-path*uAbs);float below=top?0.:max(vSurf-vP.z,0.);
+vec3 deep=mix(uShal,uDeep,1.-exp(-(path*.022+below*.03)));
+vec3 body=sc.rgb*Tr+deep*(1.-Tr*sc.a);
+vec3 col;
+if(top){
+float nv=max(dot(N,uT),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-uT,N);
+vec3 sky=mix(uSkyB,uSkyA,clamp(R.z*1.4,0.,1.));
+col=mix(body,sky,F)+uSun*pow(max(dot(R,uL),0.),160.)+uShal*.1*(dot(N.xy,uL.xy));
+float ns=n2(wxy*1.7+uTime*.3)*.6+n2(wxy*4.1-uTime*.5)*.4;
+float shore=d>=.99999?0.:smoothstep(1.1,0.,thick)*smoothstep(.25,.75,ns+.25);
+float crest=smoothstep(uCrest,uCrest+.3,vCrest+ns*.25-.12)*smoothstep(.3,.7,ns);
+float fm=0.;if(uFoamOn>.5){vec2 fu=(vP.xy-uFoamRect.xy)/uFoamRect.zw;if(fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){float f=texture(uFoam,fu).r;fm=smoothstep(.12,.6,f*(.55+ns*.9));}}
+col=mix(col,uFoamCol,clamp(max(max(shore,crest),fm),0.,1.)*.95);
+}else{
+col=body+uSkyB*.035;col+=uFoamCol*.5*smoothstep(.55,0.,below);col*=mix(1.,.72,smoothstep(0.,1.,below/max(1.,vSurf-uZf)));
+}
+o0=vec4(col,1.);}`;
+  let pWater = null, gW = null, foamTex = null, foamRev = -1;
+  function waterMesh(nx, ny) {
+    const a = []; const q = (u0, v0, u1, v1) => { a.push(u0, v0, 0, 0, 0, u1, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v1, 0, 0, 0); };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) q(i / nx, j / ny, (i + 1) / nx, (j + 1) / ny);
+    const wall = (u0, v0, u1, v1, nxx, nyy) => { a.push(u0, v0, 1, nxx, nyy, u1, v1, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 2, nxx, nyy); };
+    for (let i = 0; i < nx; i++) { wall(i / nx, 0, (i + 1) / nx, 0, 0, -1); wall(i / nx, 1, (i + 1) / nx, 1, 0, 1); }
+    for (let j = 0; j < ny; j++) { wall(0, j / ny, 0, (j + 1) / ny, -1, 0); wall(1, j / ny, 1, (j + 1) / ny, 1, 0); }
+    const g = mkVao([2, 3], 5); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); g.count = a.length / 5; g.key = nx + "x" + ny; return g;
+  }
+  function drawWater(r, lt, Ld) {
+    const w = E.water; if (!w || !w.on) return;
+    if (!pWater) pWater = prog(VS_WATER, FS_WATER);
+    const key = (w.nx || 120) + "x" + (w.ny || 48); if (!gW || gW.key !== key) gW = waterMesh(w.nx || 120, w.ny || 48);
+    // copy what has been drawn so far, so the water can look through itself at it
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.fB0); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fPre); gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fW); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const p = pWater; gl.useProgram(p.p); camUniforms(p, r);
+    bindTex(0, T.pre); gl.uniform1i(p.u("uPre"), 0); bindTex(1, T.dep); gl.uniform1i(p.u("uD"), 1);
+    if (w.foam) { if (!foamTex) { foamTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, foamTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } bindTex(2, foamTex); if (w.foamRev !== foamRev) { foamRev = w.foamRev; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, w.foam); } gl.uniform1i(p.u("uFoam"), 2); }
+    gl.uniform1f(p.u("uFoamOn"), w.foam ? 1 : 0); const fr = w.foamRect || [w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0]; gl.uniform4f(p.u("uFoamRect"), fr[0], fr[1], fr[2], fr[3]);
+    gl.uniform2f(p.u("uRes"), 1 / T.w, 1 / T.h); gl.uniform4f(p.u("uBox"), w.x0, w.y0, w.x1, w.y1); gl.uniform1f(p.u("uZf"), w.floor); gl.uniform1f(p.u("uTime"), w.t || 0); gl.uniform2f(p.u("uOff"), w.off ? w.off[0] : 0, w.off ? w.off[1] : 0);
+    const W8 = new Float32Array(32), Q8 = new Float32Array(32); (w.waves || []).slice(0, 8).forEach((v, i) => { W8[i * 4] = v[0] * v[2]; W8[i * 4 + 1] = v[1] * v[2]; W8[i * 4 + 2] = v[3]; W8[i * 4 + 3] = v[4]; Q8[i * 4] = v[5] || 0; Q8[i * 4 + 1] = v[6] ?? 0.4; });
+    for (let i = 0; i < 8; i++) if (W8[i * 4] === 0 && W8[i * 4 + 1] === 0) W8[i * 4] = 1;
+    gl.uniform4fv(p.u("uW"), W8); gl.uniform4fv(p.u("uWq"), Q8);
+    gl.uniform3fv(p.u("uT"), cam.t); gl.uniform3fv(p.u("uR"), cam.r); gl.uniform3fv(p.u("uU"), cam.u); gl.uniform3fv(p.u("uL"), Ld);
+    const c = lt ? w.light || w.pal : w.pal; for (const k of ["Deep", "Shal", "SkyA", "SkyB", "Sun", "Abs", "FoamCol"]) gl.uniform3fv(p.u("u" + k), c[k]);
+    gl.uniform1f(p.u("uRip"), w.rip ?? 0.25); gl.uniform1f(p.u("uCrest"), w.crest ?? 0.5);
+    const H = new Float32Array(12), H2 = new Float32Array(12); (w.holes || []).slice(0, 3).forEach((h, i) => { H[i * 4] = h.x; H[i * 4 + 1] = h.y; H[i * 4 + 2] = h.L; H[i * 4 + 3] = h.B; H2[i * 4] = Math.cos(h.a || 0); H2[i * 4 + 1] = Math.sin(h.a || 0); H2[i * 4 + 2] = h.c || 0; });
+    gl.uniform4fv(p.u("uHole"), H); gl.uniform4fv(p.u("uHole2"), H2); gl.uniform1f(p.u("uHoleOn"), (w.holes || []).length ? 1 : 0);
+    gl.bindVertexArray(gW.vao); gl.drawArrays(gl.TRIANGLES, 0, gW.count);
+  }
   function prog(vs, fs) {
     const p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error("mk2 shader", gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -512,8 +595,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     const col = R8(w, h), emi = R8(w, h), nor = R8(w, h, gl.NEAREST), dep = tex(w, h, gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT24, gl.UNSIGNED_INT, gl.NEAREST), res = R8(w, h);
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), ao = R8(hw, hh);
     const bl = [1, 2, 3].map((i) => { const bw = Math.max(1, w >> i), bh = Math.max(1, h >> i); const a = R8(bw, bh), b = R8(bw, bh); return { w: bw, h: bh, a, b, fa: fbo([a]), fb: fbo([b]) }; });
-    T = { w, h, hw, hh, col, emi, nor, dep, res, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep) };
-    T.all = [col, emi, nor, dep, res, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, ...bl.flatMap((b) => [b.fa, b.fb])];
+    const pre = R8(w, h, gl.NEAREST), wrb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, wrb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    const fW = fbo([res]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, wrb);
+    if (T && T.wrb) gl.deleteRenderbuffer(T.wrb);
+    T = { w, h, hw, hh, col, emi, nor, dep, res, pre, wrb, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep), fPre: fbo([pre]), fW };
+    T.all = [col, emi, nor, dep, res, pre, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, T.fPre, T.fW, ...bl.flatMap((b) => [b.fa, b.fb])];
   }
   let quality = opt.quality || 1, slowFrames = 0, fastFrames = 0;
   function resize() {
@@ -574,8 +660,10 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     gl.uniform4f(pRes.u("uInk"), lt ? 0.16 : 0, lt ? 0.16 : 0, lt ? 0.19 : 0, E.ink * (lt ? 0.75 : 1)); gl.uniform1f(pRes.u("uAo"), E.ao);
     gl.uniform1f(pRes.u("uEd"), (E.inkDepth / cam.k) / (dHalf * 2)); // depth edges: a step of about 1.5 px worth of world, whatever the scene's scale gl.uniform1f(pRes.u("uEw"), Math.max(1, ss * 0.75));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // 4b the sea, if the figure has one
+    drawWater(r, lt, Ld);
     // 5 see-through things on top: x-ray shells, glass, lines, sprites
-    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(pMain.p); bindTex(0, shTex);
     if (gS.count) { gl.uniform1i(pMain.u("uMode"), 2); gl.bindVertexArray(gS.vao); gl.drawArrays(gl.TRIANGLES, 0, gS.count); }
     if (tRanges.length) { gl.uniform1i(pMain.u("uMode"), 1); gl.bindVertexArray(gT.vao); for (const t of tRanges.sort((a, b) => a.d - b.d)) gl.drawArrays(gl.TRIANGLES, t.start, t.count); }
@@ -646,7 +734,7 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
     project, depthOf, px: () => cam.k, rgb, lin, view, goal, home, setXray, bindTools, get xrayOn() { return !!xrGoal; },
     xray: 0, mat: opt.mat || "satin", bevel: opt.bevel ?? 1.2 / (base.scale * UNIT), ao: opt.ao ?? 0.85, aoRadius: opt.aoRadius ?? 26 / (base.scale * UNIT), ink: opt.ink ?? 0.5, inkDepth: opt.inkDepth ?? 1.5, bloom: opt.bloom ?? 1,
-    plate: opt.plate || null, shadowBox: opt.shadowBox || null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
+    plate: opt.plate || null, shadowBox: opt.shadowBox || null, water: null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
     light: { sky: [0.4, 0.43, 0.48], gnd: [0.15, 0.145, 0.14], key: [0.98, 0.94, 0.88], skyL: [0.6, 0.61, 0.64], gndL: [0.34, 0.33, 0.32], keyL: [0.78, 0.76, 0.72] },
     get VIEW() { return cam.t; },
   };
