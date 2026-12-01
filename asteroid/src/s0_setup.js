@@ -1,7 +1,7 @@
 // ===================== the stage: a globe to aim at, and a block of ground or sea to watch it land on =====================
 const KK = D.K, RG = 56, BW = 80, DEG = Math.PI / 180;
 const cfg = { L: 55, v: 15300, ang: 45, stuff: 1, lat: 48, lon: 12 };
-let ZOFF = 16, scene = "globe", run = null, now = 0, simRate = 1, lastShot = "", shakeA = 0;
+let ZOFF = 16, scene = "globe", run = null, now = 0, nowP = 0, simRate = 1, lastShot = "", shakeA = 0;
 const say = (t) => { if (t !== lastShot) { lastShot = t; document.querySelector("#shot").textContent = t; } };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const rnd = mulberry(2013), rn = () => rnd();
@@ -15,7 +15,8 @@ const isLand = (lat, lon) => { const j = clamp(Math.floor((90 - lat) * (MASK_H /
 // where you get to from (lat, lon) going d metres on bearing b (radians, clockwise from north)
 const walk = (lat, lon, b, d) => { const a = d / KK.R_EARTH, f = lat * DEG, l = lon * DEG, f2 = Math.asin(clamp(Math.sin(f) * Math.cos(a) + Math.cos(f) * Math.sin(a) * Math.cos(b), -1, 1)), l2 = l + Math.atan2(Math.sin(b) * Math.sin(a) * Math.cos(f), Math.cos(a) - Math.sin(f) * Math.sin(f2)); return [f2 / DEG, ((l2 / DEG + 540) % 360) - 180]; };
 // how far to the nearest coast (m): the first ring of sample points on which the map changes from what is under the target
-const coastDist = (lat, lon) => { const here = isLand(lat, lon); for (let d = 30e3; d < 6000e3; d *= 1.18) for (let k = 0; k < 24; k++) { const q = walk(lat, lon, (k / 24) * 6.2832, d); if (isLand(q[0], q[1]) !== here) return d; } return 6000e3; };
+let coastAt = null;      // where that nearest coast is
+const coastDist = (lat, lon) => { const here = isLand(lat, lon); for (let d = 30e3; d < 6000e3; d *= 1.18) for (let k = 0; k < 24; k++) { const q = walk(lat, lon, (k / 24) * 6.2832, d); if (isLand(q[0], q[1]) !== here) { coastAt = q; return d; } } coastAt = null; return 6000e3; };
 // ---- the picture of the Earth, and the depth of the sea read off it ----
 // NASA's Blue Marble has the sea floor shaded in: pale blue on the shelves, near black over the abyss. That shade is the only chart in here.
 // It is pinned to a handful of typical depths (shelf seas about 100 m, mid-ocean ridges about 2,800 m, abyssal plains about 5,500 m), so trust it to a factor of two.

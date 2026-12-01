@@ -494,13 +494,13 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   // ---- water: a block of sea with a moving surface. The scene behind it is read back and tinted by how much water the eye looks through ----
   const VS_WATER = `#version 300 es
 layout(location=0) in vec2 aUV;layout(location=1) in vec3 aKN;
-${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];uniform sampler2D uProf;uniform vec4 uProfI;
+${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];uniform sampler2D uProf;uniform vec4 uProfI;uniform float uProfR;
 out vec3 vP;out vec3 vN;out float vKind;out float vCrest;out float vSurf;
 void main(){vec2 xy=mix(uBox.xy,uBox.zw,aUV),w=xy+uOff;vec3 d=vec3(0.),n=vec3(0.,0.,1.);float cr=0.;
 for(int i=0;i<8;i++){float a=uW[i].z;if(a<=0.)continue;float th=dot(uW[i].xy,w)-uW[i].w*uTime+uWq[i].x,s=sin(th),c=cos(th),kk=length(uW[i].xy);vec2 dir=uW[i].xy/kk;
 d.z+=a*s;d.xy+=uWq[i].y*a*dir*c;n.xy-=uW[i].xy*a*c;n.z-=uWq[i].y*kk*a*s;cr+=kk*a*s;}
 for(int i=0;i<6;i++){float w=uRing2[i].x;if(w<=0.)continue;vec2 q=xy-uRing[i].xy;float rr=length(q),dd=rr-uRing[i].z,g=uRing[i].w*exp(-dd*dd/(w*w));d.z+=g;if(rr>1e-4)n.xy+=(q/rr)*g*2.*dd/(w*w);cr+=max(g,0.)*uRing2[i].y;}
-if(uProfI.w>1.5){vec2 q=xy-uProfI.xy;float rr=length(q),f=clamp(rr/uProfI.z,0.,1.)*(uProfI.w-1.),i0=floor(f);float h0=texelFetch(uProf,ivec2(int(i0),0),0).r,h1=texelFetch(uProf,ivec2(int(min(i0+1.,uProfI.w-1.)),0),0).r,sl=(h1-h0)*(uProfI.w-1.)/uProfI.z;d.z+=mix(h0,h1,f-i0);if(rr>1e-4)n.xy-=(q/rr)*sl;cr+=abs(sl)*.55;}
+if(uProfI.w>1.5){vec2 q=xy-uProfI.xy;float rr=length(q),f=clamp((rr-uProfR)/(uProfI.z-uProfR),0.,1.)*(uProfI.w-1.),i0=floor(f);float h0=texelFetch(uProf,ivec2(int(i0),0),0).r,h1=texelFetch(uProf,ivec2(int(min(i0+1.,uProfI.w-1.)),0),0).r,sl=(h1-h0)*(uProfI.w-1.)/(uProfI.z-uProfR);d.z+=mix(h0,h1,f-i0);if(rr>1e-4)n.xy-=(q/rr)*sl;cr+=abs(sl)*.22;}
 float e=min(min(aUV.x,1.-aUV.x),min(aUV.y,1.-aUV.y));d.xy*=smoothstep(0.,.05,e);
 vec3 p=vec3(xy+d.xy,d.z);vSurf=d.z;if(aKN.x>1.5)p.z=uZf;
 vKind=aKN.x>.5?1.:0.;vN=vKind>.5?vec3(aKN.yz,0.):n;vCrest=cr;vP=p;gl_Position=clip(scr(p));}`;
@@ -567,7 +567,7 @@ o0=vec4(col,1.);}`;
     gl.uniform1f(p.u("uFoamOn"), w.foam ? 1 : 0); const fr = w.foamRect || [w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0]; gl.uniform4f(p.u("uFoamRect"), fr[0], fr[1], fr[2], fr[3]);
     gl.uniform2f(p.u("uRes"), 1 / T.w, 1 / T.h); gl.uniform4f(p.u("uBox"), w.x0, w.y0, w.x1, w.y1); gl.uniform1f(p.u("uZf"), w.floor); gl.uniform1f(p.u("uTime"), w.t || 0); gl.uniform2f(p.u("uOff"), w.off ? w.off[0] : 0, w.off ? w.off[1] : 0); { const rg = new Float32Array(24), rg2 = new Float32Array(24); (w.rings || []).slice(0, 6).forEach((q, n) => { rg[n * 4] = q[0]; rg[n * 4 + 1] = q[1]; rg[n * 4 + 2] = q[2]; rg[n * 4 + 3] = q[3]; rg2[n * 4] = q[4]; rg2[n * 4 + 1] = q[5] || 0; }); gl.uniform4fv(p.u("uRing"), rg); gl.uniform4fv(p.u("uRing2"), rg2); }
     { const pf = w.prof; if (!profTex) { profTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, profTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1)); }
-      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, profTex); if (pf && pf.h) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pf.h.length, 1, 0, gl.RED, gl.FLOAT, pf.h); gl.uniform1i(p.u("uProf"), 5); gl.uniform4f(p.u("uProfI"), pf ? pf.x : 0, pf ? pf.y : 0, pf ? pf.rMax : 1, pf && pf.h ? pf.h.length : 0); gl.activeTexture(gl.TEXTURE0); }
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, profTex); if (pf && pf.h) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pf.h.length, 1, 0, gl.RED, gl.FLOAT, pf.h); gl.uniform1i(p.u("uProf"), 5); gl.uniform4f(p.u("uProfI"), pf ? pf.x : 0, pf ? pf.y : 0, pf ? pf.rMax : 1, pf && pf.h ? pf.h.length : 0); gl.uniform1f(p.u("uProfR"), pf ? pf.rMin || 0 : 0); gl.activeTexture(gl.TEXTURE0); }
     const W8 = new Float32Array(32), Q8 = new Float32Array(32); (w.waves || []).slice(0, 8).forEach((v, i) => { W8[i * 4] = v[0] * v[2]; W8[i * 4 + 1] = v[1] * v[2]; W8[i * 4 + 2] = v[3]; W8[i * 4 + 3] = v[4]; Q8[i * 4] = v[5] || 0; Q8[i * 4 + 1] = v[6] ?? 0.4; });
     for (let i = 0; i < 8; i++) if (W8[i * 4] === 0 && W8[i * 4 + 1] === 0) W8[i * 4] = 1;
     gl.uniform4fv(p.u("uW"), W8); gl.uniform4fv(p.u("uWq"), Q8);

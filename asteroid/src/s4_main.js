@@ -18,8 +18,8 @@ function aimText() { say(fill(TX.aim, { P: placeText() })); }
 function launch() {
   if (run && !swapTo) fresh();
   if (swapTo) { const f0 = swapFn; swapFn = () => { if (f0) f0(); launch(); }; return; }
-  const land = isLand(cfg.lat, cfg.lon), coast = coastDist(cfg.lat, cfg.lon), depth = land ? 0 : seaDepth(cfg.lat, cfg.lon), st = D.STUFF[cfg.stuff], o = impact({ L: cfg.L, v: cfg.v, ang: cfg.ang, rho: st.rho, land, depth });
-  const R = { o, land, coast, lat: cfg.lat, lon: cfg.lon, f: frameAt(cfg.lat, cfg.lon), phase: "approach", wt: 0, t: 0, cProg: 0, eProg: 0, burnK: 0, did: {}, kind: cfg.stuff };
+  const land = isLand(cfg.lat, cfg.lon), coast = coastDist(cfg.lat, cfg.lon), coastLL = coastAt, depth = land ? 0 : seaDepth(cfg.lat, cfg.lon), st = D.STUFF[cfg.stuff], o = impact({ L: cfg.L, v: cfg.v, ang: cfg.ang, rho: st.rho, land, depth });
+  const R = { o, land, coast, coastLL, lat: cfg.lat, lon: cfg.lon, f: frameAt(cfg.lat, cfg.lon), phase: "approach", wt: 0, t: 0, cProg: 0, eProg: 0, burnK: 0, did: {}, kind: cfg.stuff };
   const key = Math.max(o.airburst ? 4.2 * o.zBurst : 0, o.crater ? 3.4 * o.crater.Dfr : 0, 2.7 * o.fireball, o.sea ? 3.0 * o.sea.Dw : 0, 9 * o.L, 2400);
   R.Wm = niceUp(key); R.sc = R.Wm / (2 * BW); R.regime = R.Wm > 3.0e6 || o.fate === "boiled" || o.fate === "melted" || o.fate === "gone" ? "global" : "local";
   const sn = Math.sin(clamp(cfg.ang, 5, 90) * DEG); R.sn = sn; R.cs = Math.cos(clamp(cfg.ang, 5, 90) * DEG);
@@ -81,10 +81,13 @@ function advance(dtw) {
     if (R.Tform > 0) { R.cProg = R.t < R.Tform ? R.t / R.Tform : Math.min(2, 1 + (R.t - R.Tform) / (1.6 * R.Tform)); R.eProg = sstepN(0.5, 1.8, R.t / R.Tform); }
     R.burnK = o.fireball > 0 ? Math.min(1, R.wt / 1.6) : 0;
     tokenStep(R, dtw);
-    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; startOcean(R); if (R.oc) tell(TX.ocean, true); const rm = Math.max(o.rGlass, R.oc ? R.waveEnd * 0.6 : 0, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
+    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; startOcean(R); if (R.oc) tell(TX.ocean, true); const rm = Math.max(o.rGlass, R.oc ? R.waveEnd * 0.6 : 0, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else if (!toShore(R)) { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
   } else if (R.phase === "after") {
     simRate = Math.max(1, (R.Taft - R.t0) / (R.oc ? 16 : 11)); R.t += dtw * simRate; if (R.oc) { oceanStep(R); if ((R.cardT = (R.cardT || 0) + dtw) > 0.3) { R.cardT = 0; card(R); } }
-    if (R.t >= R.Taft) { R.phase = "done"; if (R.oc && R.worst > 0.3) { const g = [90 - (Math.floor(R.worstC / MASK_W) + 0.5) * 0.5, -180 + ((R.worstC % MASK_W) + 0.5) * 0.5]; tell(fill(TX.coast, { A: fmtH(R.worst), P: fmtLL(g[0], g[1]), T: fmtTime(R.worstT) })); } if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
+    if (R.t >= R.Taft && !toShore(R)) { R.phase = "done"; if (R.oc && R.worst > 0.3) { const g = [90 - (Math.floor(R.worstC / MASK_W) + 0.5) * 0.5, -180 + ((R.worstC % MASK_W) + 0.5) * 0.5]; tell(fill(TX.coast, { A: fmtH(R.worst), P: fmtLL(g[0], g[1]), T: fmtTime(R.worstT) })); } if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
+  } else if (R.phase === "shore") {
+    const C = R.C; simRate = C.Tend / 15; coastStep(R, dtw); if ((R.cardT = (R.cardT || 0) + dtw) > 0.3) { R.cardT = 0; card(R); }
+    if (C.tc >= C.Tend) { R.phase = "done"; card(R); const s = C.s, lost = C.lost, n = C.count; tell(fill(s.reach < 5 ? TX.shoreDry : TX.shoreEnd, { X: fmtDist(s.reach), R: fmtH(s.runup), H: lost[0] + " of " + n[0], B: lost[1] + " of " + n[1], T: lost[2] + " of " + n[2] }), true); if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
   } else if (R.phase === "gimpact") {
     if (R.broke) { simRate = (RG * MPU) / R.vFrag / 3.4; R.t += dtw * simRate; if (R.t - R.tBreak > (5.5 * RG * MPU) / R.vFrag && R.phase !== "done") { R.phase = "done"; } }
     else { simRate = R.Tshock / (o.fate === "gone" ? 4.5 : 9); R.t += dtw * simRate; if (o.fate === "gone" && R.t >= R.Tshock * 0.96) { R.broke = true; R.tBreak = R.t; if (!FRAGS) buildFragments(); shakeA = 16; E.goal.zoom = 0.62; tell(fill(TX.gone, { V: fmtV(R.vFrag), X: (o.E0 / KK.E_BIND).toFixed(o.E0 / KK.E_BIND < 10 ? 1 : 0) }), true); tell(TX.gone2); for (let i = 0; i < 3; i++) puff([0, 0, 0], [0, 0, 0], { max: 0.7 + i * 0.4, r: 50 + i * 20, col: HOT, a: 0.8, add: true, kind: 1, grow: 60 }); }
@@ -92,6 +95,16 @@ function advance(dtw) {
     R.gw = (R.gw || 0) + dtw;
     if (!R.broke && R.t >= R.Tshock && o.fate !== "gone") fire1(R, "tail", () => { tell(fill(TX["fate_" + o.fate], { X: (o.E0 / KK.E_BIND * 100).toFixed(o.E0 / KK.E_BIND < 0.1 ? 1 : 0) })); tell(TX.fateTail); });
   }
+}
+// cut to the shore the wave hits hardest (or the nearest one, if the oceans were not run), if there is enough of a wave to be worth it
+function toShore(R) {
+  if (!R.law || R.C) return false; let A, hc, where;
+  if (R.oc && R.worst >= 0.5) { const j = Math.floor(R.worstC / MASK_W), i = R.worstC % MASK_W; A = R.worst; hc = clamp(DEPTH[R.worstC] || 60, 30, 600); where = { lat: 90 - (j + 0.5) * 0.5, lon: -180 + (i + 0.5) * 0.5, t: R.worstT }; }
+  else if (!R.oc && R.coastLL) { const d = Math.max(R.coast, 3 * R.hole.Rc); A = R.law.at(d); hc = 60; where = { lat: R.coastLL[0], lon: R.coastLL[1], t: d / R.law.speed }; if (A < 0.5) return false; }
+  else return false;
+  A = Math.min(A, 2000); const T = (2 * Math.PI) / domOmega(R);
+  swap("coast", () => { startCoast(R, A, hc, T, where); R.phase = "shore"; R.wt = 0; const C = R.C; tell(fill(TX.shore, { P: fmtLL(where.lat, where.lon), T: fmtTime(where.t), A: fmtH(A), D: Math.round(hc), V: C.ve < 1.5 ? "Heights are drawn true." : "Heights are drawn " + Math.round(C.ve) + " times too tall, or you would not see them.", S: Math.round(T) }), true); card(R); });
+  return true;
 }
 function globalZero(R) {
   const o = R.o, P = vmul(R.f.up, RG); shakeA = 12;
@@ -104,10 +117,12 @@ function globalZero(R) {
 // So the grid carries that group: a long-wave equation whose speed in each cell is the group speed there for the frequency the hole produced.
 const FSIM = [[500e3, 0.1437], [800e3, 0.1105], [1200e3, 0.0865], [2000e3, 0.0619], [3000e3, 0.0478], [5000e3, 0.0362], [8000e3, 0.0292], [14000e3, 0.023]];      // how a unit hump's peak falls off on this grid, measured once in open water
 const fsim = (d) => { if (d <= FSIM[0][0]) return FSIM[0][1]; for (let i = 1; i < FSIM.length; i++) if (d <= FSIM[i][0]) { const a = FSIM[i - 1], b = FSIM[i], f = Math.log(d / a[0]) / Math.log(b[0] / a[0]); return Math.exp(Math.log(a[1]) * (1 - f) + Math.log(b[1]) * f); } return FSIM[FSIM.length - 1][1]; };
+const groupSpeed = (k, h) => { const om = Math.sqrt(KK.G * k * Math.tanh(k * h)), x = 2 * k * h; return (om / (2 * k)) * (1 + (x > 40 ? 0 : x / Math.sinh(x))); };
+// the frequency of the waves that carry most of it: the ones whose energy travels at the speed the peak was seen to travel
+function domOmega(R) { if (R.om0) return R.om0; const H0 = R.hole.H; let lo = 1e-7, hi = 1; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (groupSpeed(m, H0) > R.law.speed) lo = m; else hi = m; } const k0 = Math.sqrt(lo * hi); R.om0 = Math.sqrt(KK.G * k0 * Math.tanh(k0 * H0)); return R.om0; }
 function startOcean(R) {
   R.oc = null; if (!R.law || !DEPTH || Math.abs(R.lat) > 72 || R.waveEnd < 400e3) return;
-  const g = KK.G, H0 = R.hole.H, cg = (k, h) => { const om = Math.sqrt(g * k * Math.tanh(k * h)), x = 2 * k * h; return (om / (2 * k)) * (1 + (x > 40 ? 0 : x / Math.sinh(x))); };
-  let lo = 1e-7, hi = 1; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (cg(m, H0) > R.law.speed) lo = m; else hi = m; } const k0 = Math.sqrt(lo * hi), om0 = Math.sqrt(g * k0 * Math.tanh(k0 * H0));
+  const g = KK.G, cg = groupSpeed, om0 = domOmega(R);
   const NT = 72, tab = new Float32Array(NT + 1), hOf = (n) => 20 * Math.pow(7000 / 20, n / NT);
   for (let n = 0; n <= NT; n++) { const h = hOf(n); let a = 1e-8, b = 10; for (let i = 0; i < 60; i++) { const m = Math.sqrt(a * b); if (g * m * Math.tanh(m * h) < om0 * om0) a = m; else b = m; } const c = cg(Math.sqrt(a * b), h); tab[n] = (c * c) / g; }
   const N = MASK_W * MASK_H, eff = new Float32Array(N), lg = Math.log(7000 / 20); for (let c = 0; c < N; c++) if (DEPTH[c] > 0) eff[c] = tab[clamp(Math.round((Math.log(Math.max(20, DEPTH[c]) / 20) / lg) * NT), 0, NT)];
@@ -217,16 +232,16 @@ function drawLocal(dtw, objs) {
   return hud;
 }
 function tick(tm) {
-  const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx];
-  if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
+  const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx]; nowP += dtw;
+  if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : swapTo === "coast" ? [62, 17] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
   advance(dtw); spin += dtw;
-  ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : drawLocal(dtw, objs);
+  ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : scene === "coast" ? drawCoast(dtw, objs) : drawLocal(dtw, objs);
   if (ZOFF) for (const ob of objs) { if (ob.cache) { ob.m = ob.m ? ob.m.slice() : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; ob.m[11] += ZOFF; } else ob.xf = (v) => [v[0], v[1], v[2] + ZOFF]; }
   fxStep(dtw);
   const svg = E.render(objs); sceneG.innerHTML = svg + hud;
   const R = run; let rd;
   if (!R) rd = fmtLen(cfg.L) + " of " + D.STUFF[cfg.stuff].name.toLowerCase() + " · " + fmtV(cfg.v) + " · " + cfg.ang + "°";
-  else { const ts = R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : ""); }
+  else { const ts = R.phase === "shore" && R.C ? "at the shore, +" + fmtTime(R.C.tc) : R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : scene === "coast" && R.C ? " · shore, block " + fmtDist(R.C.p.W) + " wide" : ""); }
   if (readout.textContent !== rd) readout.textContent = rd; storyTick();
   requestAnimationFrame(tick);
 }

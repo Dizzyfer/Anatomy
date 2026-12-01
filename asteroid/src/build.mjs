@@ -69,6 +69,9 @@ const TEXT = {
   quake: "The ground shakes like a magnitude #M earthquake.",
   wave: "The wave: #A1 high 100 km out and #A2 at 1,000 km, by wave theory with nothing breaking, so call those upper figures. The impact scientists' rule of thumb says #B1 and #B2. The big waves cross the ocean at about #S km/h.",
   ocean: "Now the ocean. The wave is worked out step by step over the real seas: it runs faster over deep water, bends round the land, piles up as it shoals and comes back off the far shore. Coasts light up yellow to red as it reaches them, by how high it is.",
+  shore: "Now the shore it hits hardest, near #P, #T after the hit: a wave #A high arriving in #D m of water, one crest every #S seconds. This is not that real coastline; there is no map that fine in here. It is a plain shore: sea bed shelving up at one in 50, land rising one metre in 150. #V",
+  shoreEnd: "The water got #X inland and #R above the sea. Timber houses go once it is about 2 m deep, brick at about 7, concrete towers at about 8: lost here, #H houses, #B brick blocks, #T towers.",
+  shoreDry: "It barely wets the beach.",
   coast: "Highest water at a coast: #A, near #P, #T after the hit. That is the wave as it arrives, before it runs up the beach.",
   extinction: "Now the rest of the planet. This is the size of hit that ended the dinosaurs: rock thrown out of the hole comes back down all over the world, and the dust and soot shut out the Sun.",
   done: "That is what the sums say. Something this energetic arrives #F. Tap the globe or press New Earth to go again.",
@@ -231,10 +234,58 @@ function makeOcean(depth, W, H, latMax) {
     step(rows) { const r0 = rows ? Math.max(j0, rows[0]) : j0, r1 = rows ? Math.min(j1, rows[1]) : j1; for (let j = r0; j < r1; j++) { const o = j * W; for (let i = 0; i < W; i++) { const c = o + i; if (!wet[c]) continue; const v = a[c], e = a[i === W - 1 ? o : c + 1], w = a[i === 0 ? o + W - 1 : c - 1]; b[c] = 2 * v - b[c] + cE[c] * (e - v) + cW[c] * (w - v) + cN[c] * (a[c - W] - v) + cS[c] * (a[c + W] - v); } } const q = a; a = b; b = q; t += dt; } };
 }
 
+// ===================== the wave coming ashore =====================
+// The shallow-water equations in one line across the shore, solved so that steep fronts turn into breaking walls of water (bores), dry land can get wet and
+// drain again, and rough ground slows the flow. This is the standard way a tsunami's run-up is worked out. The shore itself is a plain one: see makeShore.
+// A shore to run it on: flat sea bed at depth d0, shelving up at one in 50 to the waterline, then land rising steadily. Lengths in metres, x from the seaward edge.
+// The slopes do not change with how much of it is shown, so the answer does not depend on the size of the picture.
+const SEA_SLOPE = 1 / 50, LAND_SLOPE = 1 / 150;
+function makeShore(W, d0, landSlope, N) {
+  const dx = W / N, z = new Float64Array(N), x0 = (0.15 * d0) / SEA_SLOPE, xs = x0 + d0 / SEA_SLOPE;
+  for (let i = 0; i < N; i++) { const x = (i + 0.5) * dx; z[i] = x < x0 ? -d0 : x < xs ? -d0 * (1 - (x - x0) / (xs - x0)) : (x - xs) * landSlope; }
+  return { W, N, dx, z, xs, d0, landSlope };
+}
+function makeSurf(shore, nSea, nLand) {
+  const N = shore.N, dx = shore.dx, z = shore.z, g = 9.81, h = new Float64Array(N), hu = new Float64Array(N), Fh = new Float64Array(N + 1), FmL = new Float64Array(N + 1), FmR = new Float64Array(N + 1), maxD = new Float64Array(N), maxU = new Float64Array(N), EPS = 1e-3;
+  for (let i = 0; i < N; i++) h[i] = Math.max(0, -z[i]);
+  const S = { h, hu, maxD, maxU, t: 0, reach: 0, runup: 0, in0: 0,
+    // one step of at most dtMax; wave(t) is the height of the sea at the seaward edge
+    step(dtMax, wave) {
+      let sm = 1e-6; for (let i = 0; i < N; i++) if (h[i] > EPS) { const c = Math.abs(hu[i] / h[i]) + Math.sqrt(g * h[i]); if (c > sm) sm = c; }
+      const dt = Math.min(dtMax, (0.45 * dx) / sm), eta = wave(S.t + dt), d0 = shore.d0; h[0] = Math.max(0.05, d0 + eta); hu[0] = h[0] * eta * Math.sqrt(g / d0);      // the wave is fed in at the seaward edge
+      for (let i = 0; i < N - 1; i++) {
+        const zs = Math.max(z[i], z[i + 1]), hl = Math.max(0, h[i] + z[i] - zs), hr = Math.max(0, h[i + 1] + z[i + 1] - zs), ul = h[i] > EPS ? hu[i] / h[i] : 0, ur = h[i + 1] > EPS ? hu[i + 1] / h[i + 1] : 0;
+        let fh = 0, fm = 0;
+        if (hl > 0 || hr > 0) { const cl = Math.sqrt(g * hl), cr = Math.sqrt(g * hr), sl = hl > 0 ? (hr > 0 ? Math.min(ul - cl, ur - cr) : ul - cl) : ur - 2 * cr, sr = hr > 0 ? (hl > 0 ? Math.max(ul + cl, ur + cr) : ur + cr) : ul + 2 * cl, f1l = hl * ul, f2l = hl * ul * ul + 0.5 * g * hl * hl, f1r = hr * ur, f2r = hr * ur * ur + 0.5 * g * hr * hr;
+          if (sl >= 0) { fh = f1l; fm = f2l; } else if (sr <= 0) { fh = f1r; fm = f2r; } else { const k = 1 / (sr - sl); fh = (sr * f1l - sl * f1r + sl * sr * (hr - hl)) * k; fm = (sr * f2l - sl * f2r + sl * sr * (hr * ur - hl * ul)) * k; } }
+        Fh[i + 1] = fh; FmL[i + 1] = fm + 0.5 * g * (h[i] * h[i] - hl * hl); FmR[i + 1] = fm + 0.5 * g * (h[i + 1] * h[i + 1] - hr * hr);
+      }
+      Fh[N] = 0; FmL[N] = 0.5 * g * h[N - 1] * h[N - 1]; const k = dt / dx; let far = -1;
+      for (let i = 1; i < N; i++) {
+        h[i] -= k * (Fh[i + 1] - Fh[i]); hu[i] -= k * (FmL[i + 1] - FmR[i]);
+        if (h[i] < EPS) { if (h[i] < 0) h[i] = 0; hu[i] = 0; continue; }
+        const u = hu[i] / h[i], n = z[i] > 0 ? nLand : nSea; hu[i] /= 1 + (dt * g * n * n * Math.abs(u)) / Math.pow(h[i], 4 / 3);
+        if (z[i] > 0) { if (h[i] > maxD[i]) maxD[i] = h[i]; const au = Math.abs(hu[i] / h[i]); if (h[i] > 0.3 && au > maxU[i]) maxU[i] = au; if (h[i] > 0.05) far = i; }
+      }
+      if (far >= 0) { const x = (far + 0.5) * dx - shore.xs; if (x > S.reach) { S.reach = x; S.runup = z[far] + h[far]; } }
+      S.t += dt; return dt;
+    } };
+  return S;
+}
+// what arrives: a short train of waves of period T, building to height A and dying away, crest first
+const waveTrain = (A, T) => (t) => A * Math.exp(-Math.pow((t - 2.2 * T) / (1.3 * T), 2)) * Math.sin((2 * Math.PI * (t - 2.2 * T)) / T + Math.PI / 2);
+// lay out a shore and a block to show it in, for a wave of height Ac (m) arriving in water hc deep with period T
+function planCoast(Ac, hc, T) {
+  let d0 = Math.max(8, hc); for (let i = 0; i < 6; i++) d0 = Math.max(8, 3 * Ac * Math.pow(hc / d0, 0.25)); if (d0 > hc) d0 = Math.max(hc, 2.2 * Ac);
+  const A0 = Ac * Math.pow(hc / d0, 0.25), slope = LAND_SLOPE, Rest = 3 * A0, Xest = Rest / slope, lam = T * Math.sqrt(9.81 * d0), xs = (1.15 * d0) / SEA_SLOPE;
+  const up = (x) => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 5 ? 5 : m <= 7.5 ? 7.5 : 10) * e; };
+  return { W: xs + Math.max(400, Xest), d0, A0, slope, T, lam, Rest, xs, up };
+}
+
 // ===================== the stage: a globe to aim at, and a block of ground or sea to watch it land on =====================
 const KK = D.K, RG = 56, BW = 80, DEG = Math.PI / 180;
 const cfg = { L: 55, v: 15300, ang: 45, stuff: 1, lat: 48, lon: 12 };
-let ZOFF = 16, scene = "globe", run = null, now = 0, simRate = 1, lastShot = "", shakeA = 0;
+let ZOFF = 16, scene = "globe", run = null, now = 0, nowP = 0, simRate = 1, lastShot = "", shakeA = 0;
 const say = (t) => { if (t !== lastShot) { lastShot = t; document.querySelector("#shot").textContent = t; } };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const rnd = mulberry(2013), rn = () => rnd();
@@ -248,7 +299,8 @@ const isLand = (lat, lon) => { const j = clamp(Math.floor((90 - lat) * (MASK_H /
 // where you get to from (lat, lon) going d metres on bearing b (radians, clockwise from north)
 const walk = (lat, lon, b, d) => { const a = d / KK.R_EARTH, f = lat * DEG, l = lon * DEG, f2 = Math.asin(clamp(Math.sin(f) * Math.cos(a) + Math.cos(f) * Math.sin(a) * Math.cos(b), -1, 1)), l2 = l + Math.atan2(Math.sin(b) * Math.sin(a) * Math.cos(f), Math.cos(a) - Math.sin(f) * Math.sin(f2)); return [f2 / DEG, ((l2 / DEG + 540) % 360) - 180]; };
 // how far to the nearest coast (m): the first ring of sample points on which the map changes from what is under the target
-const coastDist = (lat, lon) => { const here = isLand(lat, lon); for (let d = 30e3; d < 6000e3; d *= 1.18) for (let k = 0; k < 24; k++) { const q = walk(lat, lon, (k / 24) * 6.2832, d); if (isLand(q[0], q[1]) !== here) return d; } return 6000e3; };
+let coastAt = null;      // where that nearest coast is
+const coastDist = (lat, lon) => { const here = isLand(lat, lon); for (let d = 30e3; d < 6000e3; d *= 1.18) for (let k = 0; k < 24; k++) { const q = walk(lat, lon, (k / 24) * 6.2832, d); if (isLand(q[0], q[1]) !== here) { coastAt = q; return d; } } coastAt = null; return 6000e3; };
 // ---- the picture of the Earth, and the depth of the sea read off it ----
 // NASA's Blue Marble has the sea floor shaded in: pale blue on the shelves, near black over the abyss. That shade is the only chart in here.
 // It is pinned to a handful of typical depths (shelf seas about 100 m, mid-ocean ridges about 2,800 m, abyssal plains about 5,500 m), so trust it to a factor of two.
@@ -492,8 +544,8 @@ function fxStep(dt) {
 }
 const FIRE = "#ffb14a", HOT = "#fff1c9", SMOKE = lightTheme ? "#4a4a4f" : "#6d7078", DUST = lightTheme ? "#9a8a70" : "#a89a82", STEAMC = lightTheme ? "#ffffff" : "#d5dde6";
 const fill = (t, o) => { for (const k in o) t = t.split("#" + k).join(o[k]); return t; };
-const tell = (t, first) => { if (first) { storyQ = []; storyAt = now; say(t); } else storyQ.push(t); };
-function storyTick() { if (storyQ.length && now - storyAt > 3.9) { storyAt = now; say(storyQ.shift()); } }
+const tell = (t, first) => { if (first) { storyQ = []; storyAt = nowP; say(t); } else storyQ.push(t); };
+function storyTick() { if (storyQ.length && nowP - storyAt > 3.9) { storyAt = nowP; say(storyQ.shift()); } }
 const isoZ = (p) => iso([p[0], p[1], p[2] + ZOFF]);
 const svgLabel = (p, text, cls, dy) => { const q = isoZ(p); return '<g><path class="lead ' + (cls || "") + '" d="M' + q[0].toFixed(1) + " " + (q[1] - 3).toFixed(1) + "V" + (q[1] - (dy || 22)).toFixed(1) + '"/><text class="tag ' + (cls || "") + '" x="' + q[0].toFixed(1) + '" y="' + (q[1] - (dy || 22) - 5).toFixed(1) + '" text-anchor="middle">' + text + "</text></g>"; };
 const svgLine = (a, b, cls) => { const p = isoZ(a), q = isoZ(b); return '<path class="rule ' + (cls || "") + '" d="M' + p[0].toFixed(1) + " " + p[1].toFixed(1) + "L" + q[0].toFixed(1) + " " + q[1].toFixed(1) + '"/>'; };
@@ -514,7 +566,63 @@ function card(R) {
     if (R.law) { add("Wave at 100 km", fmtH(R.law.at(1e5))); add("At 1,000 km", fmtH(R.law.at(1e6))); add("Travels at", Math.round((R.law.speed * 3.6) / 10) * 10 + " km/h"); if (R.oc && R.phase !== "main") { add("Highest at sea now", fmtH(R.seaMax || 0)); add("Worst at a coast", R.worst > 0.3 ? fmtH(R.worst) : "nothing yet"); } }
     if (o.fate !== "local") add("The planet", o.fate === "gone" ? "destroyed" : o.fate === "melted" ? "surface melted" : o.fate === "boiled" ? "oceans boiled" : "mass extinction");
   }
+  if (R.C) { const C = R.C, s = C.s; let dm = 0, um = 0; for (let i = 0; i < C.sh.N; i++) if (C.sh.z[i] > 0) { if (s.maxD[i] > dm) dm = s.maxD[i]; if (s.maxU[i] > um) um = s.maxU[i]; } rows.length = 2; add("Wave at this shore", fmtH(C.Ac)); add("Water reaches", s.reach > 1 ? fmtDist(s.reach) + " inland" : "not yet"); add("Up to", fmtH(s.runup) + " above the sea"); add("Deepest on land", fmtH(dm)); add("Fastest flow", Math.round(um * 3.6) + " km/h"); add("Timber houses lost", C.lost[0] + " of " + C.count[0]); add("Brick blocks lost", C.lost[1] + " of " + C.count[1]); add("Towers lost", C.lost[2] + " of " + C.count[2]); }
   const h = rows.join(""); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; el.hidden = false; }
+}
+
+// ===================== the shore: the wave arriving, the land it covers and what is left standing =====================
+// Depth of water that wrecks each kind of building, from the surveys after the 2004 and 2011 tsunami (Shuto 1993; Valencia and others 2011; Suppasri and others 2013).
+// The tree figure is a guess.
+const WRECK = [2, 7, 8], TREE_DOWN = 4, REAL_H = [6, 12, 30]; let SHORE_U = 0;
+function startCoast(R, Ac, hc, T, where) {
+  const p = planCoast(Ac, hc, T);
+  { const sh = makeShore(p.W, p.d0, p.slope, 220), s = makeSurf(sh, 0.025, 0.035), wv = waveTrain(p.A0, T), Te = 5.5 * T + (2.5 * p.W) / Math.sqrt(9.81 * p.d0 * 0.5); let n = 0; while (s.t < Te && n++ < 120000) s.step(Te / 200, wv); p.W = niceUp(p.xs + Math.max(300, s.reach * 1.7)); p.run0 = s.runup; }      // a quick run first, to size the block to what the water does
+  const sh = makeShore(p.W, p.d0, p.slope, 480), sc = p.W / (2 * BW), C = { p, sh, s: makeSurf(sh, 0.025, 0.035), wv: waveTrain(p.A0, T), Tend: 5.5 * T + (2.5 * p.W) / Math.sqrt(9.81 * p.d0 * 0.5), sc, where, Ac, hc, T, prof: new Float32Array(320), tc: 0, rev: 0, lost: [0, 0, 0], count: [0, 0, 0], treesDown: 0, sea: 0 };
+  SHORE_U = -BW + sh.xs / sc; C.shoreU = SHORE_U; C.ve = clamp((11 * sc) / Math.max(p.run0, 0.45 * p.d0, 1), 1, Math.max(1, (2 * sc) / 6)); C.k = C.ve / sc; C.slab = p.d0 * C.k + 4;
+  const rr = mulberry(404), blds = [], trees = [], land = BW - SHORE_U;
+  const put = (f0, f1, type, n) => { for (let i = 0; i < n * 6 && n > 0; i++) { const x = SHORE_U + land * (f0 + (f1 - f0) * rr()), y = (rr() - 0.5) * 2 * (BW - 5); if (blds.some((b) => Math.hypot(b.x - x, b.y - y) < 4.2)) continue; blds.push({ x, y, type, rot: (rr() - 0.5) * 0.25, st: 0, t: 0, k: rr() }); n--; } };
+  put(0.05, 0.3, 2, 4); put(0.04, 0.5, 1, 12); put(0.03, 0.9, 0, 44);
+  for (let n = 0; n < 900 && trees.length < 150; n++) { const x = SHORE_U + land * (0.02 + 0.96 * rr()), y = (rr() - 0.5) * 2 * (BW - 3); if (vnoise(x * 0.11 + 3, y * 0.11 + 9) < 0.52 || blds.some((b) => Math.hypot(b.x - x, b.y - y) < 3.4)) continue; trees.push({ x, y, h: 0.8 + rr() * 0.5, st: 0, t: 0, k: rr() }); }
+  for (const b of blds) C.count[b.type]++;
+  C.blds = blds; C.trees = trees; R.C = C;
+}
+const coastCell = (C, xu) => clamp(Math.floor(((xu + BW) * C.sc) / C.sh.dx), 0, C.sh.N - 1);
+const coastZ = (C, xu) => C.sh.z[coastCell(C, xu)] * C.k;
+function coastStep(R, dtw) {
+  const C = R.C, s = C.s; C.tc += dtw * simRate; let n = 0; while (s.t < C.tc && n++ < 500) s.step(C.tc - s.t, C.wv);
+  for (const b of C.blds) { b.t += dtw; if (b.st === 0 && s.maxD[coastCell(C, b.x)] >= WRECK[b.type] * (0.85 + 0.3 * b.k)) { b.st = 2; b.t = 0; C.lost[b.type]++; burst([b.x, b.y, coastZ(C, b.x) + 1], 10, 4, { col: DUST, r: 1.4, max: 1.6, drag: 2, a: 0.5 }); } }
+  for (const q of C.trees) { q.t += dtw; if (q.st === 0 && s.maxD[coastCell(C, q.x)] >= TREE_DOWN * (0.8 + 0.4 * q.k)) { q.st = 3; q.t = 0; C.treesDown++; } }
+}
+function coastTerrain(C) {
+  const NX = 120, NY = 8, rings = [], vcol = [], s = C.s, sh = C.sh;
+  for (let j = 0; j <= NY; j++) { const y = -BW + (j / NY) * 2 * BW, ring = [], cols = [];
+    for (let i = 0; i <= NX; i++) { const x = -BW + (i / NX) * 2 * BW, c = coastCell(C, x), z = sh.z[c], n2 = vnoise(x * 0.3, y * 0.3 + 7), n = vnoise(x * 0.09 + 11, y * 0.09 + 5), d = (x - SHORE_U) * C.sc;
+      let col = z < 0 ? mixHex("#b9a67c", "#8f815f", clamp(-z / sh.d0, 0, 1)) : d < Math.max(30, 1.2 * C.sc) ? mixHex("#d8c690", "#c9b47c", n2) : n > 0.55 ? mixHex("#3f6b34", "#4b7a3d", n2) : mixHex("#7b9a4b", "#93a659", n2);
+      if (z >= 0 && s.maxD[c] > 0.08) col = mixHex(col, n2 > 0.5 ? "#5d4d3a" : "#6f5f48", clamp(0.35 + s.maxD[c] / 3, 0, 0.92));
+      ring.push([x, y, z * C.k]); cols.push(col); }
+    ring.push([BW, y, ring[NX][2] - 0.8]); cols.push(SOIL_C); for (let i = NX; i >= 0; i--) { ring.push([-BW + (i / NX) * 2 * BW, y, -C.slab]); cols.push(SLAB_C); } ring.push([-BW, y, ring[0][2] - 0.8]); cols.push(SOIL_C);
+    rings.push(ring); vcol.push(cols); }
+  return [loft(rings, SOIL_C, { vcol, cap: SOIL_C, crease: 0.6, mat: "matte" })];
+}
+function drawCoast(dtw, objs) {
+  const R = run, C = R && R.C; if (!C) return ""; SHORE_U = C.shoreU; const s = C.s, sh = C.sh, k = C.k, h = C.prof, NP = h.length; let hud = "";
+  objs.push({ cache: "shore", rev: C.p.W + "_" + Math.round(s.reach / sh.dx / 2) + "_" + Math.round(C.tc / C.Tend * 40), m: null, parts: () => coastTerrain(C) });
+  // the water: its surface across the shore, handed to the sea as a profile. Where the ground is dry the surface is put under it.
+  let front = -1; for (let j = 0; j < NP; j++) { const c = Math.min(sh.N - 1, Math.floor(((j + 0.5) / NP) * sh.N)), d = s.h[c]; h[j] = d > (sh.z[c] > 0 ? 0.15 : 0.03) ? (sh.z[c] + d) * k : sh.z[c] * k - 0.3; if (sh.z[c] > 0 && d > 0.15) front = j; }
+  seaT += dtw; const R0 = 60000, IN = 0.2;
+  E.water = { on: true, x0: -BW + IN, x1: BW - IN, y0: -BW + IN, y1: BW - IN, floor: -C.slab + 0.5, nx: 240, ny: 24, pal: SEA_PAL, waves: SWELL.map((q) => [q[0], q[1], q[2], q[3] * 0.12, q[4], q[5], q[6]]), t: seaT, off: [0, 0], rip: 0.14, crest: 0.5, holes: [], rings: [], prof: { x: -BW - R0, y: 0, rMin: R0, rMax: R0 + 2 * BW, h } };
+  // spray where the front is, and where a bore is standing up
+  if (front >= 0 && C.tc < C.Tend) { const xf = -BW + ((front + 0.5) / NP) * 2 * BW, c = coastCell(C, xf), u = s.h[c] > 0.05 ? s.hu[c] / s.h[c] : 0; if (u > 0.5) for (let i = 0; i < 3; i++) { const y = (rn() - 0.5) * 2 * (BW - 2); puff([xf, y, sh.z[c] * k + 0.3], [1.5 + rn() * 2, (rn() - 0.5), 1.5 + rn() * 2.5], { max: 0.7 + rn() * 0.5, r: 0.9 + rn() * 1.2, col: STEAMC, a: 0.6, gr: -6, drag: 1 }); } }
+  for (let j = 2; j < NP - 2; j += 2) { const dz = h[j - 2] - h[j + 2]; if (dz > 1.1 && h[j] > -0.5 && rn() < 0.5) { const x = -BW + ((j + 0.5) / NP) * 2 * BW; puff([x, (rn() - 0.5) * 2 * (BW - 2), h[j - 2] + 0.2], [1 + rn() * 2, 0, 1 + rn() * 2], { max: 0.6 + rn() * 0.4, r: 0.8 + dz * 0.5, col: STEAMC, a: 0.55, gr: -5, drag: 1.2 }); } }
+  // what stands on it
+  for (const q of C.trees) { const z = coastZ(C, q.x), hh = Math.max(0.9, 9 * k) * q.h; if (q.st === 3) { const f = Math.min(1, q.t * 2.5), a = f * 1.5, ca = Math.cos(a), sa = Math.sin(a); objs.push({ cache: "treeG", rev: 0, m: [0, ca * hh, sa * hh, hh, 0, 0, 0, -sa * hh, ca * hh, q.x, q.y, z + 0.08], parts: TREE_OK }); } else objs.push({ cache: "treeG", rev: 0, m: [hh, 0, 0, 0, hh, 0, 0, 0, hh, q.x, q.y, z], parts: TREE_OK }); }
+  for (const b of C.blds) { const B = BLD[b.type], sc2 = clamp((REAL_H[b.type] * k) / B.h, 0.5, 1.5), c = Math.cos(b.rot) * sc2, sn = Math.sin(b.rot) * sc2, st = b.st; objs.push({ cache: B.key + st, rev: 0, m: [c, -sn, 0, sn, c, 0, 0, 0, sc2, b.x, b.y, coastZ(C, b.x) - 0.05], parts: () => bldParts(B, st) }); }
+  // the measures
+  const bar = nice(34 * C.sc), bu = bar / C.sc; hud += svgLine([-BW + 4, -BW, 0.4], [-BW + 4 + bu, -BW, 0.4], "bar") + svgText([-BW + 4 + bu / 2, -BW - 5, 0.4], fmtDist(bar), "scale");
+  const stp = nice((18 / k)), top = Math.floor(40 / (stp * k)); hud += svgLine([BW, BW, 0], [BW, BW, Math.max(1, top) * stp * k], "bar"); for (let n = 1; n <= Math.max(1, top); n++) hud += svgLine([BW, BW, n * stp * k], [BW - 2.5, BW, n * stp * k], "bar") + svgText([BW + 4, BW, n * stp * k - 1], fmtH(n * stp), "scale", "start");
+  hud += svgLabel([SHORE_U, -BW, 0.3], "the shore", "aim", 14);
+  if (s.reach > 1) { const xr = SHORE_U + s.reach / C.sc; hud += svgLabel([Math.min(BW - 2, xr), -BW, coastZ(C, Math.min(BW - 2, xr)) + 0.3], "water got to here: " + fmtDist(s.reach) + " inland, " + fmtH(s.runup) + " above the sea", "wave", 30); }
+  return hud;
 }
 
 // ===================== running it =====================
@@ -537,8 +645,8 @@ function aimText() { say(fill(TX.aim, { P: placeText() })); }
 function launch() {
   if (run && !swapTo) fresh();
   if (swapTo) { const f0 = swapFn; swapFn = () => { if (f0) f0(); launch(); }; return; }
-  const land = isLand(cfg.lat, cfg.lon), coast = coastDist(cfg.lat, cfg.lon), depth = land ? 0 : seaDepth(cfg.lat, cfg.lon), st = D.STUFF[cfg.stuff], o = impact({ L: cfg.L, v: cfg.v, ang: cfg.ang, rho: st.rho, land, depth });
-  const R = { o, land, coast, lat: cfg.lat, lon: cfg.lon, f: frameAt(cfg.lat, cfg.lon), phase: "approach", wt: 0, t: 0, cProg: 0, eProg: 0, burnK: 0, did: {}, kind: cfg.stuff };
+  const land = isLand(cfg.lat, cfg.lon), coast = coastDist(cfg.lat, cfg.lon), coastLL = coastAt, depth = land ? 0 : seaDepth(cfg.lat, cfg.lon), st = D.STUFF[cfg.stuff], o = impact({ L: cfg.L, v: cfg.v, ang: cfg.ang, rho: st.rho, land, depth });
+  const R = { o, land, coast, coastLL, lat: cfg.lat, lon: cfg.lon, f: frameAt(cfg.lat, cfg.lon), phase: "approach", wt: 0, t: 0, cProg: 0, eProg: 0, burnK: 0, did: {}, kind: cfg.stuff };
   const key = Math.max(o.airburst ? 4.2 * o.zBurst : 0, o.crater ? 3.4 * o.crater.Dfr : 0, 2.7 * o.fireball, o.sea ? 3.0 * o.sea.Dw : 0, 9 * o.L, 2400);
   R.Wm = niceUp(key); R.sc = R.Wm / (2 * BW); R.regime = R.Wm > 3.0e6 || o.fate === "boiled" || o.fate === "melted" || o.fate === "gone" ? "global" : "local";
   const sn = Math.sin(clamp(cfg.ang, 5, 90) * DEG); R.sn = sn; R.cs = Math.cos(clamp(cfg.ang, 5, 90) * DEG);
@@ -600,10 +708,13 @@ function advance(dtw) {
     if (R.Tform > 0) { R.cProg = R.t < R.Tform ? R.t / R.Tform : Math.min(2, 1 + (R.t - R.Tform) / (1.6 * R.Tform)); R.eProg = sstepN(0.5, 1.8, R.t / R.Tform); }
     R.burnK = o.fireball > 0 ? Math.min(1, R.wt / 1.6) : 0;
     tokenStep(R, dtw);
-    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; startOcean(R); if (R.oc) tell(TX.ocean, true); const rm = Math.max(o.rGlass, R.oc ? R.waveEnd * 0.6 : 0, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
+    if (R.t >= R.Tend && !storyQ.length) { if (R.after) swap("globe", () => { R.phase = "after"; R.wt = 0; R.t0 = R.t; startOcean(R); if (R.oc) tell(TX.ocean, true); const rm = Math.max(o.rGlass, R.oc ? R.waveEnd * 0.6 : 0, o.rFire) / MPU; lookAt(R.lat, R.lon); E.view.az = E.goal.az; E.view.el = E.goal.el; E.goal.zoom = E.view.zoom = clamp(20 / Math.max(1, rm), 1.02, R.lat < 5 ? 1.3 : 2.4); if (o.fate === "extinction") tell(TX.extinction, true); }); else if (!toShore(R)) { R.phase = "done"; if (R.ev) tell(R.ev.note); tell(fill(R.quiet ? TX.doneQuiet : TX.done, { F: fmtEvery(o.every) })); } }
   } else if (R.phase === "after") {
     simRate = Math.max(1, (R.Taft - R.t0) / (R.oc ? 16 : 11)); R.t += dtw * simRate; if (R.oc) { oceanStep(R); if ((R.cardT = (R.cardT || 0) + dtw) > 0.3) { R.cardT = 0; card(R); } }
-    if (R.t >= R.Taft) { R.phase = "done"; if (R.oc && R.worst > 0.3) { const g = [90 - (Math.floor(R.worstC / MASK_W) + 0.5) * 0.5, -180 + ((R.worstC % MASK_W) + 0.5) * 0.5]; tell(fill(TX.coast, { A: fmtH(R.worst), P: fmtLL(g[0], g[1]), T: fmtTime(R.worstT) })); } if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
+    if (R.t >= R.Taft && !toShore(R)) { R.phase = "done"; if (R.oc && R.worst > 0.3) { const g = [90 - (Math.floor(R.worstC / MASK_W) + 0.5) * 0.5, -180 + ((R.worstC % MASK_W) + 0.5) * 0.5]; tell(fill(TX.coast, { A: fmtH(R.worst), P: fmtLL(g[0], g[1]), T: fmtTime(R.worstT) })); } if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
+  } else if (R.phase === "shore") {
+    const C = R.C; simRate = C.Tend / 15; coastStep(R, dtw); if ((R.cardT = (R.cardT || 0) + dtw) > 0.3) { R.cardT = 0; card(R); }
+    if (C.tc >= C.Tend) { R.phase = "done"; card(R); const s = C.s, lost = C.lost, n = C.count; tell(fill(s.reach < 5 ? TX.shoreDry : TX.shoreEnd, { X: fmtDist(s.reach), R: fmtH(s.runup), H: lost[0] + " of " + n[0], B: lost[1] + " of " + n[1], T: lost[2] + " of " + n[2] }), true); if (R.ev) tell(R.ev.note); tell(fill(TX.done, { F: fmtEvery(o.every) })); }
   } else if (R.phase === "gimpact") {
     if (R.broke) { simRate = (RG * MPU) / R.vFrag / 3.4; R.t += dtw * simRate; if (R.t - R.tBreak > (5.5 * RG * MPU) / R.vFrag && R.phase !== "done") { R.phase = "done"; } }
     else { simRate = R.Tshock / (o.fate === "gone" ? 4.5 : 9); R.t += dtw * simRate; if (o.fate === "gone" && R.t >= R.Tshock * 0.96) { R.broke = true; R.tBreak = R.t; if (!FRAGS) buildFragments(); shakeA = 16; E.goal.zoom = 0.62; tell(fill(TX.gone, { V: fmtV(R.vFrag), X: (o.E0 / KK.E_BIND).toFixed(o.E0 / KK.E_BIND < 10 ? 1 : 0) }), true); tell(TX.gone2); for (let i = 0; i < 3; i++) puff([0, 0, 0], [0, 0, 0], { max: 0.7 + i * 0.4, r: 50 + i * 20, col: HOT, a: 0.8, add: true, kind: 1, grow: 60 }); }
@@ -611,6 +722,16 @@ function advance(dtw) {
     R.gw = (R.gw || 0) + dtw;
     if (!R.broke && R.t >= R.Tshock && o.fate !== "gone") fire1(R, "tail", () => { tell(fill(TX["fate_" + o.fate], { X: (o.E0 / KK.E_BIND * 100).toFixed(o.E0 / KK.E_BIND < 0.1 ? 1 : 0) })); tell(TX.fateTail); });
   }
+}
+// cut to the shore the wave hits hardest (or the nearest one, if the oceans were not run), if there is enough of a wave to be worth it
+function toShore(R) {
+  if (!R.law || R.C) return false; let A, hc, where;
+  if (R.oc && R.worst >= 0.5) { const j = Math.floor(R.worstC / MASK_W), i = R.worstC % MASK_W; A = R.worst; hc = clamp(DEPTH[R.worstC] || 60, 30, 600); where = { lat: 90 - (j + 0.5) * 0.5, lon: -180 + (i + 0.5) * 0.5, t: R.worstT }; }
+  else if (!R.oc && R.coastLL) { const d = Math.max(R.coast, 3 * R.hole.Rc); A = R.law.at(d); hc = 60; where = { lat: R.coastLL[0], lon: R.coastLL[1], t: d / R.law.speed }; if (A < 0.5) return false; }
+  else return false;
+  A = Math.min(A, 2000); const T = (2 * Math.PI) / domOmega(R);
+  swap("coast", () => { startCoast(R, A, hc, T, where); R.phase = "shore"; R.wt = 0; const C = R.C; tell(fill(TX.shore, { P: fmtLL(where.lat, where.lon), T: fmtTime(where.t), A: fmtH(A), D: Math.round(hc), V: C.ve < 1.5 ? "Heights are drawn true." : "Heights are drawn " + Math.round(C.ve) + " times too tall, or you would not see them.", S: Math.round(T) }), true); card(R); });
+  return true;
 }
 function globalZero(R) {
   const o = R.o, P = vmul(R.f.up, RG); shakeA = 12;
@@ -623,10 +744,12 @@ function globalZero(R) {
 // So the grid carries that group: a long-wave equation whose speed in each cell is the group speed there for the frequency the hole produced.
 const FSIM = [[500e3, 0.1437], [800e3, 0.1105], [1200e3, 0.0865], [2000e3, 0.0619], [3000e3, 0.0478], [5000e3, 0.0362], [8000e3, 0.0292], [14000e3, 0.023]];      // how a unit hump's peak falls off on this grid, measured once in open water
 const fsim = (d) => { if (d <= FSIM[0][0]) return FSIM[0][1]; for (let i = 1; i < FSIM.length; i++) if (d <= FSIM[i][0]) { const a = FSIM[i - 1], b = FSIM[i], f = Math.log(d / a[0]) / Math.log(b[0] / a[0]); return Math.exp(Math.log(a[1]) * (1 - f) + Math.log(b[1]) * f); } return FSIM[FSIM.length - 1][1]; };
+const groupSpeed = (k, h) => { const om = Math.sqrt(KK.G * k * Math.tanh(k * h)), x = 2 * k * h; return (om / (2 * k)) * (1 + (x > 40 ? 0 : x / Math.sinh(x))); };
+// the frequency of the waves that carry most of it: the ones whose energy travels at the speed the peak was seen to travel
+function domOmega(R) { if (R.om0) return R.om0; const H0 = R.hole.H; let lo = 1e-7, hi = 1; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (groupSpeed(m, H0) > R.law.speed) lo = m; else hi = m; } const k0 = Math.sqrt(lo * hi); R.om0 = Math.sqrt(KK.G * k0 * Math.tanh(k0 * H0)); return R.om0; }
 function startOcean(R) {
   R.oc = null; if (!R.law || !DEPTH || Math.abs(R.lat) > 72 || R.waveEnd < 400e3) return;
-  const g = KK.G, H0 = R.hole.H, cg = (k, h) => { const om = Math.sqrt(g * k * Math.tanh(k * h)), x = 2 * k * h; return (om / (2 * k)) * (1 + (x > 40 ? 0 : x / Math.sinh(x))); };
-  let lo = 1e-7, hi = 1; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (cg(m, H0) > R.law.speed) lo = m; else hi = m; } const k0 = Math.sqrt(lo * hi), om0 = Math.sqrt(g * k0 * Math.tanh(k0 * H0));
+  const g = KK.G, cg = groupSpeed, om0 = domOmega(R);
   const NT = 72, tab = new Float32Array(NT + 1), hOf = (n) => 20 * Math.pow(7000 / 20, n / NT);
   for (let n = 0; n <= NT; n++) { const h = hOf(n); let a = 1e-8, b = 10; for (let i = 0; i < 60; i++) { const m = Math.sqrt(a * b); if (g * m * Math.tanh(m * h) < om0 * om0) a = m; else b = m; } const c = cg(Math.sqrt(a * b), h); tab[n] = (c * c) / g; }
   const N = MASK_W * MASK_H, eff = new Float32Array(N), lg = Math.log(7000 / 20); for (let c = 0; c < N; c++) if (DEPTH[c] > 0) eff[c] = tab[clamp(Math.round((Math.log(Math.max(20, DEPTH[c]) / 20) / lg) * NT), 0, NT)];
@@ -736,16 +859,16 @@ function drawLocal(dtw, objs) {
   return hud;
 }
 function tick(tm) {
-  const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx];
-  if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
+  const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx]; nowP += dtw;
+  if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : swapTo === "coast" ? [62, 17] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
   advance(dtw); spin += dtw;
-  ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : drawLocal(dtw, objs);
+  ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : scene === "coast" ? drawCoast(dtw, objs) : drawLocal(dtw, objs);
   if (ZOFF) for (const ob of objs) { if (ob.cache) { ob.m = ob.m ? ob.m.slice() : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; ob.m[11] += ZOFF; } else ob.xf = (v) => [v[0], v[1], v[2] + ZOFF]; }
   fxStep(dtw);
   const svg = E.render(objs); sceneG.innerHTML = svg + hud;
   const R = run; let rd;
   if (!R) rd = fmtLen(cfg.L) + " of " + D.STUFF[cfg.stuff].name.toLowerCase() + " · " + fmtV(cfg.v) + " · " + cfg.ang + "°";
-  else { const ts = R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : ""); }
+  else { const ts = R.phase === "shore" && R.C ? "at the shore, +" + fmtTime(R.C.tc) : R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : scene === "coast" && R.C ? " · shore, block " + fmtDist(R.C.p.W) + " wide" : ""); }
   if (readout.textContent !== rd) readout.textContent = rd; storyTick();
   requestAnimationFrame(tick);
 }
@@ -817,13 +940,13 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Asteroid controls">
 
 const foot = footHtml({
   theme, slug: "asteroid",
-  real: "the sums are the Earth Impact Effects Program of Collins, Melosh and Marcus (2005, with its later additions): where it breaks up and bursts, its speed at the ground, the size of the crater, the fireball and what it sets alight, the blast and what it knocks down, the size of the earthquake, the hole a hit makes in the sea, and how often something that energetic arrives. They were checked here against the worked examples in that paper. The four real impacts use published sizes and speeds, and the words say where the sums fall short of what really happened. The energy that binds the Earth together (2.49 × 10^32 J) and the sizes of impact that boil the oceans and melt the surface are from the sources in the README. The wave is real wave theory: near the hit, the exact linear answer for that hole let go in an ocean of that depth, every wavelength at its own speed (the method of Ward and Asphaug, 2000); across the globe, a wave equation stepped over the real coastlines. The Earth is NASA's Blue Marble picture and the coastlines are Natural Earth.",
-  made: "the depth of the sea, which is read off the shade of blue in the picture (NASA coloured it from a sea-floor chart) and pinned to a few typical depths, so trust it to a factor of two; how fast the hole in the sea opens before it is let go; how much of a wave a shore soaks up; the way the wave on the globe is carried as one group at the speed of its main wavelength, with its height trimmed to what the theory gives in open water. Wave theory with nothing breaking gives upper figures, and it stops at the shoreline: no run-up. Also made up: how long each stage takes to play; how fast things cross the globe in the planet-wrecking cases; the way the Earth comes apart, which is only the left-over energy shared among eighty pieces; every flame, splash and puff of dust. Trees, houses and small asteroids are drawn much bigger than they are, or you would not see them. No account is taken of where people live, and none are shown. Past about 72 km/s nothing real applies: the dial just keeps the arithmetic going, with relativity.",
+  real: "the sums are the Earth Impact Effects Program of Collins, Melosh and Marcus (2005, with its later additions): where it breaks up and bursts, its speed at the ground, the size of the crater, the fireball and what it sets alight, the blast and what it knocks down, the size of the earthquake, the hole a hit makes in the sea, and how often something that energetic arrives. They were checked here against the worked examples in that paper. The four real impacts use published sizes and speeds, and the words say where the sums fall short of what really happened. The energy that binds the Earth together (2.49 × 10^32 J) and the sizes of impact that boil the oceans and melt the surface are from the sources in the README. The wave is real wave theory: near the hit, the exact linear answer for that hole let go in an ocean of that depth, every wavelength at its own speed (the method of Ward and Asphaug, 2000); across the globe, a wave equation stepped over the real coastlines; at the shore, the shallow-water equations with breaking fronts and ground that floods and drains. The depths of water that wreck timber, brick and concrete buildings are from the surveys after the 2004 and 2011 tsunami. The Earth is NASA's Blue Marble picture and the coastlines are Natural Earth.",
+  made: "the depth of the sea, which is read off the shade of blue in the picture (NASA coloured it from a sea-floor chart) and pinned to a few typical depths, so trust it to a factor of two; how fast the hole in the sea opens before it is let go; how much of a wave a shore soaks up; the way the wave on the globe is carried as one group at the speed of its main wavelength, with its height trimmed to what the theory gives in open water. Out at sea nothing breaks, so the height that reaches the coast is an upper figure. The shore it then runs up is not the real one: it is one plain shore, the same wherever the wave lands, with ordinary roughness for the ground, and how deep the water must be to flatten a tree is a guess. Also made up: how long each stage takes to play; how fast things cross the globe in the planet-wrecking cases; the way the Earth comes apart, which is only the left-over energy shared among eighty pieces; every flame, splash and puff of dust. Trees, houses and small asteroids are drawn much bigger than they are, or you would not see them. No account is taken of where people live, and none are shown. Past about 72 km/s nothing real applies: the dial just keeps the arithmetic going, with relativity.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Asteroid", fig: "Fig 34", hint: "Tap the globe to aim, Space to launch", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "Pick a place, a size and a speed. What happens next is the set of rules of thumb that impact scientists use to answer exactly this question, worked through for your asteroid. Most things that hit the Earth never reach the ground: stone smaller than a few tens of metres breaks up in the air and gives up its energy as a flash and a bang. Iron gets through where stone does not, and past a couple of hundred metres nothing much notices the air at all. On land it digs a hole ten to thirty times its own width and sets light to everything in sight of the fireball. At sea it punches a hole in the water, and what the hole does next is worked out with real wave theory: it collapses, rebounds and sends out a train of waves that you can then follow across the real oceans, round the continents and onto their coasts. Turn the dials past what is real and the same sums keep going: boil the oceans, melt the crust, and at 2.5 × 10^32 joules gravity can no longer hold the planet together.",
+  caption: "Pick a place, a size and a speed. What happens next is the set of rules of thumb that impact scientists use to answer exactly this question, worked through for your asteroid. Most things that hit the Earth never reach the ground: stone smaller than a few tens of metres breaks up in the air and gives up its energy as a flash and a bang. Iron gets through where stone does not, and past a couple of hundred metres nothing much notices the air at all. On land it digs a hole ten to thirty times its own width and sets light to everything in sight of the fireball. At sea it punches a hole in the water, and what the hole does next is worked out with real wave theory: it collapses, rebounds and sends out a train of waves that you can then follow across the real oceans, round the continents and onto their coasts. Then it cuts to the shore that gets it worst and runs the wave up the beach: how far inland the water goes, how deep, how fast, and which buildings are still standing afterwards. Turn the dials past what is real and the same sums keep going: boil the oceans, melt the crust, and at 2.5 × 10^32 joules gravity can no longer hold the planet together.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);
