@@ -184,8 +184,8 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 .slide{padding-top:12px}.notch{position:absolute;top:8px;bottom:0;width:0;border-left:2px solid var(--mk-danger);pointer-events:none}.notch::after{content:attr(data-label);position:absolute;bottom:100%;right:-2px;font-size:9.5px;white-space:nowrap;color:var(--mk-danger)}
 #cw-out[data-bad="true"]{color:var(--mk-danger)}
 .ctl .res{min-width:0;flex:1;text-align:left;font-weight:600;color:var(--anatomy-strong)}</style></head><body class="iso" data-theme="dark"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 30</span><h1>Trebuchet</h1><span class="mk-sub">Tap: loose</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Trebuchet: drag to rotate, X for the tracer, tap or space looses; left and right change the counterweight (shift for big steps), up and down the sling, Q and E the release, 1 to 3 the load, R rebuilds the wall">
-<svg class="mk-over" viewBox="0 0 960 640" role="img" aria-label="A counterweight trebuchet on a grass field, with a tent and campfire behind it and a castle wall, two towers and a keep 200 metres downrange. Loosing it drops the counterweight, swings the arm over and whips a stone, a burning barrel or a cow in a hard hat out of the sling. Depending on the settings it knocks blocks out of the wall, falls short, flies over, goes backwards into the camp, comes down on the trebuchet itself, or the arm snaps. A tracer view shows the path the load took."><g data-part="scene"></g></svg>
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Trebuchet: drag to rotate, X for the tracer, tap or space looses; left and right change the counterweight (shift for big steps), up and down the sling, Q and E the release, 1 to 3 the load, R rebuilds the wall, B swaps between the standard machine and Bigboi">
+<svg class="mk-over" viewBox="0 0 960 640" role="img" aria-label="A counterweight trebuchet on a grass field, with a tent and campfire behind it and a castle wall, two towers and a keep 200 metres downrange. A second machine, Bigboi, is the same trebuchet at twice the size. Loosing it drops the counterweight, swings the arm over and whips a stone, a burning barrel or a cow in a hard hat out of the sling. Depending on the settings it knocks blocks out of the wall, falls short, flies over, goes backwards into the camp, comes down on the trebuchet itself, or the arm snaps. On Bigboi the cow goes through the wall or clean over the castle. A tracer view shows the path the load took."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 30</b><span>Trebuchet</span></div>
 <div class="mk-read" data-readout aria-live="off"></div>
@@ -193,14 +193,15 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 <div class="mk-story" id="shot" aria-live="polite"></div>
 <div class="mk-tools"><button type="button" data-mk="xray" aria-pressed="false" title="X-ray: see inside (X)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16.5 6v8L10 17.5 3.5 14V6Z"/><path d="M3.5 6 10 9.5 16.5 6M10 9.5v8" opacity=".55"/></svg>X-ray</button><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
 </div><div class="ctl" role="group" aria-label="Trebuchet controls">
+  <div class="ctl-row"><span class="ctl-label">Machine</span><button type="button" data-machine="0" aria-pressed="true">Standard<small>9 m arm</small></button><button type="button" data-machine="1" aria-pressed="false">Bigboi<small>18 m arm</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Weight</span><div class="slide"><span class="notch" style="left:69.23076923076923%" data-label="arm limit"></span><input id="cw" type="range" min="1" max="14" step="0.25" value="5" aria-label="Counterweight in tonnes"></div><output id="cw-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Sling</span><div class="slide"><input id="sling" type="range" min="4" max="11" step="0.5" value="7" aria-label="Sling length in metres"></div><output id="sling-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Lets go</span><div class="slide"><input id="rel" type="range" min="-90" max="60" step="5" value="-10" aria-label="Release: angle of the sling to the arm when it lets go, negative is earlier"></div><output id="rel-out"></output></div>
-  <div class="ctl-row"><span class="ctl-label">Load</span><button type="button" data-ammo="0" aria-pressed="true">Stone<small>100 kg</small></button><button type="button" data-ammo="1" aria-pressed="false">Fire barrel<small>60 kg</small></button><button type="button" data-ammo="2" aria-pressed="false">Gertie<small>300 kg</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Load</span><button type="button" data-ammo="0" aria-pressed="true">Stone<small>100 kg</small></button><button type="button" data-ammo="1" aria-pressed="false">Fire barrel<small>60 kg</small></button><button type="button" data-ammo="2" aria-pressed="false">Gertie<small>680 kg</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Last shot</span><output id="res" class="res"></output></div>
   <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="loose" class="danger">LOOSE</button><button type="button" id="rebuild">Rebuild</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
 </div></figure>
-<p class="mk-cap">A trebuchet is a see-saw with a grudge. A heavy box on the short end of the arm drops a few metres, and the long end, four times longer, comes round four times faster. The sling on the end is the clever part: it swings out as the arm comes over and whips the stone round faster again, and it lets go when its ring slips off a pin on the tip of the arm. Bend that pin one way and it lets go early, and the stone goes up, or back over your own head. Bend it the other way and it lets go late, and the stone goes into the ground in front of you. A longer sling throws harder but lets go later, so the two have to be tuned together. No engineering value here. Just siege warfare.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> the swing. The arm and sling are solved as a proper two-part pendulum driven by the falling counterweight, with the stone sliding along a trough until the sling lifts it, so the way range changes with counterweight, sling length and release point is how a trebuchet behaves. Gertie weighs what a mature Holstein does, about 680 kg (Oklahoma State University), and that is what she weighs here. <b>Made up:</b> the numbers. The counterweight is fixed to the arm (real ones usually hang), there is no air drag or friction so it out-throws a real machine, and the arm's 10 t limit, the weights of the stone and the barrel, and the wall are invented. So is Gertie, apart from her weight. The field is squashed: the wall is 200 m away but drawn about four times closer than the machine's scale.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="light.html">Light version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/trebuchet">Source</a></p></main><script type="module">
+<p class="mk-cap">A trebuchet is a see-saw with a grudge. A heavy box on the short end of the arm drops a few metres, and the long end, four times longer, comes round four times faster. The sling on the end is the clever part: it swings out as the arm comes over and whips the stone round faster again, and it lets go when its ring slips off a pin on the tip of the arm. Bend that pin one way and it lets go early, and the stone goes up, or back over your own head. Bend it the other way and it lets go late, and the stone goes into the ground in front of you. A longer sling throws harder but lets go later, so the two have to be tuned together. No engineering value here. Just siege warfare.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> the swing. The arm and sling are solved as a proper two-part pendulum driven by the falling counterweight, with the stone sliding along a trough until the sling lifts it, so the way range changes with counterweight, sling length and release point is how a trebuchet behaves. Gertie weighs what a mature Holstein does, about 680 kg (Oklahoma State University), and that is what she weighs here. For scale, Guinness World Records has the biggest wooden trebuchet on record, Edward I's Warwolf of 1304, throwing about 120 kg some 200 m. <b>Made up:</b> the numbers. The counterweight is fixed to the arm (real ones usually hang), there is no air drag or friction so it out-throws a real machine, and the arm's 10 t limit, the weights of the stone and the barrel, and the wall are invented. So is Gertie, apart from her weight, and so is Bigboi: the standard machine at twice the size, with an arm good for 50 t. Nobody has built one. The field is squashed: the wall is 200 m away but drawn about four times closer than the machine's scale.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="light.html">Light version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/trebuchet">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -977,7 +978,7 @@ o0=vec4(col,1.);}`;
   return E;
 }
 
-const D = {"W":960,"H":640,"P":{"origin":[331.48157320427765,421.9594099923394],"scale":2.345096554645919,"azimuth":112,"elevation":22},"PLATE":{"x":-92,"y":-58,"w":292,"d":116,"r":8},"GEO":{"S":3.6,"SF":0.95,"PX":-30,"ZG":1,"DW":200,"WALL":{"cols":9,"cw":9,"bh":4.5,"rows":5,"depth":7,"mh":3},"KEEP":{"x0":173,"x1":191,"hw":11,"h":36},"CAMP":-74,"LIMIT":10},"PHYS":{"Ll":9,"Ls":2.25,"H":7.5,"zg":0.4,"mArm":500,"g":9.81},"AMMO":[{"name":"Stone","m":100,"rest":1.6,"lie":1.6},{"name":"Fire barrel","m":60,"rest":1.7,"lie":1.45},{"name":"Gertie","m":680,"rest":3.24,"lie":0}],"TOUR":[{"c":{"M":5,"r":7,"rel":-10,"ammo":0},"say":"Five tonnes of counterweight, a 7 m sling, a 100 kg stone."},{"c":{"M":3,"r":7,"rel":-10,"ammo":0},"say":"Take two tonnes out of the box."},{"c":{"M":5,"r":7,"rel":30,"ammo":0},"say":"Back to five tonnes, but bend the pin so the sling lets go late."},{"c":{"M":5,"r":7,"rel":-65,"ammo":0},"say":"Now bend it the other way, so it lets go early."},{"c":{"M":5,"r":7,"rel":-60,"ammo":0},"say":"Not quite that early."},{"c":{"M":5,"r":7,"rel":-10,"ammo":2},"say":"Back to the settings that worked, but load Gertie: 680 kg of Holstein, nearly seven times the stone."},{"c":{"M":4,"r":7,"rel":-10,"ammo":1},"say":"A barrel of something flammable, on four tonnes."},{"c":{"M":12,"r":7,"rel":-10,"ammo":0},"say":"Twelve tonnes in the box. The arm is good for ten."}],"start":{"M":5,"r":7,"rel":-10,"ammo":0}};
+const D = {"W":960,"H":640,"P":{"origin":[331.48157320427765,421.9594099923394],"scale":2.345096554645919,"azimuth":112,"elevation":22},"PLATE":{"x":-92,"y":-58,"w":292,"d":116,"r":8},"GEO":{"S":3.6,"SF":0.95,"PX":-30,"ZG":1,"DW":200,"WALL":{"cols":9,"cw":9,"bh":4.5,"rows":5,"depth":7,"mh":3},"KEEP":{"x0":173,"x1":191,"hw":11,"h":36},"CAMP":-74,"LIMIT":10},"PHYS":{"Ll":9,"Ls":2.25,"H":7.5,"zg":0.4,"mArm":500,"g":9.81},"MACH":[{"name":"Standard","K":1,"P":{"Ll":9,"Ls":2.25,"H":7.5,"zg":0.4,"mArm":500,"g":9.81},"limit":10,"M":[1,14,0.25],"r":[4,11,0.5],"start":{"M":5,"r":7,"rel":-10}},{"name":"Bigboi","K":2,"P":{"Ll":18,"Ls":4.5,"H":15,"zg":0.4,"mArm":4000,"g":9.81},"limit":50,"M":[5,60,0.5],"r":[8,22,0.5],"start":{"M":20,"r":16,"rel":-20,"ammo":2}}],"AMMO":[{"name":"Stone","m":100,"rest":1.6,"lie":1.6},{"name":"Fire barrel","m":60,"rest":1.7,"lie":1.45},{"name":"Gertie","m":680,"rest":3.24,"lie":0}],"TOUR":[{"c":{"M":5,"r":7,"rel":-10,"ammo":0,"mk":0},"say":"Five tonnes of counterweight, a 7 m sling, a 100 kg stone."},{"c":{"M":3,"r":7,"rel":-10,"ammo":0,"mk":0},"say":"Take two tonnes out of the box."},{"c":{"M":5,"r":7,"rel":30,"ammo":0,"mk":0},"say":"Back to five tonnes, but bend the pin so the sling lets go late."},{"c":{"M":5,"r":7,"rel":-65,"ammo":0,"mk":0},"say":"Now bend it the other way, so it lets go early."},{"c":{"M":5,"r":7,"rel":-60,"ammo":0,"mk":0},"say":"Not quite that early."},{"c":{"M":5,"r":7,"rel":-10,"ammo":2,"mk":0},"say":"Back to the settings that worked, but load Gertie: 680 kg of Holstein, nearly seven times the stone."},{"c":{"M":20,"r":16,"rel":-20,"ammo":2,"mk":1},"say":"She needs a bigger trebuchet. Bigboi: the same machine at twice the size, with 20 tonnes in the box."},{"c":{"M":25,"r":14,"rel":-10,"ammo":2,"mk":1},"say":"Five more tonnes, and a shorter sling."},{"c":{"M":4,"r":7,"rel":-10,"ammo":1,"mk":0},"say":"Back to the small one. A barrel of something flammable, on four tonnes."},{"c":{"M":12,"r":7,"rel":-10,"ammo":0,"mk":0},"say":"Twelve tonnes in the box. The arm is good for ten."}],"start":{"M":5,"r":7,"rel":-10,"ammo":0,"mk":0}};
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -997,10 +998,10 @@ const onTap = (fn) => { let d0 = null; stage.addEventListener("pointerdown", (ev
 const rotZ = (cx, cy, a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1, cx - c * cx + s * cy, cy - s * cx - c * cy, 0]; };
 const mixHex = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
 const setShake = (x, y) => { const t = x || y ? "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" : ""; for (const e of shakeEls) if (e.style.transform !== t) e.style.transform = t; };
-const G3 = D.GEO, P = D.PHYS, AMMO = D.AMMO, TAU = Math.PI * 2, rn = () => Math.random();
+const G3 = D.GEO, P0 = D.PHYS, AMMO = D.AMMO, TAU = Math.PI * 2, rn = () => Math.random();
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const q = (s) => document.querySelector(s), deg = (a) => (a * 180) / Math.PI;
-const S = G3.S, SF = G3.SF, PX = G3.PX, ZG = G3.ZG, ZP = ZG + P.H * S, XW = PX + SF * G3.DW, W = G3.WALL, KP = G3.KEEP, PL = D.PLATE;
+const S = G3.S, SF = G3.SF, PX = G3.PX, ZG = G3.ZG, ZP = ZG + P0.H * S, XW = PX + SF * G3.DW, W = G3.WALL, KP = G3.KEEP, PL = D.PLATE;
 const mach = (x, z) => [PX - S * x, 0, ZG + S * z], field = (d, z, y) => [PX + SF * d, y || 0, ZG + SF * z];
 
 // ---------------- the throw: arm and sling, solved step by step ----------------
@@ -1059,32 +1060,47 @@ const cfg = { ...D.start };
 let now = 0, last = 0, frame = 0, visible = true, touring = !still.matches, tourStep = -1, tourWait = 0;
 let shot = null, smashAt = null, snapAt = null, lastText = "", trace = [], fx = [], deb = [], debRev = 0, litter = [], marks = [], fires = [];
 let ghosts = [], ghostT = 0, wall = [], wallRev = 0, breached = false, campFlat = false, flagOff = null, recock = 0;
-const FLY = 2.6, END = 3.8, TH0 = Math.asin(-(P.H - 0.5) / P.Ll);
+const FLY = 2.6, END = 3.8;
+// which machine: P is the one the sums use; the drawing is the standard machine scaled by MK about the foot of its pivot post
+let MKI = 0, MK = 1, P = P0, TH0 = Math.asin(-(P0.H - 0.5) / P0.Ll), Km = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+const LIM = () => D.MACH[MKI].limit, CY = () => (MK > 1 ? 34 : 0);
+const kp = (q) => [PX + MK * (q[0] - PX), MK * q[1], ZG + MK * (q[2] - ZG)];
 function rebuild() { wall = Array.from({ length: W.cols }, (_, c) => ({ n: W.rows, merlon: c % 2 === 0, off: 0, vo: 0, fr: 0 })); wallRev++; breached = false; campFlat = false; flagOff = null; deb = []; debRev++; litter = []; marks = []; fires = []; trace = []; ghosts = []; }
 rebuild();
-const ui = { cw: q("#cw"), cwOut: q("#cw-out"), sling: q("#sling"), slingOut: q("#sling-out"), rel: q("#rel"), relOut: q("#rel-out"), ammo: [...document.querySelectorAll("[data-ammo]")], res: q("#res"), loose: q("#loose"), rebuild: q("#rebuild"), tour: q("#tour"), shot: q("#shot") };
+const ui = { cw: q("#cw"), cwOut: q("#cw-out"), sling: q("#sling"), slingOut: q("#sling-out"), rel: q("#rel"), relOut: q("#rel-out"), ammo: [...document.querySelectorAll("[data-ammo]")], mk: [...document.querySelectorAll("[data-machine]")], res: q("#res"), loose: q("#loose"), rebuild: q("#rebuild"), tour: q("#tour"), shot: q("#shot") };
 const sliding = { cw: false, sling: false, rel: false };
 let lastShot = "";
 const say = (t) => { if (t !== lastShot) { ui.shot.textContent = t; lastShot = t; } };
 const relText = (d) => (d === 0 ? "in line" : Math.abs(d) + "° " + (d < 0 ? "behind" : "ahead"));
 function syncUi() {
   if (!sliding.cw) ui.cw.value = String(cfg.M); if (!sliding.sling) ui.sling.value = String(cfg.r); if (!sliding.rel) ui.rel.value = String(cfg.rel);
-  ui.cwOut.textContent = cfg.M + " t"; ui.cwOut.dataset.bad = String(cfg.M > G3.LIMIT); ui.slingOut.textContent = cfg.r + " m"; ui.relOut.textContent = relText(cfg.rel);
+  ui.cwOut.textContent = cfg.M + " t"; ui.cwOut.dataset.bad = String(cfg.M > LIM()); ui.slingOut.textContent = cfg.r + " m"; ui.relOut.textContent = relText(cfg.rel);
   ui.ammo.forEach((b, i) => b.setAttribute("aria-pressed", String(i === cfg.ammo)));
   if (ui.res.textContent !== lastText) ui.res.textContent = lastText;
   ui.tour.setAttribute("aria-pressed", String(touring));
 }
 
 // ---------------- loosing it ----------------
-function loose() {
+function applyMachine(i) {
+  const m = D.MACH[i]; MKI = i; MK = m.K; P = m.P; TH0 = Math.asin(-(P.H - 0.5) / P.Ll); Km = [MK, 0, 0, 0, MK, 0, 0, 0, MK, PX * (1 - MK), 0, ZG * (1 - MK)];
+  ui.cw.min = String(m.M[0]); ui.cw.max = String(m.M[1]); ui.cw.step = String(m.M[2]); ui.sling.min = String(m.r[0]); ui.sling.max = String(m.r[1]);
+  const n = q(".notch"); if (n) n.style.left = ((m.limit - m.M[0]) / (m.M[1] - m.M[0])) * 100 + "%";
+  ui.mk.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  trace = []; ghosts = []; marks = [];
+  E.goal.zoom = MK > 1 ? 0.74 : 1;   // stand back: it is a big machine
+}
+const ensureMk = () => { if ((cfg.mk | 0) !== MKI) applyMachine(cfg.mk | 0); };
+function loose() { ensureMk();
   if (smashAt !== null || snapAt !== null) return;
   trace = []; ghosts = []; ghostT = 0; recock = 0; lastText = "";
-  if (cfg.M > G3.LIMIT) { shot = null; snapAt = now; say("CRACK. " + cfg.M + " tonnes hanging off an arm that was good for " + G3.LIMIT + ". The counterweight has gone straight down and the stone has not gone anywhere."); lastText = "arm snapped"; return; }
+  if (cfg.M > LIM()) { shot = null; snapAt = now; say("CRACK. " + cfg.M + " tonnes hanging off an arm that was good for " + LIM() + ". The counterweight has gone straight down and the stone has not gone anywhere."); lastText = "arm snapped"; return; }
   const a = AMMO[cfg.ammo], res = simulate({ M: cfg.M * 1000, m: a.m, r: cfg.r, rel: (cfg.rel * Math.PI) / 180 });
   shot = { res, a, k: cfg.ammo, phase: "swing", t: 0, tf: 0, armT: 0, y: (rn() - 0.5) * 52, spin: 0, plan: null, roll: 0 };
   if (res.rel) shot.plan = planFlight(shot);
   say(a.name + " away…");
 }
+let litA = null, litZ = 0;
+const fmtK = (n) => { const t = String(Math.round(n)); return t.length > 3 ? t.slice(0, -3) + "," + t.slice(-3) : t; };
 function planFlight(s) {
   const r = s.res.rel, g = P.g, tf = s.res.tf, R = s.res.range;
   const at = (t) => [r.d + r.vd * t, r.z + r.vz * t - 0.5 * g * t * t], sp = (t) => Math.hypot(r.vd, r.vz - g * t);
@@ -1098,7 +1114,7 @@ function planFlight(s) {
       return { kind: "over", T: tf, R };
     }
   }
-  const kind = R >= G3.DW - 26 ? "skip" : R > 9 ? "short" : R > -9 ? "self" : R > -22 ? "behind" : R > -54 ? "camp" : "baggage";
+  const kind = R >= G3.DW - 26 ? "skip" : R > 9 * MK ? "short" : R > -9 * MK ? "self" : R > -22 ? "behind" : R > -54 ? (MK > 1 ? "behind" : "camp") : "baggage";
   if (kind !== "skip" && kind !== "short") s.y *= 0.25;
   return { kind, T: tf, R, E: 0.5 * s.a.m * sp(tf) ** 2 / 1000 };
 }
@@ -1128,21 +1144,22 @@ function land(s) {
   const v = "Left the sling at " + s.res.v.toFixed(0) + " m/s, " + (s.res.ang < 0 ? Math.round(-deg(s.res.ang)) + "° below level" : Math.round(deg(s.res.ang)) + "° up") + ". ";
   let msg = "", at = null, mark = null;
   if (k === "wall") {
-    const h = hitWall(pl.c, s.y, Math.max(1, pl.z), pl.E, fire); at = [XW - 2.6, s.y];
-    msg = h.fresh ? "Breach! That column is down to the ground. " + (cow ? "Demolition by Gertie." : "Send in whoever is paid to go first.") : h.gone ? "Hit: " + h.gone + (h.gone === 1 ? " block" : " blocks") + " gone, " + (pl.z > W.rows * W.bh * 0.7 ? "off the top of the wall." : "and what was above them has dropped.") + (cow ? " Gertie has made her point." : "") : "Hit the wall and bounced off. Not enough behind it to shift a block.";
+    let h = hitWall(pl.c, s.y, Math.max(1, pl.z), pl.E, fire); if (cow && pl.E > 300) { const h2 = hitWall(pl.c, s.y, 2, pl.E, false); h = { gone: h.gone + h2.gone, fresh: h.fresh || h2.fresh }; }   // 680 kg with that much behind it does not stop at the first course: it goes on through, top to bottom
+    at = [XW - 2.6, s.y]; if (cow && h.fresh) { at = [XW + W.depth / 2 + 1, (pl.c - (W.cols - 1) / 2) * W.cw]; litA = (rn() - 0.5) * 0.3; litZ = W.bh; }   // lying on the rubble in the hole she made, nose to the keep
+    msg = h.fresh ? (cow ? "Through the wall. 680 kg arriving at " + Math.round(Math.sqrt((2000 * pl.E) / s.a.m)) + " m/s is about " + fmtK(pl.E) + " kJ, and the wall was not built for that. Gertie is lying on the rubble in the hole she made, facing the keep. She is fine. Her hat is not." : "Breach! That column is down to the ground. Send in whoever is paid to go first.") : h.gone ? "Hit: " + h.gone + (h.gone === 1 ? " block" : " blocks") + " gone, " + (pl.z > W.rows * W.bh * 0.7 ? "off the top of the wall." : "and what was above them has dropped.") + (cow ? " Gertie has made her point." : "") : "Hit the wall and bounced off. Not enough behind it to shift a block.";
     lastText = "200 m · wall hit" + (h.fresh ? " · BREACH" : "");
   } else if (k === "keep") { at = null; puff([KP.x0 - 1, s.y, ZG + pl.z], 16, "#cfc9be", 60, 50); chips([KP.x0 - 1, s.y, ZG + pl.z], 14, "#a9a39a"); if (flagOff === null) flagOff = now; shakeAt = now; shakeA = 4; if (fire) fires.push({ p: [KP.x0 - 1.5, s.y, ZG + Math.max(1, pl.z - 2)], until: now + 5 });
-    msg = "Over the wall and into the front of the keep. The flag has come down, which they will take personally. Ease off a touch to hit the wall."; lastText = "over the wall · hit the keep";
-  } else if (k === "over") { msg = "Clean over the wall, the keep and everything else: it would have come down about " + dTxt + " out. Less counterweight, or let go later."; lastText = dTxt + " · over the lot"; }
+    msg = "Over the wall and into the front of the keep. The flag has come down, which they will take personally. " + (cow ? "Gertie is fine. Her hat is not." : "Ease off a touch to hit the wall."); lastText = "over the wall · hit the keep";
+  } else if (k === "over") { msg = cow ? "Clean over the wall and the keep. Gertie came down about " + dTxt + " out, somewhere on the far side of the castle. She is fine. Her hat is not. Nobody inside saw a thing." : "Clean over the wall, the keep and everything else: it would have come down about " + dTxt + " out. Less counterweight, or let go later."; lastText = dTxt + " · over the lot"; }
   else if (k === "skip") { s.phase = "roll"; s.roll = 0; const p = field(pl.R, 0, s.y); puff(p, 10, lightTheme ? "#8a7a5a" : "#b7a78a", 40, 30); marks.push({ p, r: 2.4 }); return; }
-  else if (k === "short") { at = field(pl.R + 3, 0, s.y); mark = field(pl.R, 0, s.y); msg = v + "Down at " + dTxt + ", " + Math.round(G3.DW - pl.R) + " m short of the wall. " + (s.res.ang < 0.2 ? "It left the sling too flat: let go earlier." : s.res.ang > 1.1 ? "It went up more than out: let go later." : cow ? "Gertie weighs 680 kg, nearly seven times the stone, and nothing this arm can lift will get her to the wall. She is fine. Her hat is not." : "More counterweight, or a longer sling."); lastText = dTxt + " · " + Math.round(G3.DW - pl.R) + " m short"; }
+  else if (k === "short") { at = field(pl.R + 3, 0, s.y); mark = field(pl.R, 0, s.y); msg = v + "Down at " + dTxt + ", " + Math.round(G3.DW - pl.R) + " m short of the wall. " + (s.res.ang < 0.2 ? "It left the sling too flat: let go earlier." : s.res.ang > 1.1 ? "It went up more than out: let go later." : cow ? (MK > 1 ? "More counterweight: the arm on Bigboi is good for 50 tonnes. She is fine. Her hat is not." : "Gertie weighs 680 kg, nearly seven times the stone, and nothing this arm can lift will get her to the wall. Try Bigboi. She is fine. Her hat is not.") : "More counterweight, or a longer sling."); lastText = dTxt + " · " + Math.round(G3.DW - pl.R) + " m short"; }
   else if (k === "self") { smashAt = now; shakeAt = now; shakeA = 9; puff([PX, 0, ZG + 6], 26, lightTheme ? "#8a7a5a" : "#b7a78a", 90, 70); chips([PX, 0, ZG + 10], 24, "#8a6238"); at = [PX + 3, -3]; msg = "Straight up, and straight back down on your own machine. The sling let go far too early. " + (cow ? "Gertie is fine. The trebuchet is not." : "That is the trebuchet's whole career, right there."); lastText = "0 m · hit your own trebuchet"; }
   else if (k === "behind") { at = field(pl.R, 0, s.y); mark = field(pl.R, 0, s.y); msg = "It went backwards: " + dTxt + " behind you. " + (cow ? "Gertie weighs 680 kg and that counterweight could barely lift her: she went up, not out, and came back over the top. She is fine. Her hat is not." : "The sling let go too early, while the stone was still on its way up the back."); lastText = dTxt + " behind you"; }
   else if (k === "camp") { campFlat = true; debRev++; const p = [G3.CAMP, 0, ZG]; puff(p, 22, lightTheme ? "#8a7a5a" : "#c9b48a", 70, 50); chips(p, 12, "#c9b48a"); at = [G3.CAMP, s.y]; shakeAt = now; shakeA = 4; msg = "Backwards, " + dTxt + ", and through your own tent. Let go later. " + (cow ? "Nobody was expecting Gertie to come back. She is fine. The tent is not." : "At least nobody was in it. Probably."); lastText = dTxt + " behind you · hit your own camp"; }
   else if (k === "baggage") { msg = "Backwards, right over the camp and into the baggage train " + dTxt + " behind you. The cook would like a word."; lastText = dTxt + " behind you"; }
   if (k !== "wall" && k !== "keep") { const p = field(clamp(pl.R, -56, 240), 0, s.y); if (k === "short" || k === "behind") puff(p, 12, lightTheme ? "#8a7a5a" : "#b7a78a", 45, 35); if (fire && p[0] < PL.x + PL.w && k !== "over" && k !== "baggage") fires.push({ p: [p[0], p[1], ZG + 0.5], until: now + 5 }); }
   if (mark) marks.push({ p: mark, r: 2.4, text: dTxt });
-  if (at) { litter.push({ k: s.k, x: at[0], y: at[1], a: rn() * 6 }); if (litter.length > 6) litter.shift(); }
+  if (at) { litter.push({ k: s.k, x: at[0], y: at[1], a: litA === null ? rn() * 6 : litA, z: litZ }); litA = null; litZ = 0; if (litter.length > 6) litter.shift(); }
   if (marks.length > 6) marks.shift();
   say(msg); s.phase = "done";
 }
@@ -1151,7 +1168,7 @@ function step(dt) {
   let moving = false;
   for (const d of deb) if (!d.rest) { moving = true; d.v[2] -= 170 * dt; for (let i = 0; i < 3; i++) d.p[i] += d.v[i] * dt; if (d.p[0] > KP.x0 - 4) { d.p[0] = KP.x0 - 4; d.v[0] *= -0.2; } if (d.p[2] <= ZG + d.sz[2] / 2) { d.p[2] = ZG + d.sz[2] / 2; if (Math.abs(d.v[2]) < 30) { d.rest = true; debRev++; } else { d.v[2] *= -0.3; d.v[0] *= 0.5; d.v[1] *= 0.5; } } }
   if (smashAt !== null && now - smashAt > END) { smashAt = null; shot = null; say("New trebuchet. The old one is firewood."); }
-  if (snapAt !== null && now - snapAt > END) { snapAt = null; if (!touring) cfg.M = G3.LIMIT; say("New arm fitted, and the counterweight is back to " + (touring ? "something sensible" : G3.LIMIT + " t") + ". The red mark on the slider is there for a reason."); }
+  if (snapAt !== null && now - snapAt > END) { snapAt = null; if (!touring) cfg.M = LIM(); say("New arm fitted, and the counterweight is back to " + (touring ? "something sensible" : LIM() + " t") + ". The red mark on the slider is there for a reason."); }
   const s = shot; if (!s) return;
   if (s.phase === "swing") {
     s.t += dt; s.spin += dt * 3;
@@ -1187,10 +1204,10 @@ function frameParts() {
   o.push(tube([[PX - 26, -6.2, ZG + 6], [PX - 26, 6.2, ZG + 6]], 1.5, WOOD2, { seg: 12, mat: "matte" }), tube([[PX - 26, -7.6, ZG + 6], [PX - 26, -6.2, ZG + 6]], 2.6, IRON, { seg: 8, mat: "iron" }));
   return o;
 }
-const AX = S * P.Ll, AS = S * P.Ls, BRK = 10;
+const AX = S * P0.Ll, AS = S * P0.Ls, BRK = 10;
 const armIn = () => [box(PX - BRK, PX + AS + 1, -1.15, 1.15, ZP - 1.3, ZP + 1.3, WOOD, { mat: "matte", bevel: 0.35 }), tube([[PX + AS, -3.4, ZP], [PX + AS, 3.4, ZP]], 0.5, IRON, { seg: 8, mat: "iron" }), box(PX - 3, PX + 3, -1.4, 1.4, ZP - 1.6, ZP + 1.6, IRON, { mat: "iron", bevel: 0.3 })];
 const armOut = () => [box(PX - AX, PX - BRK, -0.85, 0.85, ZP - 0.95, ZP + 0.95, WOOD, { mat: "matte", bevel: 0.3 }), tube([[PX - AX - 1.6, 0, ZP + 0.4], [PX - AX, 0, ZP]], 0.28, IRON, { seg: 6, mat: "iron" })];
-function cwParts() { const a = 4.6 * Math.cbrt(cfg.M / 3), o = [box(-a / 2, a / 2, -a / 2, a / 2, -2.6 - a, -2.6, "#5b5148", { mat: "matte", bevel: 0.4 })];
+function cwParts() { const a = (4.6 * Math.cbrt(cfg.M / 3)) / MK, o = [box(-a / 2, a / 2, -a / 2, a / 2, -2.6 - a, -2.6, "#5b5148", { mat: "matte", bevel: 0.4 })];
   for (const y of [-a / 2 - 0.25, a / 2 - 0.15]) o.push(box(-0.5, 0.5, y, y + 0.4, -2.6 - a * 0.5, 0.4, IRON, { mat: "iron", bevel: 0.1 }));
   for (const z of [-2.6 - a * 0.25, -2.6 - a * 0.75]) o.push(box(-a / 2 - 0.12, a / 2 + 0.12, -a / 2 - 0.12, a / 2 + 0.12, z - 0.35, z + 0.35, IRON, { mat: "iron", bevel: 0.1 }));
   return o; }
@@ -1533,9 +1550,9 @@ function fieldParts() {
   for (const x of [KP.x0, KP.x1 - 4]) for (const y of [-KP.hw, -2, KP.hw - 4]) o.push(box(x, x + 4, y, y + 4, ZG + KP.h, ZG + KP.h + 3, STONE[0], { mat: "concrete", bevel: 0.3 }));
   o.push(box(KP.x0 - 0.15, KP.x0, -1.2, 1.2, ZG + 24, ZG + 30, "#1d1f22", { bevel: 0, flat: true }), tube([[(KP.x0 + KP.x1) / 2, 0, ZG + KP.h], [(KP.x0 + KP.x1) / 2, 0, ZG + KP.h + 3]], 0.9, STONE[0], { seg: 8, mat: "concrete" }));
   // camp: fire, ammunition, and the engineer
-  o.push(sphere([PX - 9, -15, ZG + 1.4], 1.5, "#8f8a82", { mat: "concrete" }), sphere([PX - 6, -16.4, ZG + 1.4], 1.5, "#8f8a82", { mat: "concrete" }), sphere([PX - 7.6, -15.4, ZG + 3.6], 1.5, "#8f8a82", { mat: "concrete" }));
-  o.push(tube([[G3.CAMP + 17, 15, ZG + 0.6], [G3.CAMP + 21, 18, ZG + 0.6]], 0.5, WOOD2, { seg: 6, mat: "matte" }), tube([[G3.CAMP + 21, 15, ZG + 0.6], [G3.CAMP + 17, 18, ZG + 0.6]], 0.5, WOOD2, { seg: 6, mat: "matte" }));
-  o.push(lathe([[0, 0], [1.7, 0], [1.3, 4.3], [0.5, 4.9], [0, 4.9]], "#3f6a9a", { c: [PX - 15, 13, ZG], seg: 14, mat: "matte" }), sphere([PX - 15, 13, ZG + 5.9], 1.05, "#e2b891", { mat: "matte" }));
+  const cy = CY(); o.push(sphere([PX - 9, -15 - cy, ZG + 1.4], 1.5, "#8f8a82", { mat: "concrete" }), sphere([PX - 6, -16.4 - cy, ZG + 1.4], 1.5, "#8f8a82", { mat: "concrete" }), sphere([PX - 7.6, -15.4 - cy, ZG + 3.6], 1.5, "#8f8a82", { mat: "concrete" }));
+  o.push(tube([[G3.CAMP + 17, 15 + cy, ZG + 0.6], [G3.CAMP + 21, 18 + cy, ZG + 0.6]], 0.5, WOOD2, { seg: 6, mat: "matte" }), tube([[G3.CAMP + 21, 15 + cy, ZG + 0.6], [G3.CAMP + 17, 18 + cy, ZG + 0.6]], 0.5, WOOD2, { seg: 6, mat: "matte" }));
+  o.push(lathe([[0, 0], [1.7, 0], [1.3, 4.3], [0.5, 4.9], [0, 4.9]], "#3f6a9a", { c: [PX - 15, 13 + cy, ZG], seg: 14, mat: "matte" }), sphere([PX - 15, 13 + cy, ZG + 5.9], 1.05, "#e2b891", { mat: "matte" }));
   return o;
 }
 function wallParts() {
@@ -1546,9 +1563,9 @@ function wallParts() {
   return o;
 }
 const debParts = () => deb.map((d) => box(d.p[0] - d.sz[0] / 2, d.p[0] + d.sz[0] / 2, d.p[1] - d.sz[1] / 2, d.p[1] + d.sz[1] / 2, d.p[2] - d.sz[2] / 2, d.p[2] + d.sz[2] / 2, STONE[d.col], { mat: "concrete", bevel: 0.3 }));
-function campParts() { const x = G3.CAMP, h = campFlat ? 0.9 : 9.5, w = campFlat ? 11 : 8, o = [prism([[-w, ZG], [w, ZG], [campFlat ? 3 : 0, ZG + h]], "x", x - 9, x + 9, "#cdb78c", { mat: "matte", bevel: 0.2 })];
-  if (!campFlat) o.push(prism([[-2.2, ZG], [2.2, ZG], [0, ZG + 6]], "x", x + 9, x + 9.15, "#3a3026", { bevel: 0, flat: true }), tube([[x - 9.6, 0, ZG], [x - 9.6, 0, ZG + 13]], 0.3, WOOD2, { seg: 6, mat: "matte" }), prism([[x - 9.6, ZG + 13], [x - 14, ZG + 11.5], [x - 9.6, ZG + 10]], "y", -0.15, 0.15, "#3f6a9a", { mat: "matte", bevel: 0 }));
-  else o.push(tube([[x - 9.6, 0, ZG + 0.4], [x - 2, 9, ZG + 0.4]], 0.3, WOOD2, { seg: 6, mat: "matte" }));
+function campParts() { const x = G3.CAMP, cy = CY(), h = campFlat ? 0.9 : 9.5, w = campFlat ? 11 : 8, o = [prism([[cy - w, ZG], [cy + w, ZG], [cy + (campFlat ? 3 : 0), ZG + h]], "x", x - 9, x + 9, "#cdb78c", { mat: "matte", bevel: 0.2 })];
+  if (!campFlat) o.push(prism([[cy - 2.2, ZG], [cy + 2.2, ZG], [cy, ZG + 6]], "x", x + 9, x + 9.15, "#3a3026", { bevel: 0, flat: true }), tube([[x - 9.6, cy, ZG], [x - 9.6, cy, ZG + 13]], 0.3, WOOD2, { seg: 6, mat: "matte" }), prism([[x - 9.6, ZG + 13], [x - 14, ZG + 11.5], [x - 9.6, ZG + 10]], "y", cy - 0.15, cy + 0.15, "#3f6a9a", { mat: "matte", bevel: 0 }));
+  else o.push(tube([[x - 9.6, cy, ZG + 0.4], [x - 2, cy + 9, ZG + 0.4]], 0.3, WOOD2, { seg: 6, mat: "matte" }));
   return o; }
 const flagParts = () => { const x = (KP.x0 + KP.x1) / 2; return [tube([[x, 0, ZG + KP.h + 3], [x, 0, ZG + KP.h + 17]], 0.35, "#d8d2c4", { seg: 6, mat: "matte" }), prism([[x, ZG + KP.h + 17], [x - 8, ZG + KP.h + 14.5], [x, ZG + KP.h + 12]], "y", -0.15, 0.15, "#b8281e", { mat: "matte", bevel: 0 })]; };
 
@@ -1572,22 +1589,23 @@ function pose() {
   return { th, p, flying, slingTo };
 }
 function draw(dt = 0) {
+  ensureMk();
   const s = shot, ps = pose(), a = AMMO[cfg.ammo], K = smashAt !== null ? now - smashAt : -1, N = snapAt !== null ? now - snapAt : -1, piv = [PX, 0, ZP];
   let th = ps.th, base = null;
-  if (K >= 0) base = tipM([PX, 8.2, ZG], -1.42 * sm(0, 0.55, K) * (1 - sm(END - 0.7, END - 0.1, K)), "x");
-  const wrap = (m) => (base ? mul(base, m) : m);
+  if (K >= 0) base = tipM([PX, 8.2 * MK, ZG], -1.42 * sm(0, 0.55, K) * (1 - sm(END - 0.7, END - 0.1, K)), "x");
+  const wrap = (m) => (base ? mul(base, mul(Km, m)) : mul(Km, m));
   let mIn = tipM(piv, th, "y"), mOut = mIn, thIn = th;
   if (N >= 0) { const back = 1 - sm(END - 0.7, END - 0.1, N); thIn = TH0 + (Math.PI / 2 - TH0) * (1 - Math.exp(-2.2 * N) * Math.cos(5 * N)) * back; mIn = tipM(piv, thIn, "y");
-    const tip = mach(P.Ll * Math.cos(TH0), P.H + P.Ll * Math.sin(TH0)); mOut = mul(tipM(tip, -TH0 * sm(0, 0.42, N) * back, "y"), tipM(piv, TH0, "y")); }
-  const hinge = [PX + AS * Math.cos(thIn), 0, ZP - AS * Math.sin(thIn)], drop = N >= 0 ? -Math.min(hinge[2] - ZG - 2.6 - 4.6 * Math.cbrt(cfg.M / 3), 240 * Math.max(0, N - 0.25) ** 2) * (1 - sm(END - 0.7, END - 0.1, N)) : 0;
-  const objs = [{ cache: "field", rev: lightTheme ? 1 : 0, parts: fieldParts }, { cache: "frame", rev: 0, m: base || undefined, parts: frameParts }, { cache: "armIn", rev: 0, m: wrap(mIn), parts: armIn }, { cache: "armOut", rev: 0, m: wrap(mOut), parts: armOut },
-    { cache: "cw", rev: cfg.M, m: wrap(moveM([hinge[0], hinge[1], hinge[2] + drop])), parts: cwParts }, { cache: "camp", rev: campFlat ? 1 : 0, parts: campParts }];
+    const tip = [PX - AX * Math.cos(TH0), 0, ZP + AX * Math.sin(TH0)]; mOut = mul(tipM(tip, -TH0 * sm(0, 0.42, N) * back, "y"), tipM(piv, TH0, "y")); }
+  const hinge = [PX + AS * Math.cos(thIn), 0, ZP - AS * Math.sin(thIn)], drop = N >= 0 ? -Math.min(hinge[2] - ZG - 2.6 - (4.6 * Math.cbrt(cfg.M / 3)) / MK, 240 * Math.max(0, N - 0.25) ** 2) * (1 - sm(END - 0.7, END - 0.1, N)) : 0;
+  const objs = [{ cache: "field", rev: (lightTheme ? 1 : 0) + 2 * MKI, parts: fieldParts }, { cache: "frame", rev: 0, m: wrap(moveM([0, 0, 0])), parts: frameParts }, { cache: "armIn", rev: 0, m: wrap(mIn), parts: armIn }, { cache: "armOut", rev: 0, m: wrap(mOut), parts: armOut },
+    { cache: "cw", rev: cfg.M + ":" + MK, m: wrap(moveM([hinge[0], hinge[1], hinge[2] + drop])), parts: cwParts }, { cache: "camp", rev: (campFlat ? 1 : 0) + 2 * MKI, parts: campParts }];
   if (wall.some((c) => c.off > 0)) objs.push({ parts: wallParts() }); else objs.push({ cache: "wall", rev: wallRev, parts: wallParts });
   if (deb.length) { if (deb.some((d) => !d.rest)) objs.push({ parts: debParts() }); else objs.push({ cache: "deb", rev: debRev, parts: debParts }); }
   if (flagOff === null) objs.push({ cache: "flag", rev: 0, parts: flagParts });
   else { const c = now - flagOff; if (c < 2.2) objs.push({ cache: "flag", rev: 0, m: mul(moveM([30 * c, 26 * c, 50 * c - 80 * c * c]), tipM([(KP.x0 + KP.x1) / 2, 0, ZG + KP.h + 3], 3 * c, "x")), parts: flagParts }); }
-  litter.forEach((l, i) => objs.push({ cache: "lit" + i, rev: l.k, m: mul(moveM([l.x, l.y, ZG + AMMO[l.k].lie]), l.k === 2 ? tipM([0, 0, 0], l.a, "z") : l.k ? mul(tipM([0, 0, 0], l.a, "z"), tipM([0, 0, 0], Math.PI / 2, "x")) : moveM([0, 0, 0])), parts: () => (l.k === 2 ? gertieAll(G_DOWN, { hat: "flat" }) : ammoParts(l.k)) }));
-  const tipW = N >= 0 ? mach(P.Ll * Math.cos(TH0), P.H + P.Ll * Math.sin(TH0)) : [PX - AX * Math.cos(th), 0, ZP + AX * Math.sin(th)];
+  litter.forEach((l, i) => objs.push({ cache: "lit" + i, rev: l.k, m: mul(moveM([l.x, l.y, ZG + AMMO[l.k].lie + (l.z || 0)]), l.k === 2 ? tipM([0, 0, 0], l.a, "z") : l.k ? mul(tipM([0, 0, 0], l.a, "z"), tipM([0, 0, 0], Math.PI / 2, "x")) : moveM([0, 0, 0])), parts: () => (l.k === 2 ? gertieAll(G_DOWN, { hat: "flat" }) : ammoParts(l.k)) }));
+  const tipW = N >= 0 ? mach(P.Ll * Math.cos(TH0), P.H + P.Ll * Math.sin(TH0)) : kp([PX - AX * Math.cos(th), 0, ZP + AX * Math.sin(th)]);
   if (ps.p && K < 0) { const k = s ? s.k : cfg.ammo, spin = s ? s.spin : 0; objs.push({ cache: "ammo" + k, rev: 0, m: mul(moveM([ps.p[0], ps.p[1], Math.max(ps.p[2], ZG + AMMO[k].rest * (ps.flying ? 0 : 1))]), tipM([0, 0, 0], spin, "y")), parts: () => ammoParts(k) }); }
   let svg = E.render(objs);
   // sling
@@ -1597,14 +1615,14 @@ function draw(dt = 0) {
   if (ps.p && dt > 0 && s && (s.phase === "swing" || ps.flying) && frameN % 2 === 0) trace.push([...ps.p]);
   if (trace.length > 420) trace.shift();
   // multiple exposure of the swing (x-ray): the arm and sling every tenth of a second
-  if (s && s.phase === "swing" && ps.p && dt > 0 && s.t >= ghostT) { ghostT = s.t + 0.1; ghosts.push([[PX + AS * Math.cos(th), 0, ZP - AS * Math.sin(th)], [PX - AX * Math.cos(th), 0, ZP + AX * Math.sin(th)], [...ps.p]]); }
+  if (s && s.phase === "swing" && ps.p && dt > 0 && s.t >= ghostT) { ghostT = s.t + 0.1; ghosts.push([kp([PX + AS * Math.cos(th), 0, ZP - AS * Math.sin(th)]), kp([PX - AX * Math.cos(th), 0, ZP + AX * Math.sin(th)]), [...ps.p]]); }
   if (E.xray > 0.05) { const gc = lightTheme ? "#c8501a" : "#ffd27a";
     for (const g of ghosts) { E.line(g[0], g[1], 0.5, gc, 0.2 * E.xray, !lightTheme); E.line(g[1], g[2], 0.3, gc, 0.3 * E.xray, !lightTheme); E.sprite(g[2], 0.9, gc, 0.6 * E.xray, !lightTheme, 1); }
     for (const t of trace) E.sprite(t, 0.55, gc, 0.75 * E.xray, !lightTheme, 1); }
   // fire, dust and chips
   if (dt > 0) { if (s && s.k === 1 && ps.p && (ps.flying || s.phase === "swing")) for (let j = 0; j < 2; j++) fx.push({ k: "fire", p: [ps.p[0] + (rn() - 0.5), ps.p[1] + (rn() - 0.5), ps.p[2] + 1], v: [(rn() - 0.5) * 8, (rn() - 0.5) * 8, 10 + rn() * 14], life: 0, max: 0.35 + rn() * 0.3 });
     fires = fires.filter((f) => now < f.until); for (const f of fires) for (let j = 0; j < 2; j++) fx.push({ k: "fire", p: [f.p[0] + (rn() - 0.5) * 6, f.p[1] + (rn() - 0.5) * 6, f.p[2]], v: [(rn() - 0.5) * 6, (rn() - 0.5) * 6, 14 + rn() * 22], life: 0, max: 0.4 + rn() * 0.5 });
-    if (!campFlat && rn() < 0.5) fx.push({ k: "fire", p: [G3.CAMP + 19 + (rn() - 0.5) * 1.6, 16.5 + (rn() - 0.5) * 1.6, ZG + 1], v: [(rn() - 0.5) * 3, (rn() - 0.5) * 3, 7 + rn() * 9], life: 0, max: 0.3 + rn() * 0.4 }); }
+    if (!campFlat && rn() < 0.5) fx.push({ k: "fire", p: [G3.CAMP + 19 + (rn() - 0.5) * 1.6, 16.5 + CY() + (rn() - 0.5) * 1.6, ZG + 1], v: [(rn() - 0.5) * 3, (rn() - 0.5) * 3, 7 + rn() * 9], life: 0, max: 0.3 + rn() * 0.4 }); }
   fx = fx.filter((p) => {
     p.life += dt; if (p.life > p.max) return false;
     const t = p.life / p.max;
@@ -1623,7 +1641,7 @@ function draw(dt = 0) {
   if (m2) svg += '<g transform="' + m2 + '"><text class="pt bench" x="0" y="5" font-size="5">SIEGE WORKS</text></g>';
   if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
   const sh = now - shakeAt; if (sh >= 0 && sh < 0.6) { const A = shakeA * Math.exp(-sh / 0.16); setShake(A * Math.sin(sh * 90), A * Math.cos(sh * 71)); } else setShake(0, 0);
-  const text = N >= 0 ? "arm snapped · " + cfg.M + " t on a " + G3.LIMIT + " t arm" : K >= 0 ? "that was your own trebuchet"
+  const text = N >= 0 ? "arm snapped · " + cfg.M + " t on a " + LIM() + " t arm" : K >= 0 ? "that was your own trebuchet"
     : !s ? "ready · " + cfg.M + " t · " + cfg.r + " m sling · " + a.name.toLowerCase() : s.phase === "swing" ? "loosed · counterweight falling" : s.phase === "fly" || s.phase === "roll" ? "airborne · " + s.res.v.toFixed(0) + " m/s at " + Math.round(deg(s.res.ang)) + "°" : lastText || "done";
   if (readout.textContent !== text) readout.textContent = text;
   stage.setAttribute("aria-valuetext", text);
@@ -1649,7 +1667,7 @@ function tick(t) {
 }
 const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
 const takeOver = () => { touring = false; };
-const set = (k, v) => { takeOver(); if (smashAt !== null || snapAt !== null) return; if (shot) { shot = null; recock = 0; } cfg[k] = v; say(k === "M" && v > G3.LIMIT ? v + " tonnes. The arm is only good for " + G3.LIMIT + ". Go on, then." : "Changed. Loose it."); run(); };
+const set = (k, v) => { takeOver(); if (smashAt !== null || snapAt !== null) return; if (shot) { shot = null; recock = 0; } cfg[k] = v; say(k === "M" && v > LIM() ? v + " tonnes. The arm is only good for " + LIM() + ". Go on, then." : "Changed. Loose it."); run(); };
 const go = () => { takeOver(); if (shot) { shot = null; recock = 0; } loose(); run(); };
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 for (const [k, key] of [["cw", "M"], ["sling", "r"], ["rel", "rel"]]) {
@@ -1657,12 +1675,14 @@ for (const [k, key] of [["cw", "M"], ["sling", "r"], ["rel", "rel"]]) {
   ui[k].addEventListener("change", () => { sliding[k] = false; run(); });
 }
 ui.ammo.forEach((b, i) => b.addEventListener("click", () => set("ammo", i)));
+function pickMk(i) { takeOver(); if (smashAt !== null || snapAt !== null) return; shot = null; recock = 0; cfg.mk = i; Object.assign(cfg, D.MACH[i].start); applyMachine(i); say(i ? "Bigboi: the same machine at twice the size, eight times the timber, and an arm good for 50 tonnes. Built for one passenger." : "Back to the standard machine. Arm good for 10 tonnes."); run(); }
+ui.mk.forEach((b, i) => b.addEventListener("click", () => pickMk(i)));
 ui.loose.addEventListener("click", go);
 ui.rebuild.addEventListener("click", () => { takeOver(); rebuild(); shot = null; lastText = ""; say("Wall rebuilt, tent back up, field cleared. As you were."); run(); });
 ui.tour.addEventListener("click", () => { touring = !touring; if (touring) { tourStep = -1; tourWait = 0; shot = null; } run(); });
 onTap(go);
 stage.addEventListener("keydown", (ev) => {
-  const big = ev.shiftKey ? 4 : 1, map = { x: () => { setX(!E.xrayOn); run(); }, X: () => { setX(!E.xrayOn); run(); }, ArrowRight: () => set("M", clamp(cfg.M + 0.25 * big, 1, 14)), ArrowLeft: () => set("M", clamp(cfg.M - 0.25 * big, 1, 14)), ArrowUp: () => set("r", clamp(cfg.r + 0.5, 4, 11)), ArrowDown: () => set("r", clamp(cfg.r - 0.5, 4, 11)),
+  const big = ev.shiftKey ? 4 : 1, map = { x: () => { setX(!E.xrayOn); run(); }, X: () => { setX(!E.xrayOn); run(); }, ArrowRight: () => set("M", clamp(cfg.M + D.MACH[MKI].M[2] * big, D.MACH[MKI].M[0], D.MACH[MKI].M[1])), ArrowLeft: () => set("M", clamp(cfg.M - D.MACH[MKI].M[2] * big, D.MACH[MKI].M[0], D.MACH[MKI].M[1])), ArrowUp: () => set("r", clamp(cfg.r + 0.5, D.MACH[MKI].r[0], D.MACH[MKI].r[1])), ArrowDown: () => set("r", clamp(cfg.r - 0.5, D.MACH[MKI].r[0], D.MACH[MKI].r[1])), b: () => pickMk(1 - MKI), B: () => pickMk(1 - MKI),
     q: () => set("rel", clamp(cfg.rel - 5, -90, 60)), e: () => set("rel", clamp(cfg.rel + 5, -90, 60)), 1: () => set("ammo", 0), 2: () => set("ammo", 1), 3: () => set("ammo", 2), r: () => ui.rebuild.click(), " ": go, Enter: go };
   if (map[ev.key]) { ev.preventDefault(); map[ev.key](); }
 });
