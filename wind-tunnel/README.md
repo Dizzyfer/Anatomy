@@ -32,10 +32,10 @@ Keyboard: left/right = wind (shift for bigger steps), 0 or Space = stop the fan,
 Results of the sums for this model, not things written in:
 
 - **The hat goes at about 70 km/h** and the strap at about 275.
-- **Side on, standing, she tips at about 140 km/h.** That takes a push of about 1,800 N.
-- **Braced, about 215 km/h**, and close to 4,000 N. Lying down, about 255.
-- **Nose to the wind she lasts to about 370 km/h** and then goes over backwards, onto her back with her legs in the air. Tail to the wind, about 355, over her nose.
-- **A side wind delivers 3,000 N at about 185 km/h.** That is the figure a 2005 study put on tipping a real cow by hand.
+- **Side on, standing, she tips at about 145 km/h.** That takes a push of about 2,000 N.
+- **Braced, about 200 km/h**, and close to 4,000 N. Lying down, about 285.
+- **Nose to the wind she lasts to about 340 km/h** and then goes over backwards, onto her back with her legs in the air. Tail to the wind, about 300, over her nose.
+- **A side wind delivers 3,000 N at about 175 km/h.** That is the figure a 2005 study put on tipping a real cow by hand.
 - **On the post, nose to the wind, she flies at 1,000 km/h.** That one is put in, not worked out: see below. Forty-five degrees off the wind it takes about 1,155, and tail on it is past the end of the dial.
 - **The spherical cow** loses more than half her drag coefficient at about 15 km/h, makes no lift at all, and rolls out of her stand at about 600 km/h.
 
@@ -54,7 +54,7 @@ Each has its own weight, its own outline measured off its model, and its own way
 | Sheet of plywood, 2.4 × 1.2 m, on edge | 25 kg | 799, edge on | 22, face on | never |
 | Giant inflatable duck | 6 kg | 30 | 37 | 91 |
 | Teardrop | 680 kg | 190 | never | never |
-| Gertie, for comparison | 680 kg | 142 | 373, backwards | 1,000 |
+| Gertie, for comparison | 680 kg | 145 | 339, backwards | 1,000 |
 
 The racing car is the odd one out. Nose on, its wings press it down harder the faster the air goes: at about 106 km/h the model is carrying its own weight again in downforce, and in principle could drive along the ceiling. Turn it round and the same wings lift it, and it is gone by about 160.
 
@@ -76,7 +76,7 @@ Real, with where each came from:
 
 - A mature Holstein weighs about 1,500 lb (680 kg) and stands 58 in (1.47 m) at the shoulder: Oklahoma State University, [Breeds of Livestock: Holstein cattle](https://breeds.okstate.edu/cattle/holstein-cattle.html).
 - Force = ½ × air density × speed² × coefficient × area, with sea-level air at 15 °C (1.225 kg/m³, sound at 340.3 m/s): the standard atmosphere.
-- The area she shows the wind is measured off this model, from every angle in 5 degree steps: 0.79 m² nose on, 1.87 m² side on. The height the push acts at is the middle of that outline.
+- The area she shows the wind is measured off this model, from every angle in 5 degree steps: 1.02 m² nose on, 2.02 m² side on. The height the push acts at is the middle of that outline.
 - Tipping is a balance of turning forces about her downwind feet: push × height against (weight less lift) × the distance from her centre of mass to those feet.
 - Cow tipping: Lillie and Boechler (University of British Columbia, 2005) worked out that it takes nearly 3,000 N, more than four people at 660 N each, and five or six once the cow braces; the same analysis says two people could do it if she stood rigid and did not react, which agrees with the statics here. The biologist Steven Vogel put one person's push at no more than 300 N at that height, so at least ten people, or fourteen and about 4,000 N if she widens her stance. All as summarised in Wikipedia, [Cow tipping](https://en.wikipedia.org/wiki/Cow_tipping).
 - Flying: Siemens ran a cow through their FloEFD flow software and found, by extending their lift curve, that lift matches weight at about 1,000 km/h, facing the wind, and that she lifts far less facing away: Robin Bornoff, [Can Cows Fly? Part 2: Aerocownamic Lift and Drag](https://blogs.sw.siemens.com/simulating-the-real-world/2015/09/21/can-cows-fly-floefd-investigates-part-2-aerocownamic-lift-and-drag/) (2015). They give no lift coefficient or cow weight, so the lift here is simply set to agree with that one figure.
@@ -88,8 +88,9 @@ Made up, or guessed:
 
 - **Drag coefficient 1.** A cow is a blunt body, and blunt bodies run at about 1. We found no measured figure for a cow.
 - **Lift side on, tail on and lying down:** half, half and six tenths of the nose-on figure.
-- **Where her weight sits** (a little ahead of the middle, 0.95 m up) and **how wide she stands** (53 cm across the outside of her feet; 113 cm braced).
-- **The hat:** it leaves her head when the wind's push on it matches its own weight (0.4 kg), and once hanging it catches the wind like an open cup.
+- **Her shape.** She is built out of blocks. A real cow is rounder, and would show the wind a little less of herself.
+- **Where her weight sits** (worked out as if every block of her were the same density: a little ahead of the middle, 1.06 m up) and **how wide she stands** (63 cm across the outside of her feet; 115 cm braced).
+- **The hat:** it leaves her head when the wind's push on it matches its own weight (0.4 kg), and once hanging it catches the wind like an open cup. The sums use a hard hat of ordinary size; the one drawn is bigger, to fit her head.
 - **The ball:** a cow as dense as water, sitting in a ring 60 cm across, and how sharply her drag steps down.
 - **Left out:** sliding (on a real floor she would skid before she tipped), anything to do with the speed of sound (at 1,000 km/h she is at Mach 0.82, and the simple formula is a rough guide well before that), and the fact that a real cow would not stand still for any of this.
 - **For effect:** the way she rocks on her feet as the wind gets close to tipping her, the building shaking when the fan is flat out and when she lands, the puffs of floor dust, and the mist that gathers on her above about Mach 0.7. The mist is drawn where the solver's pressure is lowest, which is where moist air does turn to cloud round a fast aircraft; whether it would round a cow is anyone's guess.

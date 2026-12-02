@@ -77,39 +77,27 @@ const D_AFRICA = [[[16.45,-28.62],[14.97,-26.32],[14.46,-22.45],[11.78,-18],[11.
 const D_AUSTRALIA = [[[143.18,-11.96],[143.75,-14.35],[144.47,-14.23],[145.29,-14.94],[145.43,-16.41],[145.91,-16.91],[146.03,-18.27],[146.38,-18.98],[148.76,-20.29],[148.88,-20.48],[148.68,-20.58],[149.21,-21.12],[149.71,-22.44],[149.98,-22.55],[150.08,-22.16],[150.54,-22.56],[150.67,-22.42],[150.84,-23.46],[151.83,-24.12],[153.17,-25.96],[153.12,-27.19],[153.62,-28.67],[152.95,-31.43],[152.47,-32.44],[151.29,-33.58],[150.8,-35.01],[150.2,-35.83],[149.93,-37.53],[147.88,-37.93],[146.86,-38.66],[146.22,-38.73],[146.47,-38.84],[146.4,-39.15],[145.4,-38.54],[145.48,-38.24],[144.96,-38.5],[144.72,-38.34],[145.12,-38.09],[144.89,-37.9],[143.54,-38.82],[142.46,-38.39],[141.43,-38.36],[140.39,-37.9],[139.78,-37.25],[139.73,-36.37],[138.97,-35.58],[139.29,-35.61],[139.28,-35.38],[138.19,-35.61],[138.51,-35.02],[138.09,-34.17],[137.69,-35.14],[136.88,-35.24],[137.02,-34.92],[137.39,-34.91],[137.49,-34.16],[137.93,-33.58],[137.78,-32.58],[137.24,-33.63],[136.43,-34.03],[135.89,-34.66],[135.97,-34.98],[135.65,-34.94],[135.12,-34.59],[135.45,-34.58],[135.22,-33.96],[134.72,-33.26],[134.3,-33.17],[134.23,-32.55],[131.14,-31.5],[128.95,-31.7],[127.32,-32.26],[125.92,-32.3],[124.24,-33.01],[123.51,-33.92],[119.85,-33.97],[117.86,-35.05],[116.52,-34.99],[115.01,-34.26],[114.99,-33.51],[115.36,-33.64],[115.68,-33.19],[115.7,-31.7],[115.08,-30.56],[114.86,-29.14],[114.17,-28.08],[114.03,-27.35],[113.18,-26.18],[113.36,-26.08],[113.58,-26.56],[113.83,-26.5],[113.45,-25.6],[113.72,-26.13],[114.22,-26.29],[114.21,-25.85],[113.42,-24.44],[114.02,-21.88],[114.14,-22.48],[114.71,-21.82],[116.71,-20.65],[117.41,-20.72],[119.11,-19.99],[121,-19.6],[122.35,-18.11],[122.14,-17.43],[122.33,-17.06],[122.97,-16.44],[123.56,-17.52],[123.59,-17.03],[123.83,-17.12],[123.88,-16.92],[123.49,-16.49],[123.61,-16.22],[124.77,-16.4],[124.4,-16.3],[124.65,-15.87],[124.38,-15.76],[124.44,-15.49],[124.69,-15.27],[125.06,-15.44],[124.84,-15.16],[125.36,-15.12],[125.18,-14.72],[125.63,-14.26],[125.66,-14.53],[126.02,-14.5],[126.05,-13.98],[126.57,-14.16],[126.9,-13.74],[127.46,-14.03],[128.18,-14.71],[128.07,-15.33],[128.58,-14.77],[129.64,-15.14],[129.64,-14.85],[129.85,-14.83],[129.38,-14.39],[130.62,-12.43],[130.87,-12.56],[131.29,-12.07],[131.44,-12.28],[132.71,-12.12],[132.67,-11.65],[132.07,-11.47],[131.82,-11.3],[131.96,-11.18],[135.03,-12.19],[135.92,-11.83],[135.71,-12.21],[135.94,-12.15],[136.08,-12.42],[136.54,-11.96],[136.95,-12.35],[136.46,-13.23],[135.93,-13.3],[135.95,-13.93],[135.45,-14.92],[138.25,-16.72],[139.01,-16.9],[139.25,-17.33],[140.04,-17.7],[140.51,-17.63],[140.83,-17.41],[141.41,-16.07],[141.63,-15.06],[141.47,-13.8],[141.61,-12.94],[141.92,-12.8],[141.69,-12.35],[141.96,-12.05],[142.17,-10.95],[142.61,-10.75],[142.87,-11.82]],[[145.04,-40.79],[146.32,-41.16],[148.22,-40.85],[148.34,-42.22],[148.22,-41.97],[148.02,-42.26],[147.98,-43.16],[147.3,-42.79],[146.87,-43.61],[146.04,-43.55],[146.21,-43.32],[145.49,-42.93],[145.2,-42.23],[145.52,-42.35],[144.77,-41.39],[144.72,-40.67]]];
 
 // ===================== Gertie: Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, GBKL =====================
-// One model, the same in every figure. Everything is in metres in her own frame: x towards her nose, z up, and (the stage
-// being left-handed) +y is her RIGHT side. The origin is on the ground between her four feet.
+// One model, the same in every figure, and built out of blocks. Everything is in metres in her own frame: x towards her nose,
+// z up, and (the stage being left-handed) +y is her RIGHT side. The origin is on the ground between her four feet.
 const GERTIE = {
   MASS: 680, WITHERS: 1.47,            // a mature Holstein: about 1,500 lb and 58 in at the shoulder (Oklahoma State University, Breeds of Livestock)
-  LENGTH: 2.43,                        // nose to rump on this model: an estimate, not a measured Holstein
-  COM: [0.04, 0, 0.95],                // centre of mass: a little ahead of the middle (cattle carry more on the front feet) and below mid-barrel. Estimate.
-  HOOF_R: 0.065, HAT_MASS: 0.4,
+  LENGTH: 2.4,                         // nose to rump on this model: an estimate, not a measured Holstein
+  HAT_MASS: 0.4,
 };
-const G_COL = { white: "#f3f0e8", black: "#1d1c20", pink: "#eea0aa", udder: "#f2b3b6", hoof: "#2b2622", hat: "#f8f8f3", vest: "#ff6a12", strip: "#e6ecef", tag: "#ffd31c", ink: "#16161a", eye: "#f6f4ee", lid: "#4b4753" };
-const G_N = 2.3; // how square her cross-section is (2 would be an ellipse)
-// the barrel, tail end to chest: x, height of the centre, half width, half height
-const G_TORSO = [[-0.93, 1.23, 0.04, 0.06], [-0.905, 1.21, 0.12, 0.16], [-0.84, 1.17, 0.2, 0.26], [-0.74, 1.12, 0.255, 0.335], [-0.57, 1.08, 0.29, 0.385], [-0.32, 1.04, 0.34, 0.42], [-0.05, 1.03, 0.36, 0.42], [0.23, 1.04, 0.335, 0.41], [0.46, 1.07, 0.275, 0.4], [0.64, 1.09, 0.24, 0.375], [0.76, 1.11, 0.18, 0.29], [0.82, 1.13, 0.1, 0.17], [0.845, 1.14, 0.035, 0.06]];
-const G_NECK = [[0, 0.16, 0.27], [0.35, 0.145, 0.22], [0.7, 0.125, 0.165], [1, 0.11, 0.125]];           // along the neck: how far, half width, half height
-const G_HEAD = [[0, 0.03, 0.03], [0.05, 0.1, 0.09], [0.14, 0.125, 0.115], [0.3, 0.13, 0.125], [0.52, 0.108, 0.108], [0.74, 0.088, 0.088], [0.9, 0.092, 0.082], [0.975, 0.075, 0.066], [1, 0.03, 0.028]];
+const G_COL = { white: "#f3f0e8", black: "#1d1c20", pink: "#eea0aa", udder: "#f2b3b6", hoof: "#2b2622", hat: "#f8f8f3", vest: "#ff6a12", strip: "#e6ecef", tag: "#ffd31c", ink: "#16161a", eye: "#f6f4ee", lid: "#5a5563", mouth: "#9c5560", nostril: "#5a2e36" };
+// her blocks when she is standing: [x0, x1, y0, y1, z0, z1]. Her back is the 1.47 m; the rest is drawn to suit
+const G_B = { body: [-0.93, 0.76, -0.36, 0.36, 0.67, 1.47], head: [0.71, 1.27, -0.25, 0.25, 1.17, 1.72], snout: [1.22, 1.47, -0.19, 0.19, 1.19, 1.49], legX: [-0.7, 0.6], legY: 0.22, legW: 0.095 };
 const G_POSE = {
-  stand: { dz: 0, low: 1, hoofY: 0.2, poll: [1.06, 1.4], muz: [1.5, 1.12] },
-  brace: { dz: -0.065, low: 1, hoofY: 0.5, poll: [1.1, 1.27], muz: [1.56, 1.03] },
-  lie: { dz: -0.673, low: 0.85, hoofY: 0.3, poll: [1.02, 1.02], muz: [1.46, 0.76], lie: true },
-  ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },   // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
+  stand: { dz: 0, splay: 0, head: [0, 0] },
+  brace: { dz: -0.05, splay: 0.26, head: [0.05, -0.14] },      // feet planted wide, head down
+  lie: { dz: -0.67, splay: 0, head: [0, 0], lie: true },       // belly on the ground, front legs out ahead like a sphinx
+  ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },          // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
 };
 const gSgnPow = (c, e) => (c < 0 ? -Math.pow(-c, e) : Math.pow(c, e));
 const gMix = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
 const gSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], gAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const gCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const gNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; };
-// smooth interpolation down a table of rows whose first entry is the thing looked up
-function gRow(T, x) {
-  const n = T.length; if (x <= T[0][0]) return T[0]; if (x >= T[n - 1][0]) return T[n - 1];
-  let i = 0; while (T[i + 1][0] < x) i++;
-  const p0 = T[Math.max(0, i - 1)], p1 = T[i], p2 = T[i + 1], p3 = T[Math.min(n - 1, i + 2)], h = p2[0] - p1[0], t = (x - p1[0]) / h, t2 = t * t, t3 = t2 * t, out = [x];
-  for (let k = 1; k < p1.length; k++) { const m1 = ((p2[k] - p0[k]) / (p2[0] - p0[0])) * h, m2 = ((p3[k] - p1[k]) / (p3[0] - p1[0])) * h; out.push(Math.max(0.01, (2 * t3 - 3 * t2 + 1) * p1[k] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[k] + (t3 - t2) * m2)); }
-  return out;
-}
 // a mesh from a grid of points fn(i, j): smooth normals from the neighbours, turned to face away from the middle of each row
 function gGrid(nu, nv, fn, wrap, mid) {
   const P = [], N = [], I = [];
@@ -154,12 +142,62 @@ function gDecal(tris, map, off) {
   for (const t of tris) for (const q of t) { const r = map(q[0], q[1]); I.push(P.length); P.push(gAdd(r[0], r[1], off)); N.push(r[1]); }
   return { P, N, I };
 }
-// a line of a given width as 2D triangles (for the lettering)
-function gStroke(pts, hw) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * hw, ny = (dx / l) * hw, ex = (dx / l) * hw * 0.5, ey = (dy / l) * hw * 0.5; const p0 = [a[0] - ex + nx, a[1] - ey + ny], p1 = [a[0] - ex - nx, a[1] - ey - ny], p2 = [b[0] + ex - nx, b[1] + ey - ny], p3 = [b[0] + ex + nx, b[1] + ey + ny]; out.push([p0, p1, p2], [p0, p2, p3]); } return out; }
-const gArc = (cx, cy, rx, ry, a0, a1, step) => { const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / step)), out = []; for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return out; };
-// "CSO" as strokes in a box 1 wide and 1.5 high per letter
-const G_CSO = [[gArc(0.5, 0.75, 0.46, 0.7, 48, 312, 14)], [gArc(0.5, 1.1, 0.4, 0.36, 15, 270, 14), gArc(0.5, 0.39, 0.42, 0.36, 90, -168, 14)], [gArc(0.5, 0.75, 0.46, 0.7, 0, 360, 14)]];
-const G_FONT = { G: ".###.#...##....#.####...##...#.###.", B: "####.#...##...#####.#...##...#####.", K: "#...##..#.#.#..##...#.#..#..#.#...#", L: "#....#....#....#....#....#....#####", 0: ".###.#...##..###.#.###..##...#.###.", 3: "####.....#....#.###.....#....#####." };
+const gJoin = (gs) => { const P = [], N = [], I = []; for (const g of gs) { const b = P.length; for (const p of g.P) P.push(p); for (const n of g.N) N.push(n); for (const i of g.I) I.push(i + b); } return { P, N, I }; };
+// a block with its edges planed off, as a mesh. bv = how much is planed off; d = the longest any cell of a face may be (the
+// pressure paint is done corner by corner, so a big face wants cutting up); m = lean: y moves by m for every metre above z0
+function gBlock(x0, x1, y0, y1, z0, z1, bv, d, m) {
+  const lo = [x0, y0, z0], hi = [x1, y1, z1], P = [], N = [], I = [];
+  bv = Math.min(bv || 0, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45); d = d || 99; m = m || 0;
+  const put = (p, n) => { P.push(m ? [p[0], p[1] + m * (p[2] - z0), p[2]] : p); N.push(m ? gNorm([n[0], n[1], n[2] - m * n[1]]) : n); };
+  const grid = (f, nu, nv, n) => { const b = P.length; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) put(f(i / nu, j / nv), n); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = b + i * (nv + 1) + j; I.push(a, a + nv + 1, a + nv + 2, a, a + nv + 2, a + 1); } };
+  const cells = (k) => Math.max(1, Math.ceil((hi[k] - lo[k] - 2 * bv) / d)), along = (k, f) => lo[k] + bv + (hi[k] - lo[k] - 2 * bv) * f;
+  for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const s of [-1, 1]) { const n = [0, 0, 0]; n[a] = s; grid((fu, fv) => { const p = [0, 0, 0]; p[a] = s > 0 ? hi[a] : lo[a]; p[u] = along(u, fu); p[v] = along(v, fv); return p; }, cells(u), cells(v), n); } }
+  if (bv > 0) {
+    for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const su of [-1, 1]) for (const sv of [-1, 1]) { const n = [0, 0, 0]; n[u] = su * Math.SQRT1_2; n[v] = sv * Math.SQRT1_2; grid((fa, f) => { const p = [0, 0, 0]; p[a] = along(a, fa); p[u] = (su > 0 ? hi[u] : lo[u]) - (f > 0.5 ? su * bv : 0); p[v] = (sv > 0 ? hi[v] : lo[v]) - (f > 0.5 ? 0 : sv * bv); return p; }, cells(a), 1, n); } }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const s = [sx, sy, sz], n = gNorm(s), b = P.length; for (let k = 0; k < 3; k++) { const p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = (s[q] > 0 ? hi[q] : lo[q]) - (q === k ? 0 : s[q] * bv); put(p, n); } I.push(b, b + 1, b + 2); }
+  }
+  return { P, N, I };
+}
+// a square rope through a row of points (her tail), flat sided, kept the same way up all the way along
+function gSquareTube(pts, hw) {
+  const n = pts.length, F = [], P = [], N = [], I = []; let n1 = [1, 0, 0];
+  for (let i = 0; i < n; i++) { const t = gNorm(gSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])), c = gCross([0, 1, 0], t); if (Math.hypot(c[0], c[1], c[2]) > 0.2) n1 = gNorm(c); else { const d = n1[0] * t[0] + n1[1] * t[1] + n1[2] * t[2]; n1 = gNorm([n1[0] - t[0] * d, n1[1] - t[1] * d, n1[2] - t[2] * d]); } F.push([n1, gCross(t, n1), t]); }
+  const corner = (i, a, b) => gAdd(gAdd(pts[i], F[i][0], a * hw[i]), F[i][1], b * hw[i]), quad = (a, b, c, d, na, nb) => { const k = P.length; P.push(a, b, c, d); N.push(na, na, nb, nb); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const S4 = [[1, 0, [1, -1], [1, 1]], [0, 1, [1, 1], [-1, 1]], [-1, 0, [-1, 1], [-1, -1]], [0, -1, [-1, -1], [1, -1]]];
+  for (let i = 0; i < n - 1; i++) for (const s of S4) { const nn = (k) => (s[0] ? [F[k][0][0] * s[0], F[k][0][1] * s[0], F[k][0][2] * s[0]] : [F[k][1][0] * s[1], F[k][1][1] * s[1], F[k][1][2] * s[1]]); quad(corner(i, s[2][0], s[2][1]), corner(i, s[3][0], s[3][1]), corner(i + 1, s[3][0], s[3][1]), corner(i + 1, s[2][0], s[2][1]), nn(i), nn(i + 1)); }
+  for (const e of [0, n - 1]) { const t = F[e][2], nn = e ? t : [-t[0], -t[1], -t[2]]; quad(corner(e, 1, -1), corner(e, 1, 1), corner(e, -1, 1), corner(e, -1, -1), nn, nn); }
+  return { P, N, I };
+}
+// a coastline as pixels: rings of [u, v] become squares px on a side. A square counts if most of it is land
+function gPixels(rings, px) {
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const r of rings) for (const q of r) { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); }
+  u0 = Math.floor(u0 / px) * px; v0 = Math.floor(v0 / px) * px; const nu = Math.ceil((u1 - u0) / px), nv = Math.ceil((v1 - v0) / px), cells = new Uint8Array(nu * nv);
+  const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { let hits = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = u0 + (i + (a + 0.5) / 3) * px, y = v0 + (j + (b + 0.5) / 3) * px; for (const r of rings) if (inside(r, x, y)) { hits++; break; } } if (hits >= 5) cells[j * nu + i] = 1; }
+  const on = (i, j) => i >= 0 && j >= 0 && i < nu && j < nv && cells[j * nu + i] === 1;
+  // the square nearest a place that has land on all four sides (for the towns: Perth is on the coast, and a white square on the edge would read as a bay)
+  const near = (u, v) => { const ci = Math.floor((u - u0) / px), cj = Math.floor((v - v0) / px); let best = null, bd = 1e9; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (on(i, j) && on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1)) { const d = (i - ci) * (i - ci) + (j - cj) * (j - cj); if (d < bd) { bd = d; best = [i, j]; } } return best; };
+  return { px, u0, v0, nu, nv, on, near };
+}
+// those pixels as flat 2D triangles, in strips no more than cut squares long
+function gPixelTris(px, cut) {
+  const out = [], w = px.px;
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; out.push([[a, c], [b, c], [b, d]], [[a, c], [b, d], [a, d]]); i = e; } }
+  return out;
+}
+// and as a raised slab on a flat face: at(u, v) is the point on the face, n the way out, eu and ev the ways u and v run, t how proud
+function gPixelSlab(px, at, n, eu, ev, t, cut) {
+  const P = [], N = [], I = [], w = px.px, neg = (q) => [-q[0], -q[1], -q[2]], top = (u, v) => gAdd(at(u, v), n, t);
+  const quad = (a, b, c, d, nn) => { const k = P.length; P.push(a, b, c, d); N.push(nn, nn, nn, nn); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; quad(top(a, c), top(b, c), top(b, d), top(a, d), n); i = e; } }
+  for (let j = 0; j < px.nv; j++) for (let i = 0; i < px.nu; i++) { if (!px.on(i, j)) continue; const a = px.u0 + i * w, b = a + w, c = px.v0 + j * w, d = c + w;
+    if (!px.on(i - 1, j)) quad(at(a, c), at(a, d), top(a, d), top(a, c), neg(eu));
+    if (!px.on(i + 1, j)) quad(at(b, c), at(b, d), top(b, d), top(b, c), eu);
+    if (!px.on(i, j - 1)) quad(at(a, c), at(b, c), top(b, c), top(a, c), neg(ev));
+    if (!px.on(i, j + 1)) quad(at(a, d), at(b, d), top(b, d), top(a, d), ev); }
+  return { P, N, I };
+}
+const G_FONT = { G: ".###.#...##....#.####...##...#.###.", B: "####.#...##...#####.#...##...#####.", K: "#...##..#.#.#..##...#.#..#..#.#...#", L: "#....#....#....#....#....#....#####", C: ".###.#...##....#....#....#...#.###.", S: ".#####....#.....###.....#....#####.", O: ".###.#...##...##...##...##...#.###.", 0: ".###.#...##..###.#.###..##...#.###.", 3: "####.....#....#.###.....#....#####." };
 // text as little squares, for the ear tag: returns 2D triangles with the text centred on (0, 0), px = size of one square
 function gPixelText(str, px) {
   const out = [], w = str.length * 6 - 1; let x0 = (-w * px) / 2;
@@ -167,13 +205,15 @@ function gPixelText(str, px) {
   return out;
 }
 
+
 // everything about one pose: where the parts are, the meshes, and the same shape as a solid for the wind tunnel
 function gertieKit(poseName, U) {
   const ps = G_POSE[poseName], kit = { pose: poseName, U }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
-  const skin = [], extra = [];   // skin takes the pressure paint; extra (kit, eyes, hooves) keeps its own colours
+  const skin = [], extra = [], marks = [], vest = [];   // skin and marks take the pressure paint; extra and vest (eyes, hooves, her kit) keep their own colours
   const addSkin = (g, col, vcol, o) => skin.push({ g, col, vcol, o: o || {} });
   const part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {});
-  const prims = [];              // capsules [a, b, ra, rb] and ellipsoids [c, rx, ry, rz] for the solid
+  const fix = (g, col, mat) => extra.push(part(g, col, mat ? { mat } : null));
+  const boxes = [];              // the solid, for the blocks: [x0, x1, y0, y1, z0, z1, lean, is a leg]
   let torsoF = null, flank = null, back = null;
   if (ps.ball) {
     const R = ps.R, zc = ps.zc, C = [0, 0, zc];
@@ -189,92 +229,116 @@ function gertieKit(poseName, U) {
     kit.stance = { halfY: 0.3, xFront: 0.3, xRear: -0.3, comX: 0, comZ: zc };   // she sits in a ring 0.6 m across
     kit.top = zc + R;
   } else {
-    const dz = ps.dz, low = ps.low;
-    const tor = (x) => { const r = gRow(G_TORSO, x); return [r[1] + dz, r[2], r[3]]; };
-    const X0 = G_TORSO[0][0], X1 = G_TORSO[G_TORSO.length - 1][0];
-    torsoF = (x, y, z) => { if (x < X0 || x > X1) return 1; const t = tor(x), b = z < t[0] ? t[2] * low : t[2]; return Math.pow(Math.abs(y / t[1]), G_N) + Math.pow(Math.abs((z - t[0]) / b), G_N) - 1; };
-    const grad = (p) => { const h = 0.002, f = torsoF; return gNorm([f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2]), f(p[0], p[1] + h, p[2]) - f(p[0], p[1] - h, p[2]), f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)]); };
-    flank = (x, z, side) => { const xx = Math.min(X1 - 0.02, Math.max(X0 + 0.02, x)), t = tor(xx), b = z < t[0] ? t[2] * low : t[2], q = Math.min(0.97, Math.abs((z - t[0]) / b)), p = [x, side * t[1] * Math.pow(1 - Math.pow(q, G_N), 1 / G_N), t[0] + (z < t[0] ? -1 : 1) * q * b]; return [p, grad(p)]; };
-    back = (x, y) => { const xx = Math.min(X1 - 0.02, Math.max(X0 + 0.02, x)), t = tor(xx), q = Math.min(0.97, Math.abs(y / t[1])), p = [x, (y < 0 ? -1 : 1) * q * t[1], t[0] + t[2] * Math.pow(1 - Math.pow(q, G_N), 1 / G_N)]; return [p, grad(p)]; };
-    const torsoPt = (x, a) => { const t = tor(x), c = Math.cos(a), s = Math.sin(a); return [x, t[1] * gSgnPow(c, 2 / G_N), t[0] + (s < 0 ? t[2] * low : t[2]) * gSgnPow(s, 2 / G_N)]; };
-    kit.torsoPt = torsoPt;
-    const NU = 46, xs = []; for (let i = 0; i < NU; i++) { const u = i / (NU - 1), e = 0.5 - 0.5 * Math.cos(u * Math.PI); xs.push(X0 + (X1 - X0) * (0.55 * u + 0.45 * e)); }
-    addSkin(gGrid(NU, 44, (i, j) => torsoPt(xs[i], (j / 44) * Math.PI * 2), true, (i) => [xs[i], 0, tor(xs[i])[0]]), G_COL.white);
-    // neck and head
-    const A = [0.7, 0, 1.16 + dz], P0 = [ps.poll[0], 0, ps.poll[1]], P1 = [ps.muz[0], 0, ps.muz[1]];
-    const axisMesh = (a, b, T, nu, nv, upSign) => { const d = gSub(b, a), len = Math.hypot(d[0], d[1], d[2]), e = gNorm(d), up = [-e[2] * upSign, 0, e[0] * upSign]; return { len, e, up, g: gGrid(nu, nv, (i, j) => { const t = T[0][0] + ((T[T.length - 1][0] - T[0][0]) * i) / (nu - 1), r = gRow(T, t), f = (j / nv) * Math.PI * 2, c = gAdd(a, e, t * len); return gAdd(gAdd(c, [0, 1, 0], r[1] * gSgnPow(Math.cos(f), 0.9)), up, r[2] * gSgnPow(Math.sin(f), 0.9)); }, true, (i) => gAdd(a, e, ((T[0][0] + ((T[T.length - 1][0] - T[0][0]) * i) / (nu - 1)) * len))) }; };
-    const neck = axisMesh(A, P0, G_NECK, 8, 22, 1); addSkin(neck.g, G_COL.black);
-    const head = axisMesh(P0, P1, G_HEAD, 22, 26, 1), hNU = 22, hNV = 26, hcol = [];
-    for (let i = 0; i < hNU; i++) for (let j = 0; j < hNV; j++) { const t = i / (hNU - 1), f = (j / hNV) * 360, off = Math.abs(f - 90), w = t < 0.12 ? 0 : 13 + 34 * Math.min(1, Math.max(0, (t - 0.12) / 0.6)); hcol.push(t > 0.86 ? G_COL.pink : off < w ? G_COL.white : G_COL.black); }
-    addSkin(head.g, G_COL.black, hcol);
-    const hp = (t, f, out) => { const r = gRow(G_HEAD, t), a = (f * Math.PI) / 180, c = gAdd(P0, head.e, t * head.len), p = gAdd(gAdd(c, [0, 1, 0], r[1] * gSgnPow(Math.cos(a), 0.9)), head.up, r[2] * gSgnPow(Math.sin(a), 0.9)); return gAdd(p, gNorm(gSub(p, c)), out || 0); };
-    kit.headPt = hp;
-    prims.push({ cap: [A, P0, 0.2, 0.12] }, { cap: [gAdd(P0, head.e, 0.1), gAdd(P0, head.e, head.len - 0.09), 0.125, 0.085] });
-    // eyes with heavy lids, nostrils, ears
+    const dz = ps.dz, B = G_B, hd = ps.head, w = B.legW;
+    const body = [B.body[0], B.body[1], B.body[2], B.body[3], B.body[4] + dz, B.body[5] + dz], HW = body[3], top = body[5];
+    const head = [B.head[0] + hd[0], B.head[1] + hd[0], B.head[2], B.head[3], B.head[4] + dz + hd[1], B.head[5] + dz + hd[1]];
+    const snout = [B.snout[0] + hd[0], B.snout[1] + hd[0], B.snout[2], B.snout[3], B.snout[4] + dz + hd[1], B.snout[5] + dz + hd[1]];
+    const blk = (b, bev, m) => gBlock(b[0], b[1], b[2], b[3], b[4], b[5], bev, 0.07, m), solidBox = (b, m, leg) => boxes.push([b[0], b[1], b[2], b[3], b[4], b[5], m || 0, leg ? 1 : 0]);
+    addSkin(blk(body, 0.03), G_COL.white); solidBox(body);
+    addSkin(blk(head, 0.026), G_COL.black); solidBox(head);
+    addSkin(blk(snout, 0.02), G_COL.pink); solidBox(snout);
+    flank = (x, z, side) => [[x, side * HW, z], [0, side, 0]];
+    back = (x, y) => [[x, y, top], [0, 0, 1]];
+    // a black saddle over her rump, and a patch on her back. Her flanks are kept for the continents
+    addSkin(gBlock(body[0] - 0.012, body[0] + 0.27, -HW - 0.012, HW + 0.012, top - 0.2, top + 0.012, 0.012, 0.07), G_COL.black);
+    addSkin(gJoin([gBlock(-0.44, -0.14, -0.24, 0.06, top - 0.02, top + 0.012, 0.008, 0.07), gBlock(-0.26, 0.04, -0.04, 0.2, top - 0.02, top + 0.012, 0.008, 0.07)]), G_COL.black);
+    // her face: a white blaze, a flat mouth, and eyes with the lids half down, always
+    const fx = head[1], hz = head[4];
+    addSkin(gBlock(fx - 0.22, fx + 0.008, -0.07, 0.07, hz + 0.33, head[5] + 0.008, 0.006, 0.07), G_COL.white);
+    fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, -0.125, 0.125, snout[4] + 0.058, snout[4] + 0.074, 0.002), G_COL.mouth);
     for (const s of [-1, 1]) {
-      const f = s > 0 ? 36 : 144, eye = hp(0.37, f, -0.012), outw = gNorm(gSub(hp(0.37, f, 0.05), eye));
-      extra.push({ sphere: S(eye), r: 0.04 * U, col: G_COL.eye, lat: 10, lon: 14, mat: "gloss" });
-      (kit.eyes = kit.eyes || []).push({ c: eye, up: head.up, r: 0.0445 });
-      extra.push({ sphere: S(gAdd(gAdd(eye, outw, 0.019), head.e, 0.005)), r: 0.024 * U, col: "#0c0c0e", lat: 8, lon: 12, mat: "gloss" });
-      extra.push({ sphere: S(gAdd(eye, head.up, 0.03)), r: 0.0445 * U, col: G_COL.lid, lat: 10, lon: 14 });           // the lid: well down, always
-      extra.push({ sphere: S(hp(0.985, s > 0 ? 35 : 145, -0.012)), r: 0.016 * U, col: "#5a2e36", lat: 5, lon: 8 });
-      const er = hp(0.07, s > 0 ? 18 : 162, -0.02), tip = gAdd(gAdd(er, [0, s, 0], 0.17), [-0.5, 0, 0.12], 0.14), mid = gAdd(gAdd(er, [0, s, 0], 0.1), [-0.5, 0, 0.12], 0.07);
-      const ear = gLimb([er, mid, tip], [0.045, 0.06, 0.02], 10); for (const p of ear.P) { const d = gSub(p, mid), k = d[0] * 0.82 + d[1] * s * 0.57; p[0] -= 0.82 * k * 0.55; p[1] -= s * 0.57 * k * 0.55; }
-      addSkin(ear, G_COL.black);
-      if (s < 0) kit.tagAt = { o: gAdd(mid, [0, 0, 1], -0.085), n: gNorm([0.82, -0.57, 0]), top: mid };
+      const y0 = s > 0 ? 0.088 : -0.218, y1 = y0 + 0.13;
+      fix(gBlock(fx - 0.01, fx + 0.006, y0, y1, hz + 0.355, hz + 0.47, 0.003), G_COL.eye, "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.009, y0 + 0.034, y1 - 0.034, hz + 0.363, hz + 0.428, 0.002), "#0c0c0e", "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.013, y0 - 0.007, y1 + 0.007, hz + 0.418, hz + 0.478, 0.003), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => gBlock(fx - 0.01, fx + 0.0135, y0 - 0.007, y1 + 0.007, hz + 0.418 - 0.07 * b, hz + 0.478, 0.003) });
+      fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, s * 0.085 - 0.027, s * 0.085 + 0.027, snout[4] + 0.165, snout[4] + 0.215, 0.002), G_COL.nostril);
+      const ear = [head[0] + 0.09, head[0] + 0.23, s > 0 ? 0.24 : -0.39, s > 0 ? 0.39 : -0.24, hz + 0.33, hz + 0.47];
+      addSkin(blk(ear, 0.014), G_COL.black);
+      fix(gBlock(ear[1] - 0.01, ear[1] + 0.004, s > 0 ? 0.275 : -0.365, s > 0 ? 0.365 : -0.275, ear[4] + 0.025, ear[5] - 0.025, 0.003), G_COL.pink);
+      if (s < 0) kit.tagAt = { o: [ear[0] + 0.07, -0.32, ear[4] - 0.09], n: [1, 0, 0], top: [ear[0] + 0.07, -0.32, ear[4] + 0.03], k: 1.65 };
     }
-    // legs and feet
-    const hy = ps.hoofY, legs = [];
-    for (const s of [-1, 1]) {
-      if (ps.lie) { legs.push([[0.58, s * 0.2, 0.3], [0.98, s * 0.25, 0.1], [0.66, s * 0.31, 0.07], [0.58, s * 0.32, 0.06]], [[-0.5, s * 0.3, 0.3], [-0.12, s * 0.43, 0.11], [-0.5, s * 0.47, 0.07], [-0.58, s * 0.47, 0.06]]); continue; }
-      const sh = [0.6, s * 0.17, 0.82 + dz], hf = [0.6, s * hy, 0];
-      legs.push([sh, gAdd(sh, gSub(hf, sh), 0.5), gAdd(sh, gSub(hf, sh), 0.84), gAdd(hf, [0, 0, 1], 0.09)]);
-      const hip = [-0.55, s * 0.2, 0.9 + dz], hh = [-0.64, s * hy, 0];
-      legs.push([hip, [-0.75, s * (0.2 + (hy - 0.2) * 0.45), 0.52 + dz * 0.5], [-0.665, s * (0.2 + (hy - 0.2) * 0.86), 0.15], gAdd(hh, [0, 0, 1], 0.09)]);
+    // legs and feet. The back left one is black
+    const zt = body[4] + 0.03;
+    if (ps.lie) {
+      for (const s of [-1, 1]) {
+        const f = [0.62, 1.1, s > 0 ? 0.07 : -0.26, s > 0 ? 0.26 : -0.07, 0, 0.19], h = [-0.8, -0.26, s > 0 ? 0.3 : -0.49, s > 0 ? 0.49 : -0.3, 0, 0.19];
+        addSkin(blk(f, 0.016), G_COL.white); addSkin(blk(h, 0.016), s < 0 ? G_COL.black : G_COL.white); solidBox(f, 0, true); solidBox(h, 0, true);
+        for (const q of [f, h]) fix(gBlock(q[1] - 0.085, q[1] + 0.005, q[2] - 0.005, q[3] + 0.005, 0, 0.195, 0.012), G_COL.hoof, "satin");
+      }
+    } else {
+      for (const lx of B.legX) for (const s of [-1, 1]) {
+        const yc = s * (B.legY + ps.splay), m = (-s * ps.splay) / zt;
+        addSkin(gBlock(lx - w, lx + w, yc - w, yc + w, 0, zt, 0.016, 0.07, m), lx < 0 && s < 0 ? G_COL.black : G_COL.white); solidBox([lx - w, lx + w, yc - w, yc + w, 0, zt], m, true);
+        fix(gBlock(lx - w - 0.005, lx + w + 0.005, yc - w - 0.005, yc + w + 0.005, 0, 0.09, 0.012, 0, m), G_COL.hoof, "satin");
+      }
+      const ud = [-0.5, -0.16, -0.17, 0.17, body[4] - 0.17, body[4] + 0.03];
+      addSkin(blk(ud, 0.02), G_COL.udder); solidBox(ud);
+      for (const sx of [-0.42, -0.24]) for (const sy of [-0.09, 0.09]) fix(gBlock(sx - 0.022, sx + 0.022, sy - 0.022, sy + 0.022, ud[4] - 0.05, ud[4] + 0.01, 0.006), G_COL.pink);
     }
-    legs.forEach((L, k) => { const hind = k % 2 === 1, rad = hind ? [0.105, 0.062, 0.05, 0.058] : [0.095, 0.06, 0.048, 0.058]; addSkin(gLimb(L, rad, 12), G_COL.white); for (let i = 0; i < 3; i++) prims.push({ cap: [L[i], L[i + 1], rad[i], rad[i + 1]], limb: 1 }); const f = L[3], g = ps.lie ? gAdd(f, gNorm(gSub(L[3], L[2])), 0.09) : [f[0], f[1], 0]; extra.push(part(gLimb([f, g], [0.062, 0.07], 12), G_COL.hoof, { mat: "satin" })); prims.push({ cap: [f, g, 0.066, 0.07], limb: 1 }); });
-    // udder
-    const ud = [-0.4, 0, 0.6 + dz + (ps.lie ? 0.1 : 0)];
-    if (!ps.lie) { addSkin(gGrid(11, 16, (i, j) => { const f = (i / 10) * Math.PI, a = (j / 16) * Math.PI * 2; return [ud[0] - 0.24 * Math.cos(f), ud[1] + 0.19 * Math.sin(f) * Math.cos(a), ud[2] + 0.17 * Math.sin(f) * Math.sin(a)]; }, true, () => ud), G_COL.udder); for (const sx of [-0.09, 0.09]) for (const sy of [-0.08, 0.08]) extra.push(part(gLimb([[ud[0] + sx, sy, ud[2] - 0.13], [ud[0] + sx, sy, ud[2] - 0.215]], [0.022, 0.017], 8), G_COL.pink)); prims.push({ ell: [ud, 0.24, 0.19, 0.17] }); }
-    { const t = 0.05, o = gAdd(gAdd(P0, head.e, t * head.len), head.up, 0.092), ex = gNorm([head.e[0] + (1 - head.e[0]) * 0.65, 0, head.e[2] * 0.35]); kit.hatSeat = { o, ex, ey: [0, 1, 0], ez: [-ex[2], 0, ex[0]] }; }   // on her poll, tipped a third as far forward as her face
-    kit.tailRoot = [-0.915, 0, 1.36 + dz];
-    kit.stance = { halfY: hy + GERTIE.HOOF_R, xFront: 0.6 + GERTIE.HOOF_R, xRear: -0.64 - GERTIE.HOOF_R, comX: GERTIE.COM[0], comZ: GERTIE.COM[2] + dz * (ps.lie ? 0.86 : 1) };
-    kit.top = ps.poll[1] + 0.1;
-    kit.head = { P0, P1, e: head.e, up: head.up, len: head.len };
+    // her kit: an orange vest round her chest with two reflective strips, and CSO in squares on both sides
+    const vb = (x0, x1, off) => gBlock(x0, x1, -HW - off, HW + off, Math.max(0.002, body[4] - off), top + off, 0.01);
+    vest.push(part(vb(0.24, 0.774, 0.014), G_COL.vest, { mat: "matte" }), part(vb(0.265, 0.325, 0.018), G_COL.strip, { mat: "gloss" }), part(vb(0.655, 0.715, 0.018), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.016), (u, v) => [[0.49 + s * u, s * HW, body[4] + 0.43 + v], [0, s, 0]], 0.0155), G_COL.ink, { mat: "matte" }));
+    const hx = (head[0] + head[1]) / 2;
+    kit.hatSeat = { o: [hx, 0, head[5]], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
+    kit.chin = [hx, 0, head[4]];
+    kit.tailRoot = [body[0] - 0.012, 0, top - 0.1];
+    kit.pts = { nose: [snout[1], 0, snout[4] + 0.2], eye: [fx, 0.155, hz + 0.41], vest: [0.49, HW, body[4] + 0.64], afr: [-0.2, HW, body[4] + 0.4] };
+    let vol = 0, mx = 0, mz = 0; for (const b of boxes) { const v = (b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4]); vol += v; mx += (v * (b[0] + b[1])) / 2; mz += (v * (b[4] + b[5])) / 2; }
+    // what she stands on, and where her weight is: every block at the one density. Not a measured cow
+    kit.stance = { halfY: ps.lie ? 0.49 : B.legY + ps.splay + w, xFront: ps.lie ? 1.1 : B.legX[1] + w, xRear: ps.lie ? body[0] : B.legX[0] - w, comX: mx / vol, comZ: mz / vol };
+    kit.top = head[5] + 0.22; kit.bounds = [body[0] - 0.05, snout[1] + 0.05, -0.62, 0.62];
+    kit.hull = [];
+    for (const b of boxes) for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) kit.hull.push([x, y + b[6] * (z - b[4]), z]);
+    for (const x of [hx - 0.2, hx + 0.2]) for (const y of [-0.18, 0.18]) kit.hull.push([x, y, head[5] + 0.14]);
+    for (const s of [-1, 1]) kit.hull.push([head[0] + 0.16, s * 0.39, hz + 0.47]);
   }
-  kit.flank = flank; kit.back = back; kit.torsoF = torsoF;
-  kit.hull = ps.ball ? [] : [[-0.9, 0, 1.45 + ps.dz], [-0.3, 0, 1.46 + ps.dz], [0.5, 0, 1.47 + ps.dz], [ps.poll[0], 0, ps.poll[1] + 0.13], [ps.muz[0] + 0.02, 0, ps.muz[1]], [-0.05, 0.36, 1.03 + ps.dz], [-0.05, -0.36, 1.03 + ps.dz], [0.5, 0.28, 1.07 + ps.dz], [0.5, -0.28, 1.07 + ps.dz], [-0.6, 0.29, 1.08 + ps.dz], [-0.6, -0.29, 1.08 + ps.dz], [0.66, ps.hoofY + 0.07, 0], [0.66, -ps.hoofY - 0.07, 0], [-0.7, ps.hoofY + 0.07, 0], [-0.7, -ps.hoofY - 0.07, 0], [-0.93, 0, 1.2 + ps.dz]];
-  // ---- her markings: Africa on the right flank, Australia on the left, and a black saddle over the rump ----
-  const marks = [];
-  const k1 = ps.ball ? 0.0079 : 0.0097, k2 = ps.ball ? 0.0166 : 0.0205, cx = ps.ball ? -0.06 : -0.26, cz2 = ps.ball ? ps.zc : 1.04 + ps.dz * (ps.lie ? 0.86 : 1), c27 = Math.cos((27 * Math.PI) / 180), zk = ps.lie ? 0.9 : 1;
-  const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1 * zk], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2 * zk];
-  for (const r of D_AFRICA) marks.push({ g: gDecal(gPatchTris(r.map((q) => afr(q[0], q[1])), 0.055), (u, v) => flank(u, v, 1), 0.004), col: G_COL.black });
-  for (const r of D_AUSTRALIA) marks.push({ g: gDecal(gPatchTris(r.map((q) => aus(q[0], q[1])), 0.055), (u, v) => flank(u, v, -1), 0.004), col: G_COL.black });
-  const dot = (c, side, col) => { const pts = []; for (let i = 0; i < 10; i++) pts.push([c[0] + 0.011 * Math.cos(i * 0.628), c[1] + 0.011 * Math.sin(i * 0.628)]); return { g: gDecal(gPatchTris(pts, 0.05), (u, v) => flank(u, v, side), 0.0065), col, fixed: true }; };
-  marks.push(dot(afr(28.05, -26.2), 1, G_COL.white), dot(aus(115.86, -31.95), -1, G_COL.white));    // Joburg and Perth
-  if (!ps.ball) { const blob = []; for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r = 0.2 + 0.035 * Math.sin(3 * a + 0.6) + 0.025 * Math.sin(5 * a); blob.push([-0.7 + r * 0.95 * Math.cos(a), r * 0.98 * Math.sin(a)]); } marks.push({ g: gDecal(gPatchTris(blob, 0.05), back, 0.004), col: G_COL.black }); }
-  // ---- her kit: the hi-vis vest with two reflective strips and CSO on each side, and the yellow ear tag ----
-  const vest = [];
-  if (!ps.ball) {
-    const band = (x0, x1, off, nx) => gGrid(nx, 40, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = ((-52 + (284 * j) / 39) * Math.PI) / 180, p = kit.torsoPt(x, a), t = gRow(G_TORSO, x); return gAdd(p, gNorm([0, p[1] / (t[2] * t[2]), (p[2] - t[1] - ps.dz) / (t[3] * t[3])]), off); }, false, (i) => { const x = x0 + ((x1 - x0) * i) / (nx - 1); return [x, 0, gRow(G_TORSO, x)[1] + ps.dz]; });
-    vest.push(part(band(0.265, 0.775, 0.013, 14), G_COL.vest, { mat: "matte" }), part(band(0.3, 0.352, 0.017, 3), G_COL.strip, { mat: "gloss" }), part(band(0.675, 0.727, 0.017, 3), G_COL.strip, { mat: "gloss" }));
-    for (const s of [-1, 1]) { const lw = 0.072, lh = 0.108, gap = 0.024, x0 = 0.513 - s * (1.5 * lw + gap), zb = 1.07 + ps.dz * (ps.lie ? 0.86 : 1) - lh / 2; let tr = []; G_CSO.forEach((strokes, k) => { for (const st of strokes) tr = tr.concat(gStroke(st.map((q) => [x0 + s * (k * (lw + gap) + q[0] * lw), zb + (q[1] * lh) / 1.5 * (ps.lie ? 0.9 : 1)]), 0.0095)); }); vest.push(part(gDecal(tr, (u, v) => flank(u, v, s), 0.0185), G_COL.ink, { mat: "matte" })); }
-  } else {
+  kit.flank = flank; kit.back = back;
+  // ---- her markings: Africa on the right flank, Australia on the left, in squares ----
+  const k1 = ps.ball ? 0.0079 : 0.0095, k2 = ps.ball ? 0.0166 : 0.02, cx = ps.ball ? -0.06 : -0.2, cz2 = ps.ball ? ps.zc : 1.07 + ps.dz, c27 = Math.cos((27 * Math.PI) / 180), PX = ps.ball ? 0.016 : 0.02;
+  const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2];
+  const lands = [[gPixels(D_AFRICA.map((r) => r.map((q) => afr(q[0], q[1]))), PX), 1, afr(28.05, -26.2)], [gPixels(D_AUSTRALIA.map((r) => r.map((q) => aus(q[0], q[1]))), PX), -1, aus(115.86, -31.95)]];
+  for (const L of lands) {
+    const px = L[0], s = L[1], town = px.near(L[2][0], L[2][1]), tu = px.u0 + town[0] * PX, tv = px.v0 + town[1] * PX;   // Joburg and Perth: one white square each
+    if (ps.ball) {
+      marks.push({ g: gDecal(gPixelTris(px, 2), (u, v) => flank(u, v, s), 0.004), col: G_COL.black });
+      marks.push({ g: gDecal([[[tu, tv], [tu + PX, tv], [tu + PX, tv + PX]], [[tu, tv], [tu + PX, tv + PX], [tu, tv + PX]]], (u, v) => flank(u, v, s), 0.0065), col: G_COL.white, fixed: true });
+    } else {
+      const at = (u, v) => flank(u, v, s)[0], n = [0, s, 0];
+      marks.push({ g: gPixelSlab(px, at, n, [1, 0, 0], [0, 0, 1], 0.012, 4), col: G_COL.black });
+      const y = flank(0, 0, s)[0][1]; marks.push({ g: gBlock(tu, tu + PX, Math.min(y + s * 0.006, y + s * 0.017), Math.max(y + s * 0.006, y + s * 0.017), tv, tv + PX, 0.002), col: G_COL.white, fixed: true });
+    }
+  }
+  if (ps.ball) {
+    // ---- the spherical cow keeps her kit and her face ----
     const R = ps.R, zc = ps.zc, band = (x0, x1, off, nx) => gGrid(nx, 48, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = (j / 48) * Math.PI * 2, r = Math.sqrt(R * R - x * x) + off; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => [x0 + ((x1 - x0) * i) / (nx - 1), 0, zc]);
     vest.push(part(band(0.2, 0.42, 0.012, 8), G_COL.vest, { mat: "matte" }), part(band(0.215, 0.25, 0.016, 2), G_COL.strip, { mat: "gloss" }), part(band(0.37, 0.405, 0.016, 2), G_COL.strip, { mat: "gloss" }));
-    for (const s of [-1, 1]) { const lw = 0.03, lh = 0.05, gap = 0.012, x0 = 0.31 - s * (1.5 * lw + gap), zb = zc + 0.06; let tr = []; G_CSO.forEach((strokes, k) => { for (const st of strokes) tr = tr.concat(gStroke(st.map((q) => [x0 + s * (k * (lw + gap) + q[0] * lw), zb + (q[1] * lh) / 1.5]), 0.0045)); }); vest.push(part(gDecal(tr, (u, v) => flank(u, v, s), 0.0175), G_COL.ink, { mat: "matte" })); }
-    // the spherical cow keeps her face: eyes, lids, a pink nose
-    const R2 = ps.R, nose = []; for (let i = 0; i < 22; i++) nose.push([0.15 * Math.cos(i * 0.2856), ps.zc - 0.13 + 0.085 * Math.sin(i * 0.2856)]);
-    marks.push({ g: gDecal(gPatchTris(nose, 0.05), (u, v) => kit.front(u, v), 0.005), col: G_COL.pink, fixed: true });
-    for (const s of [-1, 1]) { const e = kit.front(s * 0.16, ps.zc + 0.13)[0]; (kit.eyes = kit.eyes || []).push({ c: gAdd(e, [-1, 0, 0], 0.008), up: [0, 0, 1], r: 0.0405 }); extra.push({ sphere: S(gAdd(e, [-1, 0, 0], 0.008)), r: 0.036 * U, col: G_COL.eye, lat: 8, lon: 12, mat: "gloss" }, { sphere: S(gAdd(e, [1, 0, 0], 0.008)), r: 0.022 * U, col: "#0c0c0e", lat: 6, lon: 10, mat: "gloss" }, { sphere: S(gAdd(gAdd(e, [-1, 0, 0], 0.008), [0, 0, 1], 0.028)), r: 0.04 * U, col: G_COL.lid, lat: 8, lon: 12 }, { sphere: S(kit.front(s * 0.055, ps.zc - 0.125)[0]), r: 0.017 * U, col: "#5a2e36", lat: 5, lon: 8 });
-      const er = [0.18, s * (R2 - 0.14), ps.zc + R2 - 0.2], mid = gAdd(er, [-0.1, s * 0.75, 0.45], 0.13), tip = gAdd(er, [-0.1, s * 0.75, 0.45], 0.25); addSkin(gLimb([er, mid, tip], [0.045, 0.06, 0.02], 10), G_COL.black); if (s < 0) kit.tagAt = { o: gAdd(mid, [0, 0, 1], -0.09), n: gNorm([0.82, -0.57, 0]), top: mid }; }
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.0062), (u, v) => flank(0.31 + s * u, zc + 0.085 + v, s), 0.0175), G_COL.ink, { mat: "matte" }));
+    const rect = (y0, y1, z0, z1) => gPatchTris([[y0, z0], [y1, z0], [y1, z1], [y0, z1]], 0.05), onFace = (tr, off) => gDecal(tr, (u, v) => kit.front(u, v), off);
+    marks.push({ g: onFace(rect(-0.15, 0.15, zc - 0.22, zc - 0.04), 0.005), col: G_COL.pink, fixed: true });
+    fix(onFace(rect(-0.1, 0.1, zc - 0.192, zc - 0.178), 0.0075), G_COL.mouth);
+    for (const s of [-1, 1]) {
+      const y0 = s > 0 ? 0.09 : -0.22, y1 = y0 + 0.13, zb = zc + 0.07;
+      marks.push({ g: onFace(rect(y0 - 0.035, y1 + 0.035, zb - 0.03, zb + 0.155), 0.004), col: G_COL.black });
+      fix(onFace(rect(y0, y1, zb, zb + 0.115), 0.006), G_COL.eye, "gloss");
+      fix(onFace(rect(y0 + 0.034, y1 - 0.034, zb + 0.008, zb + 0.073), 0.008), "#0c0c0e", "gloss");
+      fix(onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063, zb + 0.123), 0.01), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063 - 0.07 * b, zb + 0.123), 0.0105) });
+      fix(onFace(rect(s * 0.06 - 0.022, s * 0.06 + 0.022, zc - 0.125, zc - 0.085), 0.0075), G_COL.nostril);
+      const ear = [0.1, 0.24, s > 0 ? 0.33 : -0.6, s > 0 ? 0.6 : -0.33, zc + 0.3, zc + 0.44]; addSkin(gBlock(ear[0], ear[1], ear[2], ear[3], ear[4], ear[5], 0.014, 0.07), G_COL.black);
+      if (s < 0) kit.tagAt = { o: [0.17, -0.53, ear[4] - 0.07], n: [1, 0, 0], top: [0.17, -0.53, ear[4] + 0.03], k: 1.2 };
+    }
   }
-  if (kit.tagAt) { const t = kit.tagAt, n = t.n, rt = [n[1], -n[0], 0], to3 = (u, v, off) => [t.o[0] + rt[0] * u + n[0] * off, t.o[1] + rt[1] * u + n[1] * off, t.o[2] + v + n[2] * off];
-    const plate = [[-0.036, -0.047], [0.036, -0.047], [0.036, 0.03], [0.014, 0.047], [-0.014, 0.047], [-0.036, 0.03]], face = gPatchTris(plate, 1);
-    for (const o of [0.003, -0.003]) vest.push(part(gDecal(face, (u, v) => [to3(u, v, 0), o > 0 ? n : [-n[0], -n[1], -n[2]]], Math.abs(o)), G_COL.tag, { mat: "plastic" }));
-    vest.push(part(gLimb([gAdd(t.top, [0, 0, 1], -0.03), to3(0, 0.04, 0)], [0.007, 0.007], 6), G_COL.tag));
-    const txt = gPixelText("GBKL", 0.0026).map((tr) => tr.map((q) => [q[0], q[1] + 0.012])).concat(gPixelText("003", 0.0037).map((tr) => tr.map((q) => [q[0], q[1] - 0.019])));
-    vest.push(part(gDecal(txt, (u, v) => [to3(u, v, 0), n], 0.0042), G_COL.ink, { mat: "matte", flat: true }));
+  // the yellow ear tag: GBKL 003
+  if (kit.tagAt) { const t = kit.tagAt, n = t.n, k = t.k, rt = [n[1], -n[0], 0], to3 = (u, v, off) => [t.o[0] + rt[0] * u + n[0] * off, t.o[1] + rt[1] * u + n[1] * off, t.o[2] + v + n[2] * off];
+    const plate = [[-0.036, -0.047], [0.036, -0.047], [0.036, 0.03], [0.014, 0.047], [-0.014, 0.047], [-0.036, 0.03]].map((q) => [q[0] * k, q[1] * k]), face = gPatchTris(plate, 1), edge = [];
+    for (const o of [0.004, -0.004]) vest.push(part(gDecal(face, (u, v) => [to3(u, v, 0), o > 0 ? n : [-n[0], -n[1], -n[2]]], Math.abs(o)), G_COL.tag, { mat: "plastic" }));
+    for (let i = 0; i < plate.length; i++) { const a = plate[i], b = plate[(i + 1) % plate.length], e = gNorm([(b[1] - a[1]), -(b[0] - a[0]), 0]), nn = [rt[0] * e[0], rt[1] * e[0], e[1]], q = edge.length; edge.push([to3(a[0], a[1], 0.004), nn], [to3(b[0], b[1], 0.004), nn], [to3(b[0], b[1], -0.004), nn], [to3(a[0], a[1], -0.004), nn]); }
+    { const P = edge.map((q) => q[0]), N = edge.map((q) => q[1]), I = []; for (let q = 0; q < P.length; q += 4) I.push(q, q + 1, q + 2, q, q + 2, q + 3); vest.push(part({ P, N, I }, G_COL.tag, { mat: "plastic" })); }
+    vest.push(part(gLimb([gAdd(t.top, [0, 0, 1], -0.03), to3(0, 0.04 * k, 0)], [0.007 * k, 0.007 * k], 6), G_COL.tag));
+    const txt = gPixelText("GBKL", 0.0026 * k).map((tr) => tr.map((q) => [q[0], q[1] + 0.012 * k])).concat(gPixelText("003", 0.0037 * k).map((tr) => tr.map((q) => [q[0], q[1] - 0.019 * k])));
+    vest.push(part(gDecal(txt, (u, v) => [to3(u, v, 0), n], 0.0052), G_COL.ink, { mat: "matte", flat: true }));
   }
   // the parts to draw. paint(p, n) gives a step on the colour ramp (or -1) for a point of her hide (metres, her own frame); k says how strongly it shows
   const luts = {};
@@ -292,31 +356,24 @@ function gertieKit(poseName, U) {
   // fat: extra thickness for her legs, so that a coarse grid cannot miss them
   kit.solid = (x, y, z, fat) => {
     if (z < 0) return false;
-    if (torsoF(x, y, z) < 0) return true;
-    for (const q of prims) {
-      if (q.ell) { const c = q.ell[0], dx = (x - c[0]) / q.ell[1], dy = (y - c[1]) / q.ell[2], dzz = (z - c[2]) / q.ell[3]; if (dx * dx + dy * dy + dzz * dzz < 1) return true; continue; }
-      const a = q.cap[0], b = q.cap[1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez; let t = ((x - a[0]) * ex + (y - a[1]) * ey + (z - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const dx = x - a[0] - ex * t, dy = y - a[1] - ey * t, dzz = z - a[2] - ez * t, r = q.cap[2] + (q.cap[3] - q.cap[2]) * t + (fat && q.limb ? fat : 0); if (dx * dx + dy * dy + dzz * dzz < r * r) return true;
-    }
+    if (torsoF) return torsoF(x, y, z) < 0;
+    for (const b of boxes) { const f = fat && b[7] ? fat : 0, yy = y - b[6] * (z - b[4]); if (x > b[0] - f && x < b[1] + f && yy > b[2] - f && yy < b[3] + f && z > b[4] && z < b[5]) return true; }
     return false;
   };
-  kit.hatSolid = (x, y, z) => { const h = kit.hatSeat, d = [x - h.o[0], y - h.o[1], z - h.o[2]], u = d[0] * h.ex[0] + d[2] * h.ex[2], v = d[1], w = d[0] * h.ez[0] + d[2] * h.ez[2]; return w > -0.02 && (u * u) / 0.0256 + (v * v) / 0.0196 + (w * w) / 0.0169 < 1; };
+  kit.hatSolid = (x, y, z) => { const h = kit.hatSeat, d = [x - h.o[0], y - h.o[1], z - h.o[2]], u = d[0] * h.ex[0] + d[2] * h.ex[2], v = d[1], w = d[0] * h.ez[0] + d[2] * h.ez[2]; return w > -0.012 && w < 0.2 && u > -0.235 && u < (w < 0.02 ? 0.335 : 0.2) && Math.abs(v) < (w < 0.02 ? 0.215 : 0.175); };
   return kit;
 }
 // the hard hat, in its own frame: origin at the middle of the rim, x towards the peak, z up through the crown
 function gertieHat(U, strap) {
   const S = (p) => [p[0] * U, p[1] * U, p[2] * U], part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {}), out = [];
-  out.push(part(gGrid(9, 28, (i, j) => { const el = (i / 8) * Math.PI * 0.5, a = (j / 28) * Math.PI * 2; return [0.142 * Math.cos(el) * Math.cos(a) + 0.006, 0.118 * Math.cos(el) * Math.sin(a), 0.118 * Math.sin(el)]; }, true, () => [0, 0, 0.02]), G_COL.hat, { mat: "plastic" }));
-  out.push(part(gGrid(4, 28, (i, j) => { const a = (j / 28) * Math.PI * 2, c = Math.cos(a), ext = [0, 0.018 + 0.04 * Math.pow(Math.max(0, c), 3), 0.018 + 0.04 * Math.pow(Math.max(0, c), 3), 0][i], z = [0.006, 0.001, -0.006, -0.006][i]; return [(0.142 + ext) * c + 0.006, (0.118 + ext * 0.8) * Math.sin(a), z]; }, true, () => [0, 0, 0]), G_COL.hat, { mat: "plastic" }));
-  const ridge = []; for (let i = 0; i <= 10; i++) { const el = ((22 + 136 * (i / 10)) * Math.PI) / 180; ridge.push([-0.146 * Math.cos(el) + 0.006, 0, 0.121 * Math.sin(el)]); }
-  out.push(part(gLimb(ridge, ridge.map(() => 0.011), 8), G_COL.hat, { mat: "plastic" }));
-  if (strap !== false) for (const s of [-1, 1]) out.push(part(gLimb([[0.0, s * 0.114, 0.0], [0.012, s * 0.127, -0.1], [0.028, s * 0.1, -0.2], [0.034, s * 0.045, -0.255], [0.035, 0, -0.266]], [0.0065, 0.0065, 0.0065, 0.0065, 0.0065], 6), "#26262b", { mat: "rubber" }));
+  out.push(part(gJoin([gBlock(-0.235, 0.235, -0.215, 0.215, -0.012, 0.022, 0.008), gBlock(0.2, 0.335, -0.165, 0.165, -0.012, 0.016, 0.008), gBlock(-0.195, 0.195, -0.175, 0.175, 0.02, 0.145, 0.026), gBlock(-0.15, 0.15, -0.13, 0.13, 0.12, 0.205, 0.026), gBlock(-0.185, 0.185, -0.032, 0.032, 0.02, 0.228, 0.01)]), G_COL.hat, { mat: "plastic" }));
+  if (strap !== false) out.push(part(gJoin([gBlock(-0.018, 0.018, 0.247, 0.263, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, -0.247, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, 0.263, -0.567, -0.551, 0.003)]), "#8d96a0", { mat: "matte" }));
   return out;
 }
-// the tail: white, with a black tuft; pts run from the root to the tip, in whatever frame the caller draws them
+// the tail: white, square, with a black tuft; pts run from the root to the tip, in whatever frame the caller draws them
 function gertieTail(pts, U) {
-  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], n = pts.length, cut = Math.max(1, n - 4), out = [];
-  const a = gLimb(pts.slice(0, cut + 1), pts.slice(0, cut + 1).map((_, i) => 0.032 - 0.016 * (i / cut)), 8), b = gLimb(pts.slice(cut), [0.02, 0.04, 0.036, 0.018].slice(0, n - cut), 8);
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], n = pts.length, cut = Math.max(1, n - 3), out = [];
+  const a = gSquareTube(pts.slice(0, cut + 1), pts.slice(0, cut + 1).map(() => 0.026)), b = gSquareTube(pts.slice(cut), pts.slice(cut).map(() => 0.05));
   out.push({ mesh: a.P.map(S), idx: a.I, norm: a.N, col: G_COL.white }, { mesh: b.P.map(S), idx: b.I, norm: b.N, col: G_COL.black });
   return out;
 }
@@ -1086,7 +1143,7 @@ function tailStep(dt) {
   for (let s = 0; s < 3; s++) stringStep(tail, tailV, root, seg, 0.027, h, X, kit);
 }
 // where the strap is fixed: under her chin
-const chinAt = (X) => { const kit = kitOf(S.pose), h = kit.hatSeat; return toWorld(X, [h.o[0] + h.ex[0] * 0.035 - h.ez[0] * 0.25, 0, h.o[2] + h.ex[2] * 0.035 - h.ez[2] * 0.25]); };
+const chinAt = (X) => { const kit = kitOf(S.pose), h = kit.hatSeat; return toWorld(X, kit.chin || [h.o[0] + h.ex[0] * 0.035 - h.ez[0] * 0.25, 0, h.o[2] + h.ex[2] * 0.035 - h.ez[2] * 0.25]); };
 function bobStep(dt) {
   const X = bodyXf(), chin = chinAt(X);
   if (!bob) { bob = [chin.slice(), [chin[0] + 0.05, chin[1], chin[2] - 0.3]]; bobV = [[0, 0, 0], [1.5, 0, 1]]; }
@@ -1280,7 +1337,7 @@ const CSS = `.slide{position:relative;flex:1 1 150px;min-width:120px;display:fle
 
 const stage = stageHtml({
   W, H, fig: "Fig 36", title: "Wind Tunnel", xray: false,
-  label: "A cow in a hard hat and an orange hi-vis vest stands on a turntable in a glass-sided wind tunnel, with a honeycomb and a rake of smoke nozzles upstream and a catch net and a fan downstream. Threads of smoke bend round her, her hide is tinted red where the air presses and blue where it pulls, and a haze marks the wake behind her. As the wind rises her hat blows off and hangs by its strap, then she tips over and slides to the net, or, held on a post, lifts off the floor.",
+  label: "A cow built out of blocks, in a hard hat and an orange hi-vis vest stands on a turntable in a glass-sided wind tunnel, with a honeycomb and a rake of smoke nozzles upstream and a catch net and a fan downstream. Threads of smoke bend round her, her hide is tinted red where the air presses and blue where it pulls, and a haze marks the wake behind her. As the wind rises her hat blows off and hangs by its strap, then she tips over and slides to the net, or, held on a post, lifts off the floor.",
   keysHelp: "Wind tunnel: left and right change the wind (hold shift for bigger steps), 0 or space stops the fan; 1, 2 and 3 turn her head on, side on and tail on, and the square brackets turn her five degrees at a time; G changes the cow, N brings in the next guest, H takes her hat off, P puts her on the post; S, C and W show or hide the smoke, the pressure colours and the wake; drag to look round",
   extra: `<dl class="card" id="card"></dl>`,
 });
@@ -1299,12 +1356,12 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Wind tunnel controls
 const foot = footHtml({
   theme, slug: "wind-tunnel",
   real: "her size and weight (a mature Holstein is about 680 kg and 1.47 m at the shoulder: Oklahoma State University); drag and lift as half the density of the air times speed squared times a coefficient times an area, in sea-level air; the area she shows the wind, measured off this model from every angle; tipping as a balance of turning forces about her downwind feet; nearly 3,000 N to tip a cow by hand and 660 N for one person's push (Lillie and Boechler, University of British Columbia, 2005), against no more than 300 N a person (the biologist Steven Vogel); lift matching her weight at about 1,000 km/h nose to the wind (Siemens, Can cows fly?, 2015: the lift here is set to agree with it); a chin strap that has to let go at between 150 and 250 N (EN 397); a smooth ball's drag coefficient falling from about 0.5 to about 0.2 once its Reynolds number passes about 300,000. The guests: a Formula 1 car that makes its own weight of 795 kg in downforce at about 150 km/h (Mercedes-AMG F1), tested as the teams must test, as a scale model (theirs may be no more than 60 per cent, in no more than 50 m/s of wind: The Race); a tuk-tuk of 2,635 by 1,300 by 1,700 mm and 362 kg (Bajaj RE); a 240 litre wheelie bin of up to 1,100 by 580 by 740 mm (Test Valley Borough Council); a portable toilet about 2.3 m high and 90 to 115 kg empty (Satellite Industries); a flat plate's drag coefficient of 1.28 for the plywood and a streamlined section's 0.045 for the teardrop (NASA Glenn); boxy vehicles at 0.35 to 0.45 for the car (Wikipedia). The air is real too, in miniature: a three-dimensional lattice Boltzmann solver with her shape in it, which is where the smoke, the pressure colours, the wake and the swing of her tail come from.",
-  made: "the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down; for the guests, every drag coefficient not listed as real, all of their lift, and the weights of the car, the motorbike, the bin, the plywood and the duck; the racing car's drag, its weight as a model, and what its wings do side on and backwards. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.",
+  made: "the drag coefficient of 1, which is a guess for a blunt body (we found no measured figure for a cow); how much less she lifts side on, tail on and lying down; her blocky shape (a real cow is rounder), where her weight sits and how wide she stands; the speed at which the hat leaves her head, and how hard the wind pulls on it once it is hanging; the density of a cow, taken as that of water to size the ball; how sharply the ball's drag steps down; for the guests, every drag coefficient not listed as real, all of their lift, and the weights of the car, the motorbike, the bin, the plywood and the duck; the racing car's drag, its weight as a model, and what its wings do side on and backwards. Sliding is left out: on a real floor she would skid before she tipped. The formula takes no notice of the speed of sound, so above about 400 km/h the forces are a rough guide. The air you see is thick toy air on a 12 cm grid, right in its shapes and not in its numbers, which is why the forces come from the formula and not from the smoke. The smoke and the dust are shown in slow motion, more slowed the harder it blows (the panel says by how much); the way she rocks before she goes, the shaking of the building and the mist that gathers on her near the speed of sound are for effect. No cows were harmed. Several hats were.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Wind Tunnel", fig: "Fig 36", hint: "Turn the wind up and see what goes first", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 140. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 370 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it. And when she steps out there are guests to put in her place: a half-scale Formula 1 car, a city car, a tuk-tuk, a motorbike, a wheelie bin, a dunny, a sheet of ply, a giant duck and a teardrop, each with its own weight and its own way of losing to the wind. The racing car is the odd one out: nose on, the wind holds it down.",
+  caption: "Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, stands in a wind tunnel so that you do not have to. Turn the fan up and things go in order. Her hard hat lifts off at about 70 km/h and hangs by its chin strap; the strap lets go a couple of hundred km/h later. Side on to the wind she goes over at about 145. Spread her legs and it takes more; lie her down and it takes more again. Nose to the wind she lasts to about 340 before going over backwards. Put her on the post, where all she can do is go up, and at about 1,000 km/h the lift on her matches her weight and she flies: that figure comes from a real simulation, and it is four fifths of the speed of sound. Then there is the spherical cow of the physics joke, which gets easier to push through the air just as the breeze picks up. The smoke, the colours on her hide and the wake behind her all come from a small fluid solver running in your browser with her shape sitting in it. And when she steps out there are guests to put in her place: a half-scale Formula 1 car, a city car, a tuk-tuk, a motorbike, a wheelie bin, a dunny, a sheet of ply, a giant duck and a teardrop, each with its own weight and its own way of losing to the wind. The racing car is the odd one out: nose on, the wind holds it down.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);

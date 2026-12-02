@@ -9,12 +9,12 @@ const fmtN = (n) => { const s = String(Math.round(n)); let out = ""; for (let i 
 const say = (t) => { if (storyEl.textContent !== t) storyEl.textContent = t; };
 // the places to look: what to centre on (metres, her own frame), from where, and how close
 const STOPS = {
-  all: { f: () => [0.25, 0, 0.78], az: 38, el: 18, zoom: 1 },
-  hat: { f: (k) => gAdd(k.hatSeat.o, k.hatSeat.ez, 0.03), az: 28, el: 12, zoom: 3 },
-  vest: { f: (k) => (k.ball ? [0.3, 0.3, k.ball.c[2] + 0.1] : [0.5, 0.25, 1.08 + G_POSE[S.pose].dz]), az: 64, el: 12, zoom: 2.3 },
-  tag: { f: (k) => k.tagAt.o, az: -34, el: 8, zoom: 5.2 },
-  aus: { f: (k) => (k.ball ? [-0.06, -0.4, k.ball.c[2]] : [-0.26, -0.3, 1.02 + G_POSE[S.pose].dz * 0.86]), az: -96, el: 10, zoom: 2 },
-  afr: { f: (k) => (k.ball ? [-0.06, 0.4, k.ball.c[2]] : [-0.26, 0.3, 1.02 + G_POSE[S.pose].dz * 0.86]), az: 96, el: 10, zoom: 2 },
+  all: { f: () => [0.25, 0, 0.82], az: 38, el: 18, zoom: 1.12 },
+  hat: { f: (k) => gAdd(k.hatSeat.o, k.hatSeat.ez, -0.1), az: 30, el: 14, zoom: 2.3 },
+  vest: { f: (k) => (k.ball ? [0.3, 0.3, k.ball.c[2] + 0.1] : [0.49, 0.3, 1.08 + G_POSE[S.pose].dz]), az: 64, el: 12, zoom: 2.3 },
+  tag: { f: (k) => gAdd(k.tagAt.o, [0, 0.12, 0], 1), az: -30, el: 8, zoom: 3.3 },
+  aus: { f: (k) => (k.ball ? [-0.06, -0.4, k.ball.c[2]] : [-0.12, -0.3, 1.05 + G_POSE[S.pose].dz]), az: -96, el: 10, zoom: 1.8 },
+  afr: { f: (k) => (k.ball ? [-0.06, 0.4, k.ball.c[2]] : [-0.12, 0.3, 1.05 + G_POSE[S.pose].dz]), az: 96, el: 10, zoom: 1.8 },
   tail: { f: (k) => gAdd(k.tailRoot, [0, 0, 1], k.ball ? -0.25 : -0.5), az: 158, el: 14, zoom: 2 },
   size: { f: () => [0.28, 0, 0.74], az: 90, el: 7, zoom: 0.95 },
 };
@@ -33,7 +33,7 @@ function thingParts(kind) {
 }
 function testHat() {
   if (S.drop || S.hat !== "on") return;
-  const kit = kitOf(S.pose), seat = gAdd(kit.hatSeat.o, kit.hatSeat.ez, 0.12), kind = THINGS[S.nth % THINGS.length]; S.nth++;
+  const kit = kitOf(S.pose), seat = gAdd(kit.hatSeat.o, kit.hatSeat.ez, 0.2), kind = THINGS[S.nth % THINGS.length]; S.nth++;
   S.drop = { kind, p: [seat[0], seat[1], seat[2] + 3.4], v: [0, 0, 0], hit: false, spin: 0, seat };
   say(TXT["drop_" + kind]);
 }
@@ -68,19 +68,19 @@ function tick(now) {
   const rest = gertieTailRest(kit), sw = Math.sin(S.t * 1.7) * 0.5 + Math.sin(S.t * 0.9 + 1) * 0.5;
   objs.push({ parts: gertieTail(rest.map((p, i) => { const q = (i / (rest.length - 1)); return [p[0] + off[0] / U, p[1] + off[1] / U + sw * 0.16 * q * q, p[2] + off[2] / U + Math.abs(sw) * 0.03 * q * q]; }), U) });
   // a slow blink: the lids come the rest of the way down and go back
-  if (S.blink > 0 && kit.eyes) { const b = Math.sin(Math.min(1, S.blink / 0.9) * Math.PI); for (const e of kit.eyes) objs.push({ parts: [sphere(at(gAdd(e.c, e.up, 0.03 * (1 - b))), e.r * 1.012 * U, G_COL.lid, { lat: 10, lon: 14 })] }); }
+  if (S.blink > 0 && kit.eyes) { const b = Math.sin(Math.min(1, S.blink / 0.9) * Math.PI); for (const e of kit.eyes) { const g = e.lid(b); objs.push({ parts: [{ mesh: g.P.map(at), idx: g.I, norm: g.N, col: G_COL.lid }] }); } }
   const hs = kit.hatSeat, HR = [hs.ex[0], hs.ey[0], hs.ez[0], hs.ex[1], hs.ey[1], hs.ez[1], hs.ex[2], hs.ey[2], hs.ez[2]];
   if (S.hat === "on") objs.push({ cache: "hat", rev: 0, m: mAt(HR, at(hs.o)), parts: () => gertieHat(U) });
   else if (S.hat === "flat") { const q = Math.min(1, S.hatT / 0.08), sq = 1 - 0.86 * q, sl = Math.max(0, S.hatT - 0.35), o = gAdd(gAdd(hs.o, [0, 1, 0], sl * 0.9), [0, 0, 1], -Math.min(hs.o[2] - 0.02, 4.9 * sl * sl)); objs.push({ cache: "hatflat", rev: 0, m: mAt([HR[0], HR[1], HR[2] * sq, HR[3], HR[4], HR[5] * sq, HR[6], HR[7], HR[8] * sq], at(o)), parts: () => gertieHat(U, false) }); }
-  else if (S.hat === "new") { const q = Math.min(1, S.hatT / 0.9), e = 1 - (1 - q) * (1 - q), o = gAdd(hs.o, [0, 0, 1], (1 - e) * 1.6), top = gAdd(o, hs.ez, 0.118); objs.push({ cache: "hat", rev: 0, m: mAt(HR, at(o)), parts: () => gertieHat(U) }); if (q < 1) E.line(at(top), at([top[0], top[1], top[2] + 3]), 1.3, lightTheme ? "#4a5560" : "#c8d2dc", 0.8, false); }
+  else if (S.hat === "new") { const q = Math.min(1, S.hatT / 0.9), e = 1 - (1 - q) * (1 - q), o = gAdd(hs.o, [0, 0, 1], (1 - e) * 1.6), top = gAdd(o, hs.ez, 0.21); objs.push({ cache: "hat", rev: 0, m: mAt(HR, at(o)), parts: () => gertieHat(U) }); if (q < 1) E.line(at(top), at([top[0], top[1], top[2] + 3]), 1.3, lightTheme ? "#4a5560" : "#c8d2dc", 0.8, false); }
   if (S.drop) { const d = S.drop, c = Math.cos(d.spin), s = Math.sin(d.spin); objs.push({ cache: "thing-" + d.kind, rev: 0, m: mAt([c, 0, s, 0, 1, 0, -s, 0, c], at(d.p)), parts: () => thingParts(d.kind) }); }
   for (const j of S.junk) { const c = Math.cos(j.spin), s = Math.sin(j.spin), k = Math.min(1, j.a); objs.push({ cache: "thing-" + j.kind, rev: 0, m: mAt([c * k, 0, s * k, 0, k, 0, -s * k, 0, c * k], at(j.p)), parts: () => thingParts(j.kind) }); }
   // labels on the whole view, and a tape measure on the size view
   let svg = "";
   const wantCo = S.stop === "all" && !S.drop && S.hat === "on" ? 1 : 0; coA += (wantCo - coA) * 0.18;
-  if (coA > 0.03 && !kit.ball) { const items = [{ p: at(gAdd(hs.o, hs.ez, 0.1)), text: "Hard hat", sub: "white, chin strap done up" }, { p: at(kit.flank(0.5, 1.12 + G_POSE[S.pose].dz, 1)[0]), text: "Hi-vis vest", sub: "CSO: Chief Safety Officer" }, { p: at(kit.flank(-0.3, 1.0 + G_POSE[S.pose].dz * 0.86, 1)[0]), text: "Africa", sub: "right flank. Australia is on the left" }, { p: at(kit.headPt(0.93, 90, 0)), text: "Pink nose", sub: "no horns" }, { p: at(rest[7]), text: "Tail", sub: "black tuft" }, { p: at(kit.headPt(0.37, 36, 0.03)), text: "Deadpan", sub: "she never panics" }]; svg += E.callouts(items, coA, { topL: 150, topR: 70 }); }
+  if (coA > 0.03 && !kit.ball) { const items = [{ p: at(gAdd(hs.o, hs.ez, 0.17)), text: "Hard hat", sub: "white, chin strap done up" }, { p: at(kit.pts.vest), text: "Hi-vis vest", sub: "CSO: Chief Safety Officer" }, { p: at(kit.pts.afr), text: "Africa", sub: "right flank. Australia is on the left" }, { p: at(kit.pts.nose), text: "Pink nose", sub: "no horns" }, { p: at(rest[7]), text: "Tail", sub: "black tuft" }, { p: at(kit.pts.eye), text: "Deadpan", sub: "she never panics" }]; svg += E.callouts(items, coA, { topL: 150, topR: 70 }); }
   if (S.stop === "size" && S.pose === "stand") { const P = (p) => E.project(at(p)), ln = (a, b) => '<path class="dim" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1) + '"/>', tx = (p, t, anc) => '<text class="dimt" x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="' + (anc || "middle") + '">' + t + "</text>";
-    const a = P([-1.12, 0.6, 0]), b = P([-1.12, 0.6, 1.47]), w = P([0.46, 0.6, 1.47]), c = P([-0.93, 0.6, -0.12]), d = P([1.5, 0.6, -0.12]);
+    const a = P([-1.12, 0.6, 0]), b = P([-1.12, 0.6, 1.47]), w = P([0.46, 0.6, 1.47]), c = P([-0.93, 0.6, -0.12]), d = P([1.47, 0.6, -0.12]);
     svg += '<g opacity="' + Math.min(1, Math.max(0, 1 - Math.abs(E.view.az - E.goal.az) / 30)).toFixed(2) + '">' + ln(a, b) + ln([a[0] - 6, a[1]], [a[0] + 6, a[1]]) + ln([b[0] - 6, b[1]], [b[0] + 6, b[1]]) + '<path class="dim" stroke-dasharray="3 4" opacity="0.6" d="M' + b[0].toFixed(1) + " " + b[1].toFixed(1) + "L" + w[0].toFixed(1) + " " + w[1].toFixed(1) + '"/>' + tx([b[0] - 10, (a[1] + b[1]) / 2], "1.47 m", "end") + tx([b[0] - 10, (a[1] + b[1]) / 2 + 16], "at the shoulder", "end") + ln(c, d) + ln([c[0], c[1] - 6], [c[0], c[1] + 6]) + ln([d[0], d[1] - 6], [d[0], d[1] + 6]) + tx([(c[0] + d[0]) / 2, c[1] + 18], "2.4 m nose to rump on this model") + tx([(c[0] + d[0]) / 2, c[1] + 36], "680 kg") + "</g>"; }
   sceneG.innerHTML = E.render(objs) + svg;
   const rd = "Hats lost " + fmtN(S.hats) + " · injuries none"; if (readout.textContent !== rd) readout.textContent = rd;

@@ -148,7 +148,7 @@ function tailStep(dt) {
   for (let s = 0; s < 3; s++) stringStep(tail, tailV, root, seg, 0.027, h, X, kit);
 }
 // where the strap is fixed: under her chin
-const chinAt = (X) => { const kit = kitOf(S.pose), h = kit.hatSeat; return toWorld(X, [h.o[0] + h.ex[0] * 0.035 - h.ez[0] * 0.25, 0, h.o[2] + h.ex[2] * 0.035 - h.ez[2] * 0.25]); };
+const chinAt = (X) => { const kit = kitOf(S.pose), h = kit.hatSeat; return toWorld(X, kit.chin || [h.o[0] + h.ex[0] * 0.035 - h.ez[0] * 0.25, 0, h.o[2] + h.ex[2] * 0.035 - h.ez[2] * 0.25]); };
 function bobStep(dt) {
   const X = bodyXf(), chin = chinAt(X);
   if (!bob) { bob = [chin.slice(), [chin[0] + 0.05, chin[1], chin[2] - 0.3]]; bobV = [[0, 0, 0], [1.5, 0, 1]]; }
