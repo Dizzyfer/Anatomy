@@ -21,7 +21,7 @@ A 2026-style Formula 1 car lapping a made-up circuit, in real 3D: drag to spin i
 - **Active aero** on, or stuck in Corner Mode.
 - **Traffic:** clean air, 1 s behind, or 0.4 s behind.
 - **Break it:** tape over the brake ducts (the discs cook and fail), or snap the rear wing (it lets go at speed and the car spins at the next braking zone).
-- **Gertie drives:** 680 kg of Holstein, life-size, lying on top in her hard hat where an 82 kg driver should be. The lap is worked out again with her weight and her drag: about 6.7 s slower at medium wing, and the car can no longer reach the 275 km/h it takes to snap her hat strap, so the hat stays on.
+- **Gertie drives:** 680 kg of Holstein where an 82 kg driver should be. Her head sticks up through the halo in its hard hat and her front legs hang over the cockpit sides; where the rest of her went is between her and the scrutineers. The lap is worked out again with all 680 kg and her head's extra drag: about 6 s slower at medium wing, 284 km/h at the end of the main straight, and the hat leaves at 275 like it does in the wind tunnel. She gets a new one every lap.
 - **X-ray** (X): bodywork and tyres go to glass. Blue means the MGU-K is spending the battery, green means it's harvesting.
 - **Drag** to rotate, pinch or ctrl-scroll to zoom, double click to reset the view, and a full screen button.
 - Meters for speed, downforce (against the car's weight), battery, brake disc and front tyre temperature; lap time, top speed, peak g. A track map and speed trace inset.
@@ -33,7 +33,7 @@ Keyboard: X = x-ray, up/down = wing level, A = active aero, F = traffic, D = bra
 
 Real: downforce and drag growing with speed squared, the 2026 rules (Straight Mode and Corner Mode active aero instead of DRS, about 400 kW of engine and 350 kW of MGU-K tapering off at high speed, Overtake Mode within a second of the car ahead, a 768 kg minimum weight with the driver on board and no fuel, of which the driver counts as at least 82 kg: 80 kg from 2019, 82 kg from 2025), carbon brakes past 1,000 °C, braking at around 5 g, dirty air, and Grosjean's 67 g impact at 192 km/h in Bahrain in 2020 (FIA).
 
-Made up: the circuit, the car, its livery and what's where inside it, the aero, tyre, energy and power-taper numbers, the brake and tyre heat models, the failures and the crash. Gertie's drag lying on top of the car (we use 0.6 m² of drag area, an estimate) and the speed her hat strap lets go, which comes from the wind tunnel figure's sums, not a test. Her 680 kg is a mature Holstein (Oklahoma State University, Breeds of Livestock). The track scrolls slower than real so you can see it.
+Made up: the circuit, the car, its livery and what's where inside it, the aero, tyre, energy and power-taper numbers, the brake and tyre heat models, the failures and the crash. Gertie fitting in the cockpit at all. The extra drag of her head through the halo (we use 0.25 m² of drag area, an estimate) and the speed her hat strap lets go, which comes from the wind tunnel figure's sums, not a test. Her 680 kg is a mature Holstein (Oklahoma State University, Breeds of Livestock). The track scrolls slower than real so you can see it.
 
 ## How it's built
 

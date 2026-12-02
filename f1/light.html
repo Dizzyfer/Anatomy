@@ -202,7 +202,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
   <div class="ctl-row"><span class="ctl-label">Tyres</span><div class="meter"><span id="t-fill" class="fill"></span><span class="mark" style="left:70%" data-label="too hot"></span></div><output id="t-out">0 °C</output></div>
   <div class="ctl-row wide"><span class="ctl-label">Lap</span><span id="stats"></span></div>
 </div></figure>
-<p class="mk-cap">An F1 car is limited by grip, and in a fast corner most of that grip is downforce: the wings and floor push the car into the track with a force that grows with speed squared. It costs drag, so the 2026 cars flatten their front and rear wing flaps on the straights (Straight Mode) and snap them shut for the corners (Corner Mode); DRS is gone. Half the power is electric, and the battery only holds what the car harvested under braking, so on a long straight the push runs out. Stopping from over 300 km/h takes the brakes past 1,000 °C. Following close behind another car robs the front wing of clean air, which is why it's hard to pass.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> downforce and drag growing with speed squared, the 2026 rules (Straight Mode and Corner Mode active aero instead of DRS, about 400 kW of engine and 350 kW of MGU-K that tapers off at high speed, a battery that can only spend what the car harvested, Overtake Mode within a second of the car ahead, a 768 kg minimum weight with the driver, who counts as at least 82 kg), carbon brakes running past 1,000 °C, braking at around 5 g, dirty air, the rain light flashing when the car stops deploying, the survival cell and halo, and Grosjean's 67 g impact at 192 km/h in Bahrain in 2020 (FIA). <b>Made up:</b> the circuit, the car, its livery and what's where inside it, the aero, tyre and energy numbers, the brake and tyre heat models, the failures and the crash. Gertie's drag on top of the car is an estimate, and her being allowed to drive is not in the rules. The track scrolls slower than real so you can see it.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/f1">Source</a></p></main><script type="module">
+<p class="mk-cap">An F1 car is limited by grip, and in a fast corner most of that grip is downforce: the wings and floor push the car into the track with a force that grows with speed squared. It costs drag, so the 2026 cars flatten their front and rear wing flaps on the straights (Straight Mode) and snap them shut for the corners (Corner Mode); DRS is gone. Half the power is electric, and the battery only holds what the car harvested under braking, so on a long straight the push runs out. Stopping from over 300 km/h takes the brakes past 1,000 °C. Following close behind another car robs the front wing of clean air, which is why it's hard to pass.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> downforce and drag growing with speed squared, the 2026 rules (Straight Mode and Corner Mode active aero instead of DRS, about 400 kW of engine and 350 kW of MGU-K that tapers off at high speed, a battery that can only spend what the car harvested, Overtake Mode within a second of the car ahead, a 768 kg minimum weight with the driver, who counts as at least 82 kg), carbon brakes running past 1,000 °C, braking at around 5 g, dirty air, the rain light flashing when the car stops deploying, the survival cell and halo, and Grosjean's 67 g impact at 192 km/h in Bahrain in 2020 (FIA). <b>Made up:</b> the circuit, the car, its livery and what's where inside it, the aero, tyre and energy numbers, the brake and tyre heat models, the failures and the crash. Gertie fitting in the cockpit, the extra drag of her head (an estimate), and her being allowed to drive, which is not in the rules. The track scrolls slower than real so you can see it.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/f1">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -1022,7 +1022,8 @@ const G_POSE = {
   brace: { dz: -0.05, splay: 0.26, head: [0.05, -0.14] },      // feet planted wide, head down
   lie: { dz: -0.67, splay: 0, head: [0, 0], lie: true },       // belly on the ground, front legs out ahead like a sphinx
   ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },
-  walk: { dz: 0, splay: 0, head: [0, 0], noLegs: true },             // standing, with her legs left off so that they can be drawn swinging          // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
+  walk: { dz: 0, splay: 0, head: [0, 0], noLegs: true },
+  cab: { dz: 0, splay: 0, head: [0, 0], headOnly: true },     // F1: her head, ears and a neck, and nothing else; the front legs are drawn separately             // standing, with her legs left off so that they can be drawn swinging          // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
 };
 const gSgnPow = (c, e) => (c < 0 ? -Math.pow(-c, e) : Math.pow(c, e));
 const gMix = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
@@ -1165,14 +1166,16 @@ function gertieKit(poseName, U) {
     const head = [B.head[0] + hd[0], B.head[1] + hd[0], B.head[2], B.head[3], B.head[4] + dz + hd[1], B.head[5] + dz + hd[1]];
     const snout = [B.snout[0] + hd[0], B.snout[1] + hd[0], B.snout[2], B.snout[3], B.snout[4] + dz + hd[1], B.snout[5] + dz + hd[1]];
     const blk = (b, bev, m) => gBlock(b[0], b[1], b[2], b[3], b[4], b[5], bev, 0.07, m), solidBox = (b, m, leg) => boxes.push([b[0], b[1], b[2], b[3], b[4], b[5], m || 0, leg ? 1 : 0]);
-    addSkin(blk(body, 0.03), G_COL.white); solidBox(body);
+    if (ps.headOnly) { const nk = [head[0] - 0.05, head[0] + 0.24, -0.19, 0.19, head[4] - 0.42, head[4] + 0.2]; addSkin(blk(nk, 0.02), G_COL.white); solidBox(nk); } else { addSkin(blk(body, 0.03), G_COL.white); solidBox(body); }
     addSkin(blk(head, 0.026), G_COL.black); solidBox(head);
     addSkin(blk(snout, 0.02), G_COL.pink); solidBox(snout);
     flank = (x, z, side) => [[x, side * HW, z], [0, side, 0]];
     back = (x, y) => [[x, y, top], [0, 0, 1]];
+    if (!ps.headOnly) {
     // a black saddle over her rump, and a patch on her back. Her flanks are kept for the continents
     addSkin(gBlock(body[0] - 0.012, body[0] + 0.27, -HW - 0.012, HW + 0.012, top - 0.2, top + 0.012, 0.012, 0.07), G_COL.black);
     addSkin(gJoin([gBlock(-0.44, -0.14, -0.24, 0.06, top - 0.02, top + 0.012, 0.008, 0.07), gBlock(-0.26, 0.04, -0.04, 0.2, top - 0.02, top + 0.012, 0.008, 0.07)]), G_COL.black);
+    }
     // her face: a white blaze, a flat mouth, and eyes with the lids half down, always
     const fx = head[1], hz = head[4];
     addSkin(gBlock(fx - 0.22, fx + 0.008, -0.07, 0.07, hz + 0.33, head[5] + 0.008, 0.006, 0.07), G_COL.white);
@@ -1191,7 +1194,7 @@ function gertieKit(poseName, U) {
     }
     // legs and feet. The back left one is black
     const zt = body[4] + 0.03;
-    if (ps.lie) {
+    if (ps.headOnly) { /* no legs here */ } else if (ps.lie) {
       for (const s of [-1, 1]) {
         const f = [0.62, 1.1, s > 0 ? 0.07 : -0.26, s > 0 ? 0.26 : -0.07, 0, 0.19], h = [-0.8, -0.26, s > 0 ? 0.3 : -0.49, s > 0 ? 0.49 : -0.3, 0, 0.19];
         addSkin(blk(f, 0.016), G_COL.white); addSkin(blk(h, 0.016), s < 0 ? G_COL.black : G_COL.white); solidBox(f, 0, true); solidBox(h, 0, true);
@@ -1209,8 +1212,8 @@ function gertieKit(poseName, U) {
     }
     // her kit: an orange vest round her chest with two reflective strips, and CSO in squares on both sides
     const vb = (x0, x1, off) => gBlock(x0, x1, -HW - off, HW + off, Math.max(0.002, body[4] - off), top + off, 0.01);
-    vest.push(part(vb(0.24, 0.774, 0.014), G_COL.vest, { mat: "matte" }), part(vb(0.265, 0.325, 0.018), G_COL.strip, { mat: "gloss" }), part(vb(0.655, 0.715, 0.018), G_COL.strip, { mat: "gloss" }));
-    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.016), (u, v) => [[0.49 + s * u, s * HW, body[4] + 0.43 + v], [0, s, 0]], 0.0155), G_COL.ink, { mat: "matte" }));
+    if (!ps.headOnly) vest.push(part(vb(0.24, 0.774, 0.014), G_COL.vest, { mat: "matte" }), part(vb(0.265, 0.325, 0.018), G_COL.strip, { mat: "gloss" }), part(vb(0.655, 0.715, 0.018), G_COL.strip, { mat: "gloss" }));
+    if (!ps.headOnly) for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.016), (u, v) => [[0.49 + s * u, s * HW, body[4] + 0.43 + v], [0, s, 0]], 0.0155), G_COL.ink, { mat: "matte" }));
     const hx = (head[0] + head[1]) / 2;
     kit.hatSeat = { o: [hx, 0, head[5]], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
     kit.chin = [hx, 0, head[4]];
@@ -1230,7 +1233,7 @@ function gertieKit(poseName, U) {
   const k1 = ps.ball ? 0.0079 : 0.0095, k2 = ps.ball ? 0.0166 : 0.02, cx = ps.ball ? -0.06 : -0.2, cz2 = ps.ball ? ps.zc : 1.07 + ps.dz, c27 = Math.cos((27 * Math.PI) / 180), PX = ps.ball ? 0.016 : 0.02;
   const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2];
   const lands = [[gPixels(D_AFRICA.map((r) => r.map((q) => afr(q[0], q[1]))), PX), 1, afr(28.05, -26.2)], [gPixels(D_AUSTRALIA.map((r) => r.map((q) => aus(q[0], q[1]))), PX), -1, aus(115.86, -31.95)]];
-  for (const L of lands) {
+  for (const L of (ps.headOnly ? [] : lands)) {
     const px = L[0], s = L[1], town = px.near(L[2][0], L[2][1]), tu = px.u0 + town[0] * PX, tv = px.v0 + town[1] * PX;   // Joburg and Perth: one white square each
     if (ps.ball) {
       marks.push({ g: gDecal(gPixelTris(px, 2), (u, v) => flank(u, v, s), 0.004), col: G_COL.black });
@@ -1346,8 +1349,9 @@ function gertieHarness() {
 
 // ---------------- the car's numbers ----------------
 // 768 kg is the 2026 minimum with the driver on board and no fuel; the driver counts as at least 82 kg (2025 on).
-// Gertie replaces the driver: 768 - 82 + 680. Her drag lying on top is our estimate: about 0.6 m2 of CdA, more than half a car's worth.
-const MINW = 768, DRV = 82, FUEL = 32, COW_CDA = 0.6;
+// Gertie replaces the driver: 768 - 82 + 680, all of her, though only her head and front legs show. The extra drag of a cow's head
+// sticking up through the halo, over a helmet's, is our estimate: about 0.25 m2 of CdA.
+const MINW = 768, DRV = 82, FUEL = 32, COW_CDA = 0.25;
 let gertie = false, WEIGHT = MINW, MASS = MINW + FUEL;
 let wing = 0.5, aeroAuto = true, follow = 0, ducts = true, slow = false;
 const aero = (straightMode) => { const cla = 2.4 + 1.8 * wing, cda = 0.95 + 0.4 * wing, cow = gertie ? COW_CDA : 0; return straightMode ? { cla: cla * 0.5, cda: cda * 0.62 + cow } : { cla, cda: cda + cow }; };
@@ -1422,7 +1426,7 @@ function physics(dt) {
   const old = vNow; vNow = v;
   lonG = dt > 0 ? clamp((v - old) / dt / G, -6, 3) : 0;
   sPos += v * dt; if (sPos >= LAP) { sPos -= LAP; lapCount++; lapStart = now; hatOn = true; }
-  if (gertie && hatOn && !crash && v * 3.6 > 275) { hatOn = false; const h = cowHatW(); hatFly = { p: h, v: [-v * 0.12, (rnd() - 0.5) * 2, 5.5], rot: 0, w: 7 + rnd() * 4, life: 0 }; event("There goes the hard hat at " + Math.round(v * 3.6) + " km/h: the strap's had enough. The wind tunnel figure has the strap letting go at about 275. She gets a new one every lap."); }
+  if (gertie && hatOn && !crash && v * 3.6 > 275) { hatOn = false; const h = cowHatW(); hatFly = { p: h, v: [-1.5, (rnd() - 0.5) * 1.2, 3.2], rot: 0, w: 5 + rnd() * 3, life: 0 }; bulletUntil = now + 1.3; event("There goes the hard hat at " + Math.round(v * 3.6) + " km/h: the strap's had enough. The wind tunnel figure has the strap letting go at about 275. She gets a new one every lap."); }
   const p = pts[i]; latG = v * v * p.kap / G; steer += (clamp(Math.atan(3.4 * p.kap) * 1.8, -0.35, 0.35) - steer) * Math.min(1, dt * 8);
   modeNow = prof.mode[i]; socNow = prof.soc[i]; depNow = prof.dP[i]; harNow = prof.hP[i]; clipNow = p.straight && brk === 0 && v >= prof.vCut - 0.5 && prof.vCut < 200;
   flapF += ((modeNow ? 0.1 : 0.42) - flapF) * Math.min(1, dt * 14); flapR += ((modeNow ? 0.06 : 0.62) - flapR) * Math.min(1, dt * 14);
@@ -1544,22 +1548,30 @@ function bodyParts(hitFront, noWing, cow) {
   out.push(prism(roundPoly([[-0.09, 0.4], [0.09, 0.4], [0.07, 0.49], [-0.07, 0.49]], 0.03, 2), "x", -1.34, -0.92, "#15171a", Cb), lathe([[0, -0.1], [0.07, -0.1], [0.11, -0.05], [0.11, 0.04], [0.06, 0.1], [0, 0.1]], "#aeb4bb", { c: [-1.6, 0, 0.42], axis: "x", mat: "metal", seg: 18 }), prism([[-1.42, -0.15], [-1.42, 0.15], [-2.1, 0.07], [-2.1, -0.07]], "z", 0.13, 0.4, "#5b6068", { mat: "metal" }));
   return out;
 }
-// where she sits on the car: her frame, tipped 6 degrees nose down, belly on the halo and the airbox
-const GK = gertieKit("lie", 1), COW_P = -6 * Math.PI / 180, COW_O = [-0.12, 0, 0.9];
+// where she sits: in the cockpit, head up through the halo where the helmet would be (her frame moved so the head clears the halo)
+const GK = gertieKit("cab", 1), COW_P = 0, COW_O = [-1.08, 0, -0.27];
 const COW_M = [Math.cos(COW_P), 0, -Math.sin(COW_P), 0, 1, 0, Math.sin(COW_P), 0, Math.cos(COW_P), COW_O[0], COW_O[1], COW_O[2]];
 const cowL = (q) => [COW_M[0] * q[0] + COW_M[2] * q[2] + COW_O[0], q[1], COW_M[6] * q[0] + COW_M[8] * q[2] + COW_O[2]];
 const cowHatW = () => { const h = GK.hatSeat.o; return Wc(cowL(h)); };
+// her front legs, square, white: from her shoulders in the tub, out under the halo and over the cockpit sides, hooves on the sidepods
+function cowArms() {
+  const out = [], w = 0.08;
+  for (const sg of [-1, 1]) {
+    const hoof = [0.05, sg * 0.62, 0.57], sh = [-0.2, sg * 0.12, 0.8], d = gSub(sh, hoof), L = Math.hypot(d[0], d[1], d[2]) + 0.06, up = gNorm(d), ex = gNorm(gCross([0, 0, 1], up)), ey = gCross(up, ex);
+    const map = (q) => [hoof[0] + ex[0] * q[0] + ey[0] * q[1] + up[0] * q[2], hoof[1] + ex[1] * q[0] + ey[1] * q[1] + up[1] * q[2], hoof[2] + ex[2] * q[0] + ey[2] * q[1] + up[2] * q[2]];
+    for (const [g, col] of [[gBlock(-w, w, -w, w, 0.02, L, 0.016, 0.07), G_COL.white], [gBlock(-w - 0.005, w + 0.005, -w - 0.005, w + 0.005, 0, 0.1, 0.012, 0), G_COL.hoof]]) out.push({ mesh: g.P.map(map), idx: g.I, norm: g.N.map((n) => gNorm(map(n).map((v, i) => v - hoof[i]))), col, mat: "satin" });
+  }
+  return out;
+}
 function carObjects() {
   const O = [], c = crash, hitFront = !!(c && c.hit && !c.noHit && c.kind === "straight"), M = Wm();
   O.push({ cache: "body", rev: (hitFront ? 1 : 0) + (wingGone ? 2 : 0) + (gertie ? 4 : 0), m: M, parts: () => bodyParts(hitFront, wingGone, gertie) });
-  // Gertie, life-size, lying on the engine cover with her chest over the halo, hard hat on until the strap goes
+  // Gertie in the cockpit: life-size head up through the halo, front legs on it, hard hat on until the strap goes
   if (gertie) {
     const GM = mul(M, COW_M);
-    O.push({ cache: "cow", rev: 0, m: GM, parts: () => GK.parts(null, 0) });
+    O.push({ cache: "cow", rev: 0, m: GM, parts: () => GK.parts(null, 0) }, { cache: "cowarms", rev: 0, m: M, parts: cowArms });
     if (hatOn) O.push({ cache: "cowhat", rev: 0, m: mul(GM, gertieHatM(GK)), parts: () => gertieHat(1) });
-    const r = GK.tailRoot, sp = clamp(vNow / 60, 0, 1), tl = [];
-    for (let i = 0; i < 10; i++) { const t = i / 9, fl = Math.sin(now * (9 + 14 * sp) - t * 5) * (0.04 + 0.12 * sp) * t; tl.push([r[0] - 0.05 * t - (0.95 * sp + 0.05) * t, fl, r[2] - (1 - sp) * 0.9 * t * (0.25 + 0.75 * t) + sp * 0.08 * t]); }
-    O.push({ xf: (q) => Wc(cowL(q)), parts: gertieTail(tl, 1) });
+
   }
   // wheels: tyre, stripe and nut cached; rims and discs glow with the brakes, so they are live
   const glowT = clamp((discT - 650) / 550, 0, 1), cs = Math.cos(steer), sn = Math.sin(steer);
@@ -1624,7 +1636,7 @@ function draw(dt) {
   if (hatFly) {
     const hf = hatFly, ca = Math.cos(hf.rot), sa = Math.sin(hf.rot);
     objs.push({ xf: (q) => [hf.p[0] + q[0] * ca - q[2] * sa, hf.p[1] + q[1], hf.p[2] + q[0] * sa + q[2] * ca], parts: gertieHat(1, false) });
-    hf.life += dt; hf.v[0] -= (vNow * 0.9 + hf.v[0]) * dt * 0.8; hf.v[2] -= 9.8 * dt * 0.5; for (let i = 0; i < 3; i++) hf.p[i] += hf.v[i] * dt; hf.rot += hf.w * dt;
+    hf.life += dt; hf.v[0] -= ((3 + vNow * 0.09) * 1.2 + hf.v[0]) * dt * 1.5; hf.v[2] -= 9.8 * dt * 0.35; for (let i = 0; i < 3; i++) hf.p[i] += hf.v[i] * dt; hf.rot += hf.w * dt;
     if (hf.p[0] < -7 || hf.life > 3 || hf.p[2] < -0.5) hatFly = null;
   }
   // the rear wing flying off, and the bits
@@ -1683,7 +1695,7 @@ function flowAt(p) {
   if (Math.abs(y) < 0.5 && z > 0.6 && z < 1.25 && x < -2.2 && x > -3.4) v[2] += 0.55 * s * fl * (wingGone ? 0.1 : 1);
   if (Math.abs(y) < 0.5 && z < 0.35 && x < -1.9 && x > -2.9) v[2] += 0.25 * s;
   if (x < 0.8 && x > -2.3 && Math.abs(y) < 0.9 && z < 1.05) v[2] += 0.18 * (x > -0.4 ? 1 : -0.6);
-  if (gertie && Math.abs(y) < 0.75 && x > -1.4 && x < 1.5 && z < 2.1) v[2] += (x > -0.3 ? 0.55 : -0.25);
+  if (gertie && Math.abs(y) < 0.4 && x > -0.5 && x < 0.7 && z > 0.7 && z < 1.7) v[2] += (x > -0.1 ? 0.45 : -0.2);
   if (!wingGone) for (const sg of [-1, 1]) { const dy = y - sg * 0.52, dz = z - 0.98; if (x < -2.4 && dy * dy + dz * dz < 0.12) { v[1] += -dz * 1.6 * sg * s; v[2] += dy * 1.6 * sg * s; } }
   return v;
 }
@@ -1739,7 +1751,7 @@ function story() {
   const kmh = vNow * 3.6, i = idx(sPos), seg = TRACK[pts[i].seg], nm = seg[seg.length - 1];
   if (crash) return say("Red flag. Press Reset.");
   if (prof.brake[i] > 2 * G) return say("Braking: " + (prof.brake[i] / G).toFixed(1) + " g. The flaps snap shut into Corner Mode for the grip, the MGU-K harvests up to 350 kW into the battery, and the carbon discs take the rest and glow.");
-  if (gertie && (modeNow || clipNow)) return say("Straight Mode: the flaps flatten, but nobody can flatten Gertie. She adds about as much drag as half a car and " + (GERTIE.MASS - DRV) + " kg over a driver, so this lap is " + (prof.lap - lapPerson).toFixed(1) + " s slower and tops out at " + Math.round(prof.top * 3.6) + " km/h." + (prof.top * 3.6 < 275 ? " Upside: her hard hat's safe. The strap goes at about 275, and with her on board the car can't get there." : ""));
+  if (gertie && (modeNow || clipNow)) return say("Straight Mode: the flaps flatten, but nobody can flatten Gertie. Her head through the halo adds " + Math.round(COW_CDA / (aero(modeNow === 1).cda - COW_CDA) * 100) + "% to the drag here, and the rest of her is " + (GERTIE.MASS - DRV) + " kg over a driver, so this lap is " + (prof.lap - lapPerson).toFixed(1) + " s slower and tops out at " + Math.round(prof.top * 3.6) + " km/h." + (prof.top * 3.6 < 275 ? " Upside: her hard hat's safe. The strap goes at about 275, and with her on board the car can't get there." : ""));
   if (clipNow) return say("Out of electric boost: the battery only has what the car harvested, so from here it's the engine alone (and the rain light flashes to warn the car behind).");
   if (modeNow) return say("Straight Mode: front and rear flaps flatten out to dump drag" + (follow ? ", and being within a second of the car ahead gives Overtake Mode: the MGU-K keeps pushing to 337 km/h." : ". The MGU-K's 350 kW tapers off from about 290 km/h."));
   if (follow && pts[i].kap) return say("Dirty air: the wake of the car ahead robs the front wing, so the front washes wide and the front tyres slide and cook.");
@@ -1755,7 +1767,7 @@ const TOUR = [
   { say: "Now 0.4 s behind another car. The front wing is eating dirty air: less front grip, slower corners, cooking front tyres. Overtake Mode gives a bit back on the straights.", acts: [[0, () => set({ aeroAuto: true, follow: 2 })], [18, null]] },
   { say: "Clean air again, but someone's taped over the brake ducts. Watch the front discs.", acts: [[0, () => set({ follow: 0, ducts: false })], [32, null]] },
   { say: "Fixed the ducts. Now let's see what happens when the rear wing lets go at the end of the main straight.", acts: [[0, () => { set({ ducts: true }); }], [6, () => { wingArmed = true; }], [26, null]] },
-  { say: "Gertie's turn. 680 kg of Holstein where 82 kg of driver should be, lying on top in a hard hat. Same car, same grip, a lot more cow.", acts: [[0, () => { reset(); set({ gertie: true }); }], [34, () => set({ gertie: false })], [35, null]] },
+  { say: "Gertie's turn. 680 kg of Holstein where 82 kg of driver should be. Only her head and front legs show; where the rest of her went is between her and the scrutineers, but the sums carry all of her.", acts: [[0, () => { reset(); set({ gertie: true }); }], [34, () => set({ gertie: false })], [35, null]] },
 ];
 function set(o) { if ("gertie" in o && o.gertie !== gertie) { gertie = o.gertie; WEIGHT = gertie ? MINW - DRV + GERTIE.MASS : MINW; MASS = WEIGHT + FUEL; hatOn = true; hatFly = null; } if ("wing" in o) wing = o.wing; if ("aeroAuto" in o) aeroAuto = o.aeroAuto; if ("follow" in o) follow = o.follow; if ("ducts" in o) ducts = o.ducts; simulate(); if (crash || discGone || wingGone) reset(); }
 function tourTick() {
