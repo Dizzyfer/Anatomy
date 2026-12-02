@@ -13,8 +13,8 @@ Ex e has no flamepath to save it. It works by never making a spark or a hot surf
   - Hit **ENERGISE** and the box warms up. Over MDP, the surface goes past T4. When it reaches the gas's autoignition temperature, the vapour lights itself on the hot metal. No spark needed.
   - Carbon disulphide lights at 90 °C, below what a T4 box is allowed to reach, so it goes up even with the box inside its MDP. Wrong T-class for the gas.
 - **Insulation:** set the working voltage and pick a **Clean** or **Dusty & damp** surface.
-  - **Creepage** (along the surface) hates dirt. Over the limit, leakage current creeps across the surface and cooks the plastic into a carbon track. Carbon conducts, so when the track bridges two terminals it shorts and arcs, and the arc lights the gas.
-  - **Clearance** (through air) doesn't care how clean it is. Over the limit, it flashes over straight away.
+  - **Creepage** (along the surface) hates dirt. Too short a path for the voltage and leakage current creeps across the surface and cooks the plastic into a carbon track. Carbon conducts, so when the track bridges two terminals it shorts and arcs, and the arc lights the gas.
+  - **Clearance** (through air) doesn't care how clean it is. Too small a gap for the voltage and it flashes over straight away.
 - Drag up and down on the box for current, tap it to switch on and off. Slow-mo and Demo tour like the others.
 
 Keyboard: up/down = amps, left/right = volts, +/- = circuits, D = dirty, Space = energise, S = slow-mo.

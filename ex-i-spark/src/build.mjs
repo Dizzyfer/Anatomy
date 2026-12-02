@@ -94,7 +94,7 @@ function syncUi() {
   ui.tour.setAttribute("aria-pressed", String(touring));
 }
 
-// ---- the spark: a conductor coming off its terminal live ----
+// ---- the spark: a loose conductor shorting onto another one while live ----
 function fire() {
   if (booming()) return;
   const g = GASES[gas], E = energy(volts, len);
@@ -194,7 +194,7 @@ const HAZE = Array.from({ length: 30 }, (_, i) => { const h = (n2) => { const s 
 let fx = [];
 function draw(dt = 0) {
   const g = GASES[gas], K = chaos(), En = energy(volts, len), hot = En >= g.mie, lvl = E.xray > 0.5 ? 1 + Math.round(clamp(En / (2 * g.mie), 0, 1) * 6) : 0;
-  const age = now - sparkAt, lift = sm(0, 0.08, age) * 3.2 * (age < 2.5 ? 1 : 1 - sm(2.5, 3.0, age));
+  const age = now - sparkAt, touch = sm(0, 0.08, age) * (age < 2.5 ? 1 : 1 - sm(2.5, 3.0, age));
   const ck = (hot ? 100 : 0) + lvl, rPack = Math.round((10.6 + 11 * (1 - len / D.L_MAX)) * 5) / 5;
   let reelM = [1, 0, 0, 0, 1, 0, 0, 0, 1, REEL[0], REEL[1], 0], standM;
   if (K.c >= 0) {
@@ -204,9 +204,10 @@ function draw(dt = 0) {
   }
   const objs = [{ cache: "bench", rev: 0, parts: benchParts }, { cache: "lead", rev: ck, parts: () => leadParts(hot, lvl) }, { cache: "snake", rev: Math.round(len / 10) * 1000 + ck, parts: () => snakeParts(len, hot, lvl) },
     { cache: "reel", rev: Math.round(rPack * 5) * 1000 + ck, m: reelM, parts: () => reelParts(rPack, hot, lvl) }, { cache: "stand", rev: 0, m: standM, parts: standParts }];
-  // the conductor that comes off its terminal
-  const [x, y] = PST, tipP = [x + 1.9 + lift * 0.5, y + 10 + lift * 1.5, 33.3 - lift * 0.5];
-  objs.push({ xf: standM ? xfOf(standM) : undefined, parts: [tube([[x + 1.5, y + 11, 28.4], [x + 1.8 + lift * 0.25, y + 10.5 + lift * 0.7, 30.6], tipP], 0.5, BLUE, { seg: 6, mat: "plastic" }), sphere(tipP, 0.62, "#e8b96a", { mat: "copper" })] });
+  // the loose conductor: it hangs out of its terminal, and SPARK swings it onto the other core's terminal (a short)
+  const [x, y] = PST, LOOSE = [x + 3.5, y + 14.8, 31.7], HIT = [x - 1.85, y + 12.9, 35.6];
+  const tipP = [0, 1, 2].map((i) => LOOSE[i] + (HIT[i] - LOOSE[i]) * touch), midP = [(x + 1.6 + tipP[0]) / 2, (y + 11 + tipP[1]) / 2 + 1.4, (28.4 + tipP[2]) / 2];
+  objs.push({ xf: standM ? xfOf(standM) : undefined, parts: [tube([[x + 1.5, y + 11, 28.4], midP, tipP], 0.5, BLUE, { seg: 6, mat: "plastic" }), sphere(tipP, 0.62, "#e8b96a", { mat: "copper" })] });
   D.BOTTLES.forEach((b, i) => { const a = K.c >= 0 ? (tip(K.c, 0.06 + 0.05 * (3 - i), 84) * K.back * Math.PI) / 180 : 0; let m = [1, 0, 0, 0, 1, 0, 0, 0, 1, b.at[0], b.at[1], 0]; if (a) { const t = tipM([D.BOTTLE_R, 0, 0], a, "y"); m = [...t.slice(0, 9), t[9] + b.at[0], t[10] + b.at[1], t[11]]; } objs.push({ cache: "bottle" + (i === gas ? "S" : "N"), rev: 0, m, parts: () => bottleParts(i === gas) }); });
   let svg = E.render(objs);
   // gas hanging over Zone 1
@@ -215,7 +216,8 @@ function draw(dt = 0) {
   // the spark, sized by its energy against the gas's MIE
   const flick = age < 0.35 ? 0.6 + 0.4 * Math.sin(age * 140) : 1, sp = still.matches ? 0 : burst(age, 0.004, ignites ? 0.12 : 0.07) * flick, k2 = Math.sqrt(clamp(sparkE, 0, 4));
   if (sp > 0.02 && K.c < 0.3) {
-    const a0 = tipP, b0 = [x + 1.9, y + 10, 33.2];
+    const gap = Math.hypot(tipP[0] - HIT[0], tipP[1] - HIT[1], tipP[2] - HIT[2]), kk = gap > 1.2 ? 1.2 / gap : 1;
+    const a0 = [0, 1, 2].map((i) => HIT[i] + (tipP[i] - HIT[i]) * kk), b0 = HIT;
     for (let s = 0; s < 2; s++) { let prev = a0; for (let i = 1; i <= 5; i++) { const t = i / 5, p = i === 5 ? b0 : [a0[0] + (b0[0] - a0[0]) * t + (rn() - 0.5) * 0.9, a0[1] + (b0[1] - a0[1]) * t + (rn() - 0.5) * 0.9, a0[2] + (b0[2] - a0[2]) * t + (rn() - 0.5) * 0.9]; E.line(prev, p, s ? 1.4 : 3 + k2, s ? "#ffffff" : "#8fb4ff", sp, true); prev = p; } }
     E.sprite([(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2], 2 + 5 * k2, "#bcd0ff", Math.min(1, (0.45 + 0.3 * k2) * sp), true, 1);
   }
@@ -343,7 +345,7 @@ const CSS = `.fx-flash{position:absolute;inset:0;pointer-events:none;opacity:0;b
 
 const stage = stageHtml({
   W, H, fig: "Fig 4", title: "Ex i, cable length", xray: true,
-  label: "A bench split into a safe area and Zone 1. In the safe area a zener barrier on a DIN rail feeds a blue cable that runs through a drum and across the bench to an open junction box on a transmitter stand in Zone 1. Breaking the wire at the junction box makes a spark whose energy comes from the cable's stored charge. An x-ray mode shows inside the barrier and how charged the cable is.",
+  label: "A bench split into a safe area and Zone 1. In the safe area a zener barrier on a DIN rail feeds a blue cable that runs through a drum and across the bench to an open junction box on a transmitter stand in Zone 1. A loose core in the junction box shorting onto the next terminal makes a spark whose energy comes from the cable's stored charge. An x-ray mode shows inside the barrier and how charged the cable is.",
   keysHelp: "Cable length: drag the drum to pay out cable, drag anywhere else to rotate, X for x-ray, drag sideways or use arrow keys; up and down change voltage; space makes a spark",
   extra: `<div class="fx-flash" aria-hidden="true"></div>`,
 });
@@ -365,7 +367,7 @@ const foot = footHtml({
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Ex i, cable length", fig: "Fig 4", hint: "Drag the drum: cable · tap: spark", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "An intrinsically safe loop stores energy in its cable: about 200 pF per metre, charged to the barrier voltage. Let a wire come off its terminal live (an open circuit) and that energy comes out as a spark, ½CV². Under the gas's minimum ignition energy it fizzles; over it, Zone 1 goes up. More cable means more capacitance, so a loop that was fine at 50 m can be a bomb at 500 m. MIE values: methane 280, propane 250, ethylene 70, hydrogen 17 µJ.",
+  caption: "An intrinsically safe loop stores energy in its cable: about 200 pF per metre (the figure the standard lets you assume when you don't have the real cable data), charged to the barrier voltage. Let a loose wire touch earth or another conductor while live and that energy dumps out as a spark, ½CV². Under the gas's minimum ignition energy it fizzles; over it, Zone 1 goes up. More cable means more capacitance, so a loop that was fine at 50 m can be a bomb at 500 m. MIE values: methane 280, propane 250, ethylene 70, hydrogen 17 µJ.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);

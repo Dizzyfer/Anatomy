@@ -11,7 +11,7 @@ Why an intrinsically safe loop can stop being safe just by being longer.
 - **Pick a gas:** methane, propane, ethylene or hydrogen. Tap a button or a bottle.
 - **Set the barrier voltage:** 6 to 30 V.
 - **Pay out cable:** 0 to 5000 m, with the slider or by dragging sideways on the bench. The drum unwinds and the cable piles up in loops.
-- **SPARK:** a conductor comes off its terminal in the junction box while live (an open-circuit fault) and sparks. The spark energy is the cable's stored charge, ½CV².
+- **SPARK:** a loose core in the junction box swings onto the next terminal while live and shorts. The cable's stored charge dumps through the contact as a spark, ½CV².
   - Under the gas's minimum ignition energy it fizzles.
   - Over it, Zone 1 goes up. The safe area doesn't flinch.
 
