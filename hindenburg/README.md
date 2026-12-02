@@ -16,7 +16,7 @@ LZ 129 Hindenburg at Lakehurst, New Jersey, at 7:25 pm on 6 May 1937, a few seco
 - **Weather:** a gust from astern, a downdraught out of a storm cloud, or lightning onto the top of her.
 - **Tap her** to strike the spark exactly where you touch, or to punch a hole 3 m across in that cell.
 - **Slow motion** runs everything at a quarter speed, and **×4** at four times.
-- **Gertie** is on the nose whatever you do. If the ship falls with room under her, she steps off and opens her parachute: one canopy 2.4 m across with her face on it, about the size of a big beach umbrella, which is not enough. If it burns, she rides it out, loses the hat, and walks out of the wreck when it stops moving.
+- **Gertie** is on the nose whatever you do. If the ship falls with room under her, she steps off and opens her parachute: one canopy 2.4 m across with her face on it, about the size of a big beach umbrella, which is not enough. If it burns at the mast, as it did on the night, she rides it out, loses the hat, and walks out of the wreck when it stops moving. Once you have flown her, though, she abandons ship: fire, holes, or a hard landing on the way, and she is off the nose within a second or so, if she has 22 m under her to open the chute.
 
 Keyboard: 1 to 9 = the gases in the order above, S or Space = spark, R = again, N = 6 May 1937, M = slow motion, F = ×4. Left and right arrows = engines, up and down = elevators, B = drop water, V = valves, G = gust, D = downdraught, L = lightning, H = what a tap does.
 

@@ -780,7 +780,7 @@ const MASTS = { bend: 0, dir: 1, hit: false };
 function newShip(gasId) {
   const gas = GAS[gasId];
   BODY = bodyOf(SHIP.L + 1);
-  Object.assign(S, { brk: null, gas, t: 0, X: BOW_X + BODY.xg - (START_H > 80 ? 120 : 0), Z: START_H + rRaw(46) + 3.4 + BODY.hg, munk: 0, bail: false, hardBreak: false, th: 0, vx: 0, vz: 0, w: 0, g: new Float32Array(16).fill(SHIP.FILL),
+  Object.assign(S, { brk: null, gas, t: 0, X: BOW_X + BODY.xg - (START_H > 80 ? 120 : 0), Z: START_H + rRaw(46) + 3.4 + BODY.hg, munk: 0, bail: false, hardBreak: false, flown: false, X0: BOW_X + BODY.xg - (START_H > 80 ? 120 : 0), th: 0, vx: 0, vz: 0, w: 0, g: new Float32Array(16).fill(SHIP.FILL),
     lost: new Float32Array(16), fire: null, sparkAt: -1, ground: false, landed: false, impactV: 0, tailDown: false, jet: -1, bowDown: -1, events: [], rest: 0, implode: gasId === "vac" ? 0.0001 : 0,
     pool: { r: 0, v: 0, lit: -1, x: 0, y: 0 }, heavyLeak: 0, lightLeak: 0, maxSink: 0, warned: false, realRun: false, done: false });
   DEF.crush.fill(0); DEF.slump.fill(0); DEF.imp.fill(0); CRUSHQ.length = 0; MASTS.bend = 0; MASTS.hit = false; MASTS.rip = 0; BURN.at.fill(1e9); BURN.active = false; HEAT.fill(0); finCrush = 0;
@@ -1255,7 +1255,7 @@ function cowStep(dt, Ms, shipInfo) {
   if (C.mode === "nose") {
     const M = cowOnNose(Ms), p = mApply(M, [0, 0, 0]);
     // the ship is falling and there is room under her: off she goes, and out come the chutes
-    if (!S.fire && ((shipInfo.sink > 5 && CTRL.thr === 0) || S.bail) && p[2] > 22) {
+    if (((!S.fire && shipInfo.sink > 5 && CTRL.thr === 0) || S.bail) && p[2] > 22) {
       C.mode = "jump"; C.t0 = S.t; C.p = p; const tc = E.cam().t, tl = Math.hypot(tc[0], tc[1]) || 1; C.v = [shipInfo.v[0] - 3 + (tc[0] / tl) * 7, shipInfo.v[1] + (tc[1] / tl) * 7, shipInfo.v[2] + 5];
       const fw = [M[0], M[3]], l = Math.hypot(fw[0], fw[1]) || 1; C.yaw = Math.atan2(fw[1] / l, fw[0] / l); C.pitch = 0.2; ev("jump");
     }
@@ -1515,7 +1515,14 @@ function tick(tNow) {
   for (const b of WRECK.bodies) for (let i = 0; i < 4; i++) bodyStep(b, dt / 4);
   shardStep(dt); plumes(dt); camFollow(Ms);
   // is she about to hit something hard? Gertie does not wait to find out
-  if (!S.ground && !S.fire && !S.bail) { let zl = 1e9; for (const sv of [5, 60, 120, 180, 235]) zl = Math.min(zl, mApply(Ms, [sv, 0, -rRaw(sv)])[2]); const vd = -S.vz + Math.abs(S.w) * 100; if (vd > 3 && zl / vd < 4 && Math.hypot(S.vx, S.vz) > 5) S.bail = true; }
+  // has she been flown? Then wrecking her is abandon-ship. Sitting at the mast on fire, as on the night, she rides it out
+  if (!S.flown && (CTRL.thr !== 0 || START_H !== CAR_H || (!S.fire && !S.ground && !S.brk && Math.abs(S.X - S.X0) > 30))) S.flown = true;
+  if (!S.bail && !S.realRun && !(S.fire && !S.flown) && COW.mode === "nose") {
+    let zl = 1e9; for (const sv of [5, 60, 120, 180, 235]) if (!S.brk || sv < S.brk.sB) zl = Math.min(zl, mApply(Ms, [sv, 0, -rRaw(sv)])[2]);
+    const vd = -S.vz + Math.abs(S.w) * 100, falling = zl > 3 && vd > 3 && zl / vd < 5;
+    const burning = S.fire && S.flown && S.t - S.sparkAt > 0.8, holed = S.flown && CTRL.holes.some((H) => H.q > 20) && vd > 2;
+    if (falling || burning || holed) S.bail = true;
+  }
   const brk = S.brk, matFor = (sv) => (brk && sv >= brk.sB ? brk.Maft : Ms);
   const bowP = mApply(Ms, [0, 0, -2]);
   if (S.fire && S.bowDown < 0 && S.bowUp && bowP[2] < 6) { S.bowDown = S.t; tell(fill(D.TXT.bow, { T: fmt(S.t - S.sparkAt) })); if (S.realRun) tell(D.TXT.realEnd); }
@@ -1685,7 +1692,7 @@ const foot = footHtml({
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Hindenburg", fig: "Fig 37", hint: "Pick a gas, or strike a spark", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "LZ 129 Hindenburg at Lakehurst, New Jersey, at 7:25 pm on 6 May 1937, a few seconds before she caught fire. She was built to fly on helium and flew on hydrogen. Fill her with anything you like: only hydrogen and helium can lift her. Then fly her: engines, elevators, ballast and gas valves, from the mooring mast up to cruising height, through gusts, downdraughts and lightning. Tap her to set her alight or punch holes in her. Fly her into the field or the mast and she crumples, tears open and comes apart. Gertie rides on the nose, drawn five times life size. If the ship falls she jumps, with a parachute far too small for a cow. If it burns, she rides it out. Thirty-six people died here. Nobody is drawn.",
+  caption: "LZ 129 Hindenburg at Lakehurst, New Jersey, at 7:25 pm on 6 May 1937, a few seconds before she caught fire. She was built to fly on helium and flew on hydrogen. Fill her with anything you like: only hydrogen and helium can lift her. Then fly her: engines, elevators, ballast and gas valves, from the mooring mast up to cruising height, through gusts, downdraughts and lightning. Tap her to set her alight or punch holes in her. Fly her into the field or the mast and she crumples, tears open and comes apart. Gertie rides on the nose, drawn five times life size. If the ship falls she jumps, with a parachute far too small for a cow. If it burns at the mast, she rides it out. Fly her and wreck her, and she abandons ship. Thirty-six people died here. Nobody is drawn.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);
