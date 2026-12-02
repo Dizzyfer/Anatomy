@@ -1,4 +1,5 @@
-// ===================== spray, smoke, wreckage, one cow, the tray diagram, the words =====================
+// ===================== spray, smoke, wreckage, Gertie, the tray diagram, the words =====================
+// Gertie's model (gertie/src/gertie.js and patches.js) goes in ahead of this file: build.mjs carries a copy
 let parts = [], debris = [], shakeA = 0, foamCv = null, foamCx = null, lastFrame = [0, 0], crushSeen = 0, cow = null, funnelBits = [], lightsT = 0, steamT = 0, story = { key: "", t: 0 };
 const FW = 256, FH = 110;
 function fxReset() {
@@ -85,30 +86,22 @@ function fxDraw(dt, sim, objs) {
   if (shakeA > 0.2) { setShake((rn() - 0.5) * shakeA, (rn() - 0.5) * shakeA); shakeA *= Math.exp(-dt * 5); } else if (shakeA) { shakeA = 0; setShake(0, 0); }
   E.water.foamRev++;
 }
-// ---- the cow. About four times life size so you can see her. She always comes through it. ----
-const COW_S = 1.5;
-function cowParts() {
-  const o = [], B = (x0, x1, y0, y1, z0, z1, c, m) => o.push(box(x0, x1, y0, y1, z0, z1, c, { mat: m || "matte", bevel: 0.08 }));
-  B(-1.8, 1.5, -0.75, 0.75, 1.3, 2.9, "#f3f1ea"); B(-1.0, -0.1, -0.78, 0.2, 1.9, 2.93, "#1c1c1f"); B(0.5, 1.2, -0.2, 0.78, 1.6, 2.5, "#1c1c1f"); B(-1.82, -1.3, -0.4, 0.5, 2.2, 2.93, "#1c1c1f");
-  B(1.4, 2.5, -0.5, 0.5, 2.3, 3.4, "#f3f1ea"); B(2.4, 2.9, -0.38, 0.38, 2.35, 2.95, "#f0b8b0"); B(1.7, 2.2, -0.52, 0.1, 2.9, 3.42, "#1c1c1f");
-  for (const y of [-0.6, 0.6]) { o.push(tube([[1.75, y * 0.8, 3.35], [1.85, y * 1.3, 3.9]], [0.12, 0.04], "#e9dfc6", { seg: 5 })); B(1.55, 1.85, y - 0.28 * Math.sign(y) - 0.14, y - 0.28 * Math.sign(y) + 0.14, 3.0, 3.3, "#f3f1ea"); }
-  for (const [x, y] of [[-1.4, -0.5], [-1.4, 0.5], [1.1, -0.5], [1.1, 0.5]]) B(x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0, 1.35, x < 0 && y < 0 ? "#1c1c1f" : "#f3f1ea");
-  B(-0.9, -0.2, -0.35, 0.35, 0.95, 1.32, "#f0b8b0"); o.push(tube([[-1.8, 0, 2.7], [-2.15, 0, 1.9], [-2.1, 0, 1.2]], 0.08, "#f3f1ea", { seg: 5 }));
-  return o;
-}
+// ---- Gertie, Chief Safety Officer. About six times life size so you can see her. She always comes through it. Her hat does not. ----
+const COW_S = 1.5, G_KIT = gertieKit("stand", 1.95);
+const cowParts = (hat) => gertieAll(G_KIT, { hat });
 function drawCow(dt, sim, objs) {
   if (!cow) return; const sp = sim.sp, b = (sim.bodies || [])[0];
   if (cow.mode === "aboard" && b && b.mat) {
     const xb = 22, zd = (deckH(xb) + 2.78) * U, at = applyM(b.mat, [-xb * U, 0, zd]), sea = seaAt(at[0], at[1]);
     if (S && S.tHit >= 0 && (sp.g > 0.22 || S.dm.crush > 14)) { cow.mode = "fly"; cow.p = at; cow.v = [S.uHit * U * 0.55 * Math.cos(sp.psi), -S.uHit * U * 0.55 * Math.sin(sp.psi) - 4, 7 + S.uHit * U * 0.5]; cow.spin = 0; cow.face = -sp.psi; }
     else if (S && (at[2] < sea + 0.3 || b.sunk)) { cow.mode = "afloat"; cow.p = [at[0], at[1], sea]; cow.v = [0, -3, 0]; cow.face = -sp.psi; cow.floe = 0; }
-    else { objs.push({ cache: "cow", rev: 0, m: (() => { const m = b.mat.map((v, i) => (i < 9 ? v * COW_S : v)); const o2 = applyM(b.mat, [-xb * U, 0, zd]); m[9] = o2[0]; m[10] = o2[1]; m[11] = o2[2]; return m; })(), parts: cowParts }); return; }
+    else { objs.push({ cache: "cow", rev: 0, m: (() => { const m = b.mat.map((v, i) => (i < 9 ? v * COW_S : v)); const o2 = applyM(b.mat, [-xb * U, 0, zd]); m[9] = o2[0]; m[10] = o2[1]; m[11] = o2[2]; return m; })(), parts: () => cowParts(true) }); return; }
   }
   if (cow.mode === "fly") { cow.v[2] -= 9.8 * U * 1.5 * dt; for (let i = 0; i < 3; i++) cow.p[i] += cow.v[i] * dt; cow.spin += dt * 5; const sea = seaAt(cow.p[0], cow.p[1]); if (cow.p[2] < sea && cow.v[2] < 0) { cow.mode = "afloat"; cow.floe = 0; cow.v = [cow.v[0] * 0.15, cow.v[1] * 0.15 - 1.5, 0]; foamHit(cow.p[0], cow.p[1], 9, 1); burst([cow.p[0], cow.p[1], sea], 30, 9, { col: SPRAY, r: 1.6, max: 1.5 }); } }
   if (cow.mode === "afloat") { cow.floe = Math.min(1, cow.floe + dt * 0.6); cow.v[0] *= 1 - Math.min(1, dt * 0.6); cow.v[1] += (-0.5 - cow.v[1]) * Math.min(1, dt * 0.5); cow.p[0] += cow.v[0] * dt; cow.p[1] = Math.max(TK.y0 + 8, cow.p[1] + cow.v[1] * dt); cow.p[0] = clamp(cow.p[0], TK.x0 + 8, TK.x1 - 8); cow.p[2] = seaAt(cow.p[0], cow.p[1]); cow.spin = 0; }
   const p = cow.p, cf = Math.cos(cow.face), sf = Math.sin(cow.face), sn2 = Math.sin(cow.spin || 0), cn2 = Math.cos(cow.spin || 0), lift = cow.mode === "afloat" ? 0.45 * cow.floe - 2.6 * (1 - cow.floe) : 0;
   if (cow.mode === "afloat") objs.push({ parts: [prism(roundPoly([[-5.6, -3.4], [4.8, -4.0], [6.0, 1.6], [1.6, 4.3], [-4.8, 3.2]], 0.9, 2).map((q) => [p[0] + q[0], p[1] + q[1]]), "z", p[2] - 1.4 + lift * 0.4, p[2] + lift, "#eaf4fb", { mat: "satin", bevel: 0.2 })] });
-  objs.push({ xf: (v) => { const z = (v[2] * cn2 - v[0] * sn2) * COW_S, x = (v[0] * cn2 + v[2] * sn2) * COW_S, y = v[1] * COW_S; return [p[0] + x * cf - y * sf, p[1] + x * sf + y * cf, p[2] + lift + z + (cow.mode === "fly" ? 2 : 0)]; }, parts: cowParts() });
+  { const C = COW_S; objs.push({ cache: "cow-off", rev: 0, m: [C * cf * cn2, -C * sf, C * cf * sn2, C * sf * cn2, C * cf, C * sf * sn2, -C * sn2, 0, C * cn2, p[0], p[1], p[2] + lift + (cow.mode === "fly" ? 2 : 0)], parts: () => cowParts(false) }); }   // off the ship: the hat has gone
 }
 // ---- the words ----
 let storyQ = [], storyAt = -9, labels = [];
