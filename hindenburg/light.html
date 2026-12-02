@@ -185,7 +185,7 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#b9c2cc 0%,#d
 .card{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 22px;margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--mk-panel-hi);border:1px solid var(--mk-line);font:500 11.5px/1.35 var(--anatomy-mono)}
 .card div{display:flex;gap:8px;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--mk-line)}.card dt{opacity:.62;text-transform:uppercase;letter-spacing:.05em;font-size:10px;white-space:nowrap}.card dd{margin:0;text-align:right}
 @media (max-width:560px){.card{font-size:10px}.mk-read{font-size:10px;padding:4px 9px}.mk-hint{display:none}.mk-story{top:34px;bottom:auto}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 37</span><h1>Hindenburg</h1><span class="mk-sub">Pick a gas, or strike a spark</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Hindenburg: keys 1 to 9 fill her with hydrogen, helium, natural gas, ammonia, neon, propane, carbon dioxide, sulphur hexafluoride or nothing at all; S or space strikes a spark; R runs it again; N replays 6 May 1937; M switches slow motion.">
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Hindenburg: keys 1 to 9 fill her with hydrogen, helium, natural gas, ammonia, neon, propane, carbon dioxide, sulphur hexafluoride or nothing at all; S or space strikes a spark; R runs it again; N replays 6 May 1937; M switches slow motion, F four times speed. Fly her: left and right arrows for the engines, up and down for the elevators, B drops water, V opens the gas valves. G a gust, D a downdraught, L lightning. Tap her to strike a spark there or punch a hole; H changes which.">
 <svg class="mk-over" viewBox="0 0 1200 720" role="img" aria-label="The airship Hindenburg, 245 metres of silver fabric over a duralumin frame, hangs about 60 metres above a sandy field at dusk with her landing ropes down to a steel mooring mast and a line of pine trees behind. A cow made of blocks, in a hard hat and an orange hi-vis vest, stands on top of the nose. You can fill the ship with a different gas, set her alight, or replay the night of 6 May 1937."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 37</b><span>Hindenburg</span></div>
@@ -197,10 +197,16 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#b9c2cc 0%,#d
   <div class="ctl-row wide"><span class="ctl-label">Fill her with</span><button type="button" data-gas="h2" aria-pressed="true" title="Hydrogen (1)">Hydrogen<small>+217 t</small></button><button type="button" data-gas="he" aria-pressed="false" title="Helium (2)">Helium<small>+201 t</small></button><button type="button" data-gas="ch4" aria-pressed="false" title="Natural gas (3)">Natural gas<small>+104 t</small></button><button type="button" data-gas="nh3" aria-pressed="false" title="Ammonia (4)">Ammonia<small>+96 t</small></button><button type="button" data-gas="ne" aria-pressed="false" title="Neon (5)">Neon<small>+71 t</small></button><button type="button" data-gas="c3h8" aria-pressed="false" title="Propane (6)">Propane<small>−122 t</small></button><button type="button" data-gas="co2" aria-pressed="false" title="Carbon dioxide (7)">Carbon dioxide<small>−121 t</small></button><button type="button" data-gas="sf6" aria-pressed="false" title="SF₆ (8)">SF₆<small>−941 t</small></button><button type="button" data-gas="vac" aria-pressed="false" title="Vacuum (9)">Vacuum<small>+233 t, briefly</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Then</span><button type="button" id="spark" class="fire" title="Strike a spark over cells 4 and 5 (S)">Spark</button><button type="button" id="again" title="Run it again (R)">Again</button></div>
   <div class="ctl-row"><span class="ctl-label">History</span><button type="button" id="night" title="Replay the night of 6 May 1937 (N)">6 May 1937<small>as it happened</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Start at</span><div class="slide"><input id="hgt" type="range" min="10" max="300" step="10" value="60" aria-label="How high the control car starts"></div><output id="hgt-out">60 m</output></div>
+  <div class="ctl-row"><span class="ctl-label">Engines</span><div class="slide"><input id="thr" type="range" min="-100" max="100" step="5" value="0" aria-label="Engines, full astern to full ahead (left and right arrows)"></div><output id="thr-out">idling</output></div>
+  <div class="ctl-row"><span class="ctl-label">Elevators</span><div class="slide"><input id="elv" type="range" min="-100" max="100" step="5" value="0" aria-label="Elevators, nose down to nose up (up and down arrows)"></div><output id="elv-out">level</output></div>
+  <div class="ctl-row"><span class="ctl-label">Trim</span><button type="button" id="water" title="Drop 500 kg of water ballast (B)">Drop water<small>500 kg · B</small></button><button type="button" id="valve" aria-pressed="false" title="Open the gas valves (V)">Valve gas<small>V</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Weather</span><button type="button" id="gust" title="A gust from astern (G)">Gust<small>G</small></button><button type="button" id="down" title="A downdraught (D)">Downdraught<small>D</small></button><button type="button" id="bolt" class="fire" title="Lightning (L)">Lightning<small>L</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Tap her to</span><button type="button" data-tap="spark" aria-pressed="true">Spark there</button><button type="button" data-tap="hole" aria-pressed="false">Punch a hole<small>3 m across</small></button><button type="button" data-tap="none" aria-pressed="false">Just look<small>H cycles</small></button></div>
   <dl class="card" id="card" aria-live="off"></dl>
-  <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="slow" aria-pressed="false" title="Quarter speed (M)">Slow motion</button><button type="button" id="xr" aria-pressed="false" title="See the gas cells through the cover">Gas cells</button></div>
+  <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="slow" aria-pressed="false" title="Quarter speed (M)">Slow motion</button><button type="button" id="ff" aria-pressed="false" title="Four times speed (F)">×4<small>F</small></button><button type="button" id="xr" aria-pressed="false" title="See the gas cells through the cover">Gas cells</button></div>
 </div></figure>
-<p class="mk-cap">LZ 129 Hindenburg at Lakehurst, New Jersey, at 7:25 pm on 6 May 1937, a few seconds before she caught fire. She was built to fly on helium and flew on hydrogen. Fill her with anything you like: only hydrogen and helium can lift her. Gertie rides on the nose, drawn five times life size. If the ship falls she jumps, with a parachute far too small for a cow. If it burns, she rides it out. Thirty-six people died here. Nobody is drawn.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her length (245 m), width (41.2 m) and gas (200,000 m³ in 16 cells: Wikipedia, airships.net); the lift of each gas, worked out as the density of air less the density of the gas, as ideal gases at 15 °C and sea-level pressure; her weight, set so that hydrogen with the cells 95% full holds her level, which comes to about 217 t (a published average gross weight is 215 t); where the fire was first seen (on top, forward of the upper fin, over cells 4 and 5: the American and German inquiries); the control car about 60 m up when the ropes went down (German inquiry); the bow on the ground 32 to 37 seconds after the first flame (newsreel timings); the people who died (36: 13 passengers, 22 crew, one man on the ground); flammable ranges, self-ignition temperatures and gas groups (NSW TestSafe, from IEC 60079-20-1; ammonia's from other tables); burning velocities for hydrogen, natural gas and ammonia (Int J Hydrogen Energy, 2024); a parachute's drag as half the air's density times speed squared times its drag coefficient times its area <b>Made up:</b> the shape of her outline, fins, cars and windows (drawn from photographs, not plans); where her weight sits along her; the stiffness and strength of the frame and how it folds on the ground; how fast the fire runs along her and how long each cell takes to burn out, set from the real night for hydrogen (here the bow comes down a few seconds sooner than in the newsreels) and scaled from burning velocity for the others; where she breaks her back, and how the broken stern settles; propane's 0.46 m/s burning velocity, which we did not check; how much air she drags along with her; the instant gas swap; the propane cloud, which you would not be able to see; the mooring mast's height; Gertie at five times life size, her 2.4 m parachute with her face on it (chosen for laughs, but flown on real drag), the dent she leaves in the field, and her walk<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/hindenburg">Source</a></p></main><script type="module">
+<p class="mk-cap">LZ 129 Hindenburg at Lakehurst, New Jersey, at 7:25 pm on 6 May 1937, a few seconds before she caught fire. She was built to fly on helium and flew on hydrogen. Fill her with anything you like: only hydrogen and helium can lift her. Then fly her: engines, elevators, ballast and gas valves, from the mooring mast up to cruising height, through gusts, downdraughts and lightning. Tap her to set her alight or punch holes in her. Fly her into the field or the mast and she crumples, tears open and comes apart. Gertie rides on the nose, drawn five times life size. If the ship falls she jumps, with a parachute far too small for a cow. If it burns, she rides it out. Thirty-six people died here. Nobody is drawn.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> her length (245 m), width (41.2 m) and gas (200,000 m³ in 16 cells: Wikipedia, airships.net); the lift of each gas, worked out as the density of air less the density of the gas, as ideal gases at 15 °C and sea-level pressure; her weight, set so that hydrogen with the cells 95% full holds her level, which comes to about 217 t (a published average gross weight is 215 t); where the fire was first seen (on top, forward of the upper fin, over cells 4 and 5: the American and German inquiries); the control car about 60 m up when the ropes went down (German inquiry); the bow on the ground 32 to 37 seconds after the first flame (newsreel timings); the people who died (36: 13 passengers, 22 crew, one man on the ground); flammable ranges, self-ignition temperatures and gas groups (NSW TestSafe, from IEC 60079-20-1; ammonia's from other tables); burning velocities for hydrogen, natural gas and ammonia (Int J Hydrogen Energy, 2024); a parachute's drag as half the air's density times speed squared times its drag coefficient times its area; her engines (four Daimler-Benz DB 602 diesels, 900 hp each continuous, reversible, on 6 m propellers: thisdayinaviation.com, airships.net), her speed (122 km/h cruising, 135 flat out), her usual cruising height (200 m: airships.net), and the water she landed with and dropped (21,900 kg aboard, 1,100 kg let go at frame 77: German inquiry); thrust from propeller momentum theory; Munk's moment on a long body at an angle; the mass of the gas itself, which has to be moved along with her <b>Made up:</b> the shape of her outline, fins, cars and windows (drawn from photographs, not plans); where her weight sits along her; the stiffness and strength of the frame and how it folds on the ground; how fast the fire runs along her and how long each cell takes to burn out, set from the real night for hydrogen (here the bow comes down a few seconds sooner than in the newsreels) and scaled from burning velocity for the others; where she breaks her back, and how the broken stern settles; propane's 0.46 m/s burning velocity, which we did not check; the propellers' efficiency (0.75), the fins' and elevators' areas and lift, and how the elevator man works his wheel; how fast the valves let gas out; the gusts, downdraughts and lightning, which are sized for effect; how strong the mooring mast is; how she crumples, tears and throws wreckage, and how the bits bounce and slide; the size of the field; how much air she drags along with her; the instant gas swap; the propane cloud, which you would not be able to see; the mooring mast's height; Gertie at five times life size, her 2.4 m parachute with her face on it (chosen for laughs, but flown on real drag), the dent she leaves in the field, and her walk<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/hindenburg">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -224,6 +230,8 @@ function mk2(stage, P, opt = {}) {
     P.azimuth = view.az; P.elevation = view.el; P.scale = base.scale * view.zoom;
     const s1 = flat(pivot, view.az, view.el, P.scale * UNIT);
     P.origin = [W / 2 + (ax - W / 2) * view.zoom - s1[0], H / 2 + (ay - H / 2) * view.zoom - s1[1]];
+    // an optional pan, in world units: the point view.off is brought to where the world origin was (figures that follow something)
+    if (view.off) { const so = flat(view.off, view.az, view.el, P.scale * UNIT); P.origin = [P.origin[0] - so[0], P.origin[1] - so[1]]; }
     const a = view.az * RAD, e = view.el * RAD, sA = Math.sin(a), cA = Math.cos(a), sE = Math.sin(e), cE = Math.cos(e);
     cam = { sA, cA, sE, cE, k: P.scale * UNIT, ox: P.origin[0], oy: P.origin[1], r: [sA, -cA, 0], u: [-cA * sE, -sA * sE, cE], t: [cA * cE, sA * cE, sE] };
   }
@@ -932,10 +940,11 @@ o0=vec4(col,1.);}`;
   function stepView() {
     const k = 0.28;
     view.az += (goal.az - view.az) * k; view.el += (goal.el - view.el) * k; view.zoom += (goal.zoom - view.zoom) * k;
+    if (goal.off) { if (!view.off) view.off = [0, 0, 0]; for (let i = 0; i < 3; i++) view.off[i] += (goal.off[i] - view.off[i]) * (goal.offK || k); }
     E.xray += (xrGoal - E.xray) * 0.16; if (Math.abs(xrGoal - E.xray) < 0.004) E.xray = xrGoal;
     applyView();
   }
-  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004;
+  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004 || (goal.off && view.off && Math.hypot(goal.off[0] - view.off[0], goal.off[1] - view.off[1], goal.off[2] - view.off[2]) > 0.05);
   let idleOn = false;
   function idle() { idleOn = false; if (!moving()) return; if (performance.now() - lastFlush > 60 && haveFrame && !open) { stepView(); drawFrame(); if (E.onIdle) E.onIdle(); } kick(); }
   function kick() { if (!idleOn) { idleOn = true; requestAnimationFrame(idle); } }
@@ -977,7 +986,7 @@ o0=vec4(col,1.);}`;
   return E;
 }
 
-const D = {"W":1200,"H":720,"P":{"origin":[227.42346764613768,587.2552867167221],"scale":2.791261107263232,"azimuth":101,"elevation":9},"GASES":[{"id":"h2","name":"Hydrogen","short":"H₂","M":2.016,"col":"#a9d8ff","flam":{"lfl":4,"ufl":77,"ait":560,"grp":"IIC","su":2.91},"rho":0.0853},{"id":"he","name":"Helium","short":"He","M":4.003,"col":"#ffe6a0","flam":null,"rho":0.1693},{"id":"ch4","name":"Natural gas","short":"CH₄","M":16.04,"col":"#b9f0c9","flam":{"lfl":4.4,"ufl":17,"ait":600,"grp":"IIA","su":0.37},"rho":0.6784},{"id":"nh3","name":"Ammonia","short":"NH₃","M":17.03,"col":"#e3c8ff","flam":{"lfl":15,"ufl":28,"ait":650,"grp":"IIA","su":0.07},"rho":0.7202},{"id":"ne","name":"Neon","short":"Ne","M":20.18,"col":"#ffb3a6","flam":null,"rho":0.8535},{"id":"c3h8","name":"Propane","short":"C₃H₈","M":44.1,"col":"#ffd0e4","flam":{"lfl":1.7,"ufl":10.9,"ait":450,"grp":"IIA","su":0.46},"rho":1.8651},{"id":"co2","name":"Carbon dioxide","short":"CO₂","M":44.01,"col":"#d7dde3","flam":null,"rho":1.8613},{"id":"sf6","name":"SF₆","short":"SF₆","M":146.06,"col":"#c6f2ee","flam":null,"rho":6.1772},{"id":"vac","name":"Vacuum","short":"vacuum","M":0,"col":"#000000","flam":null,"rho":0}],"RHO_AIR":1.225,"TXT":{"start":"Lakehurst, New Jersey, 6 May 1937, just before 7:25 in the evening. The Hindenburg has dropped her landing ropes about 60 m above the field, and Gertie is on the nose. Pick a gas, or press Spark.","g_h2":"Hydrogen, what she flew on. Every cubic metre lifts about 1.14 kg, so her 200,000 m³ of cells, 95% full, lift #LIFT t. She and everything in her weigh #MASS t. She floats.","g_he":"Helium, the gas she was designed for, until the United States would not lift its export ban. It lifts 7% less than hydrogen: #LIFT t against #MASS t. She is #NET t too heavy, and down she comes.","g_ch4":"Natural gas. Lighter than air, so she should float? Each cubic metre lifts less than half what hydrogen does: #LIFT t against #MASS t. Down she comes.","g_nh3":"Ammonia. Lighter than air, and it lifts a bit less than natural gas: #LIFT t against #MASS t. It stinks, and it is hard to light: it needs 15% in the air before it will burn at all.","g_ne":"Neon. Lighter than air, just: a third of hydrogen's lift. #LIFT t against #MASS t.","g_c3h8":"Propane. Heavier than air, so every cubic metre pulls down: the gas alone adds #HEAVY t to a ship that already weighs #MASS t.","g_co2":"Carbon dioxide. Heavier than air: #HEAVY t of it, on top of the ship. At least it does not burn.","g_sf6":"Sulphur hexafluoride, five times as dense as air. It is the gas that quenches arcs in switchgear. Here it adds #HEAVY t, and comes down like an anvil.","g_vac":"Nothing at all. A vacuum lifts the most of anything, 1.225 kg a cubic metre. It also lets the air outside lean on every square metre of her with ten tonnes. The frame was built to hold gas in, not to hold the sky out.","implode":"The frame folds. Whatever lift she had goes with it.","falling":"She is #NET t heavy and falling.","sinking":"#NET t heavy. She settles towards the field, heading for about #V m/s.","jump":"Gertie steps off the nose.","chute":"One canopy, 2.4 m across, with her face on it. To land 680 kg at a gentle 6 m/s she needs about #NEED m² of canopy. This one is #A. She is heading for #VD m/s. The hat did not make it.","landed":"Gertie is down at #V m/s, about #K km/h. The field has a new hole in it. Hat flattened. Cow fine.","impact":"The hull hits the field at #V m/s and folds.","touch":"The hull touches the field at #V m/s. She stays where she is put.","inert":"Spark. Nothing. #GAS does not burn.","inertVac":"Spark. There is nothing in there to burn.","burnH2":"Fire on top of the ship, just ahead of the upper fin, over cells 4 and 5: where most witnesses first saw it.","burnCH4":"Fire. Natural gas burns about eight times slower than hydrogen. It still burns.","burnNH3":"Ammonia barely wants to know. Its flame crawls at 7 cm/s, about forty times slower than hydrogen.","burnC3H8":"Propane is heavier than air: it pours out of the burst cells and lies on the field. A spark finds it.","pool":"The propane is pouring out of the burst cells and lying on the field, filling every hollow. That is why an LPG leak is a hazard at ground level and below it.","flash":"The cloud lights. A flash fire runs across everywhere the mix is between 1.7% and 10.9%.","tail":"The stern has lost its gas. The tail drops and the nose rears up.","jet":"Flame bursts out of the nose. Gertie stays put.","hat":"There goes the hat.","bow":"#T s from the first flame to the bow on the ground. The newsreels timed the real one at 32 to 37 seconds.","walk":"Dame Gertrude Brisket-Kilolitre III walks out of the wreck. No hat. Not a scratch.","rides":"Gertie rides it in.","real":"6 May 1937, 7:25 pm. Hydrogen, as she flew. Watch the top of the ship, just ahead of the upper fin.","realEnd":"Thirty-six people died: thirteen passengers, twenty-two crew and one man on the ground. Sixty-two of the ninety-seven on board survived.","slow":"Slow motion: a quarter speed.","fast":"Back to real time."},"SCENE":{"x0":-150,"x1":330,"y0":-200,"y1":150}};
+const D = {"W":1200,"H":720,"P":{"origin":[227.42346764613768,587.2552867167221],"scale":2.791261107263232,"azimuth":101,"elevation":9},"GASES":[{"id":"h2","name":"Hydrogen","short":"H₂","M":2.016,"col":"#a9d8ff","flam":{"lfl":4,"ufl":77,"ait":560,"grp":"IIC","su":2.91},"rho":0.0853},{"id":"he","name":"Helium","short":"He","M":4.003,"col":"#ffe6a0","flam":null,"rho":0.1693},{"id":"ch4","name":"Natural gas","short":"CH₄","M":16.04,"col":"#b9f0c9","flam":{"lfl":4.4,"ufl":17,"ait":600,"grp":"IIA","su":0.37},"rho":0.6784},{"id":"nh3","name":"Ammonia","short":"NH₃","M":17.03,"col":"#e3c8ff","flam":{"lfl":15,"ufl":28,"ait":650,"grp":"IIA","su":0.07},"rho":0.7202},{"id":"ne","name":"Neon","short":"Ne","M":20.18,"col":"#ffb3a6","flam":null,"rho":0.8535},{"id":"c3h8","name":"Propane","short":"C₃H₈","M":44.1,"col":"#ffd0e4","flam":{"lfl":1.7,"ufl":10.9,"ait":450,"grp":"IIA","su":0.46},"rho":1.8651},{"id":"co2","name":"Carbon dioxide","short":"CO₂","M":44.01,"col":"#d7dde3","flam":null,"rho":1.8613},{"id":"sf6","name":"SF₆","short":"SF₆","M":146.06,"col":"#c6f2ee","flam":null,"rho":6.1772},{"id":"vac","name":"Vacuum","short":"vacuum","M":0,"col":"#000000","flam":null,"rho":0}],"RHO_AIR":1.225,"TXT":{"start":"Lakehurst, New Jersey, 6 May 1937, just before 7:25 in the evening. The Hindenburg has dropped her landing ropes about 60 m above the field, and Gertie is on the nose. Pick a gas, or press Spark.","g_h2":"Hydrogen, what she flew on. Every cubic metre lifts about 1.14 kg, so her 200,000 m³ of cells, 95% full, lift #LIFT t. She and everything in her weigh #MASS t. She floats.","g_he":"Helium, the gas she was designed for, until the United States would not lift its export ban. It lifts 7% less than hydrogen: #LIFT t against #MASS t. She is #NET t too heavy, and down she comes.","g_ch4":"Natural gas. Lighter than air, so she should float? Each cubic metre lifts less than half what hydrogen does: #LIFT t against #MASS t. Down she comes.","g_nh3":"Ammonia. Lighter than air, and it lifts a bit less than natural gas: #LIFT t against #MASS t. It stinks, and it is hard to light: it needs 15% in the air before it will burn at all.","g_ne":"Neon. Lighter than air, just: a third of hydrogen's lift. #LIFT t against #MASS t.","g_c3h8":"Propane. Heavier than air, so every cubic metre pulls down: the gas alone adds #HEAVY t to a ship that already weighs #MASS t.","g_co2":"Carbon dioxide. Heavier than air: #HEAVY t of it, on top of the ship. At least it does not burn.","g_sf6":"Sulphur hexafluoride, five times as dense as air. It is the gas that quenches arcs in switchgear. Here it adds #HEAVY t, and comes down like an anvil.","g_vac":"Nothing at all. A vacuum lifts the most of anything, 1.225 kg a cubic metre. It also lets the air outside lean on every square metre of her with ten tonnes. The frame was built to hold gas in, not to hold the sky out.","implode":"The frame folds. Whatever lift she had goes with it.","falling":"She is #NET t heavy and falling.","sinking":"#NET t heavy. She settles towards the field, heading for about #V m/s.","jump":"Gertie steps off the nose.","chute":"One canopy, 2.4 m across, with her face on it. To land 680 kg at a gentle 6 m/s she needs about #NEED m² of canopy. This one is #A. She is heading for #VD m/s. The hat did not make it.","landed":"Gertie is down at #V m/s, about #K km/h. The field has a new hole in it. Hat flattened. Cow fine.","impact":"The hull hits the field at #V m/s and folds.","touch":"The hull touches the field at #V m/s. She stays where she is put.","inert":"Spark. Nothing. #GAS does not burn.","inertVac":"Spark. There is nothing in there to burn.","burnH2":"Fire on top of the ship, just ahead of the upper fin, over cells 4 and 5: where most witnesses first saw it.","burnCH4":"Fire. Natural gas burns about eight times slower than hydrogen. It still burns.","burnNH3":"Ammonia barely wants to know. Its flame crawls at 7 cm/s, about forty times slower than hydrogen.","burnC3H8":"Propane is heavier than air: it pours out of the burst cells and lies on the field. A spark finds it.","pool":"The propane is pouring out of the burst cells and lying on the field, filling every hollow. That is why an LPG leak is a hazard at ground level and below it.","flash":"The cloud lights. A flash fire runs across everywhere the mix is between 1.7% and 10.9%.","tail":"The stern has lost its gas. The tail drops and the nose rears up.","jet":"Flame bursts out of the nose. Gertie stays put.","hat":"There goes the hat.","bow":"#T s from the first flame to the bow on the ground. The newsreels timed the real one at 32 to 37 seconds.","walk":"Dame Gertrude Brisket-Kilolitre III walks out of the wreck. No hat. Not a scratch.","rides":"Gertie rides it in.","real":"6 May 1937, 7:25 pm. Hydrogen, as she flew. Watch the top of the ship, just ahead of the upper fin.","realEnd":"Thirty-six people died: thirteen passengers, twenty-two crew and one man on the ground. Sixty-two of the ninety-seven on board survived.","slow":"Slow motion: a quarter speed.","fast":"Back to real time.","ff":"Four times real time. She takes a while to get going: 217 t, pushed by about 100 kN of thrust from a standstill.","high":"Starting at #H m. She usually cruised at about 200 m, lower to stay under the cloud.","eng":"Four 900 hp diesels on 6 m propellers. Flat out the sums give her about #V km/h, which takes a couple of minutes to reach. The real ship did 122 to 135. The engines hang low, so their push lifts her nose: the elevator man has to hold it down.","astern":"Engines astern. They were reversible, and on the night they were run backwards to stop her at the mast.","munk":"She wants to turn broadside. Any long body at an angle to the air gets turned further across it (Munk's moment): the fins are all that hold her straight.","ballast":"Water out of the tanks at frame 77: 500 kg, as on the night. #LEFT kg left of the 21,900 she landed with.","noBallast":"No water left to drop.","valve":"Valves open: gas out of the top of every cell. #T t of lift gone so far.","valveShut":"Valves shut. #T t of lift let out.","gust":"A gust from astern: 12 m/s along her (ours, for size). She is a sail 245 m long.","down":"A downdraught out of a storm cloud: 15 m/s straight down (ours, for size). On her side, 41 m tall and 245 m long, that pushes down with about #F t.","bolt":"Lightning, onto the top of her.","boltBurn":"Lightning, onto the top of her, and #GAS to light.","boltInert":"Lightning, onto the top of her. #GAS does not burn, so she keeps flying. The real one was probably lit by a static spark, not lightning.","hole":"A hole #D m across in cell #N. #GAS is leaving it at #Q m³ a second, pushed out by the gas being lighter than air.","holeLow":"A hole #D m across in cell #N. #GAS is heavier than air, so it pours out of holes low down. This one leaks #Q m³ a second.","holeNone":"A hole #D m across in cell #N. Nothing comes out of it: the gas sits above it, and air just gets in.","holeVac":"A hole in a vacuum. That went about as you would expect.","mast":"Onto the mooring mast. It goes through the cover and into cell #N.","mastCup":"Hardly any gas comes out: hydrogen is lighter than air, so a bag torn from underneath holds it like an upturned cup.","carOff":"An engine car tears off and tumbles.","ctlOff":"The control car is torn off.","finsOff":"The side fins snap off.","tele":"Nose first: the bow concertinas. #L m of her folded up.","broke":"Her back breaks.","tapHint":"Tap her: #W."},"SCENE":{"x0":-5000,"x1":3500,"y0":-230,"y1":500,"nx0":-150,"nx1":330,"ny0":-200,"ny1":150}};
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const storyEl = document.querySelector("#shot");
@@ -999,6 +1008,7 @@ const mixHex = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.s
 // a seeded random source, so a run looks the same every time it is played
 let seed = 1937;
 const rn = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const h01 = (i, j) => { const v = hash(i, j); return v - Math.floor(v); };      // the same, folded into 0 to 1
 const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return (h ^ (h >>> 16)) / 4294967296; };
 // 3x4 matrices: [r00 r01 r02 r10 r11 r12 r20 r21 r22 tx ty tz]
 const mApply = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[9], m[3] * p[0] + m[4] * p[1] + m[5] * p[2] + m[10], m[6] * p[0] + m[7] * p[1] + m[8] * p[2] + m[11]];
@@ -1433,19 +1443,38 @@ function bodyOf(sMax) {
 const SKIN = lightTheme ? "#c7ccd2" : "#b9bec4";
 const FRAME = "#8f969d", GLASS = "#22303d", WARM = "#ffcf86";
 // a point on her cover: station k, longitudinal j (j = 0 is the top), pushed about by crushing, slumping and implosion
-const DEF = { crush: new Float32Array(NST), slump: new Float32Array(NST), imp: new Float32Array(NST) };
+const DEF = { crush: new Float32Array(NST), slump: new Float32Array(NST), imp: new Float32Array(NST), tele: 0, tear: new Uint8Array((NST - 1) * NSIDE) };
+// a triangle wave, -1 to 1, period 1: the shape a girder takes when it buckles between two rings
+const tri = (x) => { const f = x - Math.floor(x); return f < 0.5 ? 4 * f - 1 : 3 - 4 * f; };
+// nose first into something: the front of her concertinas. Where station s ends up along her once tele metres have folded away
+const teleA = () => DEF.tele * 2.4 + 10;
+const teleS = (s) => { const t = DEF.tele; if (t <= 0) return s; const A = teleA(); return s >= A ? s : t + (s / A) * (A - t); };
 function hullPt(k, j, inset) {
-  const s = STA[k], r = RS[k] * (1 - 0.006 * sagAt(s)) - (inset || 0), a = (j / NSIDE) * Math.PI * 2;
+  const s0 = STA[k], r0 = RS[k] * (1 - 0.006 * sagAt(s0)), a = (j / NSIDE) * Math.PI * 2;
+  let s = s0, r = r0 - (inset || 0);
+  // the folded nose: squeezed back along her, and rippled in and out where the rings have buckled
+  if (DEF.tele > 0 && s0 < teleA()) { const A = teleA(), t = DEF.tele; s = teleS(s0); r *= 1 + 0.16 * Math.min(1, t / 12) * tri(s0 / 3.6 + 0.25) * (0.6 + 0.4 * h01(k, j >> 1)) * Math.sin(Math.PI * Math.min(1, s0 / A)); }
   let y = r * Math.sin(a), h = r * Math.cos(a);
-  const im = DEF.imp[k]; if (im > 0) { const f = 1 - im * (0.5 + 0.5 * hash(k, j)); y *= f; h *= f * (1 - 0.15 * im * hash(j, k)); }
+  const im = DEF.imp[k]; if (im > 0) { const f = 1 - im * (0.5 + 0.5 * h01(k, j)); y *= f; h *= f * (1 - 0.15 * im * h01(j, k)); }
   const sl = DEF.slump[k]; if (sl > 0) h = (h + r) * (1 - sl) - r;
-  const cr = DEF.crush[k]; if (cr > 0) { const fl = -r + cr; if (h < fl) { const n = 0.5 + 0.5 * Math.sin(k * 0.9 + j * 0.35) * Math.sin(k * 0.31 - j * 0.6); y *= 1 + 0.22 * Math.min(1, cr / r) * (1 - Math.abs(Math.cos(a))); h = fl - Math.min(0.9, (fl - h) * 0.08) * n; } }
+  // crushed against something: the whole ring squashes (its keel up by cr, its top down a little), bulges out sideways because
+  // its edge cannot get shorter, and buckles. Girders fold between the rings, in and out by turns, sharpest low down
+  const cr = DEF.crush[k];
+  if (cr > 0) {
+    const q = Math.min(1, cr / (2 * r0)), u = clamp((h + r) / (2 * r), 0, 1), bot = -r + cr, top = r - 0.3 * cr;
+    h = bot + u * (top - bot);
+    const lo = Math.pow(1 - u, 1.3);
+    y *= 1 + q * (0.35 + 0.5 * lo);
+    const ph = h01(j >> 1, k >> 2) * 0.9 + h01(j >> 2, k >> 3) * 0.6, fold = tri(k / (3 + h01(k >> 3, j >> 3) * 3) + ph) * (0.35 + 0.65 * h01(k, j)), A = Math.min(4.5, 0.22 * cr) * (0.25 + 0.75 * lo);
+    y += A * fold * Math.sin(a); h += A * fold * Math.cos(a) * 0.7;
+    if (u < 0.14) h = Math.max(bot, h) + 0.35 * cr * q * h01(j, k) * (1 - u / 0.14);      // the flattened keel, crumpled up in ridges
+  }
   return [s, y, h];
 }
 // a point on her centre line, carried down with the frame when it sags or folds
-function axisPt(k) { const r = RS[k]; let h = 0; const sl = DEF.slump[k]; if (sl > 0) h = r * (1 - sl) - r; const cr = DEF.crush[k]; if (cr > 0) h = Math.max(h, -r + cr * 0.9); return [STA[k], 0, h * (1 - DEF.imp[k] * 0.5)]; }
+function axisPt(k) { const r = RS[k]; let h = 0; const sl = DEF.slump[k]; if (sl > 0) h = r * (1 - sl) - r; const cr = DEF.crush[k]; if (cr > 0) h = Math.max(h, 0.35 * cr - 0.15 * cr); return [teleS(STA[k]), 0, h * (1 - DEF.imp[k] * 0.5)]; }
 // how far the frame has dropped at a station, for the things hung off it (the engine cars)
-const dropAt = (k, h) => { const r = RS[k]; let d = 0; const sl = DEF.slump[k]; if (sl > 0) d += -(h + r) * sl; const cr = DEF.crush[k]; if (cr > 0) d += Math.max(0, -r + cr - h) * 0.6; return d; };
+const dropAt = (k, h) => { const r = RS[k]; let d = 0; const sl = DEF.slump[k]; if (sl > 0) d += -(h + r) * sl; const cr = DEF.crush[k]; if (cr > 0) { const u = clamp((h + r) / (2 * r), 0, 1); d += cr - 1.3 * cr * u; } return d; };
 // the panels of her cover, a slightly different shade each, like doped cotton laced on in sheets
 const PANEL_COL = (() => { const out = []; for (let k = 0; k < NST - 1; k++) for (let j = 0; j < NSIDE; j++) { const n = hash(k >> 2, j) * 0.7 + hash(k, j) * 0.3; out.push(mixHex(SKIN, lightTheme ? "#aeb4bb" : "#9fa5ac", n * 0.35)); } return out; })();
 const BURN = { at: new Float32Array((NST - 1) * NSIDE).fill(1e9), active: false };
@@ -1460,9 +1489,13 @@ function skinParts(now, kA, kB) {
     const sl = 0.5 * (DRS[k] + DRS[k + 1]);
     for (let j = 0; j < NSIDE; j++) {
       const id = k * NSIDE + j, bt = BURN.at[id];
-      if (now > bt + 0.7) continue;
-      const am = ((j + 0.5) / NSIDE) * Math.PI * 2, nl = Math.hypot(sl, 1), n = [-sl / nl, Math.sin(am) / nl, Math.cos(am) / nl];
+      if (now > bt + 0.7 || DEF.tear[id]) continue;
+      const am = ((j + 0.5) / NSIDE) * Math.PI * 2, nl = Math.hypot(sl, 1), n0 = [-sl / nl, Math.sin(am) / nl, Math.cos(am) / nl];
       const jj = (j + 1) % NSIDE, a = pts[k][j], b = pts[k + 1][j], c = pts[k + 1][jj], d = pts[k][jj];
+      // the panel's own facing, from its corners, so a crumpled panel catches the light the way it is bent
+      const e1 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], e2 = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+      let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const nn = Math.hypot(n[0], n[1], n[2]);
+      if (nn > 1e-6) { n = [n[0] / nn, n[1] / nn, n[2] / nn]; if (n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2] < 0) n = [-n[0], -n[1], -n[2]]; } else n = n0;
       if (now >= bt) { const t = (now - bt) / 0.7, sh = 1 - 0.6 * t, cx = (a[0] + b[0] + c[0] + d[0]) / 4, cy = (a[1] + b[1] + c[1] + d[1]) / 4, cz = (a[2] + b[2] + c[2] + d[2]) / 4, S = (p) => [cx + (p[0] - cx) * sh, cy + (p[1] - cy) * sh, cz + (p[2] - cz) * sh - 0.6 * t]; quad(hot, S(a), S(b), S(c), S(d), n, mixHex("#ff8a3a", CHAR, Math.pow(t, 0.7))); }
       else quad(ok, a, b, c, d, n, PANEL_COL[id]);
     }
@@ -1483,19 +1516,20 @@ function finOutline(rud) {
   if (!rud) return [[FIN.s0, r(FIN.s0)], [FIN.tip0, r(FIN.tip0) + FIN.span], [FIN.s1, r(FIN.s1) + FIN.span - 0.5], [FIN.s1, r(FIN.s1)]];
   return [[FIN.s1 + 0.4, r(FIN.s1 + 0.4)], [FIN.s1 + 0.4, r(FIN.s1) + FIN.span - 0.6], [FIN.s2, r(FIN.s2) + FIN.span * 0.55], [FIN.s2, 0.4]];
 }
-function finParts() {
-  const out = [], th = 0.9;
+function finParts(which) {
+  const out = [], th = 0.9, all = [];
   for (const rud of [false, true]) {
     const o = finOutline(rud), col = rud ? mixHex(SKIN, "#8a9098", 0.18) : SKIN;
-    out.push(prism(o.map((q) => [q[0], q[1]]), "y", -th, th, col, { metal: 0.28, rough: 0.48, shell: true }));       // upper
-    out.push(prism(o.map((q) => [q[0], -q[1]]), "y", -th, th, col, { metal: 0.28, rough: 0.48, shell: true }));      // lower
-    out.push(prism(o.map((q) => [q[0], q[1]]), "z", -th, th, col, { metal: 0.28, rough: 0.48, shell: true }));       // starboard (+y)
-    out.push(prism(o.map((q) => [q[0], -q[1]]), "z", -th, th, col, { metal: 0.28, rough: 0.48, shell: true }));      // port
+    all.push(["keep", prism(o.map((q) => [q[0], q[1]]), "y", -th, th, col, { metal: 0.28, rough: 0.48, shell: true })]);       // upper
+    all.push(["keep", prism(o.map((q) => [q[0], -q[1]]), "y", -th, th, col, { metal: 0.28, rough: 0.48, shell: true })]);      // lower
+    all.push(["stb", prism(o.map((q) => [q[0], q[1]]), "z", -th, th, col, { metal: 0.28, rough: 0.48, shell: true })]);       // starboard (+y)
+    all.push(["port", prism(o.map((q) => [q[0], -q[1]]), "z", -th, th, col, { metal: 0.28, rough: 0.48, shell: true })]);      // port
   }
+  for (const [w, p] of all) if (!which || w === which) out.push(p);
   return out;
 }
 // the control car under the bow, with its band of windows, and the passenger windows let into the lower hull
-function carParts() {
+function carParts(which) {
   const out = [], hz = (s) => -rRaw(s), sec = [];
   const S0 = 38, S1 = 54;
   for (let i = 0; i <= 10; i++) {
@@ -1507,6 +1541,8 @@ function carParts() {
   // windows: a dark band all round the upper half of the car, lit from inside
   const win = []; for (let i = 1; i < 10; i++) { const s = S0 + ((S1 - S0) * i) / 10, top = hz(s) + 1.2, d = 3.4 * (0.55 + 0.45 * Math.sqrt(Math.sin(Math.PI * Math.min(1, (i / 10) * 1.1 + 0.05)))); const w = 1.9 * Math.sqrt(Math.sin(Math.PI * Math.min(1, (i / 10) * 1.25 + 0.04))) + 0.2; win.push([s, w, top - d * 0.38, top - d * 0.12]); }
   for (const side of [-1, 1]) for (let i = 0; i < win.length - 1; i++) { const a = win[i], b = win[i + 1]; out.push({ tris: [[[a[0], side * a[1], a[2]], [b[0], side * b[1], b[2]], [b[0], side * b[1], b[3]]], [[a[0], side * a[1], a[2]], [b[0], side * b[1], b[3]], [a[0], side * a[1], a[3]]]], col: GLASS, emit: [WARM, lightTheme ? 0.1 : 0.3], emitK: 1.1, mat: "glass", opacity: 1 }); }
+  if (which === "car") return out;
+  if (which === "win") out.length = 0;
   // passenger decks: two rows of slanted windows each side, low on the hull, a third of the way back
   for (const side of [-1, 1]) for (const [ang, dz] of [[124, 0], [133, 0]]) for (let s = 62; s < 93; s += 2.3) {
     const a = (ang * Math.PI) / 180, r = rRaw(s) + 0.06, w = 1.5, hh = 1.6;
@@ -1537,7 +1573,7 @@ function propParts() { const out = []; for (let b = 0; b < 4; b++) { const a = (
 function frameChunk(c0, c1) {
   const out = [], sA = c0 < 0 ? 0.8 : CB[c0], sB = c1 > 16 ? SHIP.L - 0.8 : CB[c1];
   const kA = Math.max(0, Math.round(sA / DS)), kB = Math.min(NST - 1, Math.round(sB / DS));
-  const ringAt = (s, rad, col) => { const k = Math.round(s / DS), pts = []; for (let j = 0; j <= NSIDE; j++) { const p = hullPt(k, j % NSIDE, 0.55); pts.push([s, p[1], p[2]]); } out.push(tube(pts, rad, col, { mat: "steel" })); };
+  const ringAt = (s, rad, col) => { const k = Math.round(s / DS), pts = []; for (let j = 0; j <= NSIDE; j++) { const p = hullPt(k, j % NSIDE, 0.55); pts.push([p[0] + (s - STA[k]), p[1], p[2]]); } out.push(tube(pts, rad, col, { mat: "steel" })); };
   for (let c = Math.max(0, c0); c <= Math.min(16, c1); c++) ringAt(CB[c], 0.42, FRAME);
   for (let c = Math.max(0, c0); c < Math.min(16, c1); c++) ringAt(CB[c] + 7, 0.2, FRAME);
   for (let j = 0; j < NSIDE; j++) { const pts = []; for (let k = kA; k <= kB; k += 2) pts.push(hullPt(k, j, 0.45)); if (pts.length > 1) out.push(tube(pts, j % 2 ? 0.14 : 0.22, FRAME, { mat: "steel" })); }
@@ -1549,7 +1585,8 @@ function frameChunk(c0, c1) {
 function cellParts(C, g, gas, burning) {
   const out = [], k0 = Math.ceil((C.s0 + 0.6) / DS), k1 = Math.floor((C.s1 - 0.6) / DS), rings = [];
   const f = Math.sqrt(clamp(g / SHIP.FILL, 0, 1.05)) * 0.95;
-  for (let k = k0; k <= k1; k++) { const ring = []; const tz = (1 - f) * RS[k] * 0.6; for (let j = 0; j < 24; j++) { const a = (j / 24) * Math.PI * 2, r = RS[k] * f * (0.985 - 0.02 * Math.pow(Math.sin(Math.PI * (STA[k] - C.s0) / 14), 2)); const p = hullPt(k, 0, 0); ring.push([STA[k], r * Math.sin(a) * (p[1] === 0 ? 1 : 1), r * Math.cos(a) + tz]); } rings.push(ring); }
+  // each bag fills the frame round it, whatever shape the frame has been bent into
+  for (let k = k0; k <= k1; k++) { const ring = [], tz = (1 - f) * RS[k] * 0.6, ff = f * (0.985 - 0.02 * Math.pow(Math.sin(Math.PI * (STA[k] - C.s0) / 14), 2)), cz = 0.35 * DEF.crush[k], sk = teleS(STA[k]); for (let j = 0; j < 24; j++) { const hp = hullPt(k, Math.round(j * 1.5) % NSIDE, 1.0); ring.push([sk, hp[1] * ff, cz + (hp[2] - cz) * ff + tz]); } rings.push(ring); }
   if (rings.length < 2 || f < 0.04) return out;
   out.push(loft(rings, gas.id === "vac" ? "#1e2228" : gas.col, { mat: "satin", emit: burning ? ["#ffb34a", 0.8] : undefined }));
   return out;
@@ -1559,10 +1596,13 @@ function cellParts(C, g, gas, burning) {
 const SC = D.SCENE;
 const MAST = { x: -42, y: 0, h: 22 };
 function groundParts() {
-  const nx = 64, ny = 40, P = [], N = [], C = [], I = [];
+  // fine near the mast, where you look; coarse out to the edges of the field, which is big enough to fly about over
+  const axis = (a0, n0, n1, a1, fine, coarse) => { const out = []; for (let v = a0; v < n0; v += coarse) out.push(v); for (let v = n0; v < n1; v += fine) out.push(v); for (let v = n1; v <= a1 + 0.01; v += coarse) out.push(v); return out; };
+  const XS = axis(SC.x0, SC.nx0, SC.nx1, SC.x1, (SC.nx1 - SC.nx0) / 64, 40), YS = axis(SC.y0, SC.ny0, SC.ny1, SC.y1, (SC.ny1 - SC.ny0) / 40, 30);
+  const nx = XS.length - 1, ny = YS.length - 1, P = [], N = [], C = [], I = [];
   const base = lightTheme ? ["#a9ad8e", "#bdb79a", "#8f9a78"] : ["#3c4136", "#4a4a3e", "#323a2f"];
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const x = SC.x0 + ((SC.x1 - SC.x0) * i) / nx, y = SC.y0 + ((SC.y1 - SC.y0) * j) / ny;
+    const x = XS[i], y = YS[j];
     const n1 = hash(i >> 2, j >> 2), n2 = hash(i, j), sand = Math.pow(hash((i + 3) >> 3, (j + 5) >> 3), 2);
     // a worn ring of sand round the mast, where it has been walked and towed for years
     const dm = Math.hypot(x - MAST.x, y - MAST.y), worn = Math.exp(-Math.pow((dm - 26) / 9, 2)) * 0.7 + Math.exp(-dm / 14) * 0.5;
@@ -1576,14 +1616,22 @@ function groundParts() {
 function treeParts() {
   const out = [], dark = lightTheme ? "#4d5f48" : "#1d2820", dark2 = lightTheme ? "#5d6e53" : "#243128", trunk = "#3a2e25";
   for (let i = 0; i < 70; i++) {
-    const x = SC.x0 + 6 + (i / 70) * (SC.x1 - SC.x0 - 12) + (hash(i, 1) - 0.5) * 8, y = SC.y0 + 8 + hash(i, 2) * 22, h = 11 + hash(i, 3) * 9, r = 2.4 + hash(i, 4) * 1.6;
+    const x = SC.nx0 + 6 + (i / 70) * (SC.nx1 - SC.nx0 - 12) + (hash(i, 1) - 0.5) * 8, y = SC.ny0 + 8 + hash(i, 2) * 22, h = 11 + hash(i, 3) * 9, r = 2.4 + hash(i, 4) * 1.6;
     out.push(cyl(x, y, 0.45, 0, h * 0.35, trunk, 8));
     out.push(lathe([[0.01, h * 1.02], [r * 0.55, h * 0.8], [r * 0.9, h * 0.58], [r * 1.05, h * 0.38], [0.01, h * 0.3]].reverse(), i % 3 ? dark : dark2, { c: [x, y, 0], mat: "matte", seg: 9 }));
   }
   for (let i = 0; i < 24; i++) {      // and a few down the far end, so the field does not stop at a cliff
-    const y = SC.y0 + 30 + (i / 24) * (SC.y1 - SC.y0 - 60), x = SC.x1 - 10 - hash(i, 9) * 16, h = 10 + hash(i, 8) * 8, r = 2.2 + hash(i, 7) * 1.4;
+    const y = SC.ny0 + 30 + (i / 24) * (SC.ny1 - SC.ny0 - 60), x = SC.nx1 + 180 - hash(i, 9) * 16, h = 10 + hash(i, 8) * 8, r = 2.2 + hash(i, 7) * 1.4;
     out.push(cyl(x, y, 0.42, 0, h * 0.35, trunk, 8));
     out.push(lathe([[0.01, h], [r * 0.55, h * 0.8], [r * 0.9, h * 0.58], [r * 1.05, h * 0.38], [0.01, h * 0.3]].reverse(), dark, { c: [x, y, 0], mat: "matte", seg: 9 }));
+  }
+  // pine woods further off, in clumps, all round the field
+  for (let i = 0; i < 320; i++) {
+    // the far tree line carried on both ways, and a few stands off at the ends
+    const x = i < 300 ? (i % 2 ? SC.x0 + 10 + h01(i, 22) * (SC.nx0 - SC.x0 - 20) : SC.nx1 + 200 + h01(i, 22) * (SC.x1 - SC.nx1 - 210)) : (i % 2 ? SC.x0 + 20 : SC.x1 - 20) + (h01(i, 21) - 0.5) * 30, y = i < 300 ? SC.ny0 + 8 + h01(i, 23) * 22 : SC.ny0 + h01(i, 25) * (SC.y1 - SC.ny0 - 60);
+    const h = 11 + h01(i, 26) * 9, r = 2.4 + h01(i, 27) * 1.6;
+    out.push(cyl(x, y, 0.45, 0, h * 0.35, trunk, 6));
+    out.push(lathe([[0.01, h], [r * 0.55, h * 0.8], [r * 0.9, h * 0.58], [r * 1.05, h * 0.38], [0.01, h * 0.3]].reverse(), i % 2 ? dark : dark2, { c: [x, y, 0], mat: "matte", seg: 7 }));
   }
   return out;
 }
@@ -1610,17 +1658,20 @@ function setLight(fire) {
 // Each cell lifts (density of air - density of its gas) x its volume x g, at its middle. Gravity at her centre of mass. Air
 // pushes back on every slice of her that moves sideways through it (drag coefficient 1 on her width), and she drags the air
 // along with her (added mass). The field pushes up where she touches it; past what the frame can take, the frame folds.
-const KC = 2.6e5, CC = 1.6e5, MU = 0.5, FCRUSH = 1.3e5, FCRUSH_HOT = 2.4e4, CRUSH_MAX = 1.2;      // past 60% of her height folded, the wreckage jams solid
+const KC = 4e5, CC = 6e4, MU = 0.5, FCRUSH = 3.2e5, FCRUSH_HOT = 2.4e4, CRUSH_MAX = 1.2;      // past 60% of her height folded, the wreckage jams solid
 const S = {};
 let BODY = null;      // the rigid body being flown: all of her, or only the bow once her back has broken
 const BOW_X = -10, CAR_H = 60;      // her nose just short of the mast, the control car about 60 m up (German inquiry)
+let START_H = CAR_H;                // where this run starts: the night's 60 m, or anywhere up to cruising height
+const CRUSHQ = [];                  // where the frame folded this step, for the wreckage
+const MASTS = { bend: 0, dir: 1, hit: false };
 function newShip(gasId) {
   const gas = GAS[gasId];
   BODY = bodyOf(SHIP.L + 1);
-  Object.assign(S, { brk: null, gas, t: 0, X: BOW_X + BODY.xg, Z: CAR_H + rRaw(46) + 3.4 + BODY.hg, th: 0, vx: 0, vz: 0, w: 0, g: new Float32Array(16).fill(SHIP.FILL),
+  Object.assign(S, { brk: null, gas, t: 0, X: BOW_X + BODY.xg - (START_H > 80 ? 120 : 0), Z: START_H + rRaw(46) + 3.4 + BODY.hg, munk: 0, bail: false, hardBreak: false, th: 0, vx: 0, vz: 0, w: 0, g: new Float32Array(16).fill(SHIP.FILL),
     lost: new Float32Array(16), fire: null, sparkAt: -1, ground: false, landed: false, impactV: 0, tailDown: false, jet: -1, bowDown: -1, events: [], rest: 0, implode: gasId === "vac" ? 0.0001 : 0,
     pool: { r: 0, v: 0, lit: -1, x: 0, y: 0 }, heavyLeak: 0, lightLeak: 0, maxSink: 0, warned: false, realRun: false, done: false });
-  DEF.crush.fill(0); DEF.slump.fill(0); DEF.imp.fill(0); BURN.at.fill(1e9); BURN.active = false; HEAT.fill(0); finCrush = 0;
+  DEF.crush.fill(0); DEF.slump.fill(0); DEF.imp.fill(0); CRUSHQ.length = 0; MASTS.bend = 0; MASTS.hit = false; MASTS.rip = 0; BURN.at.fill(1e9); BURN.active = false; HEAT.fill(0); finCrush = 0;
 }
 const HEAT = new Float32Array(NST);
 let finCrush = 0;
@@ -1642,22 +1693,26 @@ function physStep(dt) {
   const push = (s, h, fx, fz) => { const J = jac(F, s, h); Fx += fx; Fz += fz; Tq += fx * J[0] + fz * J[1]; };
   // lift, cell by cell
   for (const C of CELLS) { if (C.sc >= sMax) continue; const b = (RHO_AIR - S.gas.rho) * C.cap * S.g[C.c] * G; if (b !== 0) push(C.sc, 0, 0, b); }
+  // water dropped: that much less weight where the tanks were
+  if (CTRL.ballast > 0 && BALLAST_AT < sMax) push(BALLAST_AT, -0.88 * RS[Math.round(BALLAST_AT / DS)], 0, CTRL.ballast * G);
+  const AE = flyForces(F, push, sMax); Tq += AE.M;
   // the air: drag on each slice moving sideways through it, a little end-on
   let sumCov = 0;
   for (let k = 2; k < NST - 1; k += 4) {
     if (STA[k] >= sMax) break;
-    const s = STA[k], J = jac(F, s, 0), vxp = S.vx + S.w * J[0], vzp = S.vz + S.w * J[1], vn = vxp * F.u[0] + vzp * F.u[1];
+    const s = STA[k], J = jac(F, s, 0), vxp = S.vx - CTRL.wind[0] + S.w * J[0], vzp = S.vz - CTRL.wind[1] + S.w * J[1], vn = vxp * F.u[0] + vzp * F.u[1];
     const A = 2 * RS[k] * DS * 4 * COVER[k], d = -0.5 * RHO_AIR * 1.0 * A * Math.abs(vn) * vn; sumCov += COVER[k];
     push(s, 0, d * F.u[0], d * F.u[1]);
   }
-  { const va = S.vx * F.f[0] + S.vz * F.f[1], d = -0.5 * RHO_AIR * 0.06 * Math.PI * SHIP.R * SHIP.R * Math.abs(va) * va; Fx += d * F.f[0]; Fz += d * F.f[1]; }
+  { const va = (S.vx - CTRL.wind[0]) * F.f[0] + (S.vz - CTRL.wind[1]) * F.f[1], d = -0.5 * RHO_AIR * 0.06 * Math.PI * SHIP.R * SHIP.R * Math.abs(va) * va; Fx += d * F.f[0]; Fz += d * F.f[1]; }
+  finForces(F, push, jac, sMax, AE);
   // the field
   let touching = false;
-  const contact = (s, h, cap, onCrush) => {
-    const p = toWorld(F, s, h); if (p[1] >= 0) return 0;
-    const J = jac(F, s, h), vz = S.vz + S.w * J[1], vx = S.vx + S.w * J[0], d = -p[1];
+  const contact = (s, h, cap, onCrush, floor) => {
+    const p = toWorld(F, s, h), fl = floor || 0; if (p[1] >= fl) return 0;
+    const J = jac(F, s, h), vz = S.vz + S.w * J[1], vx = S.vx + S.w * J[0], d = fl - p[1];
     let fn = KC * d - CC * vz; if (fn <= 0) return 0;
-    if (fn > cap && onCrush && onCrush((fn - cap) / KC) !== false) fn = cap;
+    if (fn > cap && onCrush && onCrush((fn - cap) / KC, vz, vx, p) !== false) fn = cap;
     touching = true;
     push(s, h, -MU * fn * vx / (Math.abs(vx) + 0.3), fn);
     return fn;
@@ -1667,16 +1722,22 @@ function physStep(dt) {
     if (STA[k] >= sMax) break;
     const r = RS[k], heat = HEAT[k], cap = heat > 0.4 ? FCRUSH_HOT : FCRUSH, j0 = NSIDE / 2;
     // the bottom, and the side that is lowest when she is pitched hard (her nose or tail end)
-    const ph = hullPt(k, j0); const fn = contact(STA[k], ph[2], cap, (dz) => { if (DEF.crush[k] >= CRUSH_MAX * RS[k]) return false; for (let q = k - 2; q <= k + 2; q++) if (q >= 0 && q < NST) DEF.crush[q] = Math.min(CRUSH_MAX * RS[q], DEF.crush[q] + dz * (q === k ? 1 : 0.6)); });
+    const ph = hullPt(k, j0); const fn = contact(ph[0], ph[2], cap, (dz, vz) => { if (DEF.crush[k] >= CRUSH_MAX * RS[k]) return false; for (let q = k - 2; q <= k + 2; q++) if (q >= 0 && q < NST) DEF.crush[q] = Math.min(CRUSH_MAX * RS[q], DEF.crush[q] + dz * (q === k ? 1 : 0.6)); CRUSHQ.push([k, dz, vz]); });
     if (STA[k] > 180) tailF += fn;
   }
   // the lower fin's edge, which folds easily
   if (!S.brk) for (let s = FIN.tip0; s <= FIN.s2; s += 5) { const h = -(rRaw(s) - 0.4 + FIN.span * (s > FIN.s1 ? 0.6 : 1) * (1 - finCrush)); tailF += contact(s, h, 3e4, (dz) => { finCrush = Math.min(0.92, finCrush + dz / FIN.span); }); }
   // the very nose and the very tail
-  contact(1.5, 0, 1e5, null); if (!S.brk) contact(SHIP.L - 1, 0, 1e5, null);
+  // the nose, end on into the field: past what the bow frame takes, it concertinas (60 m at most)
+  // (only when she is going in nose first: falling flat, the nose just rides down with the rest of her)
+  contact(DEF.tele + 1.5, 0, 3e5, (dz, vz, vx) => { const sp = Math.hypot(vz, vx), vf = vx * F.f[0] + vz * F.f[1]; if (DEF.tele >= 60 || sp < 2 || vf < 0.55 * sp) return false; DEF.tele = Math.min(60, DEF.tele + dz * 1.6); CRUSHQ.push([0, dz * 1.6, sp]); });
+  mastContact(F, contact, push, dt);
+  if (!S.brk) contact(SHIP.L - 1, 0, 1e5, null);
   else { const kb = Math.round(sMax / DS); contact(sMax - 1, -RS[kb] + DEF.crush[kb], 4e6, null); contact(sMax - 1, 0, 4e6, null); }
   // integrate, with the air she carries along: lots of it moving sideways, hardly any moving end on
-  const cov = sumCov / Math.max(1, Math.ceil((Math.min(NST, sMax / DS) - 3) / 4)), mN = BODY.M + BODY.maN * cov, mA = BODY.M + BODY.maA * cov, I = BODY.I + BODY.Ia * cov;
+  // the gas has mass too, and it has to be moved along with her: 16 t of hydrogen, or over 1,100 t of sulphur hexafluoride
+  let mG = 0, IG = 0; for (const C of CELLS) { if (C.sc >= sMax) continue; const m = S.gas.rho * C.cap * S.g[C.c]; mG += m; IG += m * ((C.sc - BODY.xg) * (C.sc - BODY.xg) + 0.25 * RS[Math.round(C.sc / DS)] ** 2); }
+  const cov = sumCov / Math.max(1, Math.ceil((Math.min(NST, sMax / DS) - 3) / 4)), Mb = BODY.M + mG - (BALLAST_AT < sMax ? CTRL.ballast : 0), mN = Mb + BODY.maN * cov, mA = Mb + BODY.maA * cov, I = BODY.I + IG + BODY.Ia * cov;
   const fF = Fx * F.f[0] + Fz * F.f[1], fU = Fx * F.u[0] + Fz * F.u[1];
   const ax = (fF / mA) * F.f[0] + (fU / mN) * F.u[0], az = (fF / mA) * F.f[1] + (fU / mN) * F.u[1];
   S.vx += ax * dt; S.vz += az * dt; S.w += (Tq / I) * dt;
@@ -1686,8 +1747,29 @@ function physStep(dt) {
   if (tailF > 4e4 && S.fire && !S.tailDown) { S.tailDown = true; ev("tailDown"); }
   return touching;
 }
+// the mooring mast: a 22 m steel tower with a cone on top. If she comes down on it or drives into it, its top goes through the
+// cover and into a cell, and is caught in her: it goes where she goes, so the tower is dragged over and folds at its foot, ripping
+// along her underside as it goes. Folding a steel tower takes some doing: 0.4 MN against her while it bends (ours)
+function mastContact(F, contact, push, dt) {
+  if (MASTS.bend > 1.45) return;
+  const L = MAST.h + 3.2, top = L * Math.cos(MASTS.bend), mx = MAST.x + L * Math.sin(MASTS.bend) * MASTS.dir;
+  for (let k = 1; k < NST - 1; k++) {
+    if (STA[k] >= BODY.sMax) break;
+    const ph = hullPt(k, NSIDE / 2), p = toWorld(F, ph[0], ph[2]); if (Math.abs(p[0] - mx) > 1.2 || p[1] > top || p[1] < -2) continue;
+    const J = jac(F, ph[0], ph[2]), vx = S.vx + S.w * J[0];
+    if (!MASTS.hit) { MASTS.hit = true; MASTS.dir = vx < 0 ? -1 : 1; S.events.push({ name: "mast", t: S.t }); if (S.gas.id !== "vac") punch(ph[0], Math.PI, 9, "mast"); }
+    if (vx * MASTS.dir > 0.05) { MASTS.bend = Math.min(1.5, MASTS.bend + Math.abs(vx) * dt / L); push(ph[0], ph[2], -MASTS.dir * 4e5, 0); }
+    // where the top is inside her, the cover is ripped open
+    for (let dj = -2; dj <= 2; dj++) { const id = Math.min(NST - 2, k) * NSIDE + ((NSIDE / 2 + dj + NSIDE) % NSIDE); if (!DEF.tear[id]) { DEF.tear[id] = 1; MASTS.rip = (MASTS.rip || 0) + 1; } }
+    if (Math.random() < Math.abs(vx) * dt * 0.8) S.events.push({ name: "mastRip", t: S.t, p: [p[0], 0, Math.max(1, p[1])] });
+    // deep in, it meets the keel and the walkway, and pushes back up
+    if (top - p[1] > 9) contact(ph[0], ph[2] + 9, 6e5, (dz) => { MASTS.bend = Math.min(1.5, MASTS.bend + dz / 4); }, top);
+    break;
+  }
+}
 // gas the crushing squeezes out, and the gas lost to fire
 function gasStep(dt) {
+  holeLeak(dt);
   for (const C of CELLS) {
     let fr = 0, n = 0; const k0 = Math.ceil(C.s0 / DS), k1 = Math.floor(C.s1 / DS);
     for (let k = k0; k <= k1; k++) { fr += segFrac(RS[k], DEF.crush[k]) + 0.8 * DEF.slump[k] * (1 - segFrac(RS[k], DEF.crush[k])); n++; }
@@ -1754,6 +1836,206 @@ function aftStep(dt) {
   }
   if (tail[2] > 0.5) B.Maft[11] -= Math.min(tail[2], dt * 6);
 }
+// ===================== flying her: engines, elevators, ballast, valves, weather, holes =====================
+// Engines: four Daimler-Benz DB 602 diesels, 900 hp each continuous and reversible, turning 6 m pusher propellers. Thrust is
+// power times a propeller efficiency of 0.75 (ours) over airspeed, capped at standstill by what a 6 m propeller can push
+// with that power (momentum theory). With the end-on drag the sums already use, flat out comes to about 125 km/h: she did
+// 122 to 135. The elevators and fins: areas and lift slopes are our estimates. Munk's moment is real: a long body in a
+// flow at an angle is turned further across it, so an airship always wants to go broadside and the fins have to fight it.
+const CTRL = { thr: 0, elev: 0, valve: 0, ballast: 0, BALLAST0: 21900, wind: [0, 0], gust: null, holes: [], bolt: null, fly: false };
+const ENGINE = { P: 671000, eta: 0.75, D: 6.0, at: 134 };
+const T_STATIC = Math.pow(ENGINE.eta * ENGINE.P, 2 / 3) * Math.pow(2 * RHO_AIR * Math.PI * ENGINE.D * ENGINE.D / 4, 1 / 3);      // N per engine
+// the horizontal fins, about 760 m² between them; low and stubby, so about 1 of lift per radian. The elevators swing 25 degrees
+const FINS = { S: 760, CLa: 1.0, at: 222, Se: 760, CLd: 1.0, eAt: 236, DMAX: 25 * Math.PI / 180 };
+const MUNK = 0.85;     // k2 - k1 for a body about six times as long as it is wide (Lamb's coefficients)
+// the elevator man: Zeppelins had one, at his own wheel, holding whatever angle he was ordered. He can only do what the
+// elevators can: slow, they do almost nothing
+const ORDER_MAX = 15 * Math.PI / 180;
+const elevatorMan = () => clamp(3.5 * (CTRL.elev * ORDER_MAX - S.th) - 30 * S.w, -1, 1);
+const VALVE_Q = 25;    // m³/s per cell with its valve open: ours
+const BALLAST_AT = SHIP.L - 77;      // the night's drops were at frame 77, which is 77 m from her stern
+function airVel() { return [S.vx - CTRL.wind[0], S.vz - CTRL.wind[1]]; }
+function flyForces(F, push, sMax) {
+  const [ax, az] = airVel(), va = ax * F.f[0] + az * F.f[1], vn = ax * F.u[0] + az * F.u[1], V2 = va * va + vn * vn, q = 0.5 * RHO_AIR * V2;
+  // engines (their cars may have been torn off)
+  let n = 0; for (const e of ENG) if (!e.gone) n++;
+  if (CTRL.thr !== 0 && n && !S.fire) {
+    const tPer = Math.min(ENGINE.eta * ENGINE.P * Math.abs(CTRL.thr) / Math.max(1, Math.abs(va)), T_STATIC * Math.abs(CTRL.thr)) * (CTRL.thr < 0 ? 0.55 : 1), T = Math.sign(CTRL.thr) * tPer * n;
+    const kE = Math.round(ENGINE.at / DS); push(ENGINE.at, -0.78 * RS[kE] - 2.5, T * F.f[0], T * F.f[1]);
+  }
+  if (V2 > 1) {
+    // Munk: turns her further across the flow
+    const al = Math.atan2(-vn, va), M = q * SHIP.VOL * (sMax / SHIP.L) * MUNK * Math.sin(2 * al);
+    S.munk = M; return { M, va, vn, q };
+  }
+  S.munk = 0; return { M: 0, va, vn, q };
+}
+// the fins and elevators sit at her tail: lift against the local cross-flow there, and the elevator's push
+function finForces(F, push, jac, sMax, aero) {
+  if (sMax < FINS.at || finCrush > 0.6) return 0;
+  const J = jac(F, FINS.at, 0), [ax, az] = airVel(), vxp = ax + S.w * J[0], vzp = az + S.w * J[1], va = vxp * F.f[0] + vzp * F.f[1], vnF = vxp * F.u[0] + vzp * F.u[1];
+  let f = -0.5 * RHO_AIR * FINS.S * FINS.CLa * Math.abs(va) * vnF;
+  f = clamp(f, -2.5e6, 2.5e6);
+  push(FINS.at, 0, f * F.u[0], f * F.u[1]);
+  // elevator up (+) pushes the tail down, so the nose comes up; it works backwards when she is going backwards
+  const de = S.fire || (S.ground && S.rest > 0.5) || Math.abs(va) < 1 ? 0 : elevatorMan(); S.elevD = de;
+  const fe = -0.5 * RHO_AIR * va * Math.abs(va) * FINS.Se * FINS.CLd * de * FINS.DMAX;
+  push(FINS.eAt, 0, fe * F.u[0], fe * F.u[1]);
+  return f;
+}
+// gusts: a sudden wind along her, or a downdraught out of a storm cloud. Ours, for size: 12 m/s and 15 m/s, building and dying over seconds
+function windStep(dt) {
+  const g = CTRL.gust; let w = [0, 0];
+  if (g) { const t = S.t - g.t0, env = t < 0 ? 0 : t < 3 ? sstep(0, 3, t) : t < g.len - 3 ? 1 : sstep(g.len, g.len - 3, t); w = [g.w[0] * env, g.w[1] * env]; if (t > g.len) CTRL.gust = null; }
+  CTRL.wind = w;
+}
+// gas out of a hole: as fast as the pressure on it drives it. The gas in a slack cell is at the outside pressure at its own
+// lowest level; going up from there the pressure inside falls more slowly than outside, so the top of a cell of hydrogen
+// pushes out at (air - gas density) x g x height. A heavy gas pushes out at the bottom instead.
+function holeLeak(dt) {
+  for (const H of CTRL.holes) {
+    const C = CELLS[H.c], k = clamp(Math.round(H.s / DS), 0, NST - 1), r = RS[k], f = clamp(S.g[C.c], 0, 1), hh = r * Math.cos(H.a), d = S.gas.rho - RHO_AIR;
+    if (S.gas.id === "vac" || f <= 0) { H.q = 0; continue; }
+    let head = 0;
+    if (d < 0) { const hb = r * (1 - 2 * f); head = Math.max(0, hh - hb); } else { const ht = r * (2 * f - 1); head = Math.max(0, ht - hh); }
+    const dp = Math.abs(d) * G * head, Q = 0.6 * H.A * Math.sqrt((2 * dp) / Math.max(0.05, S.gas.rho));
+    H.q = Q; const dv = Math.min(S.g[C.c] * C.cap, Q * dt); S.g[C.c] -= dv / C.cap;
+    if (d < 0) S.lightLeak += dv; else S.heavyLeak += dv;
+  }
+  if (CTRL.valve > 0 && !S.fire) for (const C of CELLS) { if (S.gas.rho < RHO_AIR) { const dv = Math.min(S.g[C.c] * C.cap, VALVE_Q * dt); S.g[C.c] -= dv / C.cap; S.lightLeak += dv; } }
+}
+function punch(s, a, A, why) {
+  const c = cellOf(s); if (s < CB[0] || s > CB[16]) return null;
+  const H = { c, s, a, A, q: 0, why, t: S.t };
+  CTRL.holes.push(H);
+  // the cover goes where the hole is
+  const k = clamp(Math.round(s / DS), 0, NST - 2), j = ((Math.round((a / (Math.PI * 2)) * NSIDE) % NSIDE) + NSIDE) % NSIDE, w = Math.max(1, Math.round(Math.sqrt(A) / 1.8));
+  for (let dk = -w; dk <= w; dk++) for (let dj = -w; dj <= w; dj++) { const kk = k + dk, jj = (j + dj + NSIDE) % NSIDE; if (kk >= 0 && kk < NST - 1 && Math.hypot(dk, dj) <= w + 0.3) DEF.tear[kk * NSIDE + jj] = 1; }
+  skinRev++;
+  return H;
+}
+// ===================== what comes off her when she hits something =====================
+// Engine cars, the control car and the side fins tear away as rigid bodies of their own: they keep the speed they had, tumble,
+// bounce (a quarter of the speed back) and slide (friction 0.6) until they stop. Torn-off girders, shredded cover and clods of
+// the field fly out wherever the frame is folding, and the field keeps the gouges. Restitution and friction are ours.
+const WRECK = { bodies: [], shards: [], scraps: [], scars: [], scarRev: 0, sideFins: false, carGone: false };
+// a rigid body: p (its middle, world), v, R (3x3), w (world), mass, a scalar inertia, the corners it touches the ground with
+function rigidFrom(Mship, cLocal, corners, m, key, parts, extra) {
+  const p = mApply(Mship, cLocal), R = [Mship[0], Mship[1], Mship[2], Mship[3], Mship[4], Mship[5], Mship[6], Mship[7], Mship[8]];
+  let r2 = 0; for (const q of corners) r2 += (q[0] - cLocal[0]) ** 2 + (q[1] - cLocal[1]) ** 2 + (q[2] - cLocal[2]) ** 2; r2 /= corners.length;
+  const b = Object.assign({ p, v: [0, 0, 0], R, w: [0, 0, 0], m, I: m * r2 * 0.6, c: cLocal, corners, key, parts, rest: 0, t: S.t }, extra || {});
+  WRECK.bodies.push(b); return b;
+}
+const rot = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function bodyStep(b, dt) {
+  if (b.rest > 1.5) return;
+  b.v[2] -= G * dt;
+  const dragK = Math.exp(-0.05 * dt); b.v = b.v.map((x) => x * dragK); b.w = b.w.map((x) => x * Math.exp(-0.4 * dt));
+  for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt;
+  // R += [w]x R dt, then square it up again
+  const W = b.w, R = b.R, dR = (r0, r1, r2) => [W[1] * r2 - W[2] * r1, W[2] * r0 - W[0] * r2, W[0] * r1 - W[1] * r0];
+  for (let c = 0; c < 3; c++) { const col = [R[c], R[3 + c], R[6 + c]], d = dR(col[0], col[1], col[2]); R[c] += d[0] * dt; R[3 + c] += d[1] * dt; R[6 + c] += d[2] * dt; }
+  { const x = gNorm([R[0], R[3], R[6]]); let y = [R[1], R[4], R[7]]; const dp = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = gNorm([y[0] - dp * x[0], y[1] - dp * x[1], y[2] - dp * x[2]]); const z = cross3(x, y); b.R = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; }
+  // the field: an impulse at each corner that is in it
+  let touching = false;
+  for (const q of b.corners) {
+    const r = rot(b.R, [q[0] - b.c[0], q[1] - b.c[1], q[2] - b.c[2]]), z = b.p[2] + r[2]; if (z >= 0) continue;
+    touching = true; b.p[2] -= z * 0.6;
+    const vc = [b.v[0] + b.w[1] * r[2] - b.w[2] * r[1], b.v[1] + b.w[2] * r[0] - b.w[0] * r[2], b.v[2] + b.w[0] * r[1] - b.w[1] * r[0]];
+    if (vc[2] >= 0) continue;
+    const rn2 = cross3(r, [0, 0, 1]), kN = 1 / b.m + (rn2[0] ** 2 + rn2[1] ** 2 + rn2[2] ** 2) / b.I, j = (-(1 + 0.25) * vc[2]) / kN;
+    let imp = [0, 0, j];
+    const vt = [vc[0], vc[1], 0], vtl = Math.hypot(vt[0], vt[1]);
+    if (vtl > 1e-4) { const t = [vt[0] / vtl, vt[1] / vtl, 0], rt = cross3(r, t), kT = 1 / b.m + (rt[0] ** 2 + rt[1] ** 2 + rt[2] ** 2) / b.I, jt = Math.min(0.6 * j, vtl / kT); imp = [-t[0] * jt, -t[1] * jt, j]; }
+    for (let i = 0; i < 3; i++) b.v[i] += imp[i] / b.m;
+    const ti = cross3(r, imp); for (let i = 0; i < 3; i++) b.w[i] += ti[i] / b.I;
+    if (-vc[2] > 4) { for (let n = 0; n < 3; n++) dust([b.p[0] + r[0], b.p[1] + r[1], 0.5], [(rn() - 0.5) * 6, (rn() - 0.5) * 6, 1 + rn() * 3], 2 + rn() * 2); clods([b.p[0] + r[0], b.p[1] + r[1], 0.3], -vc[2] * 0.5, 3); scar(b.p[0] + r[0], b.p[1] + r[1], 3 + rn() * 3, 2 + rn() * 2, Math.atan2(b.v[1], b.v[0])); }
+  }
+  const sp = Math.hypot(b.v[0], b.v[1], b.v[2]) + Math.hypot(b.w[0], b.w[1], b.w[2]) * 3;
+  b.rest = touching && sp < 0.35 ? b.rest + dt : 0;
+}
+const bodyM = (b) => { const c = rot(b.R, b.c); return [b.R[0], b.R[1], b.R[2], b.R[3], b.R[4], b.R[5], b.R[6], b.R[7], b.R[8], b.p[0] - c[0], b.p[1] - c[1], b.p[2] - c[2]]; };
+// the bits that fly: girders (drawn as lines), shreds of cover (little flapping triangles), and clods of earth
+function shard(p, v) { if (WRECK.shards.length > 140) WRECK.shards.shift(); const L = 2 + rn() * 5, d = gNorm([rn() - 0.5, rn() - 0.5, rn() - 0.5]); WRECK.shards.push({ p: p.slice(), v, d, L, w: [(rn() - 0.5) * 8, (rn() - 0.5) * 8, (rn() - 0.5) * 8], t: 0, rest: false }); }
+function scrap(p, v) { if (WRECK.scraps.length > 160) WRECK.scraps.shift(); WRECK.scraps.push({ p: p.slice(), v, a: rn() * 6, s: 1.2 + rn() * 2.4, t: 0, ph: rn() * 6, col: PANEL_COL[(rn() * PANEL_COL.length) | 0] }); }
+function clods(p, vUp, n) { for (let i = 0; i < n; i++) spawn({ p: [p[0] + (rn() - 0.5) * 3, p[1] + (rn() - 0.5) * 3, p[2]], v: [(rn() - 0.5) * vUp, (rn() - 0.5) * vUp, vUp * (0.4 + rn() * 0.8)], max: 1.6 + rn(), r0: 0.5 + rn() * 0.6, r1: 0.45, kind: 0, col: lightTheme ? "#7a6a50" : "#3b3228", a: 0.95, buoy: -16, drag: 0.15 }); }
+function scar(x, y, len, wid, ang) { if (WRECK.scars.length > 90) WRECK.scars.shift(); WRECK.scars.push([x, y, len, wid, ang, rn()]); WRECK.scarRev++; }
+function shardStep(dt) {
+  for (const q of WRECK.shards) {
+    if (q.rest) continue; q.t += dt; q.v[2] -= G * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
+    const wd = q.w, a = Math.hypot(wd[0], wd[1], wd[2]) * dt; if (a > 0) { const ax = gNorm(wd), c = Math.cos(a), s = Math.sin(a), d = q.d, dot = ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2], cr = cross3(ax, d); q.d = [d[0] * c + cr[0] * s + ax[0] * dot * (1 - c), d[1] * c + cr[1] * s + ax[1] * dot * (1 - c), d[2] * c + cr[2] * s + ax[2] * dot * (1 - c)]; }
+    const zl = q.p[2] - Math.abs(q.d[2]) * q.L * 0.5; if (zl < 0) { q.p[2] -= zl; q.v = [q.v[0] * 0.35, q.v[1] * 0.35, Math.abs(q.v[2]) * 0.2]; q.w = q.w.map((x) => x * 0.4); if (Math.hypot(...q.v) < 0.6) { q.rest = true; q.d = gNorm([q.d[0], q.d[1], q.d[2] * 0.15]); q.p[2] = Math.abs(q.d[2]) * q.L * 0.5 + 0.1; } }
+  }
+  for (const q of WRECK.scraps) {
+    q.t += dt; if (q.p[2] <= 0.15) continue;
+    // cover is light and wide: it falls at a couple of metres a second, sliding and flapping as it goes
+    const k = Math.exp(-1.6 * dt); q.v[0] = WIND[0] + (q.v[0] - WIND[0]) * k; q.v[1] = WIND[1] + (q.v[1] - WIND[1]) * k; q.v[2] = -2.2 + (q.v[2] + 2.2) * k;
+    q.v[0] += Math.sin(q.t * 5 + q.ph) * 3 * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt; q.a += dt * (1.5 + Math.sin(q.t * 3 + q.ph)); if (q.p[2] < 0.15) q.p[2] = 0.15;
+  }
+}
+function wreckDraw(objs) {
+  for (const b of WRECK.bodies) objs.push({ cache: b.key, rev: 0, m: bodyM(b), parts: b.parts });
+  const girderCol = lightTheme ? "#6e757c" : "#9aa1a8";
+  for (const q of WRECK.shards) { const h = q.L / 2, a = [q.p[0] - q.d[0] * h, q.p[1] - q.d[1] * h, q.p[2] - q.d[2] * h], b = [q.p[0] + q.d[0] * h, q.p[1] + q.d[1] * h, q.p[2] + q.d[2] * h]; E.line(a, b, 2.2, girderCol, 0.95, false); }
+  if (WRECK.scraps.length) {
+    const T = [];
+    for (const q of WRECK.scraps) { const c = Math.cos(q.a), s = Math.sin(q.a), fl = q.p[2] > 0.2 ? 0.6 + 0.4 * Math.sin(q.t * 9 + q.ph) : 0.08, S2 = q.s; T.push([[q.p[0] + c * S2, q.p[1] + s * S2, q.p[2] + fl], [q.p[0] - s * S2 * 0.8, q.p[1] + c * S2 * 0.8, q.p[2] - fl * 0.5], [q.p[0] - c * S2 * 0.9, q.p[1] - s * S2 * 0.6, q.p[2] + 0.1]]); }
+    objs.push({ parts: [{ tris: T, col: SKIN, mat: "satin", metal: 0.25, rough: 0.5, two: true }] });
+  }
+  if (WRECK.scars.length) objs.push({ cache: "scars", rev: WRECK.scarRev, parts: () => [{ tris: WRECK.scars.flatMap(([x, y, L, w, a, n]) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + c * u - s * v, y + s * u + c * v, 0.06 + n * 0.02]; return [[P(-L, -w * 0.6), P(L, -w), P(L, w)], [P(-L, -w * 0.6), P(L, w), P(-L, w * 0.6)]]; }), col: lightTheme ? "#6f6249" : "#221d17", mat: "matte", flat: true }] });
+}
+// where the frame folded this step: throw out girders and cover in proportion, and gouge the field
+function crushFx(F, Mfor, k, dz, vImp) {
+  const sp = Math.abs(vImp);
+  if (sp < 1.5 || dz < 0.002) return;
+  const s = STA[k], hp = hullPt(k, NSIDE / 2), p = mApply(Mfor(s), hp), n = Math.min(6, dz * 6 + sp * 0.15);
+  const vs = [S.vx, 0, S.vz];
+  for (let i = 0; i < n; i++) {
+    if (rn() < 0.12 * sp / 6) shard([p[0] + (rn() - 0.5) * 6, (rn() - 0.5) * RS[k] * 1.6, Math.max(1, p[2] + rn() * 4)], [vs[0] * 0.5 + (rn() - 0.5) * sp, (rn() - 0.5) * sp * 1.2, sp * (0.3 + rn() * 0.6)]);
+    if (rn() < 0.2 * sp / 6) scrap([p[0] + (rn() - 0.5) * 8, (rn() - 0.5) * RS[k] * 1.8, Math.max(1, p[2] + rn() * 6)], [vs[0] * 0.5 + (rn() - 0.5) * 4, (rn() - 0.5) * 6, 2 + rn() * sp * 0.4]);
+    if (rn() < 0.3) dust([p[0] + (rn() - 0.5) * 8, (rn() - 0.5) * RS[k] * 2, 1], [(rn() - 0.5) * 6, (rn() - 0.5) * 10, 1 + rn() * 3], 3 + rn() * 4);
+  }
+  if (sp > 4) clods([p[0], (rn() - 0.5) * RS[k], 0.5], sp * 0.45, Math.min(5, 1 + sp * 0.2));
+  if (rn() < 0.5) scar(p[0] + (rn() - 0.5) * 4, (rn() - 0.5) * RS[k] * 0.9, 2 + dz * 6 + Math.abs(S.vx) * 0.4, 1 + rn() * 2, Math.atan2(0.02, 1) + (rn() - 0.5) * 0.2);
+  // the cover tears where it folds hardest
+  if (DEF.crush[k] > 0.18 * RS[k]) for (let t = 0; t < 2 + sp * 0.3; t++) { const jj = (NSIDE / 2 + Math.round((rn() - 0.5) * NSIDE * (0.3 + DEF.crush[k] / RS[k] * 0.5)) + NSIDE) % NSIDE, kk = clamp(k + Math.round((rn() - 0.5) * 6), 0, NST - 2); DEF.tear[kk * NSIDE + jj] = 1; }
+}
+// does anything hung under her hit the field hard enough to come off?
+function tearOff(F, Mfor) {
+  ENG.forEach((e, i) => {
+    if (e.gone) return;
+    const k = Math.round(e.s / DS), M = Mfor(e.s), cz = mApply(M, [e.s, e.y, e.h - 1.6 + dropAt(k, e.h)])[2], J = jac(F, e.s, e.h), vz = S.vz + S.w * J[1], vx = S.vx + S.w * J[0];
+    if (cz < 0.4 && Math.hypot(vx, vz) > 5 || DEF.crush[k] > 0.5 * RS[k]) {
+      e.gone = true; const c = [e.s, e.y, e.h], co = [[e.s - 3.5, e.y, e.h - 1.6], [e.s + 6, e.y, e.h - 1.6], [e.s - 3.5, e.y, e.h + 1.6], [e.s + 6, e.y, e.h + 1.6], [e.s + 1, e.y - 1.6, e.h], [e.s + 1, e.y + 1.6, e.h], [e.s + 6.2, e.y, e.h + 3], [e.s + 6.2, e.y, e.h - 3]];
+      const b = rigidFrom(mMul(M, mT(0, 0, dropAt(k, e.h))), c, co, MASS.liftH2 * 0.0125, "engW" + i, () => engineParts(e), { prop: e });
+      b.v = [vx + (rn() - 0.5) * 3, e.side * (2 + rn() * 3), Math.max(1.5, -vz * 0.3)]; b.w = [(rn() - 0.5) * 1.5, (rn() - 0.5) * 1.5, (rn() - 0.5) * 2];
+      for (let n = 0; n < 6; n++) shard(mApply(M, [e.s, e.y * 0.6, e.h + 2]), [vx + (rn() - 0.5) * 6, (rn() - 0.5) * 6, 2 + rn() * 4]);
+      S.events.push({ name: "carOff", t: S.t, what: "eng" });
+    }
+  });
+  if (!WRECK.carGone) {
+    const k = Math.round(46 / DS), M = Mfor(46), bz = mApply(M, [46, 0, -rRaw(46) - 3.3 + dropAt(k, -rRaw(46))])[2], J = jac(F, 46, -rRaw(46)), vz = S.vz + S.w * J[1], vx = S.vx + S.w * J[0];
+    if (bz < 0.3 && Math.hypot(vx, vz) > 6.5) {
+      WRECK.carGone = true; const h0 = -rRaw(46) - 1.2, co = [[38, -1.9, h0 - 2], [54, -1.9, h0 - 2], [38, 1.9, h0 - 2], [54, 1.9, h0 - 2], [40, 0, h0 + 1.6], [52, 0, h0 + 1.6]];
+      const b = rigidFrom(M, [46, 0, h0], co, MASS.liftH2 * 0.008, "carW", () => carParts("car"));
+      b.v = [vx * 0.6, (rn() - 0.5) * 2, Math.max(1, -vz * 0.25)]; b.w = [(rn() - 0.5) * 0.6, 0.5 * Math.sign(vx || 1), (rn() - 0.5) * 0.8];
+      S.events.push({ name: "carOff", t: S.t, what: "car" });
+    }
+  }
+}
+// the side fins: they snap off when her tail comes down hard
+function finsOff(F, Mt, vTail) {
+  if (WRECK.sideFins || vTail < 12) return;
+  WRECK.sideFins = true;
+  for (const sg of [1, -1]) {
+    const yy = sg * (rRaw(225) + 6), co = [[FIN.s0, sg * rRaw(FIN.s0), 0], [FIN.s2, sg * 2, 0], [FIN.tip0, yy + sg * 6, 0], [FIN.s2, yy + sg * 3, 0], [FIN.s1, yy, 0.9], [FIN.s1, yy, -0.9]];
+    const b = rigidFrom(Mt, [225, yy, 0], co, 4000, "finW" + sg, () => finParts(sg > 0 ? "stb" : "port"));
+    b.v = [S.vx + (rn() - 0.5) * 3, sg * (3 + rn() * 4), 2 + rn() * 3]; b.w = [sg * (1 + rn()), (rn() - 0.5), (rn() - 0.5) * 2];
+  }
+  S.events.push({ name: "finsOff", t: S.t });
+}
+function wreckReset() { WRECK.bodies.length = 0; WRECK.shards.length = 0; WRECK.scraps.length = 0; WRECK.scars.length = 0; WRECK.scarRev++; WRECK.sideFins = false; WRECK.carGone = false; for (const e of ENG) e.gone = false; DEF.tele = 0; DEF.tear.fill(0); CTRL.holes.length = 0; CTRL.gust = null; CTRL.wind = [0, 0]; CTRL.bolt = null; CTRL.ballast = 0; CTRL.valve = 0; }
 
 // ===================== flame, smoke, embers, dust, and gas you would not normally see =====================
 const PARTS = [];
@@ -1853,7 +2135,7 @@ function newCow() { Object.assign(COW, { crater: null, mode: "nose", p: [0, 0, 0
 // her matrix on the nose: on top of the hull at COW_AT, tilted to the slope there, facing forward. Her x is the ship's -s
 function cowOnNose(Ms) {
   const a = Math.atan(dR(COW_AT)) + 0.06, h0 = rRaw(COW_AT) - 0.45;
-  return mMul(Ms, mMul(mT(COW_AT, 0, h0), mMul([Math.cos(a), 0, -Math.sin(a), 0, 1, 0, Math.sin(a), 0, Math.cos(a), 0, 0, 0], [-COW_S, 0, 0, 0, -COW_S, 0, 0, 0, COW_S, 0, 0, 0])));
+  return mMul(Ms, mMul(mT(teleS(COW_AT), 0, h0 * (DEF.tele > 0 ? 0.9 : 1)), mMul([Math.cos(a), 0, -Math.sin(a), 0, 1, 0, Math.sin(a), 0, Math.cos(a), 0, 0, 0], [-COW_S, 0, 0, 0, -COW_S, 0, 0, 0, COW_S, 0, 0, 0])));
 }
 const cowFree = () => mMul(mT(COW.p[0], COW.p[1], COW.p[2]), mMul(mRz(COW.yaw), mMul(mRy(COW.pitch), mMul(mRx(COW.roll), mS(COW_S)))));
 function cowStep(dt, Ms, shipInfo) {
@@ -1861,7 +2143,7 @@ function cowStep(dt, Ms, shipInfo) {
   if (C.mode === "nose") {
     const M = cowOnNose(Ms), p = mApply(M, [0, 0, 0]);
     // the ship is falling and there is room under her: off she goes, and out come the chutes
-    if (!S.fire && shipInfo.sink > 5 && p[2] > 34) {
+    if (!S.fire && ((shipInfo.sink > 5 && CTRL.thr === 0) || S.bail) && p[2] > 22) {
       C.mode = "jump"; C.t0 = S.t; C.p = p; const tc = E.cam().t, tl = Math.hypot(tc[0], tc[1]) || 1; C.v = [shipInfo.v[0] - 3 + (tc[0] / tl) * 7, shipInfo.v[1] + (tc[1] / tl) * 7, shipInfo.v[2] + 5];
       const fw = [M[0], M[3]], l = Math.hypot(fw[0], fw[1]) || 1; C.yaw = Math.atan2(fw[1] / l, fw[0] / l); C.pitch = 0.2; ev("jump");
     }
@@ -1983,11 +2265,93 @@ function gasText(gas) {
   const lift = grossLiftFull(gas), net = lift - MASS.M;
   return fill(D.TXT["g_" + gas.id], { LIFT: tOf(lift), MASS: tOf(MASS.M), NET: tOf(net), HEAVY: tOf(-lift) });
 }
+// ===================== playing with her: flying, weather, tapping, and following her about =====================
+const PLAY = { tap: "spark", saidEng: false, saidAstern: false, saidMunk: -99, saidTele: false, zoomed: false, pd: null, spray: 0, flash: 0, valveT: 0, valveLift0: 0 };
+const TOP_SPEED = Math.pow((4 * ENGINE.eta * ENGINE.P) / (0.5 * RHO_AIR * 0.06 * Math.PI * SHIP.R * SHIP.R), 1 / 3);
+const SIDE_AREA = STA.reduce((t, s, k) => t + 2 * RS[k] * DS, 0);
+// what the frame did this frame, gathered by station, so a hard hit throws out a fair amount of wreckage and no more
+function crushWork(F, matFor) {
+  if (!CRUSHQ.length) return;
+  const acc = new Map(); for (const [k, dz, v] of CRUSHQ) { const a = acc.get(k) || [0, 0]; a[0] += dz; a[1] = Math.max(a[1], Math.abs(v)); acc.set(k, a); if (STA[k] > 195) PLAY.tailV = Math.max(PLAY.tailV || 0, Math.abs(v)); }
+  CRUSHQ.length = 0;
+  for (const [k, a] of acc) crushFx(F, matFor, k, a[0], a[1]);
+  if (DEF.tele > 2 && !PLAY.saidTele) { PLAY.saidTele = true; tell(fill(D.TXT.tele, { L: fmt(DEF.tele) })); }
+}
+// a hard enough fall breaks her back where the frame folded worst, even with no fire
+function hardBreak(Ms) {
+  if (S.brk || S.fire || S.impactV < 13 || Math.abs(S.vx) > 6) return;
+  let best = -1, bk = 0; for (let k = Math.round(70 / DS); k < Math.round(175 / DS); k++) { const c = DEF.crush[k] / RS[k]; if (c > best) { best = c; bk = k; } }
+  if (best < 0.55) return;
+  const sB = CB[clamp(Math.round((STA[bk] - 5) / 14), 1, 15)], F = frameNow(), nb = bodyOf(sB), J = jac(F, nb.xg, nb.hg), cw = toWorld(F, nb.xg, nb.hg);
+  S.brk = { sB, kB: Math.round(sB / DS), Maft: Ms.slice(), t: S.t, fall: 0 }; S.vx += S.w * J[0]; S.vz += S.w * J[1]; S.X = cw[0]; S.Z = cw[1]; BODY = nb; ev("break");
+  for (let i = 0; i < 24; i++) shard(mApply(Ms, [sB, (rn() - 0.5) * 30, (rn() - 0.3) * 30]), [(rn() - 0.5) * 8, (rn() - 0.5) * 8, 3 + rn() * 8]);
+  tell(D.TXT.broke);
+}
+// the camera keeps her in the picture: it slides along with her, and climbs and pulls back when she is high
+const CAM0 = { x: BOW_X + MASS.xg, z: CAR_H + rRaw(46) + 3.4 };
+function camFollow(Ms) {
+  // a little slack round where she starts, then keep her in the middle, looking a couple of seconds ahead of where she is going
+  const c = mApply(Ms, [BODY.xg, 0, 0]), dx = c[0] - CAM0.x, slack = sstep(40, 110, Math.abs(dx)), ox = dx * slack + clamp(S.vx * 2.5, -90, 90) * slack, dz = c[2] - CAM0.z;
+  E.goal.off = [ox, 0, Math.max(0, dz) * 0.62]; E.goal.offK = 0.08;
+  if (dz > 40) { E.goal.zoom = clamp(1 / (1 + (dz - 40) / 190), 0.42, 1); PLAY.zoomed = true; } else if (PLAY.zoomed) { E.goal.zoom = 1; PLAY.zoomed = false; }
+  if (E.shadowBox) { E.shadowBox[0] = Math.min(-160, c[0] - 330); E.shadowBox[3] = Math.max(330, c[0] + 330); E.shadowBox[5] = Math.max(150, c[2] + 70); }
+}
+// lightning: a forked bolt from the cloud to the top of her, a flash, and if there is something to burn, fire
+function lightning(sAt) {
+  const s = sAt ?? (150 + rn() * 70), k = Math.round(s / DS), top = mApply(window.__Ms, hullPt(k, 0)), pts = [[top[0] + (rn() - 0.5) * 120, top[1] + (rn() - 0.5) * 60, top[2] + 420]];
+  for (let i = 1; i <= 14; i++) { const t = i / 14, p0 = pts[0]; pts.push([lerp(p0[0], top[0], t) + (i < 14 ? (rn() - 0.5) * 28 * (1 - t * 0.6) : 0), lerp(p0[1], top[1], t) + (i < 14 ? (rn() - 0.5) * 18 : 0), lerp(p0[2], top[2], t)]); }
+  const fork = []; for (let f = 0; f < 3; f++) { const i0 = 3 + ((rn() * 8) | 0), a = pts[i0], b = [a[0] + (rn() - 0.5) * 70, a[1] + (rn() - 0.5) * 40, a[2] - 40 - rn() * 50]; fork.push([a, [(a[0] + b[0]) / 2 + (rn() - 0.5) * 16, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b]); }
+  CTRL.bolt = { t: S.t, pts, fork, at: top }; shake = 5; PLAY.flash = 1;
+  if (S.gas.flam && !S.fire) { ignite(s); tell(fill(D.TXT.boltBurn, { GAS: S.gas.name.toLowerCase() }), true); }
+  else if (!S.gas.flam) tell(fill(D.TXT.boltInert, { GAS: S.gas.name }), true); else tell(D.TXT.bolt, true);
+}
+function boltDraw() {
+  const B = CTRL.bolt; if (!B) return; const a = S.t - B.t; if (a > 0.45) { CTRL.bolt = null; return; }
+  const on = a < 0.08 || (a > 0.16 && a < 0.24) || (a > 0.3 && a < 0.36), al = on ? 1 : 0.25;
+  for (let i = 1; i < B.pts.length; i++) { E.line(B.pts[i - 1], B.pts[i], 14, "#7fa8ff", al * 0.35, true); E.line(B.pts[i - 1], B.pts[i], 6, "#cfe0ff", al * 0.8, true); E.line(B.pts[i - 1], B.pts[i], 2.6, "#ffffff", al, true); }
+  for (let i = 2; i < B.pts.length; i += 3) E.sprite(B.pts[i], 18, "#9ab8ff", al * 0.35, true, 1);
+  for (const f of B.fork) for (let i = 1; i < f.length; i++) E.line(f[i - 1], f[i], 2, "#d8e6ff", al * 0.85, true);
+  E.sprite(B.at, 46, "#cfe0ff", al * 0.85, true, 1);
+}
+// gas you would not normally see, drawn faintly so you can: out of the holes, and out of the valves when they are open
+function plumes(dt) {
+  const M = window.__Ms; if (!M) return;
+  for (const H of CTRL.holes) {
+    if (H.q < 3 || rn() > Math.min(1, H.q / 60) * dt * 40) continue;
+    const k = clamp(Math.round(H.s / DS), 0, NST - 1), j = ((Math.round((H.a / (Math.PI * 2)) * NSIDE) % NSIDE) + NSIDE) % NSIDE, p = mApply(S.brk && H.s >= S.brk.sB ? S.brk.Maft : M, hullPt(k, j));
+    const out = [Math.sin(H.a) * 0, Math.sin(H.a), Math.cos(H.a)], v = Math.min(18, Math.sqrt(H.q)), up = S.gas.rho < RHO_AIR ? 3 : -3;
+    spawn({ p, v: [(rn() - 0.5) * 2, out[1] * v + (rn() - 0.5) * 2, out[2] * v + up], max: 2.5 + rn(), r0: 1.5, r1: 7 + rn() * 5, kind: 0, col: S.gas.col || "#dfe6ec", a: 0.16, buoy: up * 1.5, drag: 0.8 });
+  }
+  if (CTRL.valve > 0 && !S.fire && S.gas.rho < RHO_AIR) for (let i = 0; i < 2; i++) { const C = CELLS[(rn() * 16) | 0], k = Math.round(C.sc / DS), p = mApply(M, hullPt(k, 0)); spawn({ p, v: [(rn() - 0.5) * 2, (rn() - 0.5) * 2, 4 + rn() * 3], max: 2.5, r0: 2, r1: 8, kind: 0, col: S.gas.col || "#dfe6ec", a: 0.14, buoy: 3, drag: 0.8 }); }
+  if (PLAY.spray > 0) { PLAY.spray -= dt; const k = Math.round(BALLAST_AT / DS); for (let i = 0; i < 4; i++) { const p = mApply(M, [BALLAST_AT + (rn() - 0.5) * 4, (rn() - 0.5) * 3, -RS[k] * 0.95]); spawn({ p, v: [S.vx + (rn() - 0.5) * 2, (rn() - 0.5) * 2, S.vz - 2 - rn() * 3], max: 2.2, r0: 0.8, r1: 3.5, kind: 0, col: lightTheme ? "#8fa9bf" : "#a9c4da", a: 0.5, buoy: -14, drag: 0.3 }); } }
+}
+// tap her: find the bit of her under the finger
+function tapAt(cx, cy) {
+  if (PLAY.tap === "none" || S.implode > 0.5) return false;
+  const svg = stage.querySelector(".mk-over") || stage, r = svg.getBoundingClientRect(), sc = Math.min(r.width / D.W, r.height / D.H), x = (cx - r.left - (r.width - D.W * sc) / 2) / sc, y = (cy - r.top - (r.height - D.H * sc) / 2) / sc;
+  let best = null, bd = 1e9; const brk = S.brk;
+  for (let k = 2; k < NST - 2; k += 2) for (let j = 0; j < NSIDE; j++) {
+    const M = brk && STA[k] >= brk.sB ? brk.Maft : window.__Ms, w = mApply(M, hullPt(k, j)), q = E.project(w), d = Math.hypot(q[0] - x, q[1] - y);
+    if (d > 26) continue; const sc2 = d - E.depthOf(w) * 0.25; if (sc2 < bd) { bd = sc2; best = { k, j }; }
+  }
+  if (!best) return false;
+  const s = STA[best.k], a = (best.j / NSIDE) * Math.PI * 2;
+  if (PLAY.tap === "spark") { if (!S.gas.flam) tell(S.gas.id === "vac" ? D.TXT.inertVac : fill(D.TXT.inert, { GAS: S.gas.name }), true); else if (!S.fire) { ignite(s); tell(fill(D.TXT.tapHint, { W: "fire where you touched her" }), true); } return true; }
+  if (s < CB[0] || s > CB[16]) return false;
+  if (S.gas.id === "vac") { tell(D.TXT.holeVac, true); return true; }
+  const H = punch(s, a, 7, "tap"); if (!H) return false;
+  holeLeak(0);
+  const t = H.q > 1 ? (S.gas.rho > RHO_AIR ? D.TXT.holeLow : D.TXT.hole) : D.TXT.holeNone;
+  tell(fill(t, { D: "3", N: String(CELLS[H.c].num), GAS: S.gas.name, Q: fmt(H.q) }), true);
+  for (let i = 0; i < 5; i++) scrap(mApply(window.__Ms, hullPt(best.k, best.j)), [(rn() - 0.5) * 4, Math.sin(a) * 4, 2 + rn() * 3]);
+  return true;
+}
 // ===================== running it =====================
 let rate = 1, frameNo = 0, skinRev = 0, defSum = 0, lastSkinT = -1, propA = 0, shake = 0, fireGlow = 0;
-const STATIC = { ground: groundParts(), trees: treeParts(), mast: mastParts(), fins: finParts(), cars: carParts(), cap: capParts(), prop: propParts() };
+const STATIC = { ground: groundParts(), trees: treeParts(), mast: mastParts(), fins: finParts(), cars: carParts("car"), wins: carParts("win"), cap: capParts(), prop: propParts() };
 function reset(gasId, real) {
-  seed = 1937; PARTS.length = 0; jetT = -1; newShip(gasId); newCow(); S.realRun = !!real; skinRev++;
+  seed = 1937; PARTS.length = 0; jetT = -1; wreckReset(); START_H = real ? CAR_H : START_H; newShip(gasId); newCow(); S.realRun = !!real; skinRev++;
+  PLAY.saidTele = false; PLAY.tailV = 0; PLAY.saidEng = false; PLAY.saidAstern = false; CTRL.thr = 0; CTRL.elev = 0; syncFly && syncFly();
   for (const b of document.querySelectorAll("[data-gas]")) b.setAttribute("aria-pressed", String(b.dataset.gas === gasId));
   tell(real ? D.TXT.real : gasText(S.gas), true);
 }
@@ -2004,6 +2368,10 @@ function onEvents(F, Ms, Mc) {
     else if (e.name === "chute") { tell(fill(D.TXT.chute, { A: fmt(CHUTE.A, 1), NEED: fmt(CHUTE.need), VD: fmt(CHUTE.vd) })); hatOff(Mc, false, 14); }
     else if (e.name === "landed") tell(fill(D.TXT.landed, { V: fmt(e.v), K: fmt(e.v * 3.6) }), true);
     else if (e.name === "walk") tell(D.TXT.walk, true);
+    else if (e.name === "carOff") tell(e.what === "car" ? D.TXT.ctlOff : D.TXT.carOff);
+    else if (e.name === "finsOff") tell(D.TXT.finsOff);
+    else if (e.name === "mast") { const H = CTRL.holes[CTRL.holes.length - 1]; holeLeak(0); tell(fill(D.TXT.mast, { N: H ? String(CELLS[H.c].num) : "?" }) + (H && H.q < 1 && S.gas.rho < RHO_AIR ? " " + D.TXT.mastCup : ""), true); shake = 4; }
+    else if (e.name === "mastRip") { for (let i = 0; i < 3; i++) shard(e.p, [S.vx * 0.6 + (rn() - 0.5) * 6, (rn() - 0.5) * 8, 2 + rn() * 5]); scrap(e.p, [S.vx * 0.5, (rn() - 0.5) * 5, 2 + rn() * 3]); skinRev++; }
     
   }
   S.events.length = 0;
@@ -2015,6 +2383,7 @@ function tick(tNow) {
   if (S.gas.id === "vac" && S.t > 0.6 && S.implode < 1) { if (S.implode < 0.01) { tell(D.TXT.implode); shake = 6; } S.implode = Math.min(1, S.implode + dt / 0.55); for (let k = 0; k < NST; k++) DEF.imp[k] = S.implode * (0.45 + 0.25 * Math.sin(k * 0.7) * Math.sin(k * 0.23)); }
   if (S.realRun && !S.fire && S.t > 2.2) spark();
   const wasGround = S.ground, n = Math.max(1, Math.ceil(dt / 0.004));
+  windStep(dt);
   for (let i = 0; i < n; i++) physStep(dt / n);
   gasStep(dt); heatStep(); slumpStep(dt);
   const F = frameNow(), sp = Math.hypot(S.vx, S.vz) + Math.abs(S.w) * 60;
@@ -2026,10 +2395,15 @@ function tick(tNow) {
     for (let k = 4; k < NST - 4; k += 3) { const p = toWorld(F, STA[k], -RS[k] + DEF.crush[k]); if (p[1] < 4) for (let i = 0; i < 2 + v * 0.4; i++) dust([p[0] + (rn() - 0.5) * 6, (rn() - 0.5) * 30, 1], [(rn() - 0.5) * 8, (rn() - 0.5) * 8, 2 + rn() * 3], 4 + rn() * 4); }
     if (S.gas.rho > RHO_AIR && S.gas.flam && !S.warned) { S.warned = true; tell(D.TXT.pool); }
   }
-  if (!S.fire && !S.ground && -S.vz > 3 && !S.saidFall) { S.saidFall = true; const nl = netLift(); tell(fill(-nl > 60000 ? D.TXT.falling : D.TXT.sinking, { NET: tOf(nl), V: fmt(Math.sqrt(Math.max(0, -nl) * G / (0.5 * RHO_AIR * 2 * SHIP.R * SHIP.L * 0.8)), 1) }), S.gas.id !== "vac"); }
+  if (!S.fire && !S.ground && -S.vz > 3 && !S.saidFall && netLift() < -1500) { S.saidFall = true; const nl = netLift(); tell(fill(-nl > 60000 ? D.TXT.falling : D.TXT.sinking, { NET: tOf(nl), V: fmt(Math.sqrt(Math.max(0, -nl) * G / (0.5 * RHO_AIR * 2 * SHIP.R * SHIP.L * 0.8)), 1) }), S.gas.id !== "vac"); }
   // her matrix: ship frame (s, y, h) out into the world
   const c = Math.cos(S.th), s = Math.sin(S.th), Ms = [c, 0, s, 0, 1, 0, -s, 0, c, S.X - BODY.xg * c - BODY.hg * s, 0, S.Z + BODY.xg * s - BODY.hg * c];
-  window.__Ms = Ms; breakBack(Ms); aftStep(dt);
+  window.__Ms = Ms; breakBack(Ms); hardBreak(Ms); aftStep(dt);
+  { const mf = (sv) => (S.brk && sv >= S.brk.sB ? S.brk.Maft : Ms); crushWork(F, mf); tearOff(F, mf); if (finCrush > 0.7 || DEF.crush[Math.round(222 / DS)] > 0.3 * RS[Math.round(222 / DS)]) finsOff(F, mf(225), S.fire ? 0 : Math.max(PLAY.tailV || 0, S.impactV)); }
+  for (const b of WRECK.bodies) for (let i = 0; i < 4; i++) bodyStep(b, dt / 4);
+  shardStep(dt); plumes(dt); camFollow(Ms);
+  // is she about to hit something hard? Gertie does not wait to find out
+  if (!S.ground && !S.fire && !S.bail) { let zl = 1e9; for (const sv of [5, 60, 120, 180, 235]) zl = Math.min(zl, mApply(Ms, [sv, 0, -rRaw(sv)])[2]); const vd = -S.vz + Math.abs(S.w) * 100; if (vd > 3 && zl / vd < 4 && Math.hypot(S.vx, S.vz) > 5) S.bail = true; }
   const brk = S.brk, matFor = (sv) => (brk && sv >= brk.sB ? brk.Maft : Ms);
   const bowP = mApply(Ms, [0, 0, -2]);
   if (S.fire && S.bowDown < 0 && S.bowUp && bowP[2] < 6) { S.bowDown = S.t; tell(fill(D.TXT.bow, { T: fmt(S.t - S.sparkAt) })); if (S.realRun) tell(D.TXT.realEnd); }
@@ -2038,13 +2412,14 @@ function tick(tNow) {
   onEvents(F, Ms, Mc); hatStep(dt);
   // fire, smoke, dust, the propane cloud
   let heat = fireEmit(dt, F, Ms, matFor); heat += poolStep(dt, F) || 0; fxStep(dt);
-  fireGlow += (clamp(heat / 4, 0, 1) - fireGlow) * Math.min(1, dt * 3); setLight(fireGlow);
+  fireGlow += (clamp(heat / 4, 0, 1) - fireGlow) * Math.min(1, dt * 3); PLAY.flash *= Math.exp(-real * 7); setLight(Math.max(fireGlow, PLAY.flash));
   if (BURN.active || S.implode > 0) coverStep(S.t);
   // ---- what gets drawn ----
   const objs = [];
-  objs.push({ cache: "ground", rev: 0, parts: STATIC.ground }, { cache: "trees", rev: 0, parts: STATIC.trees }, { cache: "mast", rev: 0, parts: STATIC.mast });
+  objs.push({ cache: "ground", rev: 0, parts: STATIC.ground }, { cache: "trees", rev: 0, parts: STATIC.trees }, { cache: "mast", rev: 0, m: MASTS.bend > 0 ? mMul(mT(MAST.x, 0, 0), mMul(mRy(MASTS.bend * MASTS.dir), mT(-MAST.x, 0, 0))) : undefined, parts: STATIC.mast });
   let ds2 = 0; for (let k = 0; k < NST; k += 3) ds2 += DEF.crush[k] * 3 + DEF.slump[k] * 40 + DEF.imp[k] * 40; ds2 = Math.round(ds2 * 2);
   const burning = S.fire && S.t < S.fire.t0 + 70;
+  ds2 += (MASTS.rip || 0) * 7 + CTRL.holes.length * 13;
   if (ds2 !== defSum || (burning && frameNo % (still.matches ? 4 : 1) === 0)) { defSum = ds2; skinRev++; }
   if (!brk) objs.push({ cache: "skin", rev: skinRev, m: Ms, parts: () => skinParts(S.t) });
   else { objs.push({ cache: "skinF", rev: skinRev, m: Ms, parts: () => skinParts(S.t, 0, brk.kB) }); objs.push({ cache: "skinA", rev: skinRev, m: brk.Maft, parts: () => skinParts(S.t, brk.kB, NST - 1) }); }
@@ -2052,12 +2427,13 @@ function tick(tNow) {
   // fins: their cover burns with the tail; then only their frame is left
   const finCov = COVER[Math.round(222 / DS)];
   const Mt = matFor(230);
-  if (finCov > 0.35) objs.push({ cache: "fins", rev: Math.round(finCrush * 10), m: Mt, parts: () => finParts().map((p) => (finCrush > 0 && p.ring && p.ring.some((q) => q[1] < 0) && p.axis === "y" ? Object.assign({}, p, { ring: p.ring.map((q) => [q[0], -rRaw(q[0]) + 0.4 + (q[1] + rRaw(q[0]) - 0.4) * (1 - finCrush)]) }) : p)) });
+  if (finCov > 0.35) objs.push({ cache: "fins", rev: Math.round(finCrush * 10) + (WRECK.sideFins ? 100 : 0), m: Mt, parts: () => finParts(WRECK.sideFins ? "keep" : undefined).map((p) => (finCrush > 0 && p.ring && p.ring.some((q) => q[1] < 0) && p.axis === "y" ? Object.assign({}, p, { ring: p.ring.map((q) => [q[0], -rRaw(q[0]) + 0.4 + (q[1] + rRaw(q[0]) - 0.4) * (1 - finCrush)]) }) : p)) });
   else objs.push({ cache: "finframe", rev: Math.round(HEAT[Math.round(225 / DS)] * 8), m: Mt, parts: () => { const out = [], e = HEAT[Math.round(225 / DS)]; const col = e > 0.2 ? "#3a3230" : "#4a4240"; for (const rud of [false, true]) { const o = finOutline(rud); for (const [sy, sh] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const M3 = (q) => [q[0], sy * q[1], sh * q[1]], pts = o.concat([o[0]]).map(M3); out.push(tube(pts, 0.2, col, { mat: "steel", emit: e > 0.15 ? ["#c8381a", e * 0.5] : undefined })); for (let i = 1; i < 4; i++) { const u = i / 4, a = [lerp(o[0][0], o[3][0], u), lerp(o[0][1], o[3][1], u)], b = [lerp(o[1][0], o[2][0], u), lerp(o[1][1], o[2][1], u)]; out.push(tube([M3(a), M3(b)], 0.12, col, { mat: "steel" })); } } } return out; } });
-  if (COVER[Math.round(46 / DS)] > 0.3 && S.implode < 0.3) objs.push({ cache: "cars", rev: 0, m: Ms, parts: STATIC.cars });
-  ENG.forEach((e, i) => { const k = Math.round(e.s / DS); objs.push({ cache: "eng" + i, rev: 0, m: mMul(matFor(e.s), mT(0, 0, dropAt(k, e.h))), parts: () => engineParts(e) }); });
+  if (COVER[Math.round(46 / DS)] > 0.3 && S.implode < 0.3) { objs.push({ cache: "wins", rev: 0, m: Ms, parts: STATIC.wins }); if (!WRECK.carGone) objs.push({ cache: "cars", rev: 0, m: mMul(Ms, mT(0, 0, dropAt(Math.round(46 / DS), -rRaw(46)))), parts: STATIC.cars }); }
+  ENG.forEach((e, i) => { if (e.gone) return; const k = Math.round(e.s / DS); objs.push({ cache: "eng" + i, rev: 0, m: mMul(matFor(e.s), mT(0, 0, dropAt(k, e.h))), parts: () => engineParts(e) }); });
   propA += dt * (S.fire || S.ground ? 0.5 : 5.5);
-  ENG.forEach((e, i) => { const a = propA * 2.2 + e.spin; objs.push({ cache: "prop" + i, rev: 0, m: mMul(matFor(e.s), mMul(mT(e.s + 6.2, e.y, e.h + dropAt(Math.round(e.s / DS), e.h)), mRx(a))), parts: STATIC.prop }); });
+  propA += dt * Math.abs(CTRL.thr) * 9;
+  ENG.forEach((e, i) => { if (e.gone) return; const a = propA * 2.2 + e.spin; objs.push({ cache: "prop" + i, rev: 0, m: mMul(matFor(e.s), mMul(mT(e.s + 6.2, e.y, e.h + dropAt(Math.round(e.s / DS), e.h)), mRx(a))), parts: STATIC.prop }); });
   // the frame, in chunks, each glowing as hot as it is
   for (let ch = -1; ch <= 16; ch++) {
     const sA = ch < 0 ? 0 : CB[ch], sB = ch >= 16 ? SHIP.L : CB[ch + 1], kA = Math.round(sA / DS), kB = Math.round(sB / DS);
@@ -2067,8 +2443,11 @@ function tick(tNow) {
   // the gas cells (seen through the cover with x-ray on, or once the cover has burnt)
   for (const C of CELLS) { const g = S.g[C.c], b = S.fire && S.fire.cellAt[C.c] <= S.t && g > 0.01; if (g < 0.02) continue; objs.push({ cache: "cell" + C.c, rev: Math.round(g * 40) * 4 + (b ? 1 : 0) + (S.gas.id === "vac" ? 2 : 0), m: matFor(C.sc), parts: () => cellParts(C, g, S.gas, b) }); }
   // the landing ropes, down from the nose to the field, until it all goes wrong
-  if (!S.fire && !S.ground && bowP[2] > 8) for (const side of [-1, 1]) { const a = mApply(Ms, [3, side * 0.8, -4]), b = [MAST.x + 14, side * 16, 0.2]; let prev = a; for (let i = 1; i <= 10; i++) { const t = i / 10, p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t) - Math.sin(Math.PI * t) * 7]; E.line(prev, p, 1.4, lightTheme ? "#6b5f4c" : "#a39579", 0.9, false); prev = p; } }
+  if (!S.fire && !S.ground && bowP[2] > 8 && START_H <= 80 && CTRL.thr === 0 && Math.abs(S.X - (BOW_X + BODY.xg)) < 30) for (const side of [-1, 1]) { const a = mApply(Ms, [3, side * 0.8, -4]), b = [MAST.x + 14, side * 16, 0.2]; let prev = a; for (let i = 1; i <= 10; i++) { const t = i / 10, p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t) - Math.sin(Math.PI * t) * 7]; E.line(prev, p, 1.4, lightTheme ? "#6b5f4c" : "#a39579", 0.9, false); prev = p; } }
   cowDraw(objs, Mc);
+  wreckDraw(objs);
+  for (const b of WRECK.bodies) if (b.prop) objs.push({ cache: "wp" + b.key, rev: 0, m: mMul(bodyM(b), mMul(mT(b.prop.s + 6.2, b.prop.y, b.prop.h), mRx(b.prop.spin))), parts: STATIC.prop });
+  boltDraw();
   fxDraw();
   if (shake > 0.05 && !still.matches) { setShake((rn() - 0.5) * shake, (rn() - 0.5) * shake); shake *= Math.exp(-dt * 6); } else { setShake(0, 0); shake = 0; }
   sceneG.innerHTML = E.render(objs);
@@ -2092,9 +2471,14 @@ function hud() {
     ["Pitch", fmt((S.th * 180) / Math.PI) + "° nose " + (S.th >= 0 ? "up" : "down"), true],
     ["Fire", S.fire ? burn + " cells burning, " + gone + " burnt out" : "none"],
     ["Ex", ex, true],
+    ["Air speed", fmt(Math.hypot(S.vx - CTRL.wind[0], S.vz - CTRL.wind[1]) * 3.6) + " km/h" + (CTRL.wind[0] || CTRL.wind[1] ? " · wind " + fmt(Math.hypot(CTRL.wind[0], CTRL.wind[1]), 1) + " m/s" : "")],
+    ["Elevators", S.elevD ? (S.elevD > 0 ? "up " : "down ") + fmt(Math.abs(S.elevD) * 25) + "°" : "centred", true],
+    ["Engines", ENG.every((e) => e.gone) ? "all torn off" : CTRL.thr === 0 ? "idling" : (CTRL.thr > 0 ? "ahead " : "astern ") + fmt(Math.abs(CTRL.thr) * 100) + "%" + (ENG.some((e) => e.gone) ? " · " + ENG.filter((e) => !e.gone).length + " left" : ""), true],
+    ["Water", fmt(CTRL.BALLAST0 - CTRL.ballast) + " kg aboard", true],
+    ["Holes", CTRL.holes.length ? CTRL.holes.length + " · " + fmt(CTRL.holes.reduce((t, H) => t + H.q, 0)) + " m³/s out" : "none", true],
     ["Gertie", COW.mode === "nose" ? "on the nose" : COW.mode === "jump" ? "jumping" : COW.mode === "chute" ? "under canopy, " + fmt(Math.hypot(COW.v[0], COW.v[1], COW.v[2]), 1) + " m/s" : COW.mode === "landed" ? "down safe" : "walking it off"],
   ]);
-  const rd = g.short + " · net " + (net >= 0 ? "+" : "−") + fmt(Math.abs(net) / 1000, 1) + " t · " + (S.fire ? "t+" + fmt(S.t - S.sparkAt, 1) + " s" : fmt(Math.max(0, car[1])) + " m") + (rate < 1 ? " · ¼×" : "");
+  const rd = (rate > 1 ? "×4 · " : "") + g.short + " · net " + (net >= 0 ? "+" : "−") + fmt(Math.abs(net) / 1000, 1) + " t · " + (S.fire ? "t+" + fmt(S.t - S.sparkAt, 1) + " s" : fmt(Math.max(0, car[1])) + " m") + (rate < 1 ? " · ¼×" : "");
   if (readout.textContent !== rd) readout.textContent = rd;
 }
 // ===================== the controls =====================
@@ -2103,15 +2487,46 @@ for (const b of document.querySelectorAll("[data-gas]")) b.addEventListener("cli
 $("spark").addEventListener("click", spark);
 $("again").addEventListener("click", () => reset(S.gas.id, S.realRun));
 $("night").addEventListener("click", () => reset("h2", true));
-const setSlow = (on) => { rate = on ? 0.25 : 1; $("slow").setAttribute("aria-pressed", String(on)); tell(on ? D.TXT.slow : D.TXT.fast); };
-$("slow").addEventListener("click", () => setSlow(rate === 1));
+const setSlow = (on) => { rate = on ? 0.25 : 1; $("slow").setAttribute("aria-pressed", String(on)); $("ff").setAttribute("aria-pressed", "false"); tell(on ? D.TXT.slow : D.TXT.fast); };
+const setFast = (on) => { rate = on ? 4 : 1; $("ff").setAttribute("aria-pressed", String(on)); $("slow").setAttribute("aria-pressed", "false"); tell(on ? D.TXT.ff : D.TXT.fast); };
+$("slow").addEventListener("click", () => setSlow(rate !== 0.25));
+$("ff").addEventListener("click", () => setFast(rate !== 4));
 $("xr").addEventListener("click", () => { setX(!E.xrayOn); $("xr").setAttribute("aria-pressed", String(E.xrayOn)); });
+// flying, trim, weather, tapping
+function syncFly() {
+  $("thr").value = String(Math.round(CTRL.thr * 100)); $("elv").value = String(Math.round(CTRL.elev * 100)); $("hgt").value = String(START_H);
+  $("thr-out").textContent = CTRL.thr === 0 ? "idling" : (CTRL.thr > 0 ? "ahead " : "astern ") + Math.round(Math.abs(CTRL.thr) * 100) + "%";
+  $("elv-out").textContent = CTRL.elev === 0 ? "hold level" : "hold " + Math.round(Math.abs(CTRL.elev) * 15) + "° " + (CTRL.elev > 0 ? "up" : "down");
+  $("hgt-out").textContent = START_H + " m" + (START_H === CAR_H ? " · the night" : START_H === 200 ? " · cruising" : "");
+  $("valve").setAttribute("aria-pressed", String(CTRL.valve > 0));
+  for (const b of document.querySelectorAll("[data-tap]")) b.setAttribute("aria-pressed", String(b.dataset.tap === PLAY.tap));
+}
+const setThr = (v) => { CTRL.thr = clamp(Math.round(v * 20) / 20, -1, 1); if (CTRL.thr > 0 && !PLAY.saidEng) { PLAY.saidEng = true; tell(fill(D.TXT.eng, { V: fmt(TOP_SPEED * 3.6) }), true); } if (CTRL.thr < 0 && !PLAY.saidAstern) { PLAY.saidAstern = true; tell(D.TXT.astern, true); } syncFly(); };
+const setElev = (v) => { CTRL.elev = clamp(Math.round(v * 20) / 20, -1, 1); syncFly(); };
+const dropWater = () => { if (CTRL.ballast >= CTRL.BALLAST0) { tell(D.TXT.noBallast, true); return; } CTRL.ballast = Math.min(CTRL.BALLAST0, CTRL.ballast + 500); PLAY.spray = 1.6; tell(fill(D.TXT.ballast, { LEFT: fmt(CTRL.BALLAST0 - CTRL.ballast) }), true); };
+const liftOut = () => ((S.lightLeak - PLAY.valveLift0) * Math.max(0, RHO_AIR - S.gas.rho)) / 1000;
+const toggleValve = () => { if (CTRL.valve) { CTRL.valve = 0; tell(fill(D.TXT.valveShut, { T: fmt(liftOut(), 1) }), true); } else { CTRL.valve = 1; PLAY.valveLift0 = S.lightLeak; tell(fill(D.TXT.valve, { T: "0" }), true); } syncFly(); };
+const gust = () => { CTRL.gust = { t0: S.t, len: 14, w: [-12, 0] }; tell(D.TXT.gust, true); };
+const downdraught = () => { CTRL.gust = { t0: S.t, len: 20, w: [0, -15] }; tell(fill(D.TXT.down, { F: fmt((0.5 * RHO_AIR * 1.0 * SIDE_AREA * 225) / 9810) }), true); };
+const cycleTap = () => { PLAY.tap = PLAY.tap === "spark" ? "hole" : PLAY.tap === "hole" ? "none" : "spark"; syncFly(); };
+$("hgt").addEventListener("input", () => { START_H = +$("hgt").value; syncFly(); });
+$("hgt").addEventListener("change", () => { START_H = +$("hgt").value; reset(S.gas.id, false); if (START_H !== CAR_H) tell(fill(D.TXT.high, { H: String(START_H) })); });
+$("thr").addEventListener("input", () => setThr(+$("thr").value / 100));
+$("elv").addEventListener("input", () => setElev(+$("elv").value / 100));
+$("water").addEventListener("click", dropWater); $("valve").addEventListener("click", toggleValve);
+$("gust").addEventListener("click", gust); $("down").addEventListener("click", downdraught); $("bolt").addEventListener("click", () => lightning());
+for (const b of document.querySelectorAll("[data-tap]")) b.addEventListener("click", () => { PLAY.tap = b.dataset.tap; syncFly(); });
+// a tap is a press that does not move and does not last: anything else is the camera being dragged about
+stage.addEventListener("pointerdown", (ev3) => { PLAY.pd = [ev3.clientX, ev3.clientY, performance.now()]; });
+stage.addEventListener("pointerup", (ev3) => { const d = PLAY.pd; PLAY.pd = null; if (!d || Math.hypot(ev3.clientX - d[0], ev3.clientY - d[1]) > 7 || performance.now() - d[2] > 500) return; if (ev3.target.closest && ev3.target.closest("button,input,a,.mk-tools,[data-nodrag]")) return; tapAt(ev3.clientX, ev3.clientY); });
 stage.addEventListener("keydown", (ev2) => {
   const k = ev2.key.toLowerCase(); let used = true; const ids = D.GASES.map((g) => g.id);
-  if (k >= "1" && k <= "9") reset(ids[+k - 1]); else if (k === "s" || k === " ") spark(); else if (k === "r") reset(S.gas.id, S.realRun); else if (k === "n") reset("h2", true); else if (k === "m") setSlow(rate === 1); else used = false;
+  if (k >= "1" && k <= "9") reset(ids[+k - 1]); else if (k === "s" || k === " ") spark(); else if (k === "r") reset(S.gas.id, S.realRun); else if (k === "n") reset("h2", true); else if (k === "m") setSlow(rate !== 0.25); else if (k === "f") setFast(rate !== 4);
+  else if (k === "arrowright") setThr(CTRL.thr + 0.25); else if (k === "arrowleft") setThr(CTRL.thr - 0.25); else if (k === "arrowup") setElev(CTRL.elev + 0.25); else if (k === "arrowdown") setElev(CTRL.elev - 0.25);
+  else if (k === "b") dropWater(); else if (k === "v") toggleValve(); else if (k === "g") gust(); else if (k === "d") downdraught(); else if (k === "l") lightning(); else if (k === "h") cycleTap(); else used = false;
   if (used) ev2.preventDefault();
 });
-window.__fig = { E, S, COW, MASS, CHUTE, bodyOf, CELLS, body: () => BODY, set: (o) => { if (o.gas) reset(o.gas, o.real); if (o.spark) spark(); if (o.slow !== undefined) setSlow(o.slow); } };
+window.__fig = { E, S, COW, MASS, CHUTE, CTRL, WRECK, DEF, MASTS, PLAY, bodyOf, CELLS, body: () => BODY, tapAt, set: (o) => { if (o.h !== undefined) START_H = o.h; if (o.gas) reset(o.gas, o.real); if (o.spark) spark(); if (o.slow !== undefined) setSlow(o.slow); if (o.thr !== undefined) setThr(o.thr); if (o.elev !== undefined) setElev(o.elev); if (o.water) dropWater(); if (o.valve) toggleValve(); if (o.gust) gust(); if (o.down) downdraught(); if (o.bolt) lightning(o.boltAt); if (o.tap) { PLAY.tap = o.tap; syncFly(); } if (o.hole) { punch(o.hole[0], o.hole[1], 7, "tap"); } } };
 if (stage.clientWidth < 560) { E.goal.zoom = 1.3; E.view.zoom = 1.3; }
 reset("h2", false); tell(D.TXT.start, true);
 requestAnimationFrame(tick);

@@ -21,6 +21,8 @@ export function mk2(stage, P, opt = {}) {
     P.azimuth = view.az; P.elevation = view.el; P.scale = base.scale * view.zoom;
     const s1 = flat(pivot, view.az, view.el, P.scale * UNIT);
     P.origin = [W / 2 + (ax - W / 2) * view.zoom - s1[0], H / 2 + (ay - H / 2) * view.zoom - s1[1]];
+    // an optional pan, in world units: the point view.off is brought to where the world origin was (figures that follow something)
+    if (view.off) { const so = flat(view.off, view.az, view.el, P.scale * UNIT); P.origin = [P.origin[0] - so[0], P.origin[1] - so[1]]; }
     const a = view.az * RAD, e = view.el * RAD, sA = Math.sin(a), cA = Math.cos(a), sE = Math.sin(e), cE = Math.cos(e);
     cam = { sA, cA, sE, cE, k: P.scale * UNIT, ox: P.origin[0], oy: P.origin[1], r: [sA, -cA, 0], u: [-cA * sE, -sA * sE, cE], t: [cA * cE, sA * cE, sE] };
   }
@@ -729,10 +731,11 @@ o0=vec4(col,1.);}`;
   function stepView() {
     const k = 0.28;
     view.az += (goal.az - view.az) * k; view.el += (goal.el - view.el) * k; view.zoom += (goal.zoom - view.zoom) * k;
+    if (goal.off) { if (!view.off) view.off = [0, 0, 0]; for (let i = 0; i < 3; i++) view.off[i] += (goal.off[i] - view.off[i]) * (goal.offK || k); }
     E.xray += (xrGoal - E.xray) * 0.16; if (Math.abs(xrGoal - E.xray) < 0.004) E.xray = xrGoal;
     applyView();
   }
-  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004;
+  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004 || (goal.off && view.off && Math.hypot(goal.off[0] - view.off[0], goal.off[1] - view.off[1], goal.off[2] - view.off[2]) > 0.05);
   let idleOn = false;
   function idle() { idleOn = false; if (!moving()) return; if (performance.now() - lastFlush > 60 && haveFrame && !open) { stepView(); drawFrame(); if (E.onIdle) E.onIdle(); } kick(); }
   function kick() { if (!idleOn) { idleOn = true; requestAnimationFrame(idle); } }
