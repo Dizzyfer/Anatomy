@@ -9,11 +9,12 @@ A globe, an asteroid, and the sums for what happens when one meets the other. Ta
 - **Aim:** tap anywhere on the globe. Land or sea matters: land burns and craters, sea makes a wave.
 - **Size:** half a metre to the size of the Earth. A tick marks Ceres, the largest thing in the asteroid belt, at about 940 km.
 - **Speed:** 11 km/s, which is the slowest anything can arrive, up to 99 per cent of the speed of light. A tick at about 72 km/s marks the fastest that anything in orbit round the Sun can hit us. Everything past it is make-believe, kept going with the same arithmetic plus relativity.
-- **Angle** and **what it is made of** (comet ice, stone or iron). Iron gets through the air where stone of the same size does not.
+- **Angle** and **what it is made of** (comet ice, stone, iron or Gertie). Iron gets through the air where stone of the same size does not.
+- **Mega Gertie:** 5 km of Holstein at 20 km/s into the Nullarbor. The air, the crater, the fire and the quake are worked out exactly as for stone, with her density. The milk trail where the plasma should be, and her climbing out of the hole afterwards without a scratch, are not physics. She comes in sizes from 1 km up.
 - **Real ones:** Chelyabinsk 2013, Tunguska 1908, Meteor Crater and Chicxulub, each aimed where it fell and run with published sizes and speeds. The words afterwards say what really happened, including where the sums get it wrong.
 - **Time:** slow it down, speed it up or pause it. Each stage otherwise runs at a pace that suits it, from slow motion for the hit to thousands of times faster for a wave crossing an ocean.
 
-Keyboard: Space = launch, R = new Earth, left/right = size, up/down = speed, G = angle, M = what it is made of, 1 to 4 = the real ones, comma and full stop = slower and faster, P = pause.
+Keyboard: Space = launch, R = new Earth, left/right = size, up/down = speed, G = angle, M = what it is made of, C = Mega Gertie, 1 to 4 = the real ones, comma and full stop = slower and faster, P = pause.
 
 ## What you see
 
@@ -54,6 +55,7 @@ Real, with where each came from:
 - The picture of the Earth: NASA's Blue Marble with the sea floor shaded in (public domain), from the three-globe package, shrunk to 2,048 pixels across.
 - Mean ocean depth 3,682 m, used where the picture gives no reading (under sea ice): NOAA and Woods Hole, as quoted by NIST.
 - Ceres about 939 km across: Wikipedia.
+- Gertie at 1,050 kg a cubic metre: whole-body specific gravity of cattle measured at 1.017 to 1.070, about 1.045 on average (Journal of Applied Physiology, 1952).
 - Land and sea: Natural Earth's 1:50m coastline (public domain), through the world-atlas package, packed onto a half-degree grid.
 
 Made up: the depth of the sea at any particular spot, which is read off the shade of blue in the picture and pinned to a few typical depths (shelf seas about 100 m, mid-ocean ridges about 2,800 m, abyssal plains about 5,500 m), so it is good to a factor of two at best; how fast the hole in the sea opens before the wave theory takes over; how much of a wave a shore soaks up (a little each step, so the oceans do not ring for ever); the way the wave is carried across the globe as one group at the speed of its dominant wavelength, with its height trimmed so that in open water it matches the theory; the shore the wave runs up, which is not the real coast (no map in here is that fine) but one plain shore used everywhere: sea bed shelving at one in 50, land rising one in 150, the same all along it, with textbook roughness for sea bed and open ground; the shape of the wave train that arrives (a handful of crests building and dying away); the 4 m of water taken to flatten a tree; how long each stage takes on screen; how fast the fronts cross the globe in the planet-wrecking cases; how the Earth comes apart (eighty pieces sharing whatever energy is left over once gravity has been paid); the air burst's flash, and every flame, splash and puff of dust. Trees, houses and small asteroids are drawn far bigger than they are. The place names are rough boxes on a map. The sums treat the Earth as flat near the impact and the air as one simple layer, and nothing here breaks a wave, which real steep waves do.
