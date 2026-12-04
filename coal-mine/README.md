@@ -34,8 +34,8 @@ Ours, made up:
 | belt and its structure thrown | 0.5 ρ u² over 10 kPa, in 12 m sections |
 | rollers lift out | once the belt over them has gone and 0.5 ρ u² passes 3 kPa |
 | machines | slide when the pressure difference across them times their frontal area, plus drag (Cd 1.0 at the speed through the gap round them), beats friction 0.6 × their weight, worked out every solver substep; 60 t miner, 25 t shuttle car, 20 t drill rig. "Shoved" once they have slid 50 mm. In the dead-end headings they move only millimetres, so they never count as shoved |
-| explosion door lid | 6 mm plate on a frame, 55 kg/m², 4.7 t (its weight equals 1.6 kPa under it); held down until the doors open at 5 kPa, then lifted by the gas coming out under it, as far as the tilted lid still covers the jet |
-| fan blown off its plinth | 7 kPa at the fan shaft collar. Chosen after seeing runs: the gas-only blast brings 5.4 kPa to the fan collar and the page's full dust run 9.8 kPa, and our first guess of 10 kPa missed the page run; 7 kPa is above the 5 kPa that opens the doors |
+| explosion door lid | 6 mm plate on a frame, 55 kg/m², 4.7 t (its weight equals 1.6 kPa under it); held down until the doors open at 5 kPa, then lifted by the collar's static plus dynamic pressure, as far as the tilted lid still covers the shaft. The solver and the lid are one door: the gas leaves the fan collar through sin(angle) of its area (at least 5%, all of it past upright), so a shut lid holds the pressure up until it lifts |
+| fan blown off its plinth | 7 kPa at the fan shaft collar. Chosen after seeing runs made with an instant door: the gas-only blast brought 5.4 kPa to the fan collar and the page's full dust run 9.8 kPa, and our first guess of 10 kPa missed the page run; 7 kPa is above the 5 kPa that opens the doors. With the door now holding the pressure until it lifts, the collar sees 19 to 77 kPa and the fan goes in every run that opens the doors |
 | skip disturbed | 0.5 ρ u² over 1 kPa; 10 t, Cd 1.0 × 3.6 m² |
 | pieces | concrete 2000 kg/m³ in 0.3 m chunks; belt 20 kg/m; frame 35 kg/m; idler set 45 kg; brattice 0.5 kg/m²; at most 600 pieces (the whole mine is 557) |
 

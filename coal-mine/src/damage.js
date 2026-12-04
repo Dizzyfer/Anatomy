@@ -30,13 +30,10 @@
 //   60 t, shuttle car 25 t, drill rig 20 t (in the range of real machines of the kind); frontal areas from the drawn
 //   shapes: 6.5, 5.6, 6.0 m2. The wind in a roadway is level, so nothing lifts them: they do not fly (DM.mach[m].gMax
 //   says how close the largest force came to the weight). Machines do not collide with each other.
-// - Explosion doors: open when blast.js opens them (B.doorsOpen, 5 kPa gauge at the fan collar, ours: the fan's suction
-//   and the latch hold the lid down until then). From then on the lid swings on its hinge, lifted by the gas coming out
-//   under it: (gauge pressure + 0.5 rho u^2 of the outflow) over the shaft's area, at the shaft's centre 4.6 m from the
-//   hinge, times the share of the jet the tilted lid still covers (all of it up to 34 deg, none past 80 deg), against
-//   its weight. The lid is ours: 6 mm plate on a frame, 55 kg/m2, 4.7 t, so its weight equals 1.6 kPa under it. It
-//   hangs open while the gas comes out, falls back when it stops, or is flung right over onto the fan drift roof (174
-//   deg) if the jet throws it past upright; restitution 0.25.
+// - Explosion doors: the event fires when blast.js opens them (B.doorsOpen, 5 kPa gauge at the fan collar, ours). The
+//   lid is the solver's own (B.lid, see blast.js): it swings every substep on the collar's static plus dynamic pressure
+//   against its 4.7 t (ours), and how far it has lifted sets how much of the collar the gas can leave by, so the solver
+//   and the drawn lid are the same door. DM draws B.lid.a.
 // - Fan housing: blown off its plinth once the peak gauge pressure at the fan shaft collar passes fanP 7 kPa (ours: a
 //   sheet-steel casing and evase, set above the 5 kPa that opens the doors, so the doors spare the fan in a small blast), in
 //   3 pieces (casing, bend and evase, motor) given a kick of that pressure x the fan's 21 m2 x 0.1 s (ours) / their mass
@@ -68,7 +65,7 @@ function makeDamage(NET, thr) {
     stopP: 52000, bratticeQ: 1000, beltQ: 10000, rollerQ: 3000, fanP: 7000, skipQ: 1000, doorsAt: 5000,
     mu: 0.6, rest: 0.25, g: 9.81, cd: 1.0,
     mass: { miner: 60000, shuttle: 25000, drill: 20000 }, area: { miner: 6.5, shuttle: 5.6, drill: 6.0 }, cap: 600,
-    skipKg: 10000, skipA: 3.6, fanKick: 0.1, lidKgM2: 55, shoved: 0.05, concrete: 2000, cloth: 0.5, beltKgM: 20, frameKgM: 35, seed: 38
+    skipKg: 10000, skipA: 3.6, fanKick: 0.1, shoved: 0.05, concrete: 2000, cloth: 0.5, beltKgM: 20, frameKgM: 35, seed: 38
   };
   var key;
   for (key in o) T[key] = o[key];
@@ -355,7 +352,7 @@ function makeDamage(NET, thr) {
       DM.mach[m] = { s: s0, s0: s0, base: s0, v: 0, fMax: 0, gMax: 0, imp: 0, imp0: 0, abs: 0, abs0: 0 };
       byKind[m][0].cell = laneCell(L.mach[m].y, s0);
     });
-    DM.lid = { a: 0, w: 0 }; DM.fan = { off: false };
+    DM.lid = { a: 0, w: 0, flung: false, liftP: 0 }; DM.lidFrozen = false; DM.fan = { off: false };
     DM.skip = { z0: pl.skipZ === undefined ? L.skip.z : pl.skipZ, dz: 0, v: 0, sx: 0, sv: 0 };
     DM.watching = null;
     rebuild();
@@ -441,22 +438,12 @@ function makeDamage(NET, thr) {
   }
 
   // ---- the lid on its hinge, and the skip on its rope
-  var LID_M = T.lidKgM2 * L.door.w * L.door.w, LID_I = LID_M * L.door.w * L.door.w / 3, SA = Math.PI * SHF.R * SHF.R;
-  DM.T.lidKg = LID_M;
-  // the share of the jet out of the collar the lid still covers, tilted by a: it reaches w cos(a) from the hinge, and the
-  // jet spans rc - R to rc + R
-  function cover(a) { var f = (L.door.w * Math.cos(a) - (L.door.rc - SHF.R)) / (2 * SHF.R); return f < 0 ? 0 : f > 1 ? 1 : f; }
-  function lidStep(h) {
-    if (!Bf.doorsOpen) return;
-    var D = L.door, c = SHF.seg.c1, a = DM.lid.a;
-    var push = Math.max(0, Bf.p[c] - P0) + (Bf.u[c] > 0 ? 0.5 * Bf.rho[c] * Bf.u[c] * Bf.u[c] : 0);
-    var tq = push * SA * D.rc * cover(a) - LID_M * g * D.w / 2 * Math.cos(a);
-    DM.lid.w += tq / LID_I * h; DM.lid.a += DM.lid.w * h;
-    if (DM.lid.a > Math.PI / 2) DM.lid.flung = true;
-    if (DM.lid.a < 0) { DM.lid.a = 0; DM.lid.w = DM.lid.w < -0.05 ? -DM.lid.w * T.rest : 0; }
-    if (DM.lid.a > D.aMax) { DM.lid.a = D.aMax; DM.lid.w = DM.lid.w > 0.05 ? -DM.lid.w * T.rest : 0; }
-    var wasShut = REG.lidShut; if (wasShut === DM.lid.a <= 0.15) return;
-    rebuild();
+  // the lid is the solver's (B.lid swings every substep and sets how much of the fan collar is open); DM draws it. After
+  // B is loaded again the wreck stays, the lid with it
+  function lidRead(B) {
+    if (DM.lidFrozen || !B.lid) return;
+    DM.lid.a = B.lid.a; DM.lid.w = B.lid.w; DM.lid.flung = B.lid.flung; DM.lid.liftP = B.lid.liftP; DM.T.lidKg = B.lid.kg;
+    if (REG.lidShut !== DM.lid.a <= 0.15) rebuild();
   }
   function skipStep(h) {
     var S = DM.skip, c = skipCell(), f = S.z0 + S.dz < SHW.z0 ? 0.3 : 1, u = Bf.u[c] * f;
@@ -548,16 +535,17 @@ function makeDamage(NET, thr) {
   DM.update = function (B) {
     Bf = B;
     var out = [];
-    if (B.t < DM.t - 1e-9) { DM.t = B.t; DM.watching = null; }   // B was loaded again: the wreck stays, the clock follows
+    if (B.t < DM.t - 1e-9) { DM.t = B.t; DM.watching = null; DM.lidFrozen = true; }   // B was loaded again: the wreck stays
     if (DM.watching !== B) attach(B);
     var dt = B.t - DM.t;
     checks(B, out);
     machRead(B, out);
+    lidRead(B);
     if (dt > 0) {
       var k, b, ns, h, s;
-      // the lid and the skip in substeps of at most 5 ms (the machines move inside the solver)
+      // the skip in substeps of at most 5 ms (the machines and the lid move inside the solver)
       ns = Math.min(400, Math.max(1, Math.ceil(dt / 0.005))); h = dt / ns;
-      for (s = 0; s < ns; s++) { lidStep(h); skipStep(h); }
+      for (s = 0; s < ns; s++) skipStep(h);
       // each piece in its own substeps: at most 10 ms, and short enough that it moves no more than 0.25 m in one
       // (the air it reads is B's at B.t throughout, so pieces do not need to step together)
       for (k = 0; k < DM.bodies.length; k++) {

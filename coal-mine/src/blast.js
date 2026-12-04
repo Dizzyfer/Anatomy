@@ -40,8 +40,17 @@
 //   with M = u / c0, density rho0 (p / p0)^(1/1.4), scalars 0 (steady inflow sits on Bernoulli, tested).
 //   (Tried and dropped: an ambient-static ghost with the cell's velocity adds total pressure on every inflow and pumps
 //   the mine; a still-air ghost at rest absorbs half of every returning wave.)
-// - Fan shaft collar: the explosion doors are a wall until the top cell first goes over P.doorsAt (5 kPa gauge, ours), then
-//   open like the winding collar until the next load. B.doorsOpen, B.doorsT (sim time they opened, or null).
+// - Fan shaft collar: the explosion door is a lid on a hinge, and the solver and the drawn lid are the same door. It is a
+//   wall until the top cell first goes over P.doorsAt (5 kPa gauge, ours: the fan's suction and the latch hold it down),
+//   B.doorsOpen, B.doorsT. From then on the collar is open like the winding collar but only over a share f of its area:
+//   f = max(leak, sin a) while the lid angle a is under 90 deg (leak 0.05, ours, so the first lift has flow to work
+//   with), 1 once it is past upright. The boundary flux is f x the open flux plus (1 - f) x the wall's (the lid holds the
+//   pressure up until it lifts). The lid (B.lid: a, w, flung, liftP; B.lidF the share open) swings every substep: pushed
+//   by the collar's static plus dynamic pressure, (p - p0) + 0.5 rho u^2 of gas coming out, over the shaft's area at the
+//   shaft's centre 4.6 m from the hinge, times the share of the shaft the tilted lid still covers (all of it up to 34
+//   deg, none past 80 deg), against its weight: 6 mm plate on a frame, 55 kg/m2, 9.2 m square, 4.7 t (ours), 1.6 kPa
+//   under it. It lands on the fan drift roof at 174 deg or falls shut, restitution 0.25. P.lid false: the old instant
+//   door (f = 1 once open).
 // - Stoppings (cut-throughs with stopping true): a wall across the middle of the cut-through, intact from load. Damage
 //   (Task 9) calls B.openStopping(segId) when one fails; it then stays open until the next load. P.stoppings false: none.
 // - P.collars "closed" (tests): both collars are walls and the doors never open.
@@ -135,6 +144,8 @@ function makeBlast(NET, p) {
     cfl: Math.min(0.8, o.cfl || 0.7),                   // Courant number of a substep (never above 0.8)
     k: o.k === undefined ? 0.012 : o.k,                 // Atkinson friction factor, N s2/m4 (ours, as vent.js)
     doorsAt: o.doorsAt || 5000,                         // explosion doors open at this gauge pressure, Pa (ours)
+    // the explosion door's lid (ours): kg/m2, side (m), shaft centre from the hinge (m), leak share once open, rest angle
+    lid: o.lid === false ? null : { kgM2: 55, w: 9.2, rc: 4.6, leak: 0.05, aMax: Math.PI - 0.1, rest: 0.25 },
     collars: o.collars || "open",
     stoppings: o.stoppings === undefined ? true : !!o.stoppings,
     ns: NS,                                             // scalars carried with the air (see the header)
@@ -320,7 +331,10 @@ function makeBlast(NET, p) {
       a = Math.sqrt(GAM * pc / rc) * jA[j] / jV[j]; if (a > rate) rate = a;
       for (q = 0; q < ns; q++) qy[j * ns + q] = jy[j * ns + q] / rc;
     }
-    if (!B.doorsOpen && doorsCell >= 0 && wp[doorsCell] - p0 > P.doorsAt) { B.doorsOpen = true; B.doorsT = B.t; }
+    if (!B.doorsOpen && doorsCell >= 0 && wp[doorsCell] - p0 > P.doorsAt) {
+      B.doorsOpen = true; B.doorsT = B.t; B.lidF = P.lid ? lidShare(B.lid.a) : 1;
+      if (P.lid && wp[doorsCell] - p0 > B.lid.liftP) B.lid.liftP = wp[doorsCell] - p0;
+    }
     if (track) for (q = 0; q < nSt; q++) {
       a = Math.abs(wp[stA[q]] - wp[stA[q] + 1]); if (a > B.stopMax[q]) B.stopMax[q] = a;
       // a stopping gives way in the substep the difference across it passes B.stopLimit (set by damage.js; 0 = never)
@@ -404,6 +418,11 @@ function makeBlast(NET, p) {
       else {                                              // drawn in from still air: total pressure p0, isentropic
         pg = p0 * Math.pow(1 + 0.2 * un * un / c02, -3.5);
         hllc(wr[c], un, wp[c], rho0 * Math.pow(pg / p0, 1 / GAM), un, pg);
+      }
+      if (bt[l] === 2 && B.lidF < 1) {
+        // the door partly open: f of the open flux, the rest of the collar a wall
+        pg = wp[c] + wr[c] * un * (un + Math.abs(un) + Math.sqrt(GAM * wp[c] / wr[c]));
+        FM *= B.lidF; FE *= B.lidF; FP = B.lidF * FP + (1 - B.lidF) * (pg > 0 ? pg : 0);
       }
       if (FL || un >= 0) apply(c, -1, sg, kk, wy, c * ns); else apply(c, -1, sg, kk, ZERO, 0);
     }
@@ -534,6 +553,7 @@ function makeBlast(NET, p) {
       h = P.cfl / rate;
       if (!(h < left)) h = left; else if (left - h < 0.25 * h) h = 0.5 * left;
       if (nW) slide(h);
+      if (P.lid && B.doorsOpen) lidStep(h);
       sub(h);
       burning = react(h);
       B.t += h; left -= h;
@@ -647,6 +667,7 @@ function makeBlast(NET, p) {
     B.pMax.fill(0); B.qMax.fill(0); if (B.stopMax) B.stopMax.fill(0);
     if (B.slide) for (var sk in B.slide) B.slide[sk].fill(0);
     if (B.stopT) B.stopT.fill(-1);
+    if (B.lid) { B.lid.a = 0; B.lid.w = 0; B.lid.flung = false; B.lid.liftP = 0; } B.lidF = 0;
     B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0; B.floors = 0;
     refresh();
   };
@@ -664,6 +685,28 @@ function makeBlast(NET, p) {
   // B.stopLimit (Pa, 0 = never): a shut stopping opens by itself in the substep the difference across it passes this;
   // B.stopT[k] the sim time it did (-1 not yet)
   B.stopLimit = 0; B.stopT = new Float64Array(B.stopCells.length).fill(-1);
+
+  // the explosion door's lid on its hinge (see the header); runs every substep once the doors have opened
+  var LID = P.lid, lidM = LID ? LID.kgM2 * LID.w * LID.w : 0, lidI = lidM * (LID ? LID.w * LID.w : 0) / 3;
+  var shaftA = 0;
+  segs.forEach(function (s) { if (s.kind === "shaftF") shaftA = s.area; });
+  var shaftR = Math.sqrt(shaftA / Math.PI);
+  B.lid = { a: 0, w: 0, flung: false, liftP: 0, kg: lidM, weightP: LID ? lidM * 9.81 * (LID.w / 2) / (shaftA * LID.rc) : 0 };
+  B.lidF = 0;
+  function lidCover(a) { var f = (LID.w * Math.cos(a) - (LID.rc - shaftR)) / (2 * shaftR); return f < 0 ? 0 : f > 1 ? 1 : f; }
+  function lidShare(a) { return a >= Math.PI / 2 ? 1 : Math.max(LID.leak, Math.sin(a)); }
+  function lidStep(h) {
+    var c = doorsCell, L2 = B.lid, a = L2.a, g = wp[c] - p0, u = wu[c];
+    var push = (g > 0 ? g : 0) + (u > 0 ? 0.5 * wr[c] * u * u : 0);
+    if (a === 0 && L2.w === 0 && g > L2.liftP) L2.liftP = g;            // the most it held while shut
+    var tq = push * shaftA * LID.rc * lidCover(a) - lidM * 9.81 * LID.w / 2 * Math.cos(a);
+    if (a === 0 && L2.w === 0 && tq <= 0) { B.lidF = lidShare(0); return; }
+    L2.w += tq / lidI * h; L2.a += L2.w * h;
+    if (L2.a > Math.PI / 2) L2.flung = true;
+    if (L2.a < 0) { L2.a = 0; L2.w = L2.w < -0.05 ? -L2.w * LID.rest : 0; }
+    if (L2.a > LID.aMax) { L2.a = LID.aMax; L2.w = L2.w > 0.05 ? -L2.w * LID.rest : 0; }
+    B.lidF = lidShare(L2.a);
+  }
 
   // sliding blocks for damage (Task 9: the machines). B.watch(list) takes one entry per block: { back, front: the cells just
   // outbye and just inbye of it, cells: the cells it covers, area (m2), cd, gap (1 - area / roadway area), mass (kg), mu,
@@ -762,6 +805,7 @@ function makeBlast(NET, p) {
     for (key in S) C.U[key].set(S[key]);
     VIEWS.forEach(function (v) { C[v].set(B[v]); });
     C.stopMax.set(B.stopMax); C.stopT.set(B.stopT); C.stopLimit = B.stopLimit;
+    for (key in B.lid) C.lid[key] = B.lid[key]; C.lidF = B.lidF;
     C.watch(B.watchList); for (key in B.slide) C.slide[key].set(B.slide[key]);
     SCAL.forEach(function (v) { C[v] = B[v]; });
     C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
