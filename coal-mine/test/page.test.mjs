@@ -385,8 +385,13 @@ test("Light it: nothing burns in fresh air; in gas at the face it starts the exp
   await page.evaluate(() => window.__fig.pause(false));
   await page.waitForFunction(() => window.__fig.B.t > 1.5 && window.__fig.B.flame.some((f) => f), null, { timeout: 200000, polling: 100 });
   await page.evaluate(() => window.__fig.pause(true)); await drawn(page);
-  s = await page.evaluate(() => ({ t: window.__fig.ops().t, burning: window.__fig.B.flame.reduce((a, b) => a + b, 0), red: window.__fig.flameDrawn(), tris: window.__fig.E.triCount, read: document.querySelector("[data-readout]").textContent }));
+  s = await page.evaluate(() => ({ t: window.__fig.ops().t, burning: window.__fig.B.flame.reduce((a, b) => a + b, 0), red: window.__fig.flameDrawn(), tris: window.__fig.E.triCount, read: document.querySelector("[data-readout]").textContent, floors: window.__fig.B.floors }));
   assert.equal(s.t, t0, "the shift is held while it burns");
+  assert.equal(s.floors, 0, "no floor hits");
+  // lighting again while it burns says what happened: the burnt-out face has nothing left; fresh air never had anything
+  const again = await page.evaluate(() => { const F = window.__fig; F.light(F.lightCell()); const a = document.querySelector("#shot").textContent; F.light(0); return [a, document.querySelector("#shot").textContent]; });
+  assert.ok(again[0].length > 0 && again[1].length > 0, "story lines: " + JSON.stringify(again));
+  assert.match(again[1], /nothing/i);
   assert.ok(s.burning > 0 && s.red > 0, "burning cells drawn red: " + s.burning + " burning, " + s.red + " red runs");
   assert.ok(s.tris < 60000); assert.match(s.read, /flame/i);
   // reset: the mine, the gas and the solver come back
@@ -396,11 +401,11 @@ test("Light it: nothing burns in fresh air; in gas at the face it starts the exp
   await page.close();
 });
 
-test("an ignition source from the shift (the damaged enclosure in gas) starts the explosion by itself", { timeout: 300000 }, async () => {
+test("an ignition source from the shift (the damaged enclosure in gas, monitor bypassed) starts the explosion by itself", { timeout: 300000 }, async () => {
   const { page, errs } = await open("index.html", 1280, 900);
-  const s = await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("enclosure", true); F.ff(3000); return { blast: F.S.blast, kind: F.S.blastKind, active: F.B.active, ignT: F.B.ignT, cell: F.B.origin, miner: F.ops().miner.cell }; });
+  const s = await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("monitor", "bypassed"); F.setSw("enclosure", true); F.ff(3000); return { blast: F.S.blast, kind: F.S.blastKind, active: F.B.active, ignT: F.B.ignT, cell: F.B.origin, miner: F.ops().miner.cell }; });
   assert.equal(s.blast, true); assert.equal(s.kind, "enclosure"); assert.equal(s.active, true); assert.equal(s.cell, s.miner, "lit at the miner");
-  await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", true); F.setSw("enclosure", false); F.reset(); });
+  await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", true); F.setSw("monitor", "ok"); F.setSw("enclosure", false); F.reset(); });
   assert.deepEqual(errs, []);
   await page.close();
 });
@@ -422,6 +427,22 @@ test("the gas and the shift run in 1 s chunks (x100 matches x1); keys work after
   await page.keyboard.press("b");
   assert.equal(await page.evaluate(() => window.__fig.SW.brattice), false, "B works with the slider focused");
   await page.keyboard.press("b");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("a quarry shot throws up the dust at the blast face: with no methane it lights the dust where the stone dust is under 80%, not at 85%", { timeout: 200000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const shot = (inbye) => page.evaluate((inbye) => {
+    const F = window.__fig; F.pause(true); F.reset(); F.setSw("dustIn", inbye); F.setSw("explosive", "quarry");
+    F.ff(905);                                        // the first shot fires at 900 s; the drill face's gas is about 0.25%
+    const r = { blast: F.S.blast, kind: F.S.blastKind, shots: F.ops().blasts, floors: F.B.floors };
+    F.setSw("explosive", "P5"); F.setSw("dustIn", 0.85); F.reset();
+    return r;
+  }, inbye);
+  const lean = await shot(0.5), dusted = await shot(0.85);
+  assert.equal(lean.shots, 1); assert.equal(lean.blast, true); assert.equal(lean.kind, "shot"); assert.equal(lean.floors, 0);
+  assert.equal(dusted.shots, 1); assert.equal(dusted.blast, false, "85% stone dust: the shot's dust does not burn");
   assert.deepEqual(errs, []);
   await page.close();
 });

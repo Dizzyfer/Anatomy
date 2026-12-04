@@ -60,7 +60,10 @@
 //   20 m, ours), split into coal and stone by its stretch's incombustible share. The shafts are lined: no deposit.
 // - Rock dusting is specified for the roadway deposit, so the stretch rule decides: dust burns in a cell only if the
 //   stone-dusted 50 m stretch the cell sits in is under 80% incombustible (NIOSH), whatever the make-up of the cloud
-//   blown in from elsewhere; shaft cells take stretch 0's share (x 0 to 50 m, the stretch at pit bottom). It also
+//   blown in from elsewhere. Stretch k covers x from 50 k to 50 k + 50, so the cut-throughs on the boundaries (x = 100,
+//   200, 300) belong to the inbye stretch; the face stubs (x 400 to 410) to stretch 7. Shaft cells take stretch 0's
+//   share (x 0 to 50 m, the stretch at pit bottom) when dustInc comes per stretch (as the page passes it) or as a
+//   number; given per cell, they use their own value. It also
 //   needs its coal concentration in the unburnt air (ambient air compressed isentropically) at least the minimum
 //   explosible concentration mec (0.05 kg/m3, ours).
 //   (Tried and dropped: judging the cloud's own make-up. A flame lit at the face pushes the air ahead of it out of the
@@ -69,6 +72,8 @@
 //   times a turbulence and obstacle factor: S_T = min(fMax S_L, S_L + kT |u|), kT 0.2 and fMax 100 (ours), |u| the
 //   fastest air at the cell or its neighbours. The unburnt gas (density ru, isentropic from ambient) is burnt at
 //   ru S_T per m2 of roadway: the progress rises at (ru / rho) 0.5 S_T / dx, so the flame is two cells thick.
+// - A shot: B.shotLift(cell) throws the whole deposit within 6 m (ours) of the cell into the air, still; the page calls
+//   it when quarry explosive fires (ops.js asks whether that would burn).
 // - Lighting: a cell burns while it has something that burns and either has a kernel (B.ignite), was burning, has a
 //   burning neighbour at least half burnt (never through an intact stopping), or is itself half burnt gas at 873 K or
 //   more (methane's autoignition temperature, 600 C, IEC 60079-20-1). Nothing burns away from a flame.
@@ -147,7 +152,8 @@ function makeBlast(NET, p) {
     mec: o.mec || MEC,                                  // minimum explosible concentration of the coal in a dust cloud, kg/m3 (ours)
     qLift: o.qLift || QLIFT,                            // dynamic pressure that starts lifting roadway dust, Pa (ours)
     lLift: o.lLift || LLIFT,                            // the dust layer lifts at |u| / lLift per second once lifting (ours), 1/m
-    dustLoad: DUSTLOAD                                  // the page's dust on the roadway surfaces, kg/m2 (ours)
+    dustLoad: DUSTLOAD,                                 // the page's dust on the roadway surfaces, kg/m2 (ours)
+    shotZone: 6                                         // a shot throws up the deposit this far from its cell, m (ours)
   };
   var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1, c02 = GAM * p0 / rho0;
   var j, k, g;
@@ -454,7 +460,7 @@ function makeBlast(NET, p) {
         y[k0 + KC] += dl * (1 - ic); y[k0 + KI] += dl * ic;
       }
       ok = can(c);
-      if (!ok) { flame[c] = 0; continue; }
+      if (!ok) { flame[c] = 0; kern[c] = 0; continue; }     // a kernel does not outlive its fuel
       // lit: a kernel, already burning, a burning neighbour more than half burnt, or hot burnt gas mixed in
       lit = kern[c] || fprev[c] || (prog[c] >= 0.5 && wp[c] / (RGAS * wr[c]) >= P.tAit);
       ul = uc < 0 ? -uc : uc;
@@ -638,6 +644,23 @@ function makeBlast(NET, p) {
   B.stopCells = [];
   for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) B.stopCells.push({ seg: g, a: stopIf[g], b: stopIf[g] + 1 });
   B.stopDp = function (q) { var sc = B.stopCells[q]; return B.p[sc.a] - B.p[sc.b]; };
+
+  // a shot throws up the deposit over the shot zone: every cell within P.shotZone (6 m, ours) of cell c along the
+  // roadway gets its whole deposit lifted into its air, still (whether it then burns is ignitable()'s call)
+  B.shotLift = function (c) {
+    var q = [c], seen = {}, d = {}, k0, a, l, nb, dl;
+    seen[c] = 1; d[c] = 0;
+    while (q.length) {
+      a = q.shift();
+      if (sig[a] > 0) { dl = sig[a] * pa[a]; k0 = a * ns; y[k0 + KC] += dl * (1 - inc[a]); y[k0 + KI] += dl * inc[a]; sig[a] = 0; }
+      for (l = nb0[a]; l < nb0[a + 1]; l++) {
+        nb = nbC[l];
+        if (seen[nb] || (nbI[l] >= 0 && wall[nbI[l]])) continue;
+        if (d[a] + 0.5 * (dlen[a] + dlen[nb]) <= P.shotZone) { seen[nb] = 1; d[nb] = d[a] + 0.5 * (dlen[a] + dlen[nb]); q.push(nb); }
+      }
+    }
+    refresh();
+  };
 
   // back to the state just after the last load: the same gas and dust, air at rest, nothing burning
   B.reset = function () { B.load({ ch4: B.ch4, dustInc: B.dustInc, dustLoad: B.dustLoad }); };

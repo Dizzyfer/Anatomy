@@ -12,9 +12,11 @@
 // meets methane between 4.4% and 17% by volume (IEC 60079-20-1), read with the same gas(cell) function:
 // - "sandstone": SW.sandstone, the miner cutting (picks striking sandstone throw sparks), gas in range at the drum's cell;
 // - "enclosure": SW.enclosure (the damaged flameproof enclosure on the miner, its flamepath open), gas in range at the
-//   miner's cell (the sensor head's);
+//   miner's cell (the sensor head's), while the miner is powered: a working monitor's trip cuts its power, so a slow
+//   build-up trips it at 1.25% and never reaches the enclosure; gas that jumps into range within one substep (0.25 s,
+//   the monitor's response time, ours) still does; a covered or bypassed monitor never cuts it;
 // - "shot": a shot fires with quarry explosive and the gas at the shot cell is in range, or dust(cell) (an optional 4th
-//   argument, true where the explosion has lifted dust that would burn) is true there. P5 permitted explosive never
+//   argument: would the dust the shot throws up there burn; the page asks the explosion solver) is true there. P5 permitted explosive never
 //   lights it: that is what it is tested not to do (the real tests fire it into gas).
 // "manual" ("Light it") comes from the page, not from here.
 // Plain script: pasted into the page as it is, and loaded the same way by the tests. Positions along a heading are metres
@@ -133,6 +135,10 @@ function makeOps(NET, p) {
     var M = st.miner, S = st.shuttle, B = st.belt, K = st.skip, R = st.drill;
     st.t += h;
     // ---- the methane monitor on the miner: a working one trips at tripOn and resets below tripOff; covered or bypassed never stops it
+    // the miner is powered unless a working monitor has tripped; read before this substep's reading, so gas jumping
+    // from under the trip line into range within one substep (up to P.h, the monitor's response time, ours) still
+    // finds it powered
+    var live = !M.tripped;
     // a trip latches for P.latch seconds at the least, so the miner does not flicker on and off
     if (sw.monitor === "ok") {
       var g = gas(minerCell());
@@ -160,7 +166,7 @@ function makeOps(NET, p) {
     }
     // ---- ignition at the miner: picks on sandstone while cutting, the damaged flameproof enclosure
     if (sw.sandstone && M.cutting && inRange(gas(drumCell()))) spark(drumCell(), "sandstone");
-    if (sw.enclosure && inRange(gas(minerCell()))) spark(minerCell(), "enclosure");
+    if (sw.enclosure && live && inRange(gas(minerCell()))) spark(minerCell(), "enclosure");
     // ---- the shuttle car
     if (S.phase === "load") S.s = M.s - P.tail;
     else if (S.phase === "out") { S.s = Math.max(P.tipX, S.s - P.shuttleV * h); if (S.s <= P.tipX) S.phase = "tip"; }

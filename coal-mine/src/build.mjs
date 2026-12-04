@@ -494,7 +494,9 @@ const RIG_FEED = 0.3, RIG_T = 6;       // while drilling the rig rocks in and ou
 const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "", card: "", showGas: true };
 // ---- the explosion: blast.js, loaded from the gas and the stone dust at the moment something lights it
 const B = makeBlast(NET);
-const dustAt = (c) => B.lifted[c] > 0 && B.ignitable(c);                     // lifted dust that would burn (for the shot)
+// a quarry shot throws up the dust at the blast face: would it burn? (asked by OPS when one fires, before anything burns)
+const loadB = () => B.load({ ch4: V.ch4, dustInc: SWITCHES.dust, dustLoad: B.P.dustLoad });
+const dustAt = (c) => { if (S.blast) return false; loadB(); B.shotLift(c); return B.ignitable(c); };
 const CHUNK = 1;                       // s: the shift and the gas are stepped together in chunks no longer than this
 const BLAST_DT = 0.1;                  // s: the most explosion sim time one frame takes (x10 and x100 run it no faster)
 run.R = OPS.step(0, SWITCHES, gasAt, dustAt);
@@ -612,15 +614,22 @@ function advance(sim) {
   let left = sim;
   while (left > 1e-9 && !S.blast) {
     const d = Math.min(CHUNK, left);
-    run.R = OPS.step(d, SWITCHES, gasAt, dustAt); V.stepGas(d, run.R.emit); left -= d;
-    if (run.R.sources.length) ignite(run.R.sources[0].cell, run.R.sources[0].kind);
+    run.R = OPS.step(d, SWITCHES, gasAt, dustAt); left -= d;
+    // a source lights the gas OPS saw (the field as it was through this chunk), before the gas moves on
+    if (run.R.sources.length && ignite(run.R.sources[0].cell, run.R.sources[0].kind)) break;
+    V.stepGas(d, run.R.emit);
   }
 }
 // ---- lighting it: load the explosion from the gas and the stone dust as they are now, then light the cell
-const SAYS_LIT = { sandstone: "The picks struck sandstone and the sparks lit the gas.", enclosure: "The damaged flameproof enclosure on the miner lit the gas.", shot: "The quarry explosive lit the gas at the blast face.", manual: "Lit." };
+const SAYS_LIT = { sandstone: "The picks struck sandstone and the sparks lit the gas.", enclosure: "The damaged flameproof enclosure on the miner lit the gas.", shot: "The quarry explosive set the blast face alight.", manual: "Lit." };
 function ignite(cell, kind) {
-  if (S.blast) { B.ignite(cell); return true; }                // a second light while it burns
-  B.load({ ch4: V.ch4, dustInc: SWITCHES.dust, dustLoad: B.P.dustLoad });
+  if (S.blast) {                                                // a second light while it burns
+    const ok = B.ignite(cell);
+    tell(ok ? "Lit again there." : "Nothing left there to burn: " + pctOf(B.X[cell]) + " methane" + (B.lifted[cell] > 0.001 ? " and dust that will not burn." : "."));
+    return ok;
+  }
+  loadB();
+  if (kind === "shot") B.shotLift(cell);
   if (!B.ignite(cell)) { tell("Nothing there burns: " + pctOf(V.ch4[cell]) + " methane, and methane burns only between 4.4% and 17%."); return false; }
   S.blast = true; S.blastKind = kind; tell(SAYS_LIT[kind] || SAYS_LIT.manual); readout(true); S.dirty = true;
   return true;

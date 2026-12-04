@@ -1061,9 +1061,11 @@ function buildNet(opts) {
 // meets methane between 4.4% and 17% by volume (IEC 60079-20-1), read with the same gas(cell) function:
 // - "sandstone": SW.sandstone, the miner cutting (picks striking sandstone throw sparks), gas in range at the drum's cell;
 // - "enclosure": SW.enclosure (the damaged flameproof enclosure on the miner, its flamepath open), gas in range at the
-//   miner's cell (the sensor head's);
+//   miner's cell (the sensor head's), while the miner is powered: a working monitor's trip cuts its power, so a slow
+//   build-up trips it at 1.25% and never reaches the enclosure; gas that jumps into range within one substep (0.25 s,
+//   the monitor's response time, ours) still does; a covered or bypassed monitor never cuts it;
 // - "shot": a shot fires with quarry explosive and the gas at the shot cell is in range, or dust(cell) (an optional 4th
-//   argument, true where the explosion has lifted dust that would burn) is true there. P5 permitted explosive never
+//   argument: would the dust the shot throws up there burn; the page asks the explosion solver) is true there. P5 permitted explosive never
 //   lights it: that is what it is tested not to do (the real tests fire it into gas).
 // "manual" ("Light it") comes from the page, not from here.
 // Plain script: pasted into the page as it is, and loaded the same way by the tests. Positions along a heading are metres
@@ -1182,6 +1184,10 @@ function makeOps(NET, p) {
     var M = st.miner, S = st.shuttle, B = st.belt, K = st.skip, R = st.drill;
     st.t += h;
     // ---- the methane monitor on the miner: a working one trips at tripOn and resets below tripOff; covered or bypassed never stops it
+    // the miner is powered unless a working monitor has tripped; read before this substep's reading, so gas jumping
+    // from under the trip line into range within one substep (up to P.h, the monitor's response time, ours) still
+    // finds it powered
+    var live = !M.tripped;
     // a trip latches for P.latch seconds at the least, so the miner does not flicker on and off
     if (sw.monitor === "ok") {
       var g = gas(minerCell());
@@ -1209,7 +1215,7 @@ function makeOps(NET, p) {
     }
     // ---- ignition at the miner: picks on sandstone while cutting, the damaged flameproof enclosure
     if (sw.sandstone && M.cutting && inRange(gas(drumCell()))) spark(drumCell(), "sandstone");
-    if (sw.enclosure && inRange(gas(minerCell()))) spark(minerCell(), "enclosure");
+    if (sw.enclosure && live && inRange(gas(minerCell()))) spark(minerCell(), "enclosure");
     // ---- the shuttle car
     if (S.phase === "load") S.s = M.s - P.tail;
     else if (S.phase === "out") { S.s = Math.max(P.tipX, S.s - P.shuttleV * h); if (S.s <= P.tipX) S.phase = "tip"; }
@@ -1627,7 +1633,10 @@ function makeVent(NET, p) {
 //   20 m, ours), split into coal and stone by its stretch's incombustible share. The shafts are lined: no deposit.
 // - Rock dusting is specified for the roadway deposit, so the stretch rule decides: dust burns in a cell only if the
 //   stone-dusted 50 m stretch the cell sits in is under 80% incombustible (NIOSH), whatever the make-up of the cloud
-//   blown in from elsewhere; shaft cells take stretch 0's share (x 0 to 50 m, the stretch at pit bottom). It also
+//   blown in from elsewhere. Stretch k covers x from 50 k to 50 k + 50, so the cut-throughs on the boundaries (x = 100,
+//   200, 300) belong to the inbye stretch; the face stubs (x 400 to 410) to stretch 7. Shaft cells take stretch 0's
+//   share (x 0 to 50 m, the stretch at pit bottom) when dustInc comes per stretch (as the page passes it) or as a
+//   number; given per cell, they use their own value. It also
 //   needs its coal concentration in the unburnt air (ambient air compressed isentropically) at least the minimum
 //   explosible concentration mec (0.05 kg/m3, ours).
 //   (Tried and dropped: judging the cloud's own make-up. A flame lit at the face pushes the air ahead of it out of the
@@ -1636,6 +1645,8 @@ function makeVent(NET, p) {
 //   times a turbulence and obstacle factor: S_T = min(fMax S_L, S_L + kT |u|), kT 0.2 and fMax 100 (ours), |u| the
 //   fastest air at the cell or its neighbours. The unburnt gas (density ru, isentropic from ambient) is burnt at
 //   ru S_T per m2 of roadway: the progress rises at (ru / rho) 0.5 S_T / dx, so the flame is two cells thick.
+// - A shot: B.shotLift(cell) throws the whole deposit within 6 m (ours) of the cell into the air, still; the page calls
+//   it when quarry explosive fires (ops.js asks whether that would burn).
 // - Lighting: a cell burns while it has something that burns and either has a kernel (B.ignite), was burning, has a
 //   burning neighbour at least half burnt (never through an intact stopping), or is itself half burnt gas at 873 K or
 //   more (methane's autoignition temperature, 600 C, IEC 60079-20-1). Nothing burns away from a flame.
@@ -1714,7 +1725,8 @@ function makeBlast(NET, p) {
     mec: o.mec || MEC,                                  // minimum explosible concentration of the coal in a dust cloud, kg/m3 (ours)
     qLift: o.qLift || QLIFT,                            // dynamic pressure that starts lifting roadway dust, Pa (ours)
     lLift: o.lLift || LLIFT,                            // the dust layer lifts at |u| / lLift per second once lifting (ours), 1/m
-    dustLoad: DUSTLOAD                                  // the page's dust on the roadway surfaces, kg/m2 (ours)
+    dustLoad: DUSTLOAD,                                 // the page's dust on the roadway surfaces, kg/m2 (ours)
+    shotZone: 6                                         // a shot throws up the deposit this far from its cell, m (ours)
   };
   var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1, c02 = GAM * p0 / rho0;
   var j, k, g;
@@ -2021,7 +2033,7 @@ function makeBlast(NET, p) {
         y[k0 + KC] += dl * (1 - ic); y[k0 + KI] += dl * ic;
       }
       ok = can(c);
-      if (!ok) { flame[c] = 0; continue; }
+      if (!ok) { flame[c] = 0; kern[c] = 0; continue; }     // a kernel does not outlive its fuel
       // lit: a kernel, already burning, a burning neighbour more than half burnt, or hot burnt gas mixed in
       lit = kern[c] || fprev[c] || (prog[c] >= 0.5 && wp[c] / (RGAS * wr[c]) >= P.tAit);
       ul = uc < 0 ? -uc : uc;
@@ -2205,6 +2217,23 @@ function makeBlast(NET, p) {
   B.stopCells = [];
   for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) B.stopCells.push({ seg: g, a: stopIf[g], b: stopIf[g] + 1 });
   B.stopDp = function (q) { var sc = B.stopCells[q]; return B.p[sc.a] - B.p[sc.b]; };
+
+  // a shot throws up the deposit over the shot zone: every cell within P.shotZone (6 m, ours) of cell c along the
+  // roadway gets its whole deposit lifted into its air, still (whether it then burns is ignitable()'s call)
+  B.shotLift = function (c) {
+    var q = [c], seen = {}, d = {}, k0, a, l, nb, dl;
+    seen[c] = 1; d[c] = 0;
+    while (q.length) {
+      a = q.shift();
+      if (sig[a] > 0) { dl = sig[a] * pa[a]; k0 = a * ns; y[k0 + KC] += dl * (1 - inc[a]); y[k0 + KI] += dl * inc[a]; sig[a] = 0; }
+      for (l = nb0[a]; l < nb0[a + 1]; l++) {
+        nb = nbC[l];
+        if (seen[nb] || (nbI[l] >= 0 && wall[nbI[l]])) continue;
+        if (d[a] + 0.5 * (dlen[a] + dlen[nb]) <= P.shotZone) { seen[nb] = 1; d[nb] = d[a] + 0.5 * (dlen[a] + dlen[nb]); q.push(nb); }
+      }
+    }
+    refresh();
+  };
 
   // back to the state just after the last load: the same gas and dust, air at rest, nothing burning
   B.reset = function () { B.load({ ch4: B.ch4, dustInc: B.dustInc, dustLoad: B.dustLoad }); };
@@ -2699,7 +2728,9 @@ const RIG_FEED = 0.3, RIG_T = 6;       // while drilling the rig rocks in and ou
 const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "", card: "", showGas: true };
 // ---- the explosion: blast.js, loaded from the gas and the stone dust at the moment something lights it
 const B = makeBlast(NET);
-const dustAt = (c) => B.lifted[c] > 0 && B.ignitable(c);                     // lifted dust that would burn (for the shot)
+// a quarry shot throws up the dust at the blast face: would it burn? (asked by OPS when one fires, before anything burns)
+const loadB = () => B.load({ ch4: V.ch4, dustInc: SWITCHES.dust, dustLoad: B.P.dustLoad });
+const dustAt = (c) => { if (S.blast) return false; loadB(); B.shotLift(c); return B.ignitable(c); };
 const CHUNK = 1;                       // s: the shift and the gas are stepped together in chunks no longer than this
 const BLAST_DT = 0.1;                  // s: the most explosion sim time one frame takes (x10 and x100 run it no faster)
 run.R = OPS.step(0, SWITCHES, gasAt, dustAt);
@@ -2817,15 +2848,22 @@ function advance(sim) {
   let left = sim;
   while (left > 1e-9 && !S.blast) {
     const d = Math.min(CHUNK, left);
-    run.R = OPS.step(d, SWITCHES, gasAt, dustAt); V.stepGas(d, run.R.emit); left -= d;
-    if (run.R.sources.length) ignite(run.R.sources[0].cell, run.R.sources[0].kind);
+    run.R = OPS.step(d, SWITCHES, gasAt, dustAt); left -= d;
+    // a source lights the gas OPS saw (the field as it was through this chunk), before the gas moves on
+    if (run.R.sources.length && ignite(run.R.sources[0].cell, run.R.sources[0].kind)) break;
+    V.stepGas(d, run.R.emit);
   }
 }
 // ---- lighting it: load the explosion from the gas and the stone dust as they are now, then light the cell
-const SAYS_LIT = { sandstone: "The picks struck sandstone and the sparks lit the gas.", enclosure: "The damaged flameproof enclosure on the miner lit the gas.", shot: "The quarry explosive lit the gas at the blast face.", manual: "Lit." };
+const SAYS_LIT = { sandstone: "The picks struck sandstone and the sparks lit the gas.", enclosure: "The damaged flameproof enclosure on the miner lit the gas.", shot: "The quarry explosive set the blast face alight.", manual: "Lit." };
 function ignite(cell, kind) {
-  if (S.blast) { B.ignite(cell); return true; }                // a second light while it burns
-  B.load({ ch4: V.ch4, dustInc: SWITCHES.dust, dustLoad: B.P.dustLoad });
+  if (S.blast) {                                                // a second light while it burns
+    const ok = B.ignite(cell);
+    tell(ok ? "Lit again there." : "Nothing left there to burn: " + pctOf(B.X[cell]) + " methane" + (B.lifted[cell] > 0.001 ? " and dust that will not burn." : "."));
+    return ok;
+  }
+  loadB();
+  if (kind === "shot") B.shotLift(cell);
   if (!B.ignite(cell)) { tell("Nothing there burns: " + pctOf(V.ch4[cell]) + " methane, and methane burns only between 4.4% and 17%."); return false; }
   S.blast = true; S.blastKind = kind; tell(SAYS_LIT[kind] || SAYS_LIT.manual); readout(true); S.dirty = true;
   return true;

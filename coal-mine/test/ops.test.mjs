@@ -232,7 +232,7 @@ test("sandstone: the picks strike sparks only while the miner cuts, and they lig
 });
 
 test("damaged enclosure: lights gas in range at the miner; quarry explosive lights gas in range or lifted dust at the shot", () => {
-  const O = makeOps(NET), sw = defaultSwitches(); sw.enclosure = true;
+  const O = makeOps(NET), sw = defaultSwitches(); sw.enclosure = true; sw.monitor = "bypassed";   // (a working one would have tripped)
   assert.deepEqual(O.step(1, sw, () => 0.02).sources, [], "2% does not burn");
   const r = O.step(1, sw, (c) => (c === O.minerCell() ? 0.08 : 0));
   assert.deepEqual(r.sources, [{ cell: O.minerCell(), kind: "enclosure" }]);
@@ -254,4 +254,23 @@ test("a monitor trip latches: the miner stays stopped at least 60 s of sim time,
   run(O, 120, 0.25, sw, gas, (x, t) => { if (first === null && x.miner.state !== "gas") first = t; });
   assert.ok(first !== null && first >= 59.5 && first <= 61, "back to work after " + first + " s");
   assert.equal(O.P.latch, 60);
+});
+
+test("a working monitor protects the miner: its trip cuts the power, so a slow build-up never reaches the damaged enclosure; covered or bypassed, it sparks", () => {
+  for (const [monitor, want] of [["ok", 0], ["covered", 1], ["bypassed", 1]]) {
+    const O = makeOps(NET), sw = defaultSwitches(); sw.enclosure = true; sw.monitor = monitor;
+    let g = 0, n = 0, stoppedAtSpark = false;
+    for (let t = 0; t < 600; t++) {
+      g = Math.min(0.08, t * 0.0002);                  // 0.02% a second up to 8%: slow
+      const r = O.step(1, sw, (c) => (c === O.minerCell() ? g : 0));
+      for (const s of r.sources) if (s.kind === "enclosure") { n++; if (r.miner.state === "gas") stoppedAtSpark = true; }
+      if (n) break;
+    }
+    assert.equal(n, want, monitor);
+    assert.equal(stoppedAtSpark, false, "never sparks while the trip holds it stopped");
+  }
+  // gas jumping into range faster than the trip acts (one substep) still sparks: the monitor's response time
+  const O = makeOps(NET), sw = defaultSwitches(); sw.enclosure = true;
+  O.step(5, sw, () => 0.005);
+  assert.deepEqual(O.step(1, sw, (c) => (c === O.minerCell() ? 0.08 : 0)).sources.map((s) => s.kind), ["enclosure"]);
 });

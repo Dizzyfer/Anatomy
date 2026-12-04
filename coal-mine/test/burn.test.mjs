@@ -254,3 +254,15 @@ test("P5 is tested not to ignite: firing it into gas in range gives no source; q
     else assert.equal(src.length, 1);
   }
 });
+
+test("B.shotLift(cell): a shot throws up the deposit over the shot zone, and the stretch rule decides if it burns", () => {
+  const drillEnd = drillFace.c1;
+  for (const [inc, want] of [[0.5, true], [0.85, false]]) {
+    const B = mine({ dustInc: inc, dustLoad: makeBlast(NET).P.dustLoad });
+    assert.equal(B.ignitable(drillEnd), false, "nothing lifted yet");
+    B.shotLift(drillEnd);
+    assert.ok(B.lifted[drillEnd] > 0.1, "dust in the air: " + B.lifted[drillEnd]);
+    assert.equal(B.ignitable(drillEnd), want, "stone dust " + inc);
+    if (want) { assert.equal(B.ignite(drillEnd), true); burn(B, 1); assert.equal(finite(B), null); assert.equal(B.floors, 0); }
+  }
+});
