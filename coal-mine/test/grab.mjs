@@ -5,7 +5,8 @@
 // time speed index, "run" lets it run on for that many ms of real time first, and "steps" takes more frames, fast-forwarding
 // that many sim seconds before each (saved as name-1.png, name-2.png ...) to show motion. "sw" sets switches (setSw) first;
 // "pocket" hits a gas pocket of that many m3 after the fast-forward, then runs "ff2" more sim seconds. "light" lights it
-// at the miner face and runs the explosion "blastT" sim seconds.
+// at the miner face (or at cell "lightAt") and runs the explosion "blastT" sim seconds the way the page does (blastFF: the
+// chase camera and slow motion follow it); "bsteps" then takes more frames, running the explosion that many seconds before each.
 import { readFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -37,12 +38,13 @@ for (const spec of shots) {
   if (set.sw) await page.evaluate((o) => { for (const k in o.sw) window.__fig.setSw(k, o.sw[k]); }, set);
   if (set.ff !== undefined) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.reset(); F.ff(o.ff); if (o.pocket) { F.pocket(o.pocket); F.ff(o.ff2 || 0); } }, set);
   // "light": light it after the fast-forward (where "set" aims, or the miner face), then run the explosion "blastT" sim seconds
-  if (set.light) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.light(); while (F.B.active && F.B.t < (o.blastT || 1)) F.B.step(0.01); F.S.dirty = true; }, set);
+  if (set.light) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.light(o.lightAt); F.blastFF(o.blastT || 1); }, set);
   if (set.speed !== undefined) await page.evaluate((o) => window.__fig.setSpeed(o.speed), set);
   if (Object.keys(set).length) await page.evaluate((o) => window.__fig.set(o), set);
-  await page.waitForFunction(() => { const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0]; return Math.abs(v.zoom - g.zoom) < 0.01 && Math.abs(v.az - g.az) < 0.1 && Math.abs(v.el - g.el) < 0.1 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.1; }, null, { timeout: 120000, polling: 250 });
+  const settle = () => page.waitForFunction(() => { const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0]; return Math.abs(v.zoom - g.zoom) < 0.01 && Math.abs(v.az - g.az) < 0.1 && Math.abs(v.el - g.el) < 0.1 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.15; }, null, { timeout: 120000, polling: 250 });
+  await settle();
   await page.waitForTimeout(1200);
-  const info = await page.evaluate(() => { const F = window.__fig, r = F.ops && F.ops(); return { gas: F.V && r ? { miner: +(F.V.ch4[r.miner.cell] * 100).toFixed(2), sensor: +(F.sensor() * 100).toFixed(2), held: +F.V.total().toFixed(1) } : null, tris: Math.round(F.E.triCount), zoom: F.E.view.zoom.toFixed(2), ms: F.E.ms.toFixed(1), cpu: F.E.cpu.toFixed(1), t: r && Math.round(r.t), tonnes: r && r.tonnes, miner: r && r.miner.state, skip: r && r.skip.phase, lumps: r && r.belt.parcels.length }; });
+  const info = await page.evaluate(() => { const F = window.__fig, r = F.ops && F.ops(); return { gas: F.V && r ? { miner: +(F.V.ch4[r.miner.cell] * 100).toFixed(2), sensor: +(F.sensor() * 100).toFixed(2), held: +F.V.total().toFixed(1) } : null, tris: Math.round(F.E.triCount), zoom: F.E.view.zoom.toFixed(2), ms: F.E.ms.toFixed(1), cpu: F.E.cpu.toFixed(1), t: r && Math.round(r.t), tonnes: r && r.tonnes, miner: r && r.miner.state, skip: r && r.skip.phase, lumps: r && r.belt.parcels.length, blast: F.blast && F.S.blast ? F.blast() : null }; });
   if (set.run) { await page.evaluate(() => window.__fig.pause(false)); await page.waitForTimeout(set.run); }
   const drawn = () => page.evaluate(() => new Promise((ok) => { window.__fig.S.dirty = true; const go = () => (window.__fig.S.dirty ? requestAnimationFrame(go) : requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 300)))); go(); }));
   await drawn();
@@ -50,6 +52,10 @@ for (const spec of shots) {
   for (let i = 0; i < (set.steps || []).length; i++) {
     await page.evaluate((d) => window.__fig.ff(d), set.steps[i]); await drawn();
     await page.locator(".mk-stage").screenshot({ path: join(out, name + "-" + (i + 1) + ".png") });
+  }
+  for (let i = 0; i < (set.bsteps || []).length; i++) {
+    await page.evaluate((d) => window.__fig.blastFF(d), set.bsteps[i]); await drawn(); await settle(); await drawn();
+    await page.locator(".mk-stage").screenshot({ path: join(out, name + "-b" + (i + 1) + ".png") });
   }
   if (set.full) await page.screenshot({ path: join(out, name + "-page.png"), fullPage: true });
   console.log(name, JSON.stringify(info), errs.length ? "ERRORS " + errs.join(" | ") : "no errors");

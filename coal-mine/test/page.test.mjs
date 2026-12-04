@@ -381,7 +381,9 @@ test("Light it: nothing burns in fresh air; in gas at the face it starts the exp
   await page.keyboard.press("l");
   s = await page.evaluate(() => ({ blast: window.__fig.S.blast, kind: window.__fig.S.blastKind, active: window.__fig.B.active }));
   assert.equal(s.blast, true); assert.equal(s.kind, "manual"); assert.equal(s.active, true);
-  // let it run: the solver steps in sim time, the shift and the gas are held
+  // let it run: the solver steps in sim time, the shift and the gas are held (slow motion off, O, so it runs at x1)
+  await page.keyboard.press("o");
+  assert.equal(await page.evaluate(() => window.__fig.blast().slow), false, "O switches the slow motion off");
   await page.evaluate(() => window.__fig.pause(false));
   await page.waitForFunction(() => window.__fig.B.t > 1.5 && window.__fig.B.flame.some((f) => f), null, { timeout: 200000, polling: 100 });
   await page.evaluate(() => window.__fig.pause(true)); await drawn(page);
@@ -397,6 +399,8 @@ test("Light it: nothing burns in fresh air; in gas at the face it starts the exp
   // reset: the mine, the gas and the solver come back
   s = await page.evaluate(() => { const F = window.__fig; F.reset(); return { blast: F.S.blast, active: F.B.active, t: F.ops().t, gas: F.V.total(), flame: F.B.flame.reduce((a, b) => a + b, 0) }; });
   assert.deepEqual(s, { blast: false, active: false, t: 0, gas: 0, flame: 0 });
+  await page.keyboard.press("o");
+  assert.equal(await page.evaluate(() => window.__fig.blast().slowOn), true, "O switches it back on");
   assert.deepEqual(errs, []);
   await page.close();
 });
@@ -436,13 +440,118 @@ test("a quarry shot throws up the dust at the blast face: with no methane it lig
   const shot = (inbye) => page.evaluate((inbye) => {
     const F = window.__fig; F.pause(true); F.reset(); F.setSw("dustIn", inbye); F.setSw("explosive", "quarry");
     F.ff(905);                                        // the first shot fires at 900 s; the drill face's gas is about 0.25%
-    const r = { blast: F.S.blast, kind: F.S.blastKind, shots: F.ops().blasts, floors: F.B.floors };
+    window.__mk2skip = true; F.draw(); window.__mk2skip = false;
+    const r = { blast: F.S.blast, kind: F.S.blastKind, shots: F.ops().blasts, floors: F.B.floors, lifted: Math.max.apply(null, Array.from(F.B.lifted)), drawn: F.drawnB() };
     F.setSw("explosive", "P5"); F.setSw("dustIn", 0.85); F.reset();
     return r;
   }, inbye);
   const lean = await shot(0.5), dusted = await shot(0.85);
   assert.equal(lean.shots, 1); assert.equal(lean.blast, true); assert.equal(lean.kind, "shot"); assert.equal(lean.floors, 0);
   assert.equal(dusted.shots, 1); assert.equal(dusted.blast, false, "85% stone dust: the shot's dust does not burn");
+  assert.ok(dusted.lifted > 0.01, "the shot left lifted dust in B: " + dusted.lifted);
+  assert.deepEqual(dusted.drawn, { flame: 0, vis: 0, rings: 0, sprites: 0 }, "but nothing of B is drawn while S.blast is false");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+// ---- the explosion on screen (Task 8)
+const flameAt0 = (page) => page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1500); });
+const undust = (page) => page.evaluate(() => { const F = window.__fig; F.setSw("brattice", true); F.setSw("dustOut", 0.85); F.setSw("dustIn", 0.85); F.reset(); });
+
+test("the explosion on screen: Light it starts it in slow motion with the camera on the flame; a full dust run draws flame, hot gas, dust, the pressure front and the collar columns, releases the slow motion by its rule and pulls back", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await flameAt0(page);
+  await page.click("#light");
+  let s = await page.evaluate(() => { const F = window.__fig; return { blast: F.S.blast, b: F.blast(), read: document.querySelector("[data-readout]").textContent, look: F.S.look, zoom: F.E.goal.zoom }; });
+  assert.equal(s.blast, true, "Light it sets S.blast");
+  assert.equal(s.b.slow, true, "slow motion engages when it lights"); assert.equal(s.b.chase, true, "the chase camera starts");
+  assert.match(s.read, /1\/20/); assert.ok(s.zoom >= 8, "the chase zooms in: " + s.zoom);
+  // within 50 ms of explosion time something is burning, and it is drawn as flame
+  s = await page.evaluate(() => { const F = window.__fig; F.blastFF(0.05, 0.005); F.draw(); return { t: F.B.t, flames: F.B.flame.reduce((a, b) => a + b, 0), d: F.drawnB() }; });
+  assert.ok(s.flames > 0 && s.t <= 0.0501, "flame within 50 ms: " + JSON.stringify(s));
+  assert.ok(s.d.flame > 0 && s.d.sprites > 0, "flame drawn: " + JSON.stringify(s.d));
+  // the full run, 12.5 s of explosion time in 20 ms steps, the drawing skipped except for a frame every 0.5 s: the chase
+  // stays on the flame, slow motion releases the first moment the flame is out and no wind is over 10 m/s, or at 12 s
+  const r = await page.evaluate(() => {
+    const F = window.__fig, B = F.B, NET = F.NET, o = { far: 0, n: 0, held: 0, notBurning: 0, xs: [], release: null, wrong: [], pulled: null, rings: 0, vis: 0, collar: 0, spr: 0, draws: 0, ms: 0 };
+    for (let i = 0; i < 625; i++) {
+      const before = F.blast();
+      F.blastFF(0.02, 0.02);
+      const b = F.blast(), rule = (b.flames === 0 && b.uMax < 10) || b.since >= 12;
+      if (before.slow && b.slow === rule) o.wrong.push({ since: b.since, slow: b.slow, flames: b.flames, uMax: b.uMax });
+      if (before.slow && !b.slow) o.release = { since: b.since, flames: b.flames, uMax: b.uMax };
+      if (b.phase === "pull" && o.pulled === null) o.pulled = { since: b.since, look: F.S.look, zoom: F.E.goal.zoom };
+      // while it chases, the camera follows a burning cell (the front, or the leading edge of the branch it is on) and looks
+      // at most a few metres ahead of it (over a collar it looks out over the top, so there only across); it may hold for a
+      // moment where a flame lights again far behind the front
+      if (b.chase && B.reach > 10) {
+        if (b.held) o.held++;
+        else {
+          const p = NET.pos(b.cell), z = p[2] < 5 ? 1.2 : p[2], top = b.q[2] > 200;
+          const d = top ? Math.hypot(p[0] - b.q[0], p[1] - b.q[1]) : Math.hypot(p[0] - b.q[0], p[1] - b.q[1], z - b.q[2]);
+          if (!B.flame[b.cell]) o.notBurning++;
+          o.far = Math.max(o.far, d); o.n++; if (i % 10 === 0) o.xs.push(Math.round(b.q[0]));
+        }
+      }
+      o.collar = Math.max(o.collar, b.collars[0], b.collars[1]);
+      if (i % 25 === 0) { window.__mk2skip = i % 100 !== 0; const t0 = performance.now(); F.draw(); o.ms = Math.max(o.ms, performance.now() - t0); window.__mk2skip = false; const d = F.drawnB(); o.rings = Math.max(o.rings, d.rings); o.vis = Math.max(o.vis, d.vis); o.spr = Math.max(o.spr, d.sprites); o.draws++; }
+    }
+    o.end = F.blast(); o.floors = B.floors; o.reach = B.reach;
+    return o;
+  });
+  assert.equal(r.floors, 0);
+  assert.ok(r.reach > 400, "the dust carries the flame through the mine: " + r.reach);
+  assert.ok(r.n > 50 && r.far < 8 && r.notBurning === 0, "the chase follows a burning cell and looks at most 8 m from it: " + r.far.toFixed(1) + " m over " + r.n + " steps, " + r.notBurning + " not burning");
+  assert.ok(r.held <= 25, "it holds for at most half a second of explosion time: " + r.held + " steps");
+  assert.ok(r.xs[0] > r.xs[r.xs.length - 1] + 100, "and goes outbye with it: " + r.xs.join(" "));
+  assert.ok(r.pulled && r.pulled.look === "section" && r.pulled.zoom === 1, "when the flame stops it pulls back to the section: " + JSON.stringify(r.pulled));
+  assert.ok(r.release, "slow motion released: " + JSON.stringify(r.end));
+  assert.deepEqual(r.wrong, [], "slow motion holds while its rule does not, and lets go the step it does");
+  assert.ok((r.release.flames === 0 && r.release.uMax < 10) || r.release.since >= 12, "by the rule: " + JSON.stringify(r.release));
+  assert.equal(r.end.slow, false); assert.ok(r.end.slowDone);
+  assert.ok(r.rings > 0 && r.vis > 0 && r.spr > 0, "pressure rings, volumes and sprites drawn: " + JSON.stringify(r));
+  assert.ok(r.collar > 100, "wind out of a collar over 100 m/s makes a column: " + r.collar);
+  assert.match(await page.textContent("[data-readout]"), /kPa/);
+  // reset in the middle of an explosion gives a clean mine: nothing of B is drawn, the camera is the person's
+  s = await page.evaluate(() => { const F = window.__fig; F.light(); F.blastFF(1.5); F.reset(); window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { blast: F.S.blast, b: F.blast(), d: F.drawnB(), look: F.S.look, flames: F.B.flame.reduce((a, b) => a + b, 0) }; });
+  assert.equal(s.blast, false); assert.equal(s.b.slow, false); assert.equal(s.b.chase, false); assert.equal(s.flames, 0); assert.equal(s.look, "section");
+  assert.deepEqual(s.d, { flame: 0, vis: 0, rings: 0, sprites: 0 });
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the camera is the person's: a drag or a zoom stops the chase, the next explosion starts it again; slow motion has a button and a key", { timeout: 300000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await flameAt0(page);
+  await page.click("#light");
+  await page.evaluate(() => window.__fig.blastFF(1.4));
+  let b = await page.evaluate(() => window.__fig.blast());
+  assert.equal(b.chase, true);
+  // a drag on the stage
+  await page.locator(".mk-stage").scrollIntoViewIfNeeded();          // the Light it button is below the stage
+  const box = await page.locator(".mk-stage").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 4 }); await page.mouse.up();
+  const q0 = b.q;
+  b = await page.evaluate(() => { const F = window.__fig; F.blastFF(0.5); return F.blast(); });
+  assert.equal(b.chase, false, "a drag stops the chase");
+  assert.equal(b.phase, "");
+  // the next explosion chases again; the zoom button stops it
+  await page.evaluate(() => { const F = window.__fig; F.reset(); F.ff(1500); F.light(); F.blastFF(1.2); });
+  assert.equal((await page.evaluate(() => window.__fig.blast())).chase, true, "a new explosion chases again");
+  await page.click('[data-mk="zout"]');
+  assert.equal((await page.evaluate(() => window.__fig.blast())).chase, false, "zoom stops the chase");
+  // the slow motion button and O
+  assert.equal(await page.getAttribute("#slow", "aria-pressed"), "true");
+  await page.click("#slow");
+  b = await page.evaluate(() => window.__fig.blast());
+  assert.equal(b.slowOn, false); assert.equal(b.slow, false, "off at once while it runs");
+  assert.equal(await page.getAttribute("#slow", "aria-pressed"), "false");
+  await page.keyboard.press("o");
+  b = await page.evaluate(() => window.__fig.blast());
+  assert.equal(b.slowOn, true); assert.equal(b.slow, true, "and back on");
+  assert.ok(q0.every(Number.isFinite));
+  await undust(page);
   assert.deepEqual(errs, []);
   await page.close();
 });
