@@ -10,6 +10,7 @@ const W = 1200, H = 720;
 // the physics files are plain scripts, pasted into the page as they are (and loaded the same way by the tests)
 const NET_JS = readFileSync(join(HERE, "net.js"), "utf8");
 const OPS_JS = readFileSync(join(HERE, "ops.js"), "utf8");
+const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
 
 const TXT = {
   start: "A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.",
@@ -44,6 +45,7 @@ ${engineScript()}
 const D = __DATA__;
 ${NET_JS}
 ${OPS_JS}
+${VENT_JS}
 const stage = document.querySelector(".mk-stage");
 const storyEl = document.querySelector("#shot");
 const sceneG = stage.querySelector('[data-part="scene"]');
@@ -265,6 +267,11 @@ function minerBody() {
   out.push(box(-9.1, -8.7, -1.5, 1.5, 1.75, 1.95, COL.steelD, { mat: "steel" }));
   return out;
 }
+// a bag tied over the methane monitor's head on the boom: the sensor then reads the clean air inside it
+function bagParts() {
+  const prof = [[0, 1.93], [0.3, 1.95], [0.34, 2.02], [0.27, 2.09], [0.36, 2.2], [0.39, 2.42], [0.33, 2.6], [0.18, 2.7], [0, 2.72]];
+  return [lathe(prof, lightTheme ? "#cfc7b0" : "#d8d0b8", { c: [-2.5, 0.9, 0], seg: 14, mat: "matte" })];
+}
 function minerDrum() {
   const d = MINER.drum, out = [prism(circle(d[0], d[2], 0.66, 20), "y", -1.68, 1.68, COL.steel, { mat: "steel" })], pk = [];
   for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) {
@@ -446,7 +453,7 @@ function ropeObjects(out, zSkip, zCw) {
 }
 
 group("belt", null, [{ key: "belt", parts: beltParts }]);
-group("miner", MINER.home, [{ key: "body", parts: minerBody }, { key: "drum", parts: minerDrum, axis: { c: MINER.drum, dir: [0, 1, 0] } }]);
+group("miner", MINER.home, [{ key: "body", parts: minerBody }, { key: "drum", parts: minerDrum, axis: { c: MINER.drum, dir: [0, 1, 0] } }, { key: "bag", parts: bagParts, hidden: true }]);
 group("shuttle", SHUTTLE.home, [{ key: "car", parts: shuttleParts }, { key: "heap", parts: () => heapParts(-4.0, 4.2, 1.05, 5), hidden: true }]);
 group("feeder", FEEDER.home, [{ key: "feeder", parts: feederParts }, { key: "heap", parts: () => heapParts(3.3, 9.1, 1.38, 9), hidden: true }]);
 group("drill", DRILL.home, [{ key: "rig", parts: drillParts }]);
@@ -467,7 +474,12 @@ const S = { t: 0, dirty: true, look: "section", marks: [] };
 // Every frame only group and item matrices change: every mesh is built once and cached (the belt's coal shares six lump shapes,
 // the rope falls are one cached rope stretched by a matrix), and the scene is redrawn at most about 30 times a second.
 const SWITCHES = defaultSwitches();
-const gasAt = () => 0;                 // no methane yet: the gas model comes later, so the monitor never trips on the page
+// ---- methane: vent.js solves the air for the switches and carries the gas the shift makes (V.ch4, a fraction per cell)
+const V = makeVent(NET);
+V.solve(SWITCHES);
+const gasAt = (c) => V.ch4[c];                                               // what is really in the air at a cell
+const sensorAt = (c) => (SWITCHES.monitor === "covered" ? 0 : V.ch4[c]);     // what the monitor reads: fresh air inside the bag
+const POCKET = 200;                    // m3 of methane in the pocket the miner can cut into (ours)
 const OPS = makeOps(NET, {
   minerHome: MINER.home[0],            // the front of the drum between cuts
   tail: 12.4 - 1.5 + 4.4,              // drum front to the shuttle's middle while it loads: 1.5 m under the miner's tail boom
@@ -477,7 +489,7 @@ const OPS = makeOps(NET, {
 const SPEEDS = [1, 10, 100];
 const DRUM_W = 50 / 60 * TAU;          // cutter drum at 50 rpm (ours)
 const RIG_FEED = 0.3, RIG_T = 6;       // while drilling the rig rocks in and out 0.3 m every 6 s, so you can see it working (ours)
-const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "" };
+const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "", card: "", showGas: true };
 run.R = OPS.step(0, SWITCHES, gasAt);
 // how fast the drawn motion goes: real time at x1; at x10 and x100 the drum and rig go no faster than twice real time
 const visDt = (wall, sim) => Math.min(sim, wall * 2);
@@ -511,11 +523,23 @@ const BLAST_SAYS = { drill: "drilling", charge: "charging the holes", clear: "lo
 const SKIP_SAYS = { wait: "at the bottom, waiting for coal", load: "loading", up: "winding up", dump: "tipping at the top", down: "going back down" };
 const AU = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
 const readEl = document.querySelector("[data-readout]"), statsEl = document.querySelector("#shift"), speedBtn = document.querySelector("#speed");
+const cardEl = document.querySelector("#card");
+const pctOf = (v) => (v >= 0.1 ? (v * 100).toFixed(1) : (v * 100).toFixed(2)) + "%";
+const MON_SAYS = { ok: "working", covered: "sensor covered", bypassed: "bypassed" };
+function card() {
+  const r = run.R, cell = r.miner.cell;
+  return [["Tonnes out", AU.format(Math.floor(r.tonnes)) + " t"], ["Methane at the miner", pctOf(V.ch4[cell])],
+    ["Monitor reads", pctOf(sensorAt(cell)) + " · " + MON_SAYS[SWITCHES.monitor] + (r.miner.state === "gas" ? ", miner stopped" : "")],
+    ["Air at the miner face", V.faceQ.miner.toFixed(1) + " m³/s"], ["Fan", SWITCHES.fan > 0 ? Math.round(SWITCHES.fan * 100) + "%" : "off"]]
+    .map((x) => "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>").join("");
+}
 function readout(force) {
   const r = run.R, txt = AU.format(Math.floor(r.tonnes)) + " t out · " + MINER_SHORT[r.miner.state] + " · x" + SPEEDS[run.speed];
   if (force || txt !== run.text) { run.text = txt; if (readEl) readEl.textContent = txt; }
   const st = "Miner " + MINER_SAYS[r.miner.state] + ", " + AU.format(r.metres) + " m cut. Blast face " + BLAST_SAYS[r.drill.phase] + ", " + AU.format(r.blasts) + " shots. Skip " + SKIP_SAYS[r.skip.phase] + ".";
   if (force || st !== run.stats) { run.stats = st; if (statsEl) statsEl.textContent = st; }
+  const cd = card();
+  if (force || cd !== run.card) { run.card = cd; if (cardEl) cardEl.innerHTML = cd; }
 }
 function setSpeed(i) {
   run.speed = ((i % SPEEDS.length) + SPEEDS.length) % SPEEDS.length;
@@ -523,9 +547,49 @@ function setSpeed(i) {
   readout(true);
 }
 if (speedBtn) speedBtn.addEventListener("click", () => setSpeed(run.speed + 1));
+// ---- the switches: every one writes SWITCHES; the fan and the brattice also re-solve the air
+const MON_NEXT = { ok: "covered", covered: "bypassed", bypassed: "ok" };
+function setSw(k, v) {
+  if (k === "fan") SWITCHES.fan = clamp(+v, 0, 1);
+  else if (k === "dustOut" || k === "dustIn") { for (let i = 0; i < 4; i++) SWITCHES.dust[(k === "dustIn" ? 4 : 0) + i] = clamp(+v, 0, 1); }
+  else SWITCHES[k] = v;
+  if (k === "fan" || k === "brattice") V.solve(SWITCHES);
+  syncSw(); S.dirty = true; readout(true);
+}
+const dustAvg = (i0) => (SWITCHES.dust[i0] + SWITCHES.dust[i0 + 1] + SWITCHES.dust[i0 + 2] + SWITCHES.dust[i0 + 3]) / 4;
+// the panel and the scene show what SWITCHES says: buttons pressed, sliders and their numbers, the curtain up, the bag on
+function syncSw() {
+  for (const b of document.querySelectorAll("[data-sw]")) b.setAttribute("aria-pressed", String(b.dataset.v === undefined ? !!SWITCHES[b.dataset.sw] : String(SWITCHES[b.dataset.sw]) === b.dataset.v));
+  const sl = (id, v, txt) => { const el = document.getElementById(id), out = document.getElementById(id + "-out"); if (el && +el.value !== v) el.value = String(v); if (out) out.textContent = txt; };
+  sl("fan", Math.round(SWITCHES.fan * 100), SWITCHES.fan > 0 ? Math.round(SWITCHES.fan * 100) + "%" : "off");
+  sl("dust-out", Math.round(dustAvg(0) * 100), Math.round(dustAvg(0) * 100) + "%");
+  sl("dust-in", Math.round(dustAvg(4) * 100), Math.round(dustAvg(4) * 100) + "%");
+  GROUPS.brattice.items.curtain.hidden = !SWITCHES.brattice;
+  GROUPS.miner.items.bag.hidden = SWITCHES.monitor !== "covered";
+}
+const hitPocket = (m3) => { V.pocket(m3 === undefined ? POCKET : m3); };
+for (const b of document.querySelectorAll("[data-sw]")) b.addEventListener("click", () => {
+  const k = b.dataset.sw, v = b.dataset.v;
+  setSw(k, v === undefined ? !SWITCHES[k] : v === "true" ? true : v === "false" ? false : v);
+});
+for (const [id, k] of [["fan", "fan"], ["dust-out", "dustOut"], ["dust-in", "dustIn"]]) { const el = document.getElementById(id); if (el) el.addEventListener("input", () => setSw(k, +el.value / 100)); }
+const pocketBtn = document.querySelector("#pocket");
+if (pocketBtn) pocketBtn.addEventListener("click", () => hitPocket());
+const KEYS = {
+  t: () => setSpeed(run.speed + 1),
+  f: () => setSw("fan", SWITCHES.fan > 0.5 ? 0.5 : SWITCHES.fan > 0 ? 0 : 1),
+  b: () => setSw("brattice", !SWITCHES.brattice),
+  m: () => setSw("monitor", MON_NEXT[SWITCHES.monitor] || "ok"),
+  g: () => setSw("drainage", !SWITCHES.drainage),
+  e: () => setSw("explosive", SWITCHES.explosive === "P5" ? "quarry" : "P5"),
+  p: () => hitPocket(),
+  s: () => setSw("sandstone", !SWITCHES.sandstone),
+  d: () => setSw("enclosure", !SWITCHES.enclosure),
+};
 document.addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target && ev.target.closest && ev.target.closest("input,select,textarea"))) return;
-  if (ev.key === "t" || ev.key === "T") { ev.preventDefault(); setSpeed(run.speed + 1); }
+  const f = KEYS[ev.key.toLowerCase()];
+  if (f) { ev.preventDefault(); f(); }
 });
 // advance the shift by wall seconds of real time; frames are redrawn at most every 33 ms
 function shift(now) {
@@ -534,6 +598,7 @@ function shift(now) {
   if (!run.paused && wall > 0) {
     const sim = wall * SPEEDS[run.speed];
     run.R = OPS.step(sim, SWITCHES, gasAt);
+    V.stepGas(sim, run.R.emit);
     place(run.R, wall, sim);
     if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
   }
@@ -542,11 +607,45 @@ function shift(now) {
 // fast-forward the shift without drawing in between (for tests and grabs): returns the tonnes out
 function fastForward(secs) {
   let left = secs;
-  while (left > 1e-9) { const d = Math.min(60, left); run.R = OPS.step(d, SWITCHES, gasAt); left -= d; }
+  while (left > 1e-9) { const d = Math.min(10, left); run.R = OPS.step(d, SWITCHES, gasAt); V.stepGas(d, run.R.emit); left -= d; }
   place(run.R, 0, 0); readout(true); S.dirty = true;
   return run.R.tonnes;
 }
 place(run.R, 0, 0);
+
+// ---- the gas you can see: a tint in the roadway air wherever methane is over 0.5%. Each band of concentration is one cached,
+// see-through box (a unit length of roadway, or of shaft), placed and stretched by its matrix over each run of cells in that
+// band, so nothing is meshed per frame. Pale blue is lean (under 4.4%), amber is the band that burns (4.4 to 17%), violet is
+// too rich to burn (over 17%), and each gets denser through its band.
+const GAS_LV = [[0.005, "#86b4dc", 0.07], [0.0125, "#86b4dc", 0.12], [0.025, "#86b4dc", 0.17], [0.044, "#f08a24", 0.28], [0.07, "#f08a24", 0.34], [0.11, "#f08a24", 0.4],
+  [0.17, "#8456cc", 0.42], [0.4, "#6a3cc0", 0.55]];
+const gasLevel = (v) => { let k = -1; for (let i = 0; i < GAS_LV.length && v >= GAS_LV[i][0]; i++) k = i; return k; };
+const GAS_SHAPES = GAS_LV.map((L, k) => [false, true].map((sh) => () => {
+  const o = { mat: "matte", bevel: 0, opacity: L[2], emit: [L[1], lightTheme ? 0 : 0.1] };
+  return [sh ? box(-2.4, 2.4, -2.4, 2.4, 0, 1, L[1], o) : box(0, 1, -HW + 0.12, HW - 0.12, 0.06, RH - 0.1, L[1], o)];
+}));
+const GAS_SEGS = NET.segs.map((s) => {
+  const A = node(s.a), B = node(s.b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1;
+  return { s, A, B, sh: s.kind === "shaftW" || s.kind === "shaftF", u: [-dy / L, dx / L], m: s.c1 - s.c0 + 1 };
+});
+const gasLv = new Int8Array(NET.n);
+function gasObjects(out) {
+  if (!run.showGas) return;
+  for (let i = 0; i < NET.n; i++) gasLv[i] = gasLevel(V.ch4[i]);
+  for (const g of GAS_SEGS) {
+    const s = g.s, A = g.A, B = g.B;
+    for (let i = s.c0; i <= s.c1; ) {
+      const k = gasLv[i]; let j = i;
+      while (j < s.c1 && gasLv[j + 1] === k) j++;
+      if (k >= 0) {
+        const t0 = (i - s.c0) / g.m, t1 = (j + 1 - s.c0) / g.m, o = [0, 1, 2].map((a) => A[a] + (B[a] - A[a]) * t0), d = [0, 1, 2].map((a) => (B[a] - A[a]) * (t1 - t0));
+        const m = g.sh ? [1, 0, 0, 0, 1, 0, 0, 0, d[2], o[0], o[1], o[2]] : [d[0], g.u[0], 0, d[1], g.u[1], 0, 0, 0, 1, o[0], o[1], o[2]];
+        out.push({ cache: (g.sh ? "gasS" : "gas") + k, rev: 0, m, parts: GAS_SHAPES[k][g.sh ? 1 : 0] });
+      }
+      i = j + 1;
+    }
+  }
+}
 
 // ===================== state, drawing =====================
 const STATIC = [{ cache: "rock", rev: 0, parts: rockParts }, { cache: "roof", rev: 0, parts: roofParts }, { cache: "shafts", rev: 0, parts: shaftParts }];
@@ -556,6 +655,7 @@ function draw() {
   const zs = skipItems.skip.m ? skipItems.skip.m[11] : SKIP.z, zc = skipItems.cw.m ? skipItems.cw.m[11] : CW.z;
   ropeObjects(objs, zs, zc);
   coalObjects(objs);
+  gasObjects(objs);
   sceneG.innerHTML = E.render(objs);
 }
 
@@ -633,8 +733,8 @@ if (homeBtn) homeBtn.addEventListener("click", () => look("section", true));
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => look(b.dataset.look));
 
 function reset() {
-  resetGroups(); placeSkip();
-  OPS.reset(); run.R = OPS.step(0, SWITCHES, gasAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
+  resetGroups(); placeSkip(); syncSw();
+  OPS.reset(); V.resetGas(); run.R = OPS.step(0, SWITCHES, gasAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
   S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start);
 }
 function tick(now) {
@@ -649,9 +749,11 @@ window.__fig = {
   set: (o) => { if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
   reset, marks: () => S.marks.slice(),
   OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
+  V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
 };
 tell(D.TXT.start);
+syncSw();
 setSpeed(0);
 requestAnimationFrame(tick);
 `;
@@ -661,24 +763,36 @@ const CSS = `.mk-page{width:min(1280px,100% - 28px)}
 body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#dcdcd8 45%,#d2cfc8 100%)}
 .ctl button small{display:block;opacity:.62;font-size:10px;margin-top:2px}
 #speed{min-width:72px;font-variant-numeric:tabular-nums}
+.ctl .slide .mark{left:80%}
+.card{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 22px;margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--mk-panel-hi);border:1px solid var(--mk-line);font:500 11.5px/1.35 var(--anatomy-mono)}
+.card div{display:flex;gap:8px;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--mk-line)}.card dt{opacity:.62;text-transform:uppercase;letter-spacing:.05em;font-size:10px;white-space:nowrap}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .ctl .shift{flex:1;min-width:0;font-size:12.5px;line-height:1.45;opacity:.85}
-@media (max-width:560px){.mk-read{font-size:10px;padding:4px 9px}.mk-story{top:34px;bottom:auto}}`;
+@media (max-width:560px){.mk-read{font-size:10px;padding:4px 9px}.mk-story{top:34px;bottom:auto}.card{font-size:10px}}`;
 
 const stage = stageHtml({
   W, H, fig: "Fig 38", title: "Coal mine", xray: false,
   label: "A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top.",
-  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100.",
+  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure; the fan and stone dust sliders take the arrow keys.",
 });
 
 const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
   <div class="ctl-row wide"><span class="ctl-label">Look at</span><button type="button" data-look="section" aria-pressed="true">The section<small>all 400 m</small></button><button type="button" data-look="faces" aria-pressed="false">The faces<small>miner and blast face</small></button><button type="button" data-look="pit" aria-pressed="false">Pit bottom<small>belt, skip, refuge</small></button><button type="button" data-look="surface" aria-pressed="false">On top<small>headframe and fan</small></button></div>
   <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><span id="shift" class="shift" aria-live="off"></span></div>
+  <dl class="card" id="card" aria-live="off"></dl>
+  <div class="ctl-row"><span class="ctl-label">Main fan</span><div class="slide"><input id="fan" type="range" min="0" max="100" step="5" value="100" aria-label="Main fan speed, F steps full, half, off"></div><output id="fan-out">100%</output></div>
+  <div class="ctl-row"><span class="ctl-label">Brattice</span><button type="button" data-sw="brattice" data-v="true" aria-pressed="true" title="Curtain up (B)">Up<small>air to the faces</small></button><button type="button" data-sw="brattice" data-v="false" aria-pressed="false" title="Curtain down (B)">Down<small>B</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Methane monitor</span><button type="button" data-sw="monitor" data-v="ok" aria-pressed="true" title="Working (M)">Working<small>trips at 1.25%</small></button><button type="button" data-sw="monitor" data-v="covered" aria-pressed="false" title="Sensor covered (M)">Sensor covered</button><button type="button" data-sw="monitor" data-v="bypassed" aria-pressed="false" title="Bypassed (M)">Bypassed<small>M</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Gas drainage</span><button type="button" data-sw="drainage" data-v="true" aria-pressed="true" title="Drainage on (G)">On</button><button type="button" data-sw="drainage" data-v="false" aria-pressed="false" title="Drainage off (G)">Off<small>G</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Stone dust outbye</span><div class="slide"><input id="dust-out" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from the shafts to 200 m, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-out-out">85%</output></div>
+  <div class="ctl-row"><span class="ctl-label">Stone dust inbye</span><div class="slide"><input id="dust-in" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from 200 m to the faces, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-in-out">85%</output></div>
+  <div class="ctl-row"><span class="ctl-label">Explosive</span><button type="button" data-sw="explosive" data-v="P5" aria-pressed="true" title="Permitted explosive (E)">P5 permitted</button><button type="button" data-sw="explosive" data-v="quarry" aria-pressed="false" title="Quarry explosive (E)">Quarry<small>E</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Hazards</span><button type="button" id="pocket" title="The miner cuts into a pocket of gas (P)">Hit a gas pocket<small>200 m³ · P</small></button><button type="button" data-sw="sandstone" aria-pressed="false" title="Cut into sandstone (S)">Sandstone<small>picks on rock · S</small></button><button type="button" data-sw="enclosure" aria-pressed="false" title="A damaged flameproof enclosure on the miner (D)">Damaged enclosure<small>flamepath open · D</small></button></div>
 </div>`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom",
-  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in",
+  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH)",
+  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

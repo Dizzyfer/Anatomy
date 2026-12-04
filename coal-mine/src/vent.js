@@ -8,7 +8,7 @@
 // q (m3/s) is the air ducted along the brattice from node "from" to the face end, mixing at the face and returning along
 // the same cells to node "to". Miner: from the intake x=390 junction, to the return x=390 junction (it leaves into the open
 // cut-through). Drill: from and to are both the return x=390 junction (the return heading is a dead end fed from its own
-// junction). Task 5 should advect gas along cells with this q out and back, not use q per segment there.
+// junction). stepGas (below) carries the gas through the dead ends with this q, not with q per segment.
 // q = max(floor, fraction x air through the x=390 cut-through) with brattice up, = floor (diffusion only) with it down.
 // The fraction is ours and applies to each face, so both together take 60% of the cut-through air; the drill value is a
 // simple choice for this figure, not a design figure. V.faceQ = { miner, drill } repeats the two q values.
@@ -129,6 +129,131 @@ function makeVent(NET, p) {
     V.faceQ = { miner: fq, drill: fq };
     V.iters = it; V.resid = worst;
     return out;
+  };
+  // ===================== methane: made in the coal, carried by the air =====================
+  // V.ch4 is the methane volume fraction in each cell (Float32Array). V.stepGas(dt, emit) moves it on by dt seconds:
+  // emit = [{ cell, m3s }] (m3 of methane per second, from the shift: ops.js), plus a small make from every metre of coal rib
+  // (ours) and any pocket still blowing (V.pocket). Transport is upwind along each segment with the air (V.q, from the last
+  // solve), perfect mixing at junctions, the brattice exchange through the dead ends (V.exchange: the air enters at the face
+  // end and flows back along the dead-end cells to node "to"; where "to" differs from "from" that air is taken out of the
+  // cut-through it bypasses, so every junction still balances), and a small diffusion along the roadways (ours). dt is cut into
+  // equal substeps so that no cell passes more than 0.85 of its volume in one (V.cfl reports the largest share).
+  // Collars are the open air: air coming down is fresh, and methane carried up a shaft leaves the mine (V.lost). V.made counts
+  // every m3 put in, so V.made = V.lost + V.total() up to rounding. A cell never goes past 100%: methane that would is pushed on
+  // into the next cell towards the shafts (gas displacing air), and out of the mine past the collar.
+  P.D = "D" in o ? o.D : 0.05;          // m2/s diffusion along a roadway: small, so a dead end with no air through it fills (ours)
+  P.rib = "rib" in o ? o.rib : 2e-5;    // m3/s of methane per metre of coal roadway, from the ribs (ours)
+  P.pocketRate = o.pocketRate || 4;     // m3/s a pocket blows out at, until it is spent (ours)
+  P.courant = 0.85;                     // the largest share of a cell's volume moved in one substep
+  P.hMax = 5;                           // s, the longest substep
+  var n = NET.n, vol = new Float64Array(n), rib = new Float64Array(n), gD = new Float64Array(n);
+  segs.forEach(function (s) {
+    var m = s.c1 - s.c0 + 1, dxs = s.len / m, coal = s.kind !== "shaftW" && s.kind !== "shaftF";
+    for (var c = s.c0; c <= s.c1; c++) { vol[c] = s.area * dxs; rib[c] = coal ? P.rib * dxs : 0; gD[c] = P.D * s.area / dxs; }
+  });
+  // the cells either side of each node: the end cell of every segment that meets it
+  var ends = nodes.map(function (nd) {
+    return nd.segs.map(function (id) { var s = segs[id]; return s.a === nd.id ? s.c0 : s.c1; });
+  });
+  // where methane is pushed when a cell is full: the neighbour one step nearer a collar (-1: out of the mine)
+  var nb = [];
+  for (i = 0; i < n; i++) nb.push([]);
+  segs.forEach(function (s) { for (var c = s.c0; c < s.c1; c++) { nb[c].push(c + 1); nb[c + 1].push(c); } });
+  ends.forEach(function (e) { for (var p = 0; p < e.length; p++) for (var r = 0; r < e.length; r++) if (p !== r) nb[e[p]].push(e[r]); });
+  var dist = new Int32Array(n).fill(-1), spill = new Int32Array(n).fill(-1), bfs = [];
+  nodes.forEach(function (nd, id) { if (nd.kind === "collar") ends[id].forEach(function (c) { dist[c] = 0; bfs.push(c); }); });
+  for (var h0 = 0; h0 < bfs.length; h0++) {
+    var cc = bfs[h0];
+    nb[cc].forEach(function (w) { if (dist[w] < 0) { dist[w] = dist[cc] + 1; spill[w] = cc; bfs.push(w); } });
+  }
+  var pocketCell = V.exchange[0].cells[V.exchange[0].cells.length - 1];
+
+  V.ch4 = new Float32Array(n);
+  V.made = 0; V.lost = 0; V.pend = 0; V.cfl = 0;
+  var Qt = new Float64Array(segs.length), vin = new Float64Array(nodes.length), min = new Float64Array(nodes.length),
+    cn = new Float64Array(nodes.length), nc = new Float64Array(n), dd = new Float64Array(n);
+
+  V.total = function () { var t = 0; for (var c = 0; c < n; c++) t += V.ch4[c] * vol[c]; return t; };
+  V.pocket = function (m3) { if (m3 > 0) V.pend += m3; };
+  V.resetGas = function () { V.ch4.fill(0); V.made = 0; V.lost = 0; V.pend = 0; };
+  V.vol = vol;
+
+  // put m3 of methane into cell c of nc, pushing what will not fit on towards the shafts
+  function add(c, m3) {
+    V.made += m3;
+    while (m3 > 0) {
+      var room = Math.max(0, (1 - nc[c]) * vol[c]);
+      if (m3 <= room) { nc[c] += m3 / vol[c]; return; }
+      nc[c] = 1; m3 -= room; c = spill[c];
+      if (c < 0) { V.lost += m3; return; }
+    }
+  }
+
+  V.stepGas = function (dt, emit) {
+    if (!(dt > 0)) return;
+    var c = V.ch4, ex = V.exchange, k, s, e, j, Q;
+    // the air the gas rides on: the solved flows, less the exchange air where it bypasses a cut-through
+    for (k = 0; k < segs.length; k++) Qt[k] = V.q[k];
+    for (e = 0; e < ex.length; e++) {
+      if (ex[e].from === ex[e].to || !(ex[e].q > 0)) continue;
+      for (k = 0; k < E.length; k++) {
+        s = E[k];
+        if (s.a === ex[e].from && s.b === ex[e].to) { Qt[s.id] -= ex[e].q; break; }
+        if (s.b === ex[e].from && s.a === ex[e].to) { Qt[s.id] += ex[e].q; break; }
+      }
+    }
+    // substeps: the fastest cell moves no more than P.courant of its volume per substep
+    var rate = 0;
+    for (k = 0; k < segs.length; k++) { s = segs[k]; if (Qt[k]) rate = Math.max(rate, Math.abs(Qt[k]) / vol[s.c0]); }
+    for (e = 0; e < ex.length; e++) for (j = 0; j < ex[e].cells.length; j++) rate = Math.max(rate, ex[e].q / vol[ex[e].cells[j]]);
+    var m = Math.max(1, Math.ceil(dt * rate / P.courant - 1e-9), Math.ceil(dt / P.hMax - 1e-9)), h = dt / m;
+    V.cfl = h * rate;
+    for (var it = 0; it < m; it++) {
+      // junctions: mix everything flowing in
+      vin.fill(0); min.fill(0);
+      for (k = 0; k < segs.length; k++) {
+        Q = Qt[k]; s = segs[k];
+        if (Q > 0) { vin[s.b] += Q; min[s.b] += Q * c[s.c1]; } else if (Q < 0) { vin[s.a] -= Q; min[s.a] -= Q * c[s.c0]; }
+      }
+      for (e = 0; e < ex.length; e++) if (ex[e].q > 0) { vin[ex[e].to] += ex[e].q; min[ex[e].to] += ex[e].q * c[ex[e].cells[0]]; }
+      for (k = 0; k < nodes.length; k++) {
+        if (nodes[k].kind === "collar") { V.lost += min[k] * h; cn[k] = 0; }
+        else cn[k] = vin[k] > 1e-12 ? min[k] / vin[k] : 0;
+      }
+      // upwind along every segment, and through the dead ends with the brattice air
+      for (k = 0; k < n; k++) nc[k] = c[k];
+      for (k = 0; k < segs.length; k++) {
+        Q = Qt[k]; s = segs[k];
+        var up, f;
+        if (Q > 0) { up = cn[s.a]; for (j = s.c0; j <= s.c1; j++) { f = h * Q / vol[j]; nc[j] += f * (up - c[j]); up = c[j]; } }
+        else if (Q < 0) { up = cn[s.b]; for (j = s.c1; j >= s.c0; j--) { f = -h * Q / vol[j]; nc[j] += f * (up - c[j]); up = c[j]; } }
+      }
+      for (e = 0; e < ex.length; e++) {
+        var q = ex[e].q, cl = ex[e].cells;
+        if (!(q > 0)) continue;
+        up = cn[ex[e].from];
+        for (j = cl.length - 1; j >= 0; j--) { nc[cl[j]] += h * q / vol[cl[j]] * (up - c[cl[j]]); up = c[cl[j]]; }
+      }
+      // what the coal gives off: the shift's emissions, the ribs, a pocket
+      if (emit) for (k = 0; k < emit.length; k++) add(emit[k].cell, emit[k].m3s * h);
+      for (k = 0; k < n; k++) if (rib[k] > 0) add(k, rib[k] * h);
+      if (V.pend > 0) { var r = Math.min(V.pend, P.pocketRate * h); V.pend -= r; if (V.pend < 1e-9) V.pend = 0; add(pocketCell, r); }
+      // diffusion: between neighbours along a segment, and through each junction (each end cell with the junction's mean)
+      dd.fill(0);
+      for (k = 0; k < segs.length; k++) {
+        s = segs[k];
+        for (j = s.c0; j < s.c1; j++) { f = gD[j] * (nc[j] - nc[j + 1]) * h; dd[j] -= f; dd[j + 1] += f; }
+      }
+      for (k = 0; k < nodes.length; k++) {
+        var en = ends[k];
+        if (en.length < 2 || nodes[k].kind === "collar") continue;
+        var gs = 0, gc = 0;
+        for (j = 0; j < en.length; j++) { gs += 2 * gD[en[j]]; gc += 2 * gD[en[j]] * nc[en[j]]; }
+        var mean = gc / gs;
+        for (j = 0; j < en.length; j++) dd[en[j]] += 2 * gD[en[j]] * (mean - nc[en[j]]) * h;
+      }
+      for (k = 0; k < n; k++) c[k] = nc[k] + dd[k] / vol[k];
+    }
   };
   return V;
 }

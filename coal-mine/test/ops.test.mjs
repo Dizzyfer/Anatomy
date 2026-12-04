@@ -160,3 +160,54 @@ test("reset zeroes tonnes and puts every machine back home", () => {
   assert.equal(O.tonnes, 0);
   assert.equal(JSON.stringify(O.step(0, sw, none)), home);
 });
+
+// ---- methane made by the shift (Task 5); every value is ours, labelled in ops.js ----
+const total = (r, dt) => r.emit.reduce((a, e) => a + e.m3s * dt, 0);
+const faceCell = (s) => NET.cellAt(s.id, s.len - 0.01);
+
+test("cutting is reported if any substep cut, so it does not flicker at x100", () => {
+  const O = makeOps(NET);
+  const r = O.step(40, defaultSwitches(), none);   // the shuttle is full at 36 s, then the miner waits
+  assert.equal(r.miner.state, "wait"); assert.equal(r.cutting, true);
+  assert.equal(O.step(1, defaultSwitches(), none).cutting, false);
+});
+
+test("emissions: background at both faces, the cutting make at the drum, a burst at the shot", () => {
+  const O = makeOps(NET), sw = defaultSwitches();
+  let r = O.step(10, sw, none);
+  const cells = new Map(r.emit.map((e) => [e.cell, e.m3s]));
+  assert.ok(cells.get(faceCell(intakeFace)) > 0, "the miner face makes gas"); assert.ok(cells.get(faceCell(returnFace)) > 0, "the blast face too");
+  for (const e of r.emit) assert.ok(e.m3s > 0 && Number.isInteger(e.cell));
+  const bg = O.P.faceGas * 2;
+  assert.ok(total(r, 10) > bg * 10 + 1e-9, "cutting adds to the background");
+  // a quiet step (bolting) is background only
+  let quiet = null;
+  run(O, 3600, 1, sw, none, (r) => { if (r.miner.state === "bolt" && r.drill.phase === "drill") { quiet = r; return false; } });
+  near(total(quiet, 1), bg, 1e-9, "background only while bolting and drilling");
+  // the shot: more gas from the blast face for a while
+  const B = makeOps(NET); let after = null;
+  run(B, 960, 1, sw, none, (r, t) => { if (t === 930) after = r; });
+  const rf = after.emit.find((e) => e.cell === faceCell(returnFace));
+  assert.ok(rf.m3s > O.P.faceGas + 1e-9, "burst after the shot: " + rf.m3s);
+  assert.deepEqual(O.step(0, sw, none).emit, [], "no time, no gas");
+});
+
+test("the gas made does not depend on the time speed, and drainage takes its share of the cutting make", () => {
+  const sum = (sw, h) => { const O = makeOps(NET); let m = 0, r = null; for (let t = 0; t < 7200; t += h) { r = O.step(h, sw, none); m += total(r, h); } return { m, cut: r.cut, blasts: r.blasts }; };
+  const on = sum(defaultSwitches(), 0.25), on100 = sum(defaultSwitches(), 10);
+  near(on100.m, on.m, 1e-6 * on.m, "x100 steps make the same gas");
+  const off = defaultSwitches(); off.drainage = false;
+  const o = sum(off, 10), P = makeOps(NET).P;
+  near(o.m - on.m, on.cut * P.cutGas * P.drain, 1e-6 * o.m, "drainage on captures drain x the cutting make");
+});
+
+test("belt parcels come back as a copy: changing them does not touch the shift", () => {
+  const O = makeOps(NET), sw = defaultSwitches();
+  let r = run(O, 600, 1, sw, none, (r) => r.belt.parcels.length <= 10);
+  const keep = r.belt.parcels.map((q) => q.x);
+  const r2 = O.step(1, sw, none);
+  assert.deepEqual(r.belt.parcels.map((q) => q.x), keep, "an old result does not move");
+  r2.belt.parcels[0].x = -999; r2.belt.parcels.length = 0;
+  const r3 = O.step(1, sw, none);
+  assert.ok(r3.belt.parcels.length > 10 && r3.belt.parcels.every((q) => q.x > 0));
+});

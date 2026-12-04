@@ -2,6 +2,12 @@
 // back to the feeder-breaker, the feeder meters it onto the belt, the belt carries it outbye to a loading pocket at pit bottom,
 // and a skip winds it up the winding shaft. The return heading is drilled and blasted. The tonnes counter counts coal tipped
 // out of the skip at the top of the shaft.
+// Methane: step() also returns the gas the shift makes, emit = [{ cell, m3s }] (m3 of methane per second, averaged over the
+// step), summed substep by substep so the make is the same at any time speed: a background make from the exposed coal at
+// each face, a cutting make per tonne the miner cuts (less the share gas drainage takes, when it is on), and a burst from the
+// blast face after each shot. vent.js carries it (V.stepGas). No sourced specific-emission figure is used: the gas values
+// are ours, set so that with everything safe the miner's monitor stays under its trip line, with drainage off it trips
+// again and again while cutting, and with the brattice down the faces pass 5% within half an hour.
 // Plain script: pasted into the page as it is, and loaded the same way by the tests. Positions along a heading are metres
 // from the shafts (the x of the mine frame; roadways run low x to high x, face stubs junction to face).
 
@@ -51,12 +57,18 @@ function makeOps(NET, p) {
     rigBack: 15, rigV: 0.5, // the rig backs this far out for the shot, at this speed
     tripOn: 0.0125,         // methane fraction that trips a working monitor (1.25 %, the NSW hazardous-zone line)
     tripOff: 0.010,         // and below which it lets the miner start again
+    faceGas: 0.02,          // m3/s of methane from the exposed coal at each face, all the time (ours)
+    cutGas: 0.9,            // m3 of methane freed per tonne the miner cuts, with no gas drainage (ours)
+    drain: 0.7,             // share of that cutting make taken by gas drainage ahead of the face, when it is on (ours)
+    shotGas: 20,            // m3 of methane from the broken coal and the fresh face after a shot (ours)
+    shotT: 60,              // s over which that comes off (ours)
     h: 0.25,                // s, the longest internal step
   };
   for (var k in o) if (k in P) P[k] = o[k];
   var cutTonnes = inStub.area * P.cutLen * P.rho;
   var blastTonnes = retStub.area * P.pull * P.rho;
   var blastCell = NET.cellAt(retStub.id, retStub.len - 0.01);
+  var minerFace = NET.cellAt(inStub.id, inStub.len - 0.01);
 
   // the winding profile: accelerate, run at speed, brake
   var wind = (function () {
@@ -82,10 +94,19 @@ function makeOps(NET, p) {
       belt: { parcels: [], acc: 0, cur: 0, id: 0, running: true },
       pocket: 0,
       skip: { h: 0, load: 0, phase: "wait", t: 0 },
-      drill: { phase: "drill", t: 0, s: P.rigHome, left: 0 },
+      drill: { phase: "drill", t: 0, s: P.rigHome, left: 0, gasT: 0 },
       blast: null,
     };
+    emC = []; emV = [];
   }
+  // the gas made over one call of step(): m3 per cell, added substep by substep
+  var emC = [], emV = [];
+  function make(cell, m3) {
+    if (!(m3 > 0)) return;
+    var i = emC.indexOf(cell);
+    if (i < 0) { emC.push(cell); emV.push(m3); } else emV[i] += m3;
+  }
+  function drumCell() { return NET.cellAt(inStub.id, Math.max(0, Math.min(inStub.len - 0.01, st.miner.s - X0))); }
   fresh();
 
   // the cell the miner's methane monitor reads: the sensor head on the boom, about 2.5 m behind the front of the drum
@@ -108,7 +129,7 @@ function makeOps(NET, p) {
       if (M.phase === "cut") {
         if (S.phase === "load") {
           var c = Math.min(P.cutRate * h, cutTonnes - M.cutT, P.shuttleCap - S.load);
-          if (c > 0) { M.cutT += c; S.load += c; st.cut += c; M.cutting = true; }
+          if (c > 0) { M.cutT += c; S.load += c; st.cut += c; M.cutting = true; make(drumCell(), c * P.cutGas * (sw.drainage ? 1 - P.drain : 1)); }
           M.s = P.minerHome + P.cutLen * Math.min(1, M.cutT / cutTonnes);
           if (M.cutT >= cutTonnes - 1e-9) { M.cutT = cutTonnes; st.metres += P.cutLen; st.cuts++; M.phase = "tram"; depart(); }
           else if (S.load >= P.shuttleCap - 1e-9) { S.load = P.shuttleCap; depart(); }
@@ -142,7 +163,7 @@ function makeOps(NET, p) {
       R.s = Math.max(P.rigHome - P.rigBack, R.s - P.rigV * h);
       if (R.t >= P.chargeT - 1e-9) {
         st.blast = { cell: blastCell, explosive: sw.explosive };
-        st.blasts++; st.blastMetres += P.pull; st.blasted += blastTonnes; R.left += blastTonnes;
+        st.blasts++; st.blastMetres += P.pull; st.blasted += blastTonnes; R.left += blastTonnes; R.gasT = P.shotT;
         R.phase = "clear"; R.t = 0;
       }
     } else if (R.phase === "clear") {
@@ -153,6 +174,9 @@ function makeOps(NET, p) {
       if (P.clearT - R.t <= P.rigBack / P.rigV) R.s = Math.min(P.rigHome, R.s + P.rigV * h);
       if (R.t >= P.clearT - 1e-9 && R.left === 0) { R.phase = "drill"; R.t = 0; R.s = P.rigHome; }
     }
+    // ---- methane: the background make at both faces, and the burst after a shot
+    make(minerFace, P.faceGas * h); make(blastCell, P.faceGas * h);
+    if (R.gasT > 0) { var g2 = Math.min(h, R.gasT); make(blastCell, P.shotGas / P.shotT * g2); R.gasT -= g2; }
     // ---- the belt: runs while the pocket has room; the feeder meters coal onto its tail in parcels
     B.running = st.pocket < P.pocketCap;
     if (B.running) {
@@ -180,23 +204,26 @@ function makeOps(NET, p) {
 
   function step(dt, sw, gas) {
     sw = sw || defaultSwitches(); gas = gas || function () { return 0; };
-    var n = Math.ceil(dt / P.h - 1e-9), blast = null;
-    for (var i = 0; i < n; i++) { sub(dt / n, sw, gas); if (st.blast) blast = st.blast; }
+    var n = Math.ceil(dt / P.h - 1e-9), blast = null, cut = false;
+    emC = []; emV = [];
+    for (var i = 0; i < n; i++) { sub(dt / n, sw, gas); if (st.blast) blast = st.blast; if (st.miner.cutting) cut = true; }
+    var emit = [];
+    for (var e = 0; e < emC.length; e++) emit.push({ cell: emC[e], m3s: emV[e] / dt });
     var M = st.miner, S = st.shuttle, B = st.belt, K = st.skip, R = st.drill, onBelt = B.cur;
     for (var j = 0; j < B.parcels.length; j++) onBelt += B.parcels[j].t;
     var state = M.tripped ? "gas" : M.phase === "cut" ? (M.cutting ? "cut" : "wait") : M.phase;
     return {
-      t: st.t, tonnes: st.tonnes, cutting: M.cutting, bolting: !M.tripped && M.phase === "bolt",
+      t: st.t, tonnes: st.tonnes, cutting: cut, bolting: !M.tripped && M.phase === "bolt",
       cut: st.cut, blasted: st.blasted, metres: st.metres, cuts: st.cuts, blastMetres: st.blastMetres, blasts: st.blasts,
       miner: { s: M.s, state: state, cell: minerCell() },
       shuttle: { s: S.s, load: S.load, phase: S.phase },
       feeder: { bin: st.bin },
-      belt: { running: B.running, parcels: B.parcels, tonnes: onBelt },
+      belt: { running: B.running, parcels: B.parcels.map(function (q) { return { id: q.id, x: q.x, t: q.t }; }), tonnes: onBelt },
       pocket: st.pocket,
       skip: { h: K.h, load: K.load, phase: K.phase },
       drill: { s: R.s, phase: R.phase, t: R.t, left: R.left },
       blast: blast,
-      emit: [],
+      emit: emit,
       sources: [],
     };
   }

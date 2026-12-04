@@ -295,3 +295,73 @@ test("the mine runs by itself in real time, and the time-speed button (and T) st
   assert.deepEqual(errs, []);
   await page.close();
 });
+
+// ---- methane and the switches on the page (Task 5) ----
+test("the switch panel: buttons, sliders and keys set the switches, the air is re-solved, the curtain and the bag follow", { timeout: 180000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => window.__fig.pause(true));
+  const st = () => page.evaluate(() => { const F = window.__fig, S = F.SW; return { fan: S.fan, brattice: S.brattice, monitor: S.monitor, drainage: S.drainage, dust: Array.from(S.dust), explosive: S.explosive, sandstone: S.sandstone, enclosure: S.enclosure, q: F.V.faceQ.miner, curtain: F.parts.brattice.items.curtain.hidden, bag: F.parts.miner.items.bag.hidden, pend: F.V.pend }; });
+  let s = await st();
+  assert.equal(s.brattice, true); assert.equal(s.curtain, false); assert.equal(s.bag, true); assert.ok(s.q > 5);
+  assert.equal(await page.locator("[data-sw] [data-mk], [data-sw][data-mk], #pocket[data-mk]").count(), 0, "the page's own buttons do not use data-mk");
+  await page.click('[data-sw="brattice"][data-v="false"]');
+  s = await st(); assert.equal(s.brattice, false); assert.equal(s.curtain, true, "curtain down"); assert.ok(s.q < 0.5, "face air " + s.q);
+  assert.equal(await page.getAttribute('[data-sw="brattice"][data-v="false"]', "aria-pressed"), "true");
+  await page.keyboard.press("b"); s = await st(); assert.equal(s.brattice, true); assert.ok(s.q > 5);
+  for (const want of ["covered", "bypassed", "ok"]) { await page.keyboard.press("m"); s = await st(); assert.equal(s.monitor, want); assert.equal(s.bag, want !== "covered", "bag on only when covered"); }
+  await page.click('[data-sw="monitor"][data-v="covered"]'); s = await st(); assert.equal(s.monitor, "covered"); assert.equal(s.bag, false);
+  await page.click('[data-sw="monitor"][data-v="ok"]');
+  await page.keyboard.press("g"); s = await st(); assert.equal(s.drainage, false);
+  await page.click('[data-sw="drainage"][data-v="true"]'); s = await st(); assert.equal(s.drainage, true);
+  await page.keyboard.press("e"); s = await st(); assert.equal(s.explosive, "quarry");
+  await page.click('[data-sw="explosive"][data-v="P5"]'); s = await st(); assert.equal(s.explosive, "P5");
+  await page.keyboard.press("s"); await page.keyboard.press("d"); s = await st(); assert.equal(s.sandstone, true); assert.equal(s.enclosure, true);
+  await page.click('[data-sw="sandstone"]'); s = await st(); assert.equal(s.sandstone, false);
+  await page.keyboard.press("p"); s = await st(); assert.ok(s.pend >= 199, "a pocket is blowing: " + s.pend);
+  await page.click("#pocket"); s = await st(); assert.ok(s.pend >= 399, "and another: " + s.pend);
+  // the fan: F steps full, half, off; the slider sets any speed; each re-solves the air
+  await page.keyboard.press("f"); s = await st(); assert.equal(s.fan, 0.5); assert.ok(Math.abs(s.q - 6.95) < 0.5, "half fan face air " + s.q);
+  await page.keyboard.press("f"); s = await st(); assert.equal(s.fan, 0); assert.equal(s.q, 0); assert.equal(await page.textContent("#fan-out"), "off");
+  await page.keyboard.press("f"); s = await st(); assert.equal(s.fan, 1);
+  await page.locator("#fan").fill("30"); s = await st(); assert.equal(s.fan, 0.3); assert.equal(await page.textContent("#fan-out"), "30%");
+  // stone dust: two sliders, each writing four 50 m stretches
+  await page.locator("#dust-in").fill("50"); await page.locator("#dust-out").fill("95");
+  s = await st(); assert.deepEqual(s.dust.map((d) => Math.round(d * 100)), [95, 95, 95, 95, 50, 50, 50, 50]);
+  assert.equal(await page.textContent("#dust-in-out"), "50%");
+  assert.equal(await page.locator(".slide .mark").count(), 2, "80% marked on both dust sliders");
+  const help = await page.getAttribute(".mk-stage", "aria-label");
+  for (const k of ["F the fan", "B the brattice", "M the methane monitor", "G gas drainage", "E the explosive", "P hits a gas pocket", "S cuts into sandstone", "D damages"]) assert.ok(help.includes(k), "keys help: " + k);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the gas on the page: it builds at the faces with the brattice down, is drawn as a tint, and the card says what the sensor reads", { timeout: 180000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const card = () => page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll("#card div")).map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent])));
+  let info = await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.set({ look: "faces" }); return { total: F.V.total() }; });
+  assert.equal(info.total, 0, "reset clears the gas");
+  let c = await card();
+  assert.deepEqual(Object.keys(c), ["Tonnes out", "Methane at the miner", "Monitor reads", "Air at the miner face", "Fan"]);
+  assert.match(c["Air at the miner face"], /^1[0-9]\.[0-9] m³\/s$/); assert.equal(c.Fan, "100%");
+  info = await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", false); F.ff(1500); const r = F.ops(); return { miner: F.V.ch4[r.miner.cell], sensor: F.sensor(), state: r.miner.state }; });
+  assert.ok(info.miner > 0.05, "face over 5%: " + info.miner); assert.equal(info.sensor, info.miner); assert.equal(info.state, "gas");
+  await drawn(page);
+  const gassy = await page.evaluate(() => window.__fig.E.triCount);
+  await page.evaluate(() => window.__fig.showGas(false)); await drawn(page);
+  const none = await page.evaluate(() => window.__fig.E.triCount);
+  assert.ok(gassy > none, "the gas is drawn: " + none + " triangles without it, " + gassy + " with");
+  await page.evaluate(() => window.__fig.showGas(true));
+  c = await card();
+  assert.match(c["Methane at the miner"], /^[0-9.]+%$/); assert.ok(parseFloat(c["Methane at the miner"]) > 5);
+  assert.match(c["Monitor reads"], /working, miner stopped$/);
+  assert.match(c["Air at the miner face"], /^0\.2 m³\/s$/);
+  // covered: the sensor reads fresh air while the real methane stays
+  await page.evaluate(() => window.__fig.setSw("monitor", "covered")); c = await card();
+  assert.match(c["Monitor reads"], /^0\.00% · sensor covered/); assert.ok(parseFloat(c["Methane at the miner"]) > 5);
+  // the bands: lean, burnable and too rich are three different tints, nothing under 0.5%
+  const lv = await page.evaluate(() => [0.004, 0.006, 0.03, 0.05, 0.16, 0.18, 0.6].map((v) => window.__fig.gasLevel(v)));
+  assert.equal(lv[0], -1); assert.ok(lv[1] >= 0 && lv[2] < lv[3] && lv[4] < lv[5]);
+  assert.ok((await page.evaluate(() => window.__fig.E.triCount)) < 60000, "triangle budget with gas drawn");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
