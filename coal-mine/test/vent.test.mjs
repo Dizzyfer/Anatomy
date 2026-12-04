@@ -83,3 +83,42 @@ test("solve is fast (well under 10 ms) and deterministic", () => {
   const a = Array.from(q), b = Array.from(makeVent(NET).solve(sw()));
   assert.deepEqual(a, b);
 });
+
+test("tiny fan: positive flow, about 0.02 x full", () => {
+  const V = makeVent(NET); const full = V.solve(sw())[find("shaftF").id];
+  const tiny = V.solve(sw({ fan: 0.02 }))[find("shaftF").id];
+  assert.ok(tiny > 0 && Math.abs(tiny / full - 0.02) < 0.005, "ratio " + tiny / full);
+});
+
+test("pressure closure: fan pressure equals the sum of R q|q| along the main path", () => {
+  const V = makeVent(NET); const q = V.solve(sw()); const P = V.P;
+  const path = [find("shaftW"), find("intake", 0), find("intake", 100), find("intake", 200), find("intake", 300), open,
+    find("return", 300), find("return", 200), find("return", 100), find("return", 0), find("shaftF")];
+  let drop = 0;
+  path.forEach((s) => { drop += P.k * s.len * s.perim / s.area ** 3 * q[s.id] * q[s.id]; });
+  const Q = q[find("shaftF").id], fan = P.p0 - P.p0 * Q * Q / (P.qMax * P.qMax);
+  assert.ok(Math.abs(Math.abs(drop) - fan) <= 0.01 * fan, "drop " + drop + " fan " + fan);
+});
+
+test("convergence is reported", () => {
+  const V = makeVent(NET); V.solve(sw());
+  assert.ok(V.iters > 0 && V.iters < 300 && V.resid < 1e-3);
+});
+
+test("V.exchange: dead-end cells, nodes and q for both faces", () => {
+  const V = makeVent(NET); V.solve(sw());
+  const ex = V.exchange, m = ex.find((e) => e.face === "miner"), d = ex.find((e) => e.face === "drill");
+  const xc = open;
+  assert.equal(m.from, xc.a); assert.equal(m.to, xc.b); assert.equal(d.from, xc.b); assert.equal(d.to, xc.b);
+  assert.equal(m.q, V.faceQ.miner); assert.equal(d.q, V.faceQ.drill);
+  assert.ok(Math.abs(m.q - 0.3 * V.q[open.id]) < 1e-4);
+  [m, d].forEach((e) => {
+    assert.ok(e.cells.length >= 10);
+    for (let i = 1; i < e.cells.length; i++) assert.equal(e.cells[i], e.cells[i - 1] + 1 + (NET.seg[e.cells[i]] !== NET.seg[e.cells[i - 1]] ? 0 : 0));
+  });
+  const xAt = (c) => NET.pos(c)[0];
+  [m, d].forEach((e) => { assert.ok(xAt(e.cells[0]) < 392 && xAt(e.cells[e.cells.length - 1]) > 405); });
+  assert.ok(NET.pos(m.cells[0])[1] === 0 && NET.pos(d.cells[0])[1] !== 0);
+  V.solve(sw({ brattice: false }));
+  assert.equal(V.exchange[0].q, 0.2); assert.equal(V.exchange[1].q, 0.2);
+});

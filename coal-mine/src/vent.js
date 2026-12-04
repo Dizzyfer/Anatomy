@@ -2,6 +2,17 @@
 // Sign convention: V.solve(sw) returns q, a Float32Array per segment in m3/s; positive = flow in the segment's a->b
 // direction (so up the fan shaft is positive, down the winding shaft negative, along the return towards the shafts negative).
 // Every number marked "ours" is chosen for this figure, not taken from a site.
+// Dead ends: the face stubs and the roadway pieces beyond the x=390 junction carry no net 1D flow (q = 0 there), so the
+// brattice is modelled as an exchange flow. V.exchange (recomputed by every solve) is a list of
+// { face: "miner"|"drill", cells, from, to, q }: cells are the dead-end cells ordered from the x=390 junction to the face;
+// q (m3/s) is the air ducted along the brattice from node "from" to the face end, mixing at the face and returning along
+// the same cells to node "to". Miner: from the intake x=390 junction, to the return x=390 junction (it leaves into the open
+// cut-through). Drill: from and to are both the return x=390 junction (the return heading is a dead end fed from its own
+// junction). Task 5 should advect gas along cells with this q out and back, not use q per segment there.
+// q = max(floor, fraction x air through the x=390 cut-through) with brattice up, = floor (diffusion only) with it down.
+// The fraction is ours and applies to each face, so both together take 60% of the cut-through air; the drill value is a
+// simple choice for this figure, not a design figure. V.faceQ = { miner, drill } repeats the two q values.
+// V.iters and V.resid (largest last loop correction, m3/s) report the Hardy Cross convergence.
 // Natural ventilation (buoyancy from rock and air temperature) is ignored, so with the fan off every flow is zero.
 function makeVent(NET, p) {
   var o = p || {};
@@ -70,6 +81,28 @@ function makeVent(NET, p) {
   }
   function slope(s, q) { return 2 * R[s.id] * Math.abs(q) + P.lin + (s === fanSeg ? 2 * P.p0 * Math.abs(q) / (P.qMax * P.qMax) : 0); }
 
+  // dead-end cells beyond a junction node, from the junction outward (non-live segments only)
+  function deadCells(node) {
+    var cells = [], more = true;
+    while (more) {
+      more = false;
+      for (var m = 0; m < segs.length; m++) {
+        var s = segs[m];
+        if (!live[s.id] && s.a === node) {
+          for (var c = s.c0; c <= s.c1; c++) cells.push(c);
+          node = s.b; more = true; break;
+        }
+      }
+    }
+    return cells;
+  }
+  var cutX = E.filter(function (s) { return s.kind === "xcut"; }).sort(function (a, b) { return nodes[b.a].p[0] - nodes[a.a].p[0]; })[0];
+  V.exchange = [
+    { face: "miner", cells: deadCells(cutX.a), from: cutX.a, to: cutX.b, q: 0 },
+    { face: "drill", cells: deadCells(cutX.b), from: cutX.b, to: cutX.b, q: 0 }
+  ];
+  V.iters = 0; V.resid = 0;
+
   V.solve = function (sw) {
     var fan = Math.max(0, Math.min(1, sw.fan)), q = {}, it, L, k, dq, worst;
     E.forEach(function (s) { q[s.id] = 0; });
@@ -86,12 +119,15 @@ function makeVent(NET, p) {
     }
     var out = V.q = new Float32Array(segs.length);
     E.forEach(function (s) { out[s.id] = fan > 0 ? q[s.id] : 0; });
-    // Brattice: exchange flow between each dead-end face and the last (x=390) junction.
-    // Up: a set share of the intake air arriving there (ours); down: diffusion only (ours). Miner face is on the intake side.
-    var last = E.filter(function (s) { return s.kind === "intake"; }).sort(function (a, b) { return nodes[b.b].p[0] - nodes[a.b].p[0]; })[0];
-    var arriving = Math.max(0, out[last.id]);
-    var fq = sw.brattice ? Math.min(P.frac * arriving, arriving) : (arriving > 0 ? P.diff : 0);
+    // Brattice exchange, see the header. The open cut-through is the live cut-through furthest from the shafts.
+    var cut = E.filter(function (s) { return s.kind === "xcut"; }).sort(function (a, b) { return nodes[b.a].p[0] - nodes[a.a].p[0]; })[0];
+    var air = Math.abs(out[cut.id]);
+    var fq = sw.brattice ? Math.max(P.diff, P.frac * air) : P.diff;
+    if (!(fan > 0)) fq = 0;
+    V.exchange[0].q = V.exchange[1].q = fq;
+    V.exchange[0].from = cut.a; V.exchange[0].to = cut.b; V.exchange[1].from = cut.b; V.exchange[1].to = cut.b;
     V.faceQ = { miner: fq, drill: fq };
+    V.iters = it; V.resid = worst;
     return out;
   };
   return V;
