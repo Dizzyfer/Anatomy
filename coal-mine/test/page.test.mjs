@@ -341,7 +341,7 @@ test("the gas on the page: it builds at the faces with the brattice down, is dra
   let info = await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.set({ look: "faces" }); return { total: F.V.total() }; });
   assert.equal(info.total, 0, "reset clears the gas");
   let c = await card();
-  assert.deepEqual(Object.keys(c), ["Tonnes out", "Methane at the miner", "Monitor reads", "Air at the miner face", "Fan"]);
+  assert.deepEqual(Object.keys(c), ["Tonnes out", "Methane at the miner", "Monitor reads", "Air at the miner face", "Fan", "Gertie"]);
   assert.match(c["Air at the miner face"], /^1[0-9]\.[0-9] m³\/s$/); assert.equal(c.Fan, "100%");
   info = await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", false); F.ff(1500); const r = F.ops(); return { miner: F.V.ch4[r.miner.cell], sensor: F.sensor(), state: r.miner.state }; });
   assert.ok(info.miner > 0.05, "face over 5%: " + info.miner); assert.equal(info.sensor, info.miner); assert.equal(info.state, "gas");
@@ -487,7 +487,8 @@ test("the explosion on screen: Light it starts it in slow motion with the camera
       // while it chases, the camera follows a burning cell (the front, or the leading edge of the branch it is on) and looks
       // at most a few metres ahead of it (over a collar it looks out over the top, so there only across); it may hold for a
       // moment where a flame lights again far behind the front
-      if (b.chase && B.reach > 10) {
+      // (once she walks out of the refuge chamber the camera goes to Gertie: phase "gertie", not the flame chase)
+      if (b.chase && b.phase === "flame" && B.reach > 10) {
         if (b.held) o.held++;
         else {
           const p = NET.pos(b.cell), z = p[2] < 5 ? 1.2 : p[2], top = b.q[2] > 200;
@@ -664,6 +665,83 @@ test("what breaks on the page: a full dust run blows out the stoppings, throws t
   const z = await page.evaluate(() => { const F = window.__fig; window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { bodies: F.DM.bodies.length, drawn: F.debrisDrawn(), gone: F.DM.items.filter((i) => i.gone).length, shut: Array.from(F.B.U.stopShut).reduce((a, b) => a + b, 0) }; });
   assert.deepEqual(z, { bodies: 0, drawn: 0, gone: 0, shut: 3 });
   await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+// ---- Gertie (Task 10): her fate comes from gertie-fate.js's look-ahead; she then rides the live solver
+const gz = (page) => page.evaluate(() => { const g = window.__fig.gertie(); return Object.assign({}, g, { info: g.info && Object.assign({}, g.info) }); });
+test("Gertie: no real event named in the page; she rides the belt out and waits at the shaft bottom; reset puts her back on the belt", { timeout: 120000 }, async () => {
+  for (const f of ["index.html", "light.html"]) { const h = readFileSync(join(FIG, f), "utf8"); for (const w of ["Hindenburg", "Lakehurst", "Zeppelin", "LZ 129"]) assert.ok(!h.includes(w), f + ": " + w); }
+  const { page, errs } = await open("index.html", 1280, 900);
+  let g = await gz(page);
+  assert.equal(g.mode, "belt"); assert.equal(g.hat, "on");
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.ff(5); });
+  g = await gz(page);
+  assert.equal(g.mode, "belt"); assert.ok(g.p[0] > 21 && g.p[0] < 25.5, "riding out at the belt's 3 m/s (and the moment before the pause): " + g.p[0]);
+  await page.evaluate(() => window.__fig.ff(60)); g = await gz(page);
+  assert.equal(g.mode, "wait"); assert.ok(Math.abs(g.p[0] - 5.3) < 1e-6 && g.p[2] === 0, "at her spot: " + g.p);
+  await page.evaluate(() => window.__fig.reset()); g = await gz(page);
+  assert.equal(g.mode, "belt"); assert.equal(g.hat, "on"); assert.equal(g.fate, null);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+// a full dust run on real frames: the look-ahead runs a few ms a frame while the pressure display goes on; refuge
+test("Gertie, full dust on real frames: the look-ahead runs in slices, she runs for the refuge chamber, walks out with no hat", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await flameAt0(page);
+  // run the explosion by hand to just before the pressure front reaches pit bottom, then let real frames take it on
+  await page.evaluate(() => {
+    const F = window.__fig, c0 = F.NET.segs.find((s) => s.kind === "shaftW").c0;
+    F.light(); while (F.B.p[c0] - 101325 < 1000 && F.B.t < 10) F.blastFF(0.005, 0.005);
+    F.pause(false);
+  });
+  await page.waitForFunction(() => window.__fig.gertie().fate !== null, null, { timeout: 300000, polling: 100 });
+  const a = await page.evaluate(() => { const F = window.__fig, g = F.gertie(); return { g, t: F.B.t, rings: F.rings() }; });
+  console.log("  look-ahead: " + a.g.ms.toFixed(0) + " ms over " + a.g.frames + " frames, answered " + (a.t - a.g.tArr).toFixed(3) + " s of explosion time after the front reached pit bottom; fate " + a.g.fate + "; Gertie's own step at most " + a.g.gMax.toFixed(1) + " ms a frame");
+  assert.equal(a.g.fate, "refuge");
+  assert.ok(a.g.frames > 3, "it took several frames: " + a.g.frames);
+  assert.ok(a.t - a.g.tArr < 0.4, "answered within 0.4 s of explosion time in slow motion (swiftshader frames are slow; 0.1 s of wall time a frame at most)");
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.blastFF(20); });
+  const b = await gz(page);
+  assert.equal(b.mode, "stand"); assert.notEqual(b.hat, "on"); assert.equal(b.mismatch, null);
+  assert.match(await page.evaluate(() => document.querySelector("#card").textContent), /out of the refuge chamber, no hat/);
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("Gertie knocked: inbye dust burns, outbye stone dust stops it; she is knocked over, then gets up with no hat", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustIn", 0.5); F.ff(1500); F.light(); });
+  let down = 0, g;
+  for (let i = 0; i < 40; i++) { g = await page.evaluate(() => { window.__fig.blastFF(0.5); return window.__fig.gertie(); }); down = Math.max(down, g.down); }
+  console.log("  knocked: fate " + g.fate + ", lifted " + g.info.zMax.toFixed(1) + " m by the look-ahead, " + g.zMax.toFixed(1) + " m live; now " + g.text);
+  assert.equal(g.fate, "knocked"); assert.equal(down, 1, "knocked over"); assert.equal(g.mode, "stand"); assert.notEqual(g.hat, "on");
+  assert.ok(Math.abs(g.zMax - g.info.zMax) < 0.5, "live height as the look-ahead's");
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("Gertie flies only from a pocket set by hand (1 MPa): out of the collar at the look-ahead's speed, canopy, lands on the drawn ground clear of the headframe", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.ff(30); F.burst(1e6, 288, 0); });
+  let g;
+  for (let i = 0; i < 60; i++) { g = await page.evaluate(() => { window.__fig.blastFF(0.5); return window.__fig.gertie(); }); if (g.mode === "stand") break; }
+  const cam = await page.evaluate(() => window.__fig.blast().phase);
+  console.log("  fly: out at " + g.vOut.toFixed(1) + " m/s (look-ahead " + g.info.vOut.toFixed(1) + "), down at " + g.landV.toFixed(1) + " m/s at " + g.p.map((v) => v.toFixed(1)).join(", ") + "; camera " + cam);
+  assert.equal(g.fate, "fly"); assert.equal(g.mode, "stand"); assert.notEqual(g.hat, "on");
+  assert.ok(Math.abs(g.vOut - g.info.vOut) < 0.05 * g.info.vOut, "exit speed live vs look-ahead");
+  assert.ok(Math.abs(g.landV - 46) < 3, "under the canopy at about 46 m/s");
+  const [x, y, z] = g.p;
+  assert.ok(x >= -34 && x <= 24 && y >= -14 && y <= 62 && z >= 200, "on the drawn ground");
+  assert.ok(Math.hypot(x, y) > 6, "clear of the collar and the headframe legs");
+  assert.equal(cam, "gertie", "the camera followed her");
+  assert.match(await page.evaluate(() => document.querySelector("#card").textContent), /down at \d+ m\/s, no hat/);
+  await page.evaluate(() => window.__fig.reset());
+  assert.equal((await gz(page)).mode, "belt");
   assert.deepEqual(errs, []);
   await page.close();
 });

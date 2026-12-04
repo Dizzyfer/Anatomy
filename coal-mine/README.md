@@ -41,6 +41,32 @@ Ours, made up:
 
 Not checked against anything real: every "ours" value above; that a stopping's strength under a short peak equals its strength under NIOSH's longer pulses; how far stopping blocks, belt and rollers are thrown in a real explosion; the drag of tumbling pieces; how far real machines are shoved; how real explosion doors open and close; the fan's strength; the skip's response to the shaft wind. The solver itself gives a slightly different explosion when it is stepped at 100 ms instead of 2 ms, and the machines' few millimetres of slide follow that (the push on them agrees within 10%).
 
+## Gertie
+
+Gertie, the block cow, rides the belt out during the shift and waits beside the bottom of the winding shaft. When the pressure front reaches pit bottom, a copy of the explosion solver runs on ahead with her in it (`src/gertie-fate.js`), a few milliseconds of it each frame, and her fate is whatever it finds: the flame reaching her first sends her into the refuge chamber; a wind up the winding shaft that carries her out of the collar unburnt sends her flying; anything else knocks her about at the bottom. She then moves by the live solver's own wind: drag and gravity in the shaft's cells. Out of the collar she flies in the collar's jet and a surface breeze, under the parachute from Fig 37, a 2.4 m canopy with her face on it, far too small for a cow. Whatever happens, she loses the hat.
+
+What the solver says: a full dust run (stone dust 50% everywhere) brings the flame to pit bottom 1.2 s after the pressure, so she goes to the refuge chamber. With 80% or more stone dust outbye (the first 50 m from the shafts decides, as the shafts carry no dust of their own), the flame never reaches her and the wind at the shaft bottom, about 90 m/s of compressed air for 2 s and then hot, thin burnt gas, lifts her at most a few tens of metres before dropping her: knocked. In every run we tried with the gas this mine makes, she never reaches the collar. Only a pocket of air at 10 times atmospheric pressure over the whole section, set by hand, gets her out (at 106 m/s). Nothing is tuned to change that.
+
+Real: a mature Holstein is about 680 kg (Oklahoma State University, Breeds of Livestock).
+
+Ours, made up:
+
+| What | Value |
+|---|---|
+| her drag | Cd × A 1.6 m² (a blocky cow tumbling, about 1.5 m² at Cd about 1.05); she hovers in about 83 m/s of air at 1.2 kg/m³ |
+| the canopy | 2.4 m across, Cd 0.8 on its area, opens over 0.6 s at the top of her climb; she still comes down at about 46 m/s |
+| she counts as at the flame | when the shaft cell she is in burns, or, at the bottom, the intake cells within 8 m of the shaft |
+| the front has arrived | 2 kPa at the shaft's bottom cell |
+| the look-ahead stops | when she is out or caught, or 2 s after she has come to rest with the wind under half what lifts her and the flame no longer coming (nothing burning, or no further for 2 s); at most 30 s ahead |
+| knocked over | the wind along the roadway pushing her (0.5 ρ u² × 1.6 m²) past a third of her weight, or being dropped back down the shaft; up again once she could stand in it for 2 s |
+| hat | taken by 20 m/s of wind at her |
+| surface breeze | 6.7 m/s |
+| walking out | once nothing has burnt within 60 m of pit bottom for 2 s and the air there is under 400 K |
+
+Drawn, not worked out: her pace to the refuge chamber (she gets in before the flame, as the look-ahead says she will), her tumble and her slide into the shaft's free side as she rises, getting up, the canopy settling over her. While the look-ahead is still running she stands where she is.
+
+Not checked against anything real: every value above; whether a real cow (or anything that size) is lifted by a shaft's blast wind as a single drag coefficient says; the 1D solver's wind at the shaft bottom.
+
 **[▶ Play with it](https://dizzyfer.github.io/Anatomy/coal-mine/)** · [light version](https://dizzyfer.github.io/Anatomy/coal-mine/light.html)
 
 ## How it's built

@@ -39,13 +39,15 @@ for (const spec of shots) {
   if (set.ff !== undefined) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.reset(); F.ff(o.ff); if (o.pocket) { F.pocket(o.pocket); F.ff(o.ff2 || 0); } }, set);
   // "light": light it after the fast-forward (where "set" aims, or the miner face), then run the explosion "blastT" sim seconds
   if (set.light) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.light(o.lightAt); F.blastFF(o.blastT || 1); }, set);
+  // "burst": [dp, T, x0] sets a still pocket of air by hand (__fig.burst, for tests and grabs) and runs it "blastT" seconds
+  if (set.burst) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.burst(o.burst[0], o.burst[1], o.burst[2]); F.blastFF(o.blastT || 1); }, set);
   if (set.speed !== undefined) await page.evaluate((o) => window.__fig.setSpeed(o.speed), set);
   // set() aims the camera (and hands it back from the chase), so only when the shot asks for a view
   if (["look", "az", "el", "zoom", "at"].some((k) => set[k] !== undefined)) await page.evaluate((o) => window.__fig.set(o), set);
   const settle = () => page.waitForFunction(() => { const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0]; return Math.abs(v.zoom - g.zoom) < 0.01 && Math.abs(v.az - g.az) < 0.1 && Math.abs(v.el - g.el) < 0.1 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.15; }, null, { timeout: 120000, polling: 250 });
   await settle();
   await page.waitForTimeout(1200);
-  const info = await page.evaluate(() => { const F = window.__fig, r = F.ops && F.ops(); return { gas: F.V && r ? { miner: +(F.V.ch4[r.miner.cell] * 100).toFixed(2), sensor: +(F.sensor() * 100).toFixed(2), held: +F.V.total().toFixed(1) } : null, tris: Math.round(F.E.triCount), zoom: F.E.view.zoom.toFixed(2), ms: F.E.ms.toFixed(1), cpu: F.E.cpu.toFixed(1), t: r && Math.round(r.t), tonnes: r && r.tonnes, miner: r && r.miner.state, skip: r && r.skip.phase, lumps: r && r.belt.parcels.length, blast: F.blast && F.S.blast ? F.blast() : null }; });
+  const info = await page.evaluate(() => { const F = window.__fig, r = F.ops && F.ops(); return { gas: F.V && r ? { miner: +(F.V.ch4[r.miner.cell] * 100).toFixed(2), sensor: +(F.sensor() * 100).toFixed(2), held: +F.V.total().toFixed(1) } : null, tris: Math.round(F.E.triCount), zoom: F.E.view.zoom.toFixed(2), ms: F.E.ms.toFixed(1), cpu: F.E.cpu.toFixed(1), t: r && Math.round(r.t), tonnes: r && r.tonnes, miner: r && r.miner.state, skip: r && r.skip.phase, lumps: r && r.belt.parcels.length, blast: F.blast && F.S.blast ? F.blast() : null, gertie: F.gertie ? (({ mode, fate, z, vOut, landV, text }) => ({ mode, fate, z, vOut, landV, text }))(F.gertie()) : null }; });
   if (set.run) { await page.evaluate(() => window.__fig.pause(false)); await page.waitForTimeout(set.run); }
   const drawn = () => page.evaluate(() => new Promise((ok) => { window.__fig.S.dirty = true; const go = () => (window.__fig.S.dirty ? requestAnimationFrame(go) : requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 300)))); go(); }));
   await drawn();

@@ -92,7 +92,7 @@
 //   stoichiometric methane to about 3,000 K at constant pressure, as it leaves out dissociation and the rise in heat
 //   capacity; 0.70 gives the real adiabatic flame temperature of about 2,230 K. B.released counts the heat (J).
 //
-// API: makeBlast(NET, p?) -> B.
+// API: makeBlast(NET, p?) -> B (B.NET is the network it was made on).
 // - B.load({ ch4, dustInc, dustLoad }) copies the fields (B.ch4, B.dustInc, B.dustLoad: arrays copied to Float32Array,
 //   numbers kept), resets the air to ambient at rest, peaks to 0, t to 0, doors shut, stoppings intact, active false.
 //   Lengths: ch4 per cell (NET.n); dustInc and dustLoad per cell or per 50 m stretch (8), or a number; else it throws.
@@ -251,7 +251,7 @@ function makeBlast(NET, p) {
   var r = S.r, m = S.m, e = S.e, y = S.y, jr = S.jr, je = S.je, jy = S.jy, wall = S.wall;
   var flame = S.flame, kern = S.kern, sig = S.sig, inc = S.inc, flameAt = S.flameAt, dist = S.dist;
   var B = {
-    P: P, U: S, n: n, junctions: jNode,
+    P: P, U: S, n: n, junctions: jNode, NET: NET,
     p: new Float32Array(n), u: new Float32Array(n), rho: new Float32Array(n), T: new Float32Array(n),
     Y: new Float32Array(n * ns),
     pMax: new Float32Array(n), qMax: new Float32Array(n),
