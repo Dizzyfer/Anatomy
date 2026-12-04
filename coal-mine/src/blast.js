@@ -23,15 +23,20 @@
 //   (density and scalars from the cell when air flows into the junction, from the plenum when it flows out). That is the
 //   lumped junction of 1D duct networks: one pressure at the junction, mass and energy balanced by the plenum. Mass,
 //   energy and scalars pass through exactly (the same area-weighted flux leaves the cell and enters the plenum), so they
-//   are conserved to round-off; the momentum of air entering a junction is turned into heat and pressure there.
+//   are conserved to round-off. In steady through-flow the kinetic energy passes on through the fluxes; only while a
+//   junction fills (a wave arriving) does the momentum of the air entering it turn into heat and pressure there.
+//   At rest (u = 0 in the end cell) the higher-pressure side supplies the ghost density, so hot plenum gas leaves as itself.
 //   (Riemann coupling to a plenum state at rest was tried first and halves the pressure an outgoing branch sees.)
 //   Linear check (tested): a weak pulse splits by area as acoustics says, 2 A1 / sum A into each other branch.
 // Boundaries:
 // - Face ends: reflecting walls (HLL mirror state: no mass or energy flux, wall pressure p + rho un^2 + (|un| + c) rho un).
-// - Winding shaft collar: open to atmosphere, a subsonic pressure boundary at 101325 Pa. Outflow: ghost = the cell's
-//   density, velocity and scalars at ambient pressure (the air leaves as a jet at ambient static pressure). Inflow: ghost =
-//   still ambient air (1.225 kg/m3, at rest, scalars 0), so air is drawn in from atmosphere at rest. (A ghost carrying the
-//   cell's velocity on inflow was tried first: it adds total pressure on every inflow and kept the mine sloshing.)
+// - Winding shaft collar: open to atmosphere, a subsonic pressure boundary at 101325 Pa that reflects waves as an open
+//   end should. Outflow: ghost = the cell's density, velocity and scalars at ambient pressure (the air leaves as a jet at
+//   ambient static pressure; past sonic the cell state is simply carried out, so the exit chokes). Inflow: ghost = air
+//   drawn isentropically from still atmosphere at the cell's velocity: total pressure p0, static p0 (1 + 0.2 M^2)^-3.5
+//   with M = u / c0, density rho0 (p / p0)^(1/1.4), scalars 0 (steady inflow sits on Bernoulli, tested).
+//   (Tried and dropped: an ambient-static ghost with the cell's velocity adds total pressure on every inflow and pumps
+//   the mine; a still-air ghost at rest absorbs half of every returning wave.)
 // - Fan shaft collar: the explosion doors are a wall until the top cell first goes over P.doorsAt (5 kPa gauge, ours), then
 //   open like the winding collar until the next load. B.doorsOpen, B.doorsT (sim time they opened, or null).
 // - Stoppings (cut-throughs with stopping true): a wall across the middle of the cut-through, intact from load. Damage
@@ -44,19 +49,26 @@
 // API: makeBlast(NET, p?) -> B.
 // - B.load({ ch4, dustInc, dustLoad }) copies the fields (B.ch4, B.dustInc, B.dustLoad: arrays copied to Float32Array,
 //   numbers kept), resets the air to ambient at rest, peaks to 0, t to 0, doors shut, stoppings intact, active false.
+//   Lengths: ch4 per cell (NET.n); dustInc and dustLoad per cell or per 50 m stretch (8), or a number; else it throws.
 // - B.step(dt). B.p, B.u, B.rho, B.T, B.Y (Float32Array per cell, Y per cell*ns + k) are refreshed at the end of every
 //   step. B.pMax (peak gauge static pressure, Pa) and B.qMax (peak dynamic pressure 0.5 rho u^2, Pa) per cell since
-//   load, tracked every substep. B.t sim seconds since load; B.substeps substeps since load.
+//   load, tracked every substep. B.t sim seconds since load; B.substeps substeps since load; B.floors how many times
+//   a density or pressure floor was hit since load (0 in every test).
 // - B.pocket(cells, dp, T?): a still pocket at ambient + dp gauge and temperature T (default 288 K) in the given cells.
 //   Direct writes: change B.U.r/m/e/y (and B.U.jr/je/jy for junction plenums), then call B.sync().
-// - B.active: set true by pocket(), or by sync() when any cell has departed ambient at rest (by more than 1 Pa or
-//   0.01 m/s). Set false once every cell is within P.quietP (1 kPa, 1% of atmospheric) of ambient and slower than
-//   P.quietU (2 m/s, under the normal ventilation airspeed this solver does not carry) for P.quietT (1 s) of sim time
-//   (ours, all three). While inactive, step() only advances t. After a 100 kPa face pocket that takes about 30 s: the
-//   inbye loop (face stub + last 10 m of roadway = 20 m, the x=390 cut-through 40 m) has a trapped 4.3 Hz mode with
-//   pressure nodes at both x=390 junctions, so it cannot leak into the long roadways and only wall friction damps it.
-//   That is real 1D physics of this geometry; no damping is added for it, because made-up damping would also weaken the
-//   main blast wind.
+// - B.active: set true by pocket(), or by sync() when any cell or plenum has departed ambient at rest (by more than
+//   1 Pa, or 0.01 m/s in a cell). Set false once every cell is within P.quietP (1 kPa, 1% of atmospheric) of ambient
+//   and slower than P.quietU (2 m/s, under the normal ventilation airspeed this solver does not carry) for P.quietT
+//   (2 s) of sim time (ours, all three); at that moment the whole field is snapped to ambient at rest (scalar fractions
+//   and peaks kept), so no residual field is left frozen. While inactive, step() only advances t. After a 100 kPa face
+//   pocket that takes 118 s: the open collars reflect almost all of a long wave (as real open shaft tops do), so the
+//   network sheds its wave energy slowly, through outflow at the collars and wall friction (B.waveEnergy falls
+//   monotonically, 532 kJ at 5 s to 14 kJ at 115 s). The inbye loop (face stub + last 10 m of roadway = 20 m, x=390
+//   cut-through 40 m) also holds a trapped 4.3 Hz mode with pressure nodes at both x=390 junctions. No damping is added
+//   for either: made-up damping would also weaken the main blast wind.
+// - B.waveEnergy(): kinetic plus acoustic energy, sum of (0.5 rho u^2 + (p - p0)^2 / (2 gamma p0)) x volume, J.
+// - B.stopCells[k] = { seg, a, b }: the cells either side of stopping k (a on the segment's a side); B.stopDp(k) the
+//   pressure difference p[a] - p[b] now (Pa). B.openStopping(segId) opens one (Task 9).
 // - B.clone(): an independent deep copy that steps identically. B.mass(), B.energy(): totals over cells and junctions.
 // Every number marked "ours" is chosen for this figure, not taken from a test or a site.
 function makeBlast(NET, p) {
@@ -71,10 +83,10 @@ function makeBlast(NET, p) {
     collars: o.collars || "open",
     stoppings: o.stoppings === undefined ? true : !!o.stoppings,
     ns: o.ns || 1,                                      // passive scalars carried with the air
-    quietP: o.quietP || 1000, quietU: o.quietU || 2, quietT: o.quietT || 1,   // when the field counts as relaxed (ours)
+    quietP: o.quietP || 1000, quietU: o.quietU || 2, quietT: o.quietT || 2,   // when the field counts as relaxed (ours)
     rhoMin: 1e-3, pMin: 100                             // floors, only reached if something has gone badly wrong
   };
-  var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1;
+  var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1, c02 = GAM * p0 / rho0;
   var j, k, g;
 
   // ---- geometry per cell
@@ -135,7 +147,7 @@ function makeBlast(NET, p) {
     p: new Float32Array(n), u: new Float32Array(n), rho: new Float32Array(n), T: new Float32Array(n),
     Y: new Float32Array(n * ns),
     pMax: new Float32Array(n), qMax: new Float32Array(n),
-    t: 0, active: false, quiet: 0, doorsOpen: false, doorsT: null, substeps: 0,
+    t: 0, active: false, quiet: 0, doorsOpen: false, doorsT: null, substeps: 0, floors: 0,
     ch4: null, dustInc: null, dustLoad: null
   };
   var VIEWS = ["p", "u", "rho", "T", "Y", "pMax", "qMax"];
@@ -188,9 +200,9 @@ function makeBlast(NET, p) {
     var rate = 0, c, rc, uc, pc, a, q;
     for (c = 0; c < n; c++) {
       rc = r[c];
-      if (!(rc > P.rhoMin)) { rc = r[c] = P.rhoMin; }
+      if (!(rc > P.rhoMin)) { rc = r[c] = P.rhoMin; B.floors++; }
       uc = m[c] / rc; pc = G1 * (e[c] - 0.5 * m[c] * uc);
-      if (!(pc > P.pMin)) { pc = P.pMin; e[c] = pc / G1 + 0.5 * m[c] * uc; }
+      if (!(pc > P.pMin)) { pc = P.pMin; e[c] = pc / G1 + 0.5 * m[c] * uc; B.floors++; }
       wr[c] = rc; wu[c] = uc; wp[c] = pc;
       a = (Math.abs(uc) + Math.sqrt(GAM * pc / rc)) * idx[c]; if (a > rate) rate = a;
       for (q = 0; q < ns; q++) wy[c * ns + q] = y[c * ns + q] / rc;
@@ -201,9 +213,9 @@ function makeBlast(NET, p) {
     }
     for (j = 0; j < nJ; j++) {
       rc = jr[j];
-      if (!(rc > P.rhoMin)) { rc = jr[j] = P.rhoMin; }
+      if (!(rc > P.rhoMin)) { rc = jr[j] = P.rhoMin; B.floors++; }
       pc = G1 * je[j];
-      if (!(pc > P.pMin)) { pc = P.pMin; je[j] = pc / G1; }
+      if (!(pc > P.pMin)) { pc = P.pMin; je[j] = pc / G1; B.floors++; }
       qr[j] = rc; qp[j] = pc;
       a = Math.sqrt(GAM * pc / rc) * jA[j] / jV[j]; if (a > rate) rate = a;
       for (q = 0; q < ns; q++) qy[j * ns + q] = jy[j * ns + q] / rc;
@@ -241,7 +253,7 @@ function makeBlast(NET, p) {
   }
 
   function sub(h) {
-    var s, c, c0, c1, q, kl, kr, yf, l, jj, kk, sg, un, w;
+    var s, c, c0, c1, q, kl, kr, yf, l, jj, kk, sg, un, w, pg;
     faces(h);
     // interfaces inside segments
     for (s = 0; s < nseg; s++) {
@@ -270,7 +282,7 @@ function makeBlast(NET, p) {
     // junction plenums: ghost = (cell or plenum density, the cell's velocity, plenum pressure)
     for (l = 0; l < nL; l++) {
       c = lc[l]; sg = ls[l]; jj = lj[l]; un = sg * wu[c];
-      var up = un >= 0;
+      var up = un > 0 || (un === 0 && wp[c] >= qp[jj]);   // at rest: the higher pressure side supplies the air
       hllc(wr[c], un, wp[c], up ? wr[c] : qr[jj], un, qp[jj]);
       var ya = FL || up ? wy : qy, yo = FL || up ? c * ns : jj * ns;
       apply(c, -1, sg, h * idx[c], ya, yo);
@@ -283,7 +295,11 @@ function makeBlast(NET, p) {
       c = bc[l]; sg = bs[l]; kk = h * idx[c];
       if (bt[l] === 0 || (bt[l] === 2 && !B.doorsOpen)) { wallFlux(c, sg, kk, wr[c], wu[c], wp[c]); continue; }
       un = sg * wu[c];
-      if (un >= 0) hllc(wr[c], un, wp[c], wr[c], un, p0); else hllc(wr[c], un, wp[c], rho0, 0, p0);
+      if (un >= 0) hllc(wr[c], un, wp[c], wr[c], un, p0);
+      else {                                              // drawn in from still air: total pressure p0, isentropic
+        pg = p0 * Math.pow(1 + 0.2 * un * un / c02, -3.5);
+        hllc(wr[c], un, wp[c], rho0 * Math.pow(pg / p0, 1 / GAM), un, pg);
+      }
       if (FL || un >= 0) apply(c, -1, sg, kk, wy, c * ns); else apply(c, -1, sg, kk, ZERO, 0);
     }
     // wall friction, semi-implicit; the kinetic energy it takes stays in e as heat
@@ -319,21 +335,39 @@ function makeBlast(NET, p) {
     }
     refresh();
     if (disturbed(P.quietP, P.quietU)) B.quiet = 0;
-    else { B.quiet += dt; if (B.quiet >= P.quietT) B.active = false; }
+    else { B.quiet += dt; if (B.quiet >= P.quietT) { B.active = false; settle(); } }
   };
+
+  // relaxed: snap the whole field to ambient at rest, keeping each cell's scalar fractions (and the peaks)
+  function settle() {
+    var c, q;
+    for (c = 0; c < n; c++) { for (q = 0; q < ns; q++) y[c * ns + q] *= rho0 / r[c]; r[c] = rho0; m[c] = 0; e[c] = e0; }
+    for (c = 0; c < nJ; c++) { for (q = 0; q < ns; q++) jy[c * ns + q] *= rho0 / jr[c]; jr[c] = rho0; je[c] = e0; }
+    refresh();
+  }
 
   B.sync = function () {
     refresh();
-    if (disturbed(1, 0.01)) { B.active = true; B.quiet = 0; }
+    var hit = disturbed(1, 0.01);
+    for (var c = 0; c < nJ && !hit; c++) hit = Math.abs(G1 * je[c] - p0) > 1;
+    if (hit) { B.active = true; B.quiet = 0; }
   };
 
   function cp(v) { return v == null ? null : typeof v === "number" ? v : new Float32Array(v); }
+  // ch4 per cell (n); dust fields per cell (n) or per 50 m stretch (8, as ops.js switches), or a number
+  function field(name, v, lens) {
+    if (v != null && typeof v !== "number" && lens.indexOf(v.length) < 0) {
+      throw new Error("blast load: " + name + " has length " + v.length + ", want " + lens.join(" or "));
+    }
+    return cp(v);
+  }
   B.load = function (f) {
     f = f || {};
-    B.ch4 = cp(f.ch4); B.dustInc = cp(f.dustInc); B.dustLoad = cp(f.dustLoad);
+    B.ch4 = field("ch4", f.ch4, [n]);
+    B.dustInc = field("dustInc", f.dustInc, [n, 8]); B.dustLoad = field("dustLoad", f.dustLoad, [n, 8]);
     r.fill(rho0); m.fill(0); e.fill(e0); y.fill(0);
     jr.fill(rho0); je.fill(e0); jy.fill(0);
-    var ch = B.ch4 && B.ch4.length === n ? B.ch4 : null, l, cnt = new Float64Array(nJ);
+    var ch = B.ch4 && typeof B.ch4 !== "number" ? B.ch4 : null, l, cnt = new Float64Array(nJ);
     if (ch) {
       for (var c = 0; c < n; c++) y[c * ns] = rho0 * ch[c];
       for (l = 0; l < nL; l++) { jy[lj[l] * ns] += rho0 * ch[lc[l]]; cnt[lj[l]]++; }
@@ -342,9 +376,15 @@ function makeBlast(NET, p) {
     wall.fill(0); S.stopShut.fill(0);
     if (P.stoppings) for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) { wall[stopIf[g]] = 1; S.stopShut[g] = 1; }
     B.pMax.fill(0); B.qMax.fill(0);
-    B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0;
+    B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0; B.floors = 0;
     refresh();
   };
+
+  // stoppings for damage (Task 9): B.stopCells[k] = { seg, a, b }, the cells either side of stopping k (a on the
+  // segment's a side); B.stopDp(k) = p[a] - p[b] now, Pa (refreshed every step)
+  B.stopCells = [];
+  for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) B.stopCells.push({ seg: g, a: stopIf[g], b: stopIf[g] + 1 });
+  B.stopDp = function (q) { var sc = B.stopCells[q]; return B.p[sc.a] - B.p[sc.b]; };
 
   B.openStopping = function (id) {
     if (stopIf[id] >= 0) { wall[stopIf[id]] = 0; S.stopShut[id] = 0; }
@@ -368,13 +408,20 @@ function makeBlast(NET, p) {
     return t;
   }
   B.mass = function () { return total(r, jr); };
+  // wave energy (J): kinetic plus acoustic potential (p - p0)^2 / (2 rho0 c0^2), over cells and junction plenums
+  B.waveEnergy = function () {
+    var t = 0, c, d, k2 = 1 / (2 * GAM * p0);
+    for (c = 0; c < n; c++) { d = B.p[c] - p0; t += (0.5 * B.rho[c] * B.u[c] * B.u[c] + d * d * k2) * vol[c]; }
+    for (c = 0; c < nJ; c++) { d = G1 * je[c] - p0; t += d * d * k2 * jV[c]; }
+    return t;
+  };
   B.energy = function () { return total(e, je); };
 
   B.clone = function () {
     var C = makeBlast(NET, o), key;
     for (key in S) C.U[key].set(S[key]);
     VIEWS.forEach(function (v) { C[v].set(B[v]); });
-    ["t", "active", "quiet", "doorsOpen", "doorsT", "substeps"].forEach(function (v) { C[v] = B[v]; });
+    ["t", "active", "quiet", "doorsOpen", "doorsT", "substeps", "floors"].forEach(function (v) { C[v] = B[v]; });
     C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
     return C;
   };
