@@ -187,7 +187,7 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
 .card div{display:flex;gap:8px;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--mk-line)}.card dt{opacity:.62;text-transform:uppercase;letter-spacing:.05em;font-size:10px;white-space:nowrap}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .ctl .shift{flex:1;min-width:0;font-size:12.5px;line-height:1.45;opacity:.85}
 @media (max-width:560px){.mk-read{font-size:10px;padding:4px 9px}.mk-story{top:34px;bottom:auto}.card{font-size:10px}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 38</span><h1>Coal mine</h1><span class="mk-sub">Drag to turn it, zoom in to see the machines</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), O switches the slow motion off and on (an explosion runs at 1/20 of real time until the flame is out and the wind dies down, or for 12 s of its own time); the fan and stone dust sliders take the arrow keys.">
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), O switches the slow motion off and on (an explosion runs at 1/2 of real time while the flame is still creeping, then at 1/20 until nothing has burnt for 1.5 s of its own time, or 8 s after it lit); the fan and stone dust sliders take the arrow keys.">
 <svg class="mk-over" viewBox="0 0 1200 720" role="img" aria-label="A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 38</b><span>Coal mine</span></div>
@@ -197,7 +197,7 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
 <div class="mk-tools"><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
 </div><div class="ctl" role="group" aria-label="Coal mine controls">
   <div class="ctl-row wide"><span class="ctl-label">Look at</span><button type="button" data-look="section" aria-pressed="true">The section<small>all 400 m</small></button><button type="button" data-look="faces" aria-pressed="false">The faces<small>miner and blast face</small></button><button type="button" data-look="pit" aria-pressed="false">Pit bottom<small>belt, skip, refuge</small></button><button type="button" data-look="surface" aria-pressed="false">On top<small>headframe and fan</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><button type="button" id="slow" aria-pressed="true" title="Slow motion when it lights (O)">Slow motion<small>1/20 when it lights · O</small></button><span id="shift" class="shift" aria-live="off"></span></div>
+  <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><button type="button" id="slow" aria-pressed="true" title="Slow motion when it lights (O)">Slow motion<small>when it lights · O</small></button><span id="shift" class="shift" aria-live="off"></span></div>
   <dl class="card" id="card" aria-live="off"></dl>
   <div class="ctl-row"><span class="ctl-label">Main fan</span><div class="slide"><input id="fan" type="range" min="0" max="100" step="5" value="100" aria-label="Main fan speed, F steps full, half, off"></div><output id="fan-out">100%</output></div>
   <div class="ctl-row"><span class="ctl-label">Brattice</span><button type="button" data-sw="brattice" data-v="true" aria-pressed="true" title="Curtain up (B)">Up<small>air to the faces</small></button><button type="button" data-sw="brattice" data-v="false" aria-pressed="false" title="Curtain down (B)">Down<small>B</small></button></div>
@@ -2779,7 +2779,7 @@ function card() {
   if (S.blast) {
     const f = B.flameFront();
     return [["Since it lit", BX.since.toFixed(2) + " s"], ["Peak overpressure so far", AU.format(BX.peak / 1000) + " kPa"], ["Flame speed", f ? AU.format(f.speed) + " m/s" : "out"],
-      ["Flame has run", AU.format(B.reach) + " m"], ["Time", BX.slow ? "slow motion, 1/20" : "x" + SPEEDS[run.speed]]]
+      ["Flame has run", AU.format(B.reach) + " m"], ["Time", BX.slow ? "slow motion, " + rateText() : rateText()]]
       .map((x) => "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>").join("");
   }
   return [["Tonnes out", AU.format(Math.floor(r.tonnes)) + " t"], ["Methane at the miner", pctOf(V.ch4[cell])],
@@ -2790,7 +2790,7 @@ function card() {
 function readout(force) {
   const r = run.R;
   let txt = AU.format(Math.floor(r.tonnes)) + " t out · " + MINER_SHORT[r.miner.state] + " · x" + SPEEDS[run.speed];
-  if (S.blast) { const f = B.flameFront(); txt = BX.since.toFixed(2) + " s · peak " + AU.format(BX.peak / 1000) + " kPa · flame " + (f ? AU.format(f.speed) + " m/s" : "out") + (BX.slow ? " · 1/20" : " · x" + SPEEDS[run.speed]); }
+  if (S.blast) { const f = B.flameFront(); txt = BX.since.toFixed(2) + " s · peak " + AU.format(BX.peak / 1000) + " kPa · flame " + (f ? AU.format(f.speed) + " m/s" : "out") +  " · " + rateText(); }
   if (force || txt !== run.text) { run.text = txt; if (readEl) readEl.textContent = txt; }
   const st = "Miner " + MINER_SAYS[r.miner.state] + ", " + AU.format(r.metres) + " m cut. Blast face " + BLAST_SAYS[r.drill.phase] + ", " + AU.format(r.blasts) + " shots. Skip " + SKIP_SAYS[r.skip.phase] + ".";
   if (force || st !== run.stats) { run.stats = st; if (statsEl) statsEl.textContent = st; }
@@ -2880,7 +2880,9 @@ function ignite(cell, kind) {
   if (kind === "shot") B.shotLift(cell);
   if (!B.ignite(cell)) { tell("Nothing there burns: " + pctOf(V.ch4[cell]) + " methane, and methane burns only between 4.4% and 17%."); return false; }
   S.blast = true; S.blastKind = kind; tell(SAYS_LIT[kind] || SAYS_LIT.manual);
-  BX.peak = 0; BX.slow = BX.slowOn; BX.slowDone = false; for (const cl of COLLARS) cl.w = 0;
+  BX.peak = 0; BX.slow = BX.slowOn; BX.slowDone = false; BX.stage = "start"; BX.noFlame = 0; PUFF.fill(0); RING_ON.fill(0);
+  BX.wall = { start: 0, slow: 0, normal: 0 }; BX.sim = { start: 0, slow: 0, normal: 0 };
+  for (const cl of COLLARS) { cl.w = 0; cl.ph = 0; }
   blastStats(); chaseStart(cell); readout(true); S.dirty = true;
   return true;
 }
@@ -2902,7 +2904,9 @@ function shift(now) {
   if (!run.paused && wall > 0) {
     const sim = wall * SPEEDS[run.speed];
     if (S.blast) {
-      blastTick(Math.min(wall * (BX.slow ? SLOW : SPEEDS[run.speed]), BLAST_DT));
+      const key = BX.slow ? BX.stage : "normal", d = Math.min(wall * slowRate(), BLAST_DT);
+      BX.wall[key] += wall; BX.sim[key] += d;                   // how much real and explosion time each rate took (tests)
+      blastTick(d);
       if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
     }
     else {
@@ -2938,14 +2942,19 @@ const VIS = [];
 // [unused, colour, opacity, glow, glow colour]: fire and hot gas are dark in themselves and get their colour from their glow,
 // so a flame looks the same from every side instead of catching the lamp on its top like a painted box
 const vis = (col, a, em, ec) => VIS.push([0, col, a, em, ec || col]) - 1;
-const FLAME_T = [1700, 2300], V_FLAME = [vis("#5a1c08", 0.5, 0.26, "#ff5a14"), vis("#622008", 0.5, 0.29, "#ff6418"), vis("#6a2409", 0.5, 0.32, "#ff701c")];
-const HOT_T = [2100, 1800, 1500, 1200, 950, 750, 600];
-const V_HOT = [vis("#4a1808", 0.36, 0.2, "#ff5a14"), vis("#421608", 0.34, 0.16, "#f24c12"), vis("#3a1508", 0.32, 0.15, "#e03e10"), vis("#33150a", 0.3, 0.1, "#c8320e"),
-  vis("#2d150c", 0.28, 0.06, "#a8280c"), vis("#2a1812", 0.26, 0.025, "#8a220c"), vis("#29201d", 0.24, 0)];
-const DUST_L = [0.01, 0.03, 0.07, 0.15, 0.3], DUST_A = [0.16, 0.28, 0.42, 0.56, 0.7];
-const V_COAL = DUST_L.map((l, i) => vis(lightTheme ? "#2e2824" : "#231e1b", DUST_A[i], 0));
-const V_STONE = DUST_L.map((l, i) => vis(lightTheme ? "#bdb8ad" : "#c9c4b8", DUST_A[i] * 0.85, 0));
-const V_HAZE = vis(lightTheme ? "#6d655e" : "#4b4541", 0.2, 0);
+// Flame and hot gas come in tiers of B.T (the colour and glow) times tiers of B.burnt (how opaque): the flame is two cells
+// thick with B.burnt rising from 0 to 1 across it, so its leading edge fades in over those cells, and the unburnt cell just
+// ahead of a burning one takes a faint glow (EDGE), three cells in all. Lifted dust has no volume: it is drawn as puffs.
+const BURNT_A = [0.3, 0.6, 1];                                  // opacity factor for B.burnt under 0.35, under 0.7, above
+const burntTier = (b) => (b < 0.35 ? 0 : b < 0.7 ? 1 : 2);
+const FLAME_T = [1700, 2100, 2400], FLAME_C = [["#4a1606", "#f24e12", 0.22], ["#521a07", "#ff5a14", 0.26], ["#5a1c08", "#ff6418", 0.29], ["#622008", "#ff701c", 0.32]];
+const V_FLAME = FLAME_C.map((L) => BURNT_A.map((f) => vis(L[0], 0.5 * f, L[2] * (0.4 + 0.6 * f), L[1])));
+const V_EDGE = vis("#4a1606", 0.1, 0.08, "#f24e12");
+const HOT_T = [2400, 2100, 1800, 1500, 1200, 950, 750, 600];
+const HOT_C = [["#4e1908", "#ff6418", 0.17], ["#4a1808", "#ff5a14", 0.15], ["#421608", "#f24c12", 0.12], ["#3a1508", "#e03e10", 0.1], ["#33150a", "#c8320e", 0.07],
+  ["#2d150c", "#a8280c", 0.04], ["#2a1812", "#8a220c", 0.02], ["#29201d", "#29201d", 0]];
+const V_HOT = HOT_C.map((L, k) => [0.6, 1].map((f) => vis(L[0], (0.17 - 0.006 * k) * f, L[2] * f, L[1])));
+const V_HAZE = vis(lightTheme ? "#6d655e" : "#4b4541", 0.18, 0);
 const NV = VIS.length;
 for (const L of GAS_LV) vis(L[1], L[2], lightTheme ? 0 : 0.1);              // the methane bands follow, at NV + band
 // each look is a sleeve with open ends (top, floor and sides of a unit length of roadway; the wall of a unit length of shaft),
@@ -2966,17 +2975,17 @@ const GAS_SEGS = NET.segs.map((s) => {
 });
 const NY = B.Y.length / NET.n;                                // scalars per cell in B.Y: 4 is lifted coal, 5 lifted stone (kg/kg)
 const coalShare = (c) => { const a = B.Y[c * NY + 4], b = B.Y[c * NY + 5]; return a + b > 1e-9 ? a / (a + b) : 0; };
-// which look a cell takes while it burns, or -1
-// the temperature a cell is drawn at moves a little from cell to cell and flickers in time (up to 150 K either way), so a
-// roadway of burning gas is mottled the way fire is, not one flat bar; it never changes which layer a cell is in
-const tLook = (c) => B.T[c] + 110 * Math.sin(B.t * 37 + c * 1.71) + 80 * (CH[c * 3] - 0.5);
+// which look a cell takes while it burns, or -1. Every look comes from the cell's own B.T and B.burnt; the temperature it is
+// drawn at moves by at most 30 K from cell to cell and in time, only so neighbouring cells on a tier boundary do not band
+const tLook = (c) => B.T[c] + 18 * Math.sin(B.t * 37 + c * 1.71) + 24 * (CH[c * 3] - 0.5);
+// the cell is not burning but a neighbour along its segment is: the faint glow just ahead of the flame
+const besideFlame = (c) => (c > 0 && NET.seg[c - 1] === NET.seg[c] && B.flame[c - 1]) || (c + 1 < NET.n && NET.seg[c + 1] === NET.seg[c] && B.flame[c + 1]);
 function blastLook(c) {
-  const T = tLook(c);
-  if (B.flame[c]) return V_FLAME[T < FLAME_T[0] ? 0 : T < FLAME_T[1] ? 1 : 2];
-  if (B.burnt[c] > 0.3 && B.T[c] > HOT_T[HOT_T.length - 1]) { let k = 0; while (k + 1 < HOT_T.length && T < HOT_T[k]) k++; return V_HOT[k]; }
-  const l = B.lifted[c];
-  if (l >= DUST_L[0]) { let k = 0; while (k + 1 < DUST_L.length && l >= DUST_L[k + 1]) k++; return (coalShare(c) >= 0.3 ? V_COAL : V_STONE)[k]; }
-  if (B.burnt[c] > 0.3) return V_HAZE;
+  const T = tLook(c), bt = B.burnt[c];
+  if (B.flame[c]) { let k = 0; while (k < FLAME_T.length && T >= FLAME_T[k]) k++; return V_FLAME[k][burntTier(bt)]; }
+  if (bt > 0.3 && B.T[c] > HOT_T[HOT_T.length - 1]) { let k = 0; while (k + 1 < HOT_T.length && T < HOT_T[k]) k++; return V_HOT[k][bt < 0.7 ? 0 : 1]; }
+  if (bt < 0.3 && besideFlame(c)) return V_EDGE;
+  if (bt > 0.3) return V_HAZE;
   const g = gasLevel(B.X[c]);
   return g < 0 ? -1 : NV + g;
 }
@@ -2995,7 +3004,7 @@ function gasObjects(out) {
         const t0 = Math.max(g.t0, (i - s.c0) / g.m), t1 = Math.min(g.t1, (j + 1 - s.c0) / g.m), o = [0, 1, 2].map((a) => A[a] + (B[a] - A[a]) * t0), d = [0, 1, 2].map((a) => (B[a] - A[a]) * (t1 - t0));
         const m = g.sh ? [1, 0, 0, 0, 1, 0, 0, 0, d[2], o[0], o[1], o[2]] : [d[0], g.u[0], 0, d[1], g.u[1], 0, 0, 0, 1, o[0], o[1], o[2]];
         out.push({ cache: (g.sh ? "visS" : "vis") + k, rev: 0, m, parts: VIS_SHAPES[k][g.sh ? 1 : 0] });
-        if (k >= V_FLAME[0] && k <= V_FLAME[2]) run.red++;
+        if (k >= V_FLAME[0][0] && k <= V_FLAME[V_FLAME.length - 1][2]) run.red++;
         if (k < NV) run.bvis++;
       }
       i = j + 1;
@@ -3019,61 +3028,82 @@ const ramp = (stops, n) => { const out = []; for (let i = 0; i < n; i++) { const
 const RN = 24;
 const FLAME_RAMP = ramp(["#d9461a", "#f0621c", "#fb7f26"], RN);                 // 1,200 K to 2,600 K
 const GLOW_RAMP = ramp(["#5e2016", "#a3361a", "#d4521c", "#ec6c22"], RN);       // 1,100 K to 2,400 K
-const DUST_RAMP = ramp(lightTheme ? ["#c9c4b8", "#4a423b"] : ["#d6d1c6", "#4f463e"], RN);   // stone-rich to coal-rich: a shade lighter than the cloud, so the puffs show in it
+const DUST_RAMP = ramp(lightTheme ? ["#8f897e", "#2a2420"] : ["#8a8479", "#231e1b"], RN);   // mostly stone dust (grey) to mostly coal (coal-black)
 const rampAt = (R, f) => R[Math.max(0, Math.min(RN - 1, Math.round(f * (RN - 1))))];
 const blastSim = () => B.t;
 const spr = (p, r, col, a, kind) => { if (a < 0.01) return; run.spr++; E.sprite(p, r, col, a, false, kind); };
+// each cell's puffs ride its own wind: PUFF[c] is how far through the cell (in cell lengths) the air in it has moved since it lit,
+// added up step by step in blastTick from B.u, so a puff moves on by u dt each step and never jumps when the wind changes
+const PUFF = new Float32Array(NET.n);
+function advect(dt) { const u = B.u, dx = NET.dx; for (let c = 0; c < NET.n; c++) { let f = PUFF[c] + u[c] * dt / dx; f -= Math.floor(f); PUFF[c] = f; } }
 function blastSprites() {
-  const t = blastSim(), fl = B.flame, T = B.T, u = B.u, lift = B.lifted, dx = NET.dx;
+  const t = blastSim(), fl = B.flame, T = B.T, lift = B.lifted, dx = NET.dx;
   for (let c = 0; c < NET.n; c++) {
-    const i3 = c * 3, h0 = CH[i3], h1 = CH[i3 + 1], h2 = CH[i3 + 2], sh = CSH[c], dX = CD[i3], dY = CD[i3 + 1], dZ = CD[i3 + 2];
+    const i3 = c * 3, h0 = CH[i3], h1 = CH[i3 + 1], h2 = CH[i3 + 2], sh = CSH[c], dX = CD[i3], dY = CD[i3 + 1];
     // a point in the cell: along it by a, across it by w (or round the shaft), up it by z
     const at = (a, w, z) => sh ? [CP[i3] + w * 1.6, CP[i3 + 1] + (z - 1.6), CP[i3 + 2] + a]
       : [CP[i3] + dX * a + CN[c * 2] * w, CP[i3 + 1] + dY * a + CN[c * 2 + 1] * w, z];
+    const bt = B.burnt[c];
     if (fl[c]) {
-      const col = rampAt(FLAME_RAMP, (T[c] - 1200) / 1400);
+      // flame tongues, fainter where the cell has only begun to burn (the leading edge)
+      const col = rampAt(FLAME_RAMP, (T[c] - 1200) / 1400), a = 0.55 * (0.25 + 0.75 * Math.min(1, bt / 0.7));
       for (let k = 0; k < 3; k++) {
         const j = Math.sin(t * 61 + c * 1.7 + k * 2.3), j2 = Math.sin(t * 47 + c * 0.9 + k * 4.1);
-        spr(at((k - 1) * 0.6 + j * 0.25, ((h1 + k * 0.37) % 1 - 0.5) * 3.0 + j2 * 0.3, 0.9 + ((h2 + k * 0.53) % 1) * 0.9), 1.25 + 0.2 * j2, col, 0.55, 2);
+        spr(at((k - 1) * 0.6 + j * 0.25, ((h1 + k * 0.37) % 1 - 0.5) * 3.0 + j2 * 0.3, 0.9 + ((h2 + k * 0.53) % 1) * 0.9), 1.25 + 0.2 * j2, col, a, 2);
       }
     }
-    const v = u[c];
-    const f = (((h0 + t * v / dx) % 1) + 1) % 1, fade = Math.sin(Math.PI * f), along = (f - 0.5) * dx;
-    if (B.burnt[c] > 0.3 && T[c] > 1100) {
-      const col = rampAt(GLOW_RAMP, (T[c] - 1100) / 1300), a = 0.42 * fade * Math.min(1, (T[c] - 1100) / 400);
-      spr(at(along, (h1 - 0.5) * 2.4, 1.0 + h2 * 1.2), 1.5 + 0.3 * h2, col, a, 2);
-      const f2 = (f + 0.5) % 1;
-      spr(at((f2 - 0.5) * dx, (0.5 - h2) * 2.4, 1.0 + h1 * 1.2), 1.4 + 0.3 * h1, col, 0.42 * Math.sin(Math.PI * f2) * Math.min(1, (T[c] - 1100) / 400), 2);
+    // two puffs a cell, half a cell apart, carried by the cell's wind; each fades in and out as it crosses the cell
+    const f = (h0 + PUFF[c]) % 1, f2 = (f + 0.5) % 1, fa = Math.sin(Math.PI * f), fb = Math.sin(Math.PI * f2);
+    if (bt > 0.3 && T[c] > 1100) {
+      const col = rampAt(GLOW_RAMP, (T[c] - 1100) / 1300), a = 0.5 * Math.min(1, (T[c] - 1100) / 400) * Math.min(1, bt / 0.7);
+      spr(at((f - 0.5) * dx, (h1 - 0.5) * 2.4, 1.0 + h2 * 1.2), 1.5 + 0.3 * h2, col, a * fa, 2);
+      spr(at((f2 - 0.5) * dx, (0.5 - h2) * 2.4, 1.0 + h1 * 1.2), 1.4 + 0.3 * h1, col, a * fb, 2);
+    } else if (lift[c] > 0.005 && !fl[c]) {
+      // lifted dust: soft dark puffs, more and denser with B.lifted (kg/m3), coal-dark where it is mostly coal
+      const col = rampAt(DUST_RAMP, coalShare(c) / 0.6), a = Math.min(0.6, lift[c] * 3), n = lift[c] > 0.15 ? 3 : lift[c] > 0.05 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const g = (f + k / n) % 1, w = ((h1 + k * 0.41) % 1 - 0.5) * 2.8, z = 0.8 + ((h2 + k * 0.29) % 1) * 1.8;
+        spr(at((g - 0.5) * dx, w, z), 1.6 + 0.6 * ((h0 + k * 0.17) % 1), col, a * Math.sin(Math.PI * g), 0);
+      }
     }
-    else if (lift[c] > 0.02 && !fl[c]) spr(at(along, (h1 - 0.5) * 2.6, 0.9 + h2 * 1.6), 1.9 + h2 * 0.5, rampAt(DUST_RAMP, coalShare(c) / 0.6), Math.min(0.45, lift[c] * 1.5) * fade, 0);
   }
 }
-// ---- the pressure front: a thin bright ring round the roadway (or shaft) wherever the pressure jumps from one cell to the
-// next by more than RING_DP, at the biggest jump of each run, sized by the gauge pressure behind it (1 + gauge / 200 kPa, at
-// most 1.5 times the roadway) and brighter for a bigger jump. It runs ahead of the flame because the pressure wave does.
-const RING_DP = 6000, RING_LV = [6000, 15000, 35000, 70000], RING_COL = lightTheme ? "#2f7cc0" : "#a9d8f5";
-// the ring, and a faint sheet across the roadway inside it (the sheet keeps to the roadway; the ring grows with the pressure)
-const RING_SHAPES = RING_LV.map((dp, k) => [false, true].map((sh) => () => {
-  const o = { mat: "matte", bevel: 0, opacity: 0.3 + 0.1 * k, emit: [RING_COL, lightTheme ? 0.04 : 0.06 + 0.03 * k] }, t = 0.12, w = HW + 0.1, h = RH / 2 + 0.1, a = 0.12;
-  const q = { mat: "matte", bevel: 0, opacity: 0.08 + 0.04 * k, emit: [RING_COL, lightTheme ? 0 : 0.04] };
-  if (sh) return [lathe([[SR + 0.05, -a], [SR + 0.25, -a], [SR + 0.25, a], [SR + 0.05, a]], RING_COL, Object.assign({ c: [0, 0, 0], closed: true, seg: 28 }, o))];
+// ---- the pressure front: a thin, faint ring round the roadway (or shaft) wherever the pressure jumps from one cell to the
+// next by more than RING_DP, at the biggest jump of its neighbourhood, found every explosion step. Its opacity follows the jump
+// (full at 60 kPa) and fades out over 0.1 s of explosion time from when that jump first stood there, so a moving front shows
+// as a ring running down the roadway and a jump that stays put (against a stopping) fades. Sized by the gauge behind it.
+const RING_DP = 5000, RING_FULL = 60000, RING_AGE = 0.1, RING_N = 6, RING_COL = lightTheme ? "#3a82c2" : "#93c8ec";
+const RING_SHAPES = Array.from({ length: RING_N }, (v, k) => [false, true].map((sh) => () => {
+  const o = { mat: "matte", bevel: 0, opacity: 0.05 * (k + 1), emit: [RING_COL, lightTheme ? 0 : 0.02 * (k + 1)] }, t = 0.06, w = HW + 0.1, h = RH / 2 + 0.1, a = 0.05;
+  if (sh) return [lathe([[SR + 0.05, -a], [SR + 0.15, -a], [SR + 0.15, a], [SR + 0.05, a]], RING_COL, Object.assign({ c: [0, 0, 0], closed: true, seg: 28 }, o))];
   return [box(-a, a, -w, w, h - t, h, RING_COL, o), box(-a, a, -w, w, -h, -h + t, RING_COL, o), box(-a, a, -w, -w + t, -h + t, h - t, RING_COL, o), box(-a, a, w - t, w, -h + t, h - t, RING_COL, o)];
 }));
-const SHEET_SHAPES = RING_LV.map((dp, k) => () => [box(-0.05, 0.05, -HW + 0.15, HW - 0.15, -RH / 2 + 0.1, RH / 2 - 0.1, RING_COL, { mat: "matte", bevel: 0, opacity: 0.1 + 0.05 * k, emit: [RING_COL, lightTheme ? 0 : 0.05] })]);
+const RING_ON = new Uint8Array(NET.n), RING_T0 = new Float32Array(NET.n), RING_J = new Float32Array(NET.n);   // per interface i | i+1
+function ringScan() {
+  const p = B.p;
+  for (const g of GAS_SEGS) {
+    const s = g.s;
+    for (let i = s.c0; i < s.c1; i++) {
+      const j = Math.abs(p[i + 1] - p[i]);
+      const on = !(j < RING_DP || (i > s.c0 && Math.abs(p[i] - p[i - 1]) > j) || (i + 1 < s.c1 && Math.abs(p[i + 2] - p[i + 1]) >= j));
+      if (on && !RING_ON[i]) RING_T0[i] = B.t;
+      RING_ON[i] = on ? 1 : 0; RING_J[i] = j;
+    }
+  }
+}
 function ringObjects(out) {
   const p = B.p, P0p = 101325; let n = 0;
   for (const g of GAS_SEGS) {
     const s = g.s;
     for (let i = s.c0; i < s.c1 && n < 48; i++) {
-      const j = Math.abs(p[i + 1] - p[i]);
-      if (j < RING_DP || (i > s.c0 && Math.abs(p[i] - p[i - 1]) > j) || (i + 1 < s.c1 && Math.abs(p[i + 2] - p[i + 1]) >= j)) continue;
-      let k = 0; while (k + 1 < RING_LV.length && j >= RING_LV[k + 1]) k++;
+      if (!RING_ON[i]) continue;
+      const age = B.t - RING_T0[i], v = Math.min(1, RING_J[i] / RING_FULL) * (1 - age / RING_AGE), k = Math.round(v * RING_N) - 1;
+      if (k < 0) continue;
       const gauge = Math.max(p[i], p[i + 1]) - P0p, sc = 1 + Math.min(0.5, Math.max(0, gauge) / 200000);
       const f = (i + 1 - s.c0) / g.m, o = [0, 1, 2].map((a) => g.A[a] + (g.B[a] - g.A[a]) * f);
       const d = [CD[i * 3], CD[i * 3 + 1]];
       const m = g.sh ? [sc, 0, 0, 0, sc, 0, 0, 0, 1, o[0], o[1], o[2]] : [d[0], g.u[0] * sc, 0, d[1], g.u[1] * sc, 0, 0, 0, sc, o[0], o[1], RH / 2];
       out.push({ cache: "ring" + (g.sh ? "S" : "") + k, rev: 0, m, parts: RING_SHAPES[k][g.sh ? 1 : 0] });
-      if (!g.sh) out.push({ cache: "sheet" + k, rev: 0, m: [d[0], g.u[0], 0, d[1], g.u[1], 0, 0, 0, 1, o[0], o[1], RH / 2], parts: SHEET_SHAPES[k] });
       n++;
     }
   }
@@ -3092,7 +3122,7 @@ function collarSprites() {
     const c = cl.s.c1, n = node(cl.s.b), H = Math.min(110, cl.w * 0.3), str = Math.min(1, cl.w / 60);
     const hot = B.flame[c] || B.T[c] > 900, smoke = Math.max(B.burnt[c], Math.min(1, B.lifted[c] * 4 * coalShare(c) / 0.5));
     for (let k = 0; k < COL_N; k++) {
-      const f = (((k / COL_N + t * cl.w / Math.max(H, 1)) % 1) + 1) % 1, z = cl.top + 1 + f * H, r = SR * (1 + 2.4 * f) + H * 0.06;
+      const f = (k / COL_N + cl.ph) % 1, z = cl.top + 1 + f * H, r = SR * (1 + 2.4 * f) + H * 0.06;
       const wob = Math.sin(k * 2.7 + t * 9) * (0.6 + f * 3), a = str * Math.sin(Math.PI * Math.min(1, f * 1.3 + 0.12)) * (0.6 - 0.2 * f);
       const col = hot && f < 0.55 ? rampAt(FLAME_RAMP, 0.7 - f) : rampAt(SMOKE_RAMP, smoke);
       spr([n[0] + wob, n[1] + Math.cos(k * 1.9 + t * 7) * (0.5 + f * 2), z], r, col, a, hot && f < 0.55 ? 1 : 0);
@@ -3105,6 +3135,7 @@ function collarWind(dt) {
   for (const cl of COLLARS) {
     const up = cl.doors && !B.doorsOpen ? 0 : Math.max(0, B.u[cl.s.c1]);
     cl.w = up > cl.w ? up : cl.w * Math.exp(-dt / 0.5);
+    cl.ph = ((cl.ph || 0) + cl.w * dt / Math.max(1, Math.min(110, cl.w * 0.3))) % 1;     // the puffs rise at the wind speed
   }
 }
 function blastObjects(out) {
@@ -3115,11 +3146,14 @@ function blastObjects(out) {
 }
 
 // ---- the explosion's own clock, slow motion, the chase camera and the shake
-// Slow motion: when it lights, the explosion runs at 1/20 of real time (if the Slow motion switch is on), until the flame is
-// out and the strongest wind anywhere is under 10 m/s, or 12 s of explosion time have passed, whichever comes first; then it
-// runs at the time speed again. B.active is not waited for: the open shafts keep the air ringing for about two minutes.
-const SLOW = 1 / 20, SLOW_U = 10, SLOW_T = 12;
-const BX = { slowOn: true, slow: false, slowDone: false, flames: 0, uMax: 0, peak: 0, since: 0,
+// Slow motion (if the Slow motion switch is on): when it lights, the explosion runs at 1/2 of real time while the flame is
+// only creeping (flameFront().speed under 5 m/s: the laminar start, about 0.9 s), then at 1/20 from the moment the front
+// first runs faster than that. It lets go once no cell has burnt for 1.5 s of explosion time, or 8 s after it lit, whichever
+// comes first, and the explosion runs at the time speed again. B.active is not waited for: the open shafts ring for minutes.
+const SLOW_START = 1 / 2, SLOW = 1 / 20, SLOW_FRONT = 5, SLOW_OUT = 1.5, SLOW_T = 8;
+const slowRate = () => (BX.slow ? (BX.stage === "start" ? SLOW_START : SLOW) : SPEEDS[run.speed]);
+const rateText = () => (BX.slow ? (BX.stage === "start" ? "1/2" : "1/20") : "x" + SPEEDS[run.speed]);
+const BX = { slowOn: true, slow: false, slowDone: false, stage: "", noFlame: 0, wall: { start: 0, slow: 0, normal: 0 }, sim: { start: 0, slow: 0, normal: 0 }, flames: 0, uMax: 0, peak: 0, since: 0,
   chase: false, phase: "", q: [0, 0, 0], v: [0, 0, 0], reach: 0, still: 0, out: 0, shake: [0, 0, 0], cell: -1 };
 const CHASE = { zoom: 13, zoomTop: 5, az: 238, el: 32, lead: 6 };     // the chase look: close enough that the roadway fills a good part of the frame
 function blastStats() {
@@ -3193,7 +3227,10 @@ function blastTick(dt) {
   if (!S.blast) return;
   if (dt > 0) B.step(dt);
   blastStats(); collarWind(dt); chaseStep(dt);
-  if (BX.slow && ((BX.flames === 0 && BX.uMax < SLOW_U) || BX.since >= SLOW_T)) { BX.slow = false; BX.slowDone = true; }
+  if (dt > 0) { advect(dt); ringScan(); }
+  BX.noFlame = BX.flames ? 0 : BX.noFlame + dt;
+  if (BX.stage === "start") { const f = B.flameFront(); if (f && f.speed > SLOW_FRONT) BX.stage = "slow"; }
+  if (BX.slow && (BX.noFlame >= SLOW_OUT || BX.since >= SLOW_T)) { BX.slow = false; BX.slowDone = true; }
 }
 // run the explosion on by secs of its own time without drawing (tests and grabs): in steps of h, as the frames would
 function blastFF(secs, h) {
@@ -3270,8 +3307,11 @@ function follow() {
   g.off[0] = o[0]; g.off[1] = o[1]; g.off[2] = o[2]; g.offK = 0.2;
   kick();
 }
+// any look (a button, home, double click, __fig.look, reset) hands the camera back: the chase's own pull back has already
+// stopped the chase before it calls this
 function look(name, quiet) {
   const L = D.LOOKS[name]; if (!L) return;
+  chaseStop();
   S.look = name;
   const az0 = E.goal.az, turns = Math.round((az0 - P0.az) / 360) * 360;
   E.goal.az = (L.az ?? P0.az) + turns; E.goal.el = L.el ?? P0.el; E.goal.zoom = L.zoom;
@@ -3309,7 +3349,7 @@ for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("cl
 function reset() {
   resetGroups(); placeSkip(); syncSw();
   OPS.reset(); V.resetGas(); B.reset(); S.blast = false; S.blastKind = null;
-  chaseStop(); shake(); BX.slow = false; BX.slowDone = false; BX.peak = 0; BX.since = 0; BX.flames = 0; BX.uMax = 0; BX.phase = ""; for (const cl of COLLARS) cl.w = 0;
+  chaseStop(); shake(); BX.slow = false; BX.slowDone = false; BX.stage = ""; BX.noFlame = 0; PUFF.fill(0); RING_ON.fill(0); BX.peak = 0; BX.since = 0; BX.flames = 0; BX.uMax = 0; BX.phase = ""; for (const cl of COLLARS) cl.w = 0;
   run.R = OPS.step(0, SWITCHES, gasAt, dustAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
   S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start);
 }
@@ -3322,14 +3362,14 @@ function tick(now) {
 }
 window.__fig = {
   E, D, S, NET, parts: GROUPS, look, draw, mT, mMul, mRy, mRz,
-  set: (o) => { if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
+  set: (o) => { chaseStop(); if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
   reset, marks: () => S.marks.slice(),
   OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
   V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
   B, light, lightCell, advance, flameDrawn: () => run.red || 0,
   blastFF, setSlow, rings: () => run.rings || 0, drawnB: () => ({ flame: run.red || 0, vis: run.bvis || 0, rings: run.rings || 0, sprites: run.spr || 0 }),
-  blast: () => ({ slow: BX.slow, slowOn: BX.slowOn, slowDone: BX.slowDone, chase: BX.chase, phase: BX.phase, q: BX.q.slice(), cell: BX.cell, held: !!BX.held, flames: BX.flames, uMax: BX.uMax, peak: BX.peak, since: BX.since, collars: COLLARS.map((c) => c.w), shook: run.shook || 0 }),
+  blast: () => ({ slow: BX.slow, stage: BX.stage, rate: slowRate(), noFlame: BX.noFlame, wall: Object.assign({}, BX.wall), sim: Object.assign({}, BX.sim), slowOn: BX.slowOn, slowDone: BX.slowDone, chase: BX.chase, phase: BX.phase, q: BX.q.slice(), cell: BX.cell, held: !!BX.held, flames: BX.flames, uMax: BX.uMax, peak: BX.peak, since: BX.since, collars: COLLARS.map((c) => c.w), shook: run.shook || 0 }),
 };
 tell(D.TXT.start);
 syncSw();

@@ -465,19 +465,22 @@ test("the explosion on screen: Light it starts it in slow motion with the camera
   let s = await page.evaluate(() => { const F = window.__fig; return { blast: F.S.blast, b: F.blast(), read: document.querySelector("[data-readout]").textContent, look: F.S.look, zoom: F.E.goal.zoom }; });
   assert.equal(s.blast, true, "Light it sets S.blast");
   assert.equal(s.b.slow, true, "slow motion engages when it lights"); assert.equal(s.b.chase, true, "the chase camera starts");
-  assert.match(s.read, /1\/20/); assert.ok(s.zoom >= 8, "the chase zooms in: " + s.zoom);
+  assert.equal(s.b.stage, "start"); assert.match(s.read, /1\/2\b/, "1/2 while the flame creeps"); assert.ok(s.zoom >= 8, "the chase zooms in: " + s.zoom);
   // within 50 ms of explosion time something is burning, and it is drawn as flame
   s = await page.evaluate(() => { const F = window.__fig; F.blastFF(0.05, 0.005); F.draw(); return { t: F.B.t, flames: F.B.flame.reduce((a, b) => a + b, 0), d: F.drawnB() }; });
   assert.ok(s.flames > 0 && s.t <= 0.0501, "flame within 50 ms: " + JSON.stringify(s));
   assert.ok(s.d.flame > 0 && s.d.sprites > 0, "flame drawn: " + JSON.stringify(s.d));
-  // the full run, 12.5 s of explosion time in 20 ms steps, the drawing skipped except for a frame every 0.5 s: the chase
-  // stays on the flame, slow motion releases the first moment the flame is out and no wind is over 10 m/s, or at 12 s
+  // the full run, 12.5 s of explosion time in 20 ms steps, the drawing skipped except for a frame every 2 s: the chase stays
+  // on the flame; slow motion goes from 1/2 to 1/20 when the front first runs over 5 m/s, and lets go the step nothing has
+  // burnt for 1.5 s, or at 8 s
   const r = await page.evaluate(() => {
-    const F = window.__fig, B = F.B, NET = F.NET, o = { far: 0, n: 0, held: 0, notBurning: 0, xs: [], release: null, wrong: [], pulled: null, rings: 0, vis: 0, collar: 0, spr: 0, draws: 0, ms: 0 };
+    const F = window.__fig, B = F.B, NET = F.NET, o = { far: 0, n: 0, held: 0, notBurning: 0, xs: [], release: null, wrong: [], pulled: null, fast: null, stageWrong: 0, rings: 0, vis: 0, collar: 0, spr: 0, draws: 0, ms: 0 };
     for (let i = 0; i < 625; i++) {
       const before = F.blast();
       F.blastFF(0.02, 0.02);
-      const b = F.blast(), rule = (b.flames === 0 && b.uMax < 10) || b.since >= 12;
+      const b = F.blast(), rule = b.noFlame >= 1.5 || b.since >= 8, fr = B.flameFront();
+      if (before.stage === "start" && b.stage === "slow" && o.fast === null) o.fast = { since: b.since, speed: fr ? fr.speed : null };
+      if (b.stage === "start" && fr && fr.speed > 5) o.stageWrong++;
       if (before.slow && b.slow === rule) o.wrong.push({ since: b.since, slow: b.slow, flames: b.flames, uMax: b.uMax });
       if (before.slow && !b.slow) o.release = { since: b.since, flames: b.flames, uMax: b.uMax };
       if (b.phase === "pull" && o.pulled === null) o.pulled = { since: b.since, look: F.S.look, zoom: F.E.goal.zoom };
@@ -507,15 +510,22 @@ test("the explosion on screen: Light it starts it in slow motion with the camera
   assert.ok(r.pulled && r.pulled.look === "section" && r.pulled.zoom === 1, "when the flame stops it pulls back to the section: " + JSON.stringify(r.pulled));
   assert.ok(r.release, "slow motion released: " + JSON.stringify(r.end));
   assert.deepEqual(r.wrong, [], "slow motion holds while its rule does not, and lets go the step it does");
-  assert.ok((r.release.flames === 0 && r.release.uMax < 10) || r.release.since >= 12, "by the rule: " + JSON.stringify(r.release));
+  assert.ok(r.release.since <= 8.02, "within 8 s (the step that passes it): " + JSON.stringify(r.release));
+  assert.ok(r.fast && r.fast.speed > 5 && r.fast.since < 2 && r.stageWrong === 0, "1/2 until the front runs over 5 m/s, then 1/20: " + JSON.stringify(r.fast));
   assert.equal(r.end.slow, false); assert.ok(r.end.slowDone);
   assert.ok(r.rings > 0 && r.vis > 0 && r.spr > 0, "pressure rings, volumes and sprites drawn: " + JSON.stringify(r));
   assert.ok(r.collar > 100, "wind out of a collar over 100 m/s makes a column: " + r.collar);
   assert.match(await page.textContent("[data-readout]"), /kPa/);
-  // reset in the middle of an explosion gives a clean mine: nothing of B is drawn, the camera is the person's
-  s = await page.evaluate(() => { const F = window.__fig; F.light(); F.blastFF(1.5); F.reset(); window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { blast: F.S.blast, b: F.blast(), d: F.drawnB(), look: F.S.look, flames: F.B.flame.reduce((a, b) => a + b, 0) }; });
-  assert.equal(s.blast, false); assert.equal(s.b.slow, false); assert.equal(s.b.chase, false); assert.equal(s.flames, 0); assert.equal(s.look, "section");
+  // reset in the middle of an explosion, in slow motion with the chase on, gives a clean mine: nothing of B is drawn, the
+  // camera is the person's
+  await page.evaluate(() => { const F = window.__fig; F.reset(); F.ff(1500); });
+  await page.click("#light");
+  s = await page.evaluate(() => { const F = window.__fig; F.blastFF(2.0); window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { b: F.blast(), d: F.drawnB(), flames: F.B.flame.reduce((a, b) => a + b, 0) }; });
+  assert.ok(s.b.slow && s.b.stage === "slow" && s.b.chase && s.flames > 0 && s.d.sprites > 0, "mid-explosion, slow and chasing: " + JSON.stringify(s));
+  s = await page.evaluate(() => { const F = window.__fig; F.reset(); window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { blast: F.S.blast, b: F.blast(), d: F.drawnB(), look: F.S.look, flames: F.B.flame.reduce((a, b) => a + b, 0), active: F.B.active, read: document.querySelector("[data-readout]").textContent }; });
+  assert.equal(s.blast, false); assert.equal(s.b.slow, false); assert.equal(s.b.chase, false); assert.equal(s.flames, 0); assert.equal(s.active, false); assert.equal(s.look, "section");
   assert.deepEqual(s.d, { flame: 0, vis: 0, rings: 0, sprites: 0 });
+  assert.doesNotMatch(s.read, /kPa/, "the readout is the shift's again");
   await undust(page);
   assert.deepEqual(errs, []);
   await page.close();
@@ -541,6 +551,16 @@ test("the camera is the person's: a drag or a zoom stops the chase, the next exp
   assert.equal((await page.evaluate(() => window.__fig.blast())).chase, true, "a new explosion chases again");
   await page.click('[data-mk="zout"]');
   assert.equal((await page.evaluate(() => window.__fig.blast())).chase, false, "zoom stops the chase");
+  // __fig.look and __fig.set hand the camera back too, and the pull back does not take it again
+  for (const how of ["look", "set"]) {
+    const r = await page.evaluate((how) => { const F = window.__fig; F.reset(); F.ff(1500); F.light(); F.blastFF(1.4); const a = F.blast().chase;
+      if (how === "look") F.look("faces", true); else F.set({ at: [200, 0, 1], zoom: 4 });
+      const b = F.blast().chase; F.blastFF(5); return { a, b, after: F.blast().chase, look: F.S.look, zoom: F.E.goal.zoom }; }, how);
+    assert.equal(r.a, true); assert.equal(r.b, false, how + " stops the chase");
+    assert.equal(r.after, false); assert.equal(r.look, how === "look" ? "faces" : "chase", how + ": no pull back afterwards: " + JSON.stringify(r));
+    if (how === "set") assert.equal(r.zoom, 4);
+  }
+  await page.evaluate(() => { const F = window.__fig; F.reset(); F.ff(1500); F.light(); F.blastFF(1.2); });
   // the slow motion button and O
   assert.equal(await page.getAttribute("#slow", "aria-pressed"), "true");
   await page.click("#slow");
@@ -552,6 +572,41 @@ test("the camera is the person's: a drag or a zoom stops the chase, the next exp
   assert.equal(b.slowOn, true); assert.equal(b.slow, true, "and back on");
   assert.ok(q0.every(Number.isFinite));
   await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("slow motion on the page's own clock: real frames step the explosion at 1/2 while the flame creeps, then 1/20, then the time speed", { timeout: 300000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  // the camera is put on the section and held still, and drawing is skipped, so frames come at the display rate here
+  const still = () => page.evaluate(() => new Promise((ok) => { const F = window.__fig, E = F.E; F.set({ look: "section" }); const v = E.view, g = E.goal; v.az = g.az; v.el = g.el; v.zoom = g.zoom; v.off = (g.off || [0, 0, 0]).slice(); setTimeout(ok, 300); }));
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.ff(1500); window.__mk2skip = true; F.light(); });
+  await still();
+  // run real frames (drawing skipped so they come fast) and compare the explosion's clock with the wall clock
+  const span = (ms) => page.evaluate((ms) => new Promise((ok) => { const F = window.__fig, b0 = F.blast(), t0 = F.B.t, w0 = performance.now(); F.pause(false);
+    setTimeout(() => { F.pause(true); const b = F.blast(); ok({ dt: F.B.t - t0, wall: (performance.now() - w0) / 1000, stage: b.stage, slow: b.slow, w: b.wall, s: b.sim, w0: b0.wall, s0: b0.sim }); }, ms); }), ms);
+  const a = await span(1000);
+  assert.equal(a.stage, "start", "still creeping after a second at 1/2: " + JSON.stringify(a));
+  const ra = a.s.start / a.w.start;
+  assert.ok(Math.abs(ra - 0.5) < 1e-6, "frames step it at 1/2: " + ra);
+  assert.ok(a.dt / a.wall > 0.3 && a.dt / a.wall < 0.55, "about half of real time passed in the explosion: " + (a.dt / a.wall).toFixed(3));
+  // let it reach the running flame quickly, then run real frames at 1/20
+  await page.evaluate(() => { const F = window.__fig; while (F.blast().stage === "start") F.blastFF(0.02); });
+  await still();
+  const b = await span(2000);
+  assert.equal(b.stage, "slow");
+  const rb = (b.s.slow - b.s0.slow) / (b.w.slow - b.w0.slow);
+  assert.ok(Math.abs(rb - 0.05) < 1e-6, "frames step it at 1/20: " + rb);
+  assert.ok(b.dt / b.wall > 0.03 && b.dt / b.wall < 0.055, "about 1/20 of real time passed in the explosion: " + (b.dt / b.wall).toFixed(4));
+  // after the rule lets go, frames step it at the time speed (x1, at most 0.1 s a frame)
+  await page.evaluate(() => { const F = window.__fig; while (F.blast().slow) F.blastFF(0.05); });
+  await still();
+  const c = await span(1000);
+  assert.equal(c.slow, false);
+  const rc = (c.s.normal - c.s0.normal) / (c.w.normal - c.w0.normal);
+  assert.ok(Math.abs(rc - 1) < 1e-6, "x1 after: " + rc);
+  assert.ok(c.dt / c.wall > 0.6 && c.dt / c.wall <= 1.05, "about real time: " + (c.dt / c.wall).toFixed(3));
+  await page.evaluate(() => { window.__mk2skip = false; const F = window.__fig; F.setSw("brattice", true); F.reset(); });
   assert.deepEqual(errs, []);
   await page.close();
 });
