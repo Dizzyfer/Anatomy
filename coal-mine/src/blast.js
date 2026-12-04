@@ -1,14 +1,17 @@
-// Coal mine explosion core: pressure waves through the whole roadway network. No burning here (Task 7 adds it).
+// Coal mine explosion: pressure waves through the whole roadway network, and methane and coal dust burning in them.
 //
 // Gas: ideal-gas air, gamma 1.4, R 287 J/kg K, ambient 101325 Pa and 288 K, no gravity (the 2.4 kPa hydrostatic head of a
 // 200 m shaft is left out so ambient at rest is an exact rest state). Quasi-1D Euler in each segment; the area is constant
 // within a segment, so there is no area source term. Conserved per cell (B.U, Float64Array): r = rho, m = rho*u (u
-// positive in the segment's a->b direction), e = E (total energy per m3), y = rho*Y for P.ns passive scalars (interleaved,
-// cell*ns + k).
-// Scalar 0 is loaded from ch4 (as given, a volume fraction) and is only carried with the air here; Task 7 gives it meaning.
+// positive in the segment's a->b direction), e = E (total energy per m3), y = rho*Y for 6 scalars (interleaved,
+// cell*6 + k): 0 methane as a MASS fraction (load converts the volume fraction it is given: Y = 16.04 X / (16.04 X +
+// 28.96 (1 - X)); B.X gives the volume fraction back), 1 oxygen used or displaced (kg/kg; 0.233 kg/kg of air is oxygen,
+// so fresh air is 0 and air drawn in at a collar needs no scalars), 2 gas flame progress, 3 dust flame progress (0..1),
+// 4 lifted coal (its combustible part) and 5 lifted incombustible dust (kg per kg of gas). The gas is air throughout:
+// methane's lower density and the dust's mass and heat capacity are left out.
 //
 // Fluxes: HLLC (Toro) with Davis wave speeds. HLLC rather than HLL because it keeps contact surfaces sharp, and the
-// burnt/unburnt boundary and the scalars of Task 7 ride on contacts. Scalars take the HLLC upwind side (the sign of S*).
+// burnt/unburnt boundary and the scalars ride on contacts. Scalars take the HLLC upwind side (the sign of S*).
 // Order: second order MUSCL-Hancock in primitive variables (rho, u, p, Y) with the van Leer limiter: one flux pass per
 // substep (cheap), sharp enough for 2 m cells. A cell drops to first order where its reconstructed rho or p would not stay
 // positive; cells at segment ends and beside a stopping are first order (junction and boundary fluxes use cell centres).
@@ -44,7 +47,36 @@
 // - P.collars "closed" (tests): both collars are walls and the doors never open.
 // Friction: wall friction from the same Atkinson factor as vent.js, k 0.012 N s2/m4 (ours, typical bolted coal roadway):
 // du/dt = -k (perim / area) u |u| / 1.2, applied semi-implicitly per substep. Energy is not removed, so the lost kinetic
-// energy heats the air (adiabatic walls; no heat loss to the rock). P.k 0 turns it off.
+// energy heats the air. P.k 0 turns it off. Heat loss to the walls (rock at 288 K, in roadways and shafts): q = hw (T - T0)
+// per m2 of wall with hw 100 W/m2 K (ours, a modest convective coefficient), so burnt gas cools as it travels (with
+// a time constant of about a second at flame temperature); B.heatLost counts it (J). P.hw 0 turns it off. Junction
+// plenums neither lose heat nor burn.
+//
+// Burning. Every value is real (source given) or ours (made up, set only to land the NIOSH ranges of the tests):
+// - Methane burns between 4.4% and 17% by volume (IEC 60079-20-1) in the part of the cell not yet burnt (for a rich
+//   cell that part's methane is read off its oxygen, as the burnt part keeps the methane it had no oxygen for).
+// - Coal dust is lifted off the roadway where the dynamic pressure 0.5 rho u^2 passes qLift (500 Pa, ours): the layer
+//   (load kg/m2 on the whole perimeter; the page uses dustLoad 0.3 kg/m2, ours) lifts at |u| / lLift per second (lLift
+//   20 m, ours), split into coal and stone by its stretch's incombustible share. The shafts are lined: no deposit.
+// - Rock dusting is specified for the roadway deposit, so the stretch rule decides: dust burns in a cell only if the
+//   stone-dusted 50 m stretch the cell sits in is under 80% incombustible (NIOSH), whatever the make-up of the cloud
+//   blown in from elsewhere; shaft cells take stretch 0's share (x 0 to 50 m, the stretch at pit bottom). It also
+//   needs its coal concentration in the unburnt air (ambient air compressed isentropically) at least the minimum
+//   explosible concentration mec (0.05 kg/m3, ours).
+//   (Tried and dropped: judging the cloud's own make-up. A flame lit at the face pushes the air ahead of it out of the
+//   mine and burns air from near the face, blown over the inbye dust, so outbye rock dust could never stop it.)
+// - Burning velocity: laminar 0.37 m/s for methane-air (stoichiometric) and 0.2 m/s for a coal dust cloud (ours),
+//   times a turbulence and obstacle factor: S_T = min(fMax S_L, S_L + kT |u|), kT 0.2 and fMax 100 (ours), |u| the
+//   fastest air at the cell or its neighbours. The unburnt gas (density ru, isentropic from ambient) is burnt at
+//   ru S_T per m2 of roadway: the progress rises at (ru / rho) 0.5 S_T / dx, so the flame is two cells thick.
+// - Lighting: a cell burns while it has something that burns and either has a kernel (B.ignite), was burning, has a
+//   burning neighbour at least half burnt (never through an intact stopping), or is itself half burnt gas at 873 K or
+//   more (methane's autoignition temperature, 600 C, IEC 60079-20-1). Nothing burns away from a flame.
+// - Fuel is taken from the unburnt part, limited by its oxygen: CH4 + 2 O2 (4 kg of oxygen a kg of methane), and
+//   2.4 kg of oxygen a kg of coal (ours). Heat: methane's lower heat of combustion 50.0 MJ/kg; coal's combustible part
+//   32 MJ/kg (ours, typical bituminous); both times eta 0.70 (ours): a gamma 1.4 gas on the full heat would burn
+//   stoichiometric methane to about 3,000 K at constant pressure, as it leaves out dissociation and the rise in heat
+//   capacity; 0.70 gives the real adiabatic flame temperature of about 2,230 K. B.released counts the heat (J).
 //
 // API: makeBlast(NET, p?) -> B.
 // - B.load({ ch4, dustInc, dustLoad }) copies the fields (B.ch4, B.dustInc, B.dustLoad: arrays copied to Float32Array,
@@ -70,11 +102,25 @@
 // - B.stopCells[k] = { seg, a, b }: the cells either side of stopping k (a on the segment's a side); B.stopDp(k) the
 //   pressure difference p[a] - p[b] now (Pa). B.openStopping(segId) opens one (Task 9).
 // - B.clone(): an independent deep copy that steps identically. B.mass(), B.energy(): totals over cells and junctions.
+// - Burning: B.ignite(cell) lights a cell and returns true if something there burns (methane 4.4 to 17%, or lifted
+//   dust over mec in a stretch under 80%; B.ignitable(cell) says so), false otherwise (nothing happens). A second
+//   ignite while burning just adds a kernel. B.flame (Uint8Array, burning now), B.burnt (0..1, the larger of the gas
+//   and dust progress), B.lifted (lifted dust, kg/m3), B.X (methane volume fraction), B.flameAt (sim time a cell first
+//   burnt, -1 never). B.flameFront() -> { cell, s, speed } or null: the burning cell furthest from the first ignition
+//   since load along open paths (s, m), and its arrival speed along its own path over the last 10 m (m/s). B.reach
+//   the furthest s so far. B.active stays true while anything burns. B.reset(): back to the state just after the last
+//   load (the same gas and dust, air at rest, nothing burning).
 // Every number marked "ours" is chosen for this figure, not taken from a test or a site.
 function makeBlast(NET, p) {
   var o = p || {};
   var segs = NET.segs, nodes = NET.nodes, n = NET.n;
   var GAM = 1.4, RGAS = 287, G1 = GAM - 1;
+  // scalars: methane mass fraction, oxygen used or displaced (kg per kg of gas), gas and dust flame progress (0..1),
+  // lifted coal (its combustible part) and lifted incombustible dust (kg per kg of gas)
+  var NS = 6, F = 0, OX = 1, CG = 2, CD = 3, KC = 4, KI = 5;
+  // the tuned factors (ours), set only to land the brief's NIOSH ranges (see the report and the README)
+  var KT = 0.2, FMAX = 100, MEC = 0.05, QLIFT = 500, LLIFT = 20, DUSTLOAD = 0.3, HW = 100;
+  var MCH4 = 16.04, MAIR = 28.96, O2AIR = 0.233;
   var P = {
     p0: 101325, T0: 288,
     cfl: Math.min(0.8, o.cfl || 0.7),                   // Courant number of a substep (never above 0.8)
@@ -82,9 +128,26 @@ function makeBlast(NET, p) {
     doorsAt: o.doorsAt || 5000,                         // explosion doors open at this gauge pressure, Pa (ours)
     collars: o.collars || "open",
     stoppings: o.stoppings === undefined ? true : !!o.stoppings,
-    ns: o.ns || 1,                                      // passive scalars carried with the air
+    ns: NS,                                             // scalars carried with the air (see the header)
     quietP: o.quietP || 1000, quietU: o.quietU || 2, quietT: o.quietT || 2,   // when the field counts as relaxed (ours)
-    rhoMin: 1e-3, pMin: 100                             // floors, only reached if something has gone badly wrong
+    rhoMin: 1e-3, pMin: 100,                            // floors, only reached if something has gone badly wrong
+    // ---- burning (see the header): real values say where they come from, "ours" are made up for this figure
+    lfl: 0.044, ufl: 0.17,                              // methane burns between 4.4% and 17% by volume (IEC 60079-20-1)
+    sl: 0.37,                                           // laminar burning velocity of methane-air, m/s (stoichiometric)
+    slDust: o.slDust || 0.2,                            // laminar burning velocity of a coal dust cloud, m/s (ours)
+    kT: o.kT === undefined ? KT : o.kT,                 // turbulent flame speed: S_L + kT x local air speed (ours)
+    fMax: o.fMax || FMAX,                               // capped at fMax x S_L (ours)
+    hc: 50.0e6,                                         // methane's lower heat of combustion, J/kg
+    hcCoal: 32e6,                                       // heat of combustion of coal's combustible part, J/kg (ours, typical bituminous)
+    eta: 0.70,                                          // share of it that heats this gamma 1.4 gas (see the header)
+    hw: o.hw === undefined ? HW : o.hw,                 // convective heat loss from the gas to the walls, W/m2 K (ours)
+    o2Coal: 2.4,                                        // kg of oxygen burnt with a kg of coal's combustible part (ours)
+    tAit: 873,                                          // methane's autoignition temperature, 600 C (IEC 60079-20-1), K
+    incMax: 0.80,                                       // dust at this incombustible share or more does not burn (NIOSH)
+    mec: o.mec || MEC,                                  // minimum explosible concentration of the coal in a dust cloud, kg/m3 (ours)
+    qLift: o.qLift || QLIFT,                            // dynamic pressure that starts lifting roadway dust, Pa (ours)
+    lLift: o.lLift || LLIFT,                            // the dust layer lifts at |u| / lLift per second once lifting (ours), 1/m
+    dustLoad: DUSTLOAD                                  // the page's dust on the roadway surfaces, kg/m2 (ours)
   };
   var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1, c02 = GAM * p0 / rho0;
   var j, k, g;
@@ -92,10 +155,15 @@ function makeBlast(NET, p) {
   // ---- geometry per cell
   var nseg = segs.length, sc0 = new Int32Array(nseg), sc1 = new Int32Array(nseg);
   var idx = new Float64Array(n), vol = new Float64Array(n), fa = new Float64Array(n);
+  var pa = new Float64Array(n), str = new Int8Array(n), shaft = new Uint8Array(n);   // perimeter / area (1/m); 50 m stretch; shaft cell
   segs.forEach(function (s) {
-    var m = s.c1 - s.c0 + 1, d = s.len / m;
+    var m = s.c1 - s.c0 + 1, d = s.len / m, sh = s.kind === "shaftW" || s.kind === "shaftF";
     sc0[s.id] = s.c0; sc1[s.id] = s.c1;
-    for (var c = s.c0; c <= s.c1; c++) { idx[c] = 1 / d; vol[c] = s.area * d; fa[c] = P.k * s.perim / (1.2 * s.area); }
+    for (var c = s.c0; c <= s.c1; c++) {
+      idx[c] = 1 / d; vol[c] = s.area * d; fa[c] = P.k * s.perim / (1.2 * s.area);
+      pa[c] = s.perim / s.area; shaft[c] = sh ? 1 : 0;
+      str[c] = sh ? 0 : Math.max(0, Math.min(7, Math.floor(NET.pos ? NET.pos(c)[0] / 50 : 0)));   // shafts: stretch 0's
+    }
   });
   // stoppings: the interface in the middle of the cut-through (between cell stopIf and stopIf + 1)
   var stopIf = new Int32Array(nseg).fill(-1);
@@ -135,22 +203,44 @@ function makeBlast(NET, p) {
   bc = Int32Array.from(bc); bs = Float64Array.from(bs); bt = Int32Array.from(bt);
   jV = Float64Array.from(jV); jA = Float64Array.from(jA);
 
+  // neighbours of each cell for the flame (compressed lists): along the segment (through the interface c or c - 1, which
+  // an intact stopping closes), across an equal-area joint, and every other branch end cell at a junction plenum
+  var nbs = [];
+  for (k = 0; k < n; k++) nbs.push([]);
+  segs.forEach(function (s) { for (var c = s.c0; c < s.c1; c++) { nbs[c].push([c + 1, c]); nbs[c + 1].push([c, c]); } });
+  for (k = 0; k < nD; k++) { nbs[dA[k]].push([dB[k], -1]); nbs[dB[k]].push([dA[k], -1]); }
+  for (k = 0; k < nL; k++) for (g = 0; g < nL; g++) if (g !== k && lj[g] === lj[k]) nbs[lc[k]].push([lc[g], -1]);
+  var nb0 = new Int32Array(n + 1), nbC = [], nbI = [];
+  for (k = 0; k < n; k++) { nb0[k] = nbC.length; nbs[k].forEach(function (q) { nbC.push(q[0]); nbI.push(q[1]); }); }
+  nb0[n] = nbC.length; nbC = Int32Array.from(nbC); nbI = Int32Array.from(nbI);
+  // a cell's length along the network (m), for distances from the ignition
+  var dlen = new Float64Array(n);
+  for (k = 0; k < n; k++) dlen[k] = 1 / idx[k];
+
   // ---- state (everything clone() copies lives in S)
   var S = {
     r: new Float64Array(n), m: new Float64Array(n), e: new Float64Array(n), y: new Float64Array(n * ns),
     jr: new Float64Array(nJ), je: new Float64Array(nJ), jy: new Float64Array(nJ * ns),
-    wall: new Uint8Array(n), stopShut: new Uint8Array(nseg)
+    wall: new Uint8Array(n), stopShut: new Uint8Array(nseg),
+    // burning: flame now, a lit kernel waiting, dust left on the roadway (kg/m2), incombustible share of that dust,
+    // first flame time (s, -1 never), distance from the ignition (m)
+    flame: new Uint8Array(n), kern: new Uint8Array(n), sig: new Float64Array(n), inc: new Float64Array(n),
+    flameAt: new Float32Array(n), dist: new Float64Array(n)
   };
   var r = S.r, m = S.m, e = S.e, y = S.y, jr = S.jr, je = S.je, jy = S.jy, wall = S.wall;
+  var flame = S.flame, kern = S.kern, sig = S.sig, inc = S.inc, flameAt = S.flameAt, dist = S.dist;
   var B = {
     P: P, U: S, n: n, junctions: jNode,
     p: new Float32Array(n), u: new Float32Array(n), rho: new Float32Array(n), T: new Float32Array(n),
     Y: new Float32Array(n * ns),
     pMax: new Float32Array(n), qMax: new Float32Array(n),
     t: 0, active: false, quiet: 0, doorsOpen: false, doorsT: null, substeps: 0, floors: 0,
-    ch4: null, dustInc: null, dustLoad: null
+    ch4: null, dustInc: null, dustLoad: null,
+    flame: flame, flameAt: flameAt, burnt: new Float32Array(n), lifted: new Float32Array(n), X: new Float32Array(n),
+    released: 0, heatLost: 0, reach: 0, origin: -1, ignT: null
   };
-  var VIEWS = ["p", "u", "rho", "T", "Y", "pMax", "qMax"];
+  var VIEWS = ["p", "u", "rho", "T", "Y", "pMax", "qMax", "burnt", "lifted", "X"];
+  var SCAL = ["t", "active", "quiet", "doorsOpen", "doorsT", "substeps", "floors", "released", "heatLost", "reach", "origin", "ignT"];
 
   // ---- scratch (no allocation per step)
   var wr = new Float64Array(n), wu = new Float64Array(n), wp = new Float64Array(n), wy = new Float64Array(n * ns);
@@ -304,17 +394,115 @@ function makeBlast(NET, p) {
     }
     // wall friction, semi-implicit; the kinetic energy it takes stays in e as heat
     if (P.k > 0) for (c = 0; c < n; c++) { un = m[c] / r[c]; m[c] /= 1 + h * fa[c] * (un < 0 ? -un : un); }
+    // heat loss to the walls (rock at T0): q = hw (T - T0) per m2 of wall, exact over the substep at fixed density
+    if (P.hw > 0) for (c = 0; c < n; c++) {
+      var ki = 0.5 * m[c] * m[c] / r[c], ei = e[c] - ki, tc = G1 * ei / (RGAS * r[c]), dT = tc - P.T0;
+      if (dT > 1 || dT < -1) {
+        w = ei * (1 - (P.T0 + dT * Math.exp(-P.hw * pa[c] * h * G1 / (RGAS * r[c]))) / tc);
+        e[c] -= w; B.heatLost += w * vol[c];
+      }
+    }
     B.substeps++;
   }
 
+  // ---- burning
+  // methane volume fraction from a mass fraction
+  function volX(f) { var a = f / MCH4; return f > 0 ? a / (a + (1 - f) / MAIR) : 0; }
+  // what can burn in cell c now (conserved state): sets GU (methane per kg of the gas not yet burnt), DK (coal per kg of
+  // the gas the dust flame has not yet passed), and returns 1 if the gas can burn, + 2 if the dust can
+  var GU = 0, DK = 0;
+  function can(c) {
+    var rc = r[c], k0 = c * ns, cg = y[k0 + CG] / rc, cd = y[k0 + CD] / rc, o2 = O2AIR - y[k0 + OX] / rc, ug = 1 - cg, ud = 1 - cd;
+    var res = 0, xu, ou, fo, yk;
+    GU = 0; DK = 0;
+    if (o2 <= 1e-4) return 0;
+    if (ug > 1e-3) {
+      // the unburnt part: lean, all the methane is in it; rich, the burnt part kept the methane it had no oxygen for,
+      // so read the unburnt part's methane off its oxygen instead (it is methane and air)
+      GU = y[k0 + F] / (rc * ug); ou = o2 / ug;
+      if (GU > 0.0552) { fo = 1 - ou / O2AIR; if (fo < GU) GU = Math.max(0.0552, fo); }
+      xu = volX(GU);
+      if (xu >= P.lfl && xu <= P.ufl) res = 1;
+    }
+    if (ud > 1e-3) {
+      yk = y[k0 + KC] / rc;
+      DK = yk / ud;                                       // the coal is all in the part the dust flame has not passed
+      // the stretch rule: dust burns where the cell's own stone-dusted stretch is under incMax (the deposit the flame
+      // lifts there decides, as rock dusting is specified), whatever the make-up of the cloud blown in from elsewhere,
+      // and where its coal in the unburnt air (compressed isentropically from ambient) is at least mec
+      if (yk > 0 && inc[c] < P.incMax - 1e-6 && unburnt(c) * DK >= P.mec) res += 2;
+    }
+    return res;
+  }
+  // density of the unburnt air at cell c's pressure: ambient air compressed isentropically, kg/m3
+  function unburnt(c) { var pc = G1 * (e[c] - 0.5 * m[c] * m[c] / r[c]); return pc / (RGAS * P.T0 * Math.pow(pc / p0, G1 / GAM)); }
+  var prog = new Float64Array(n), fprev = new Uint8Array(n);
+  var QG = 0, QC = 0;
+  function react(h) {
+    var c, k0, rc, uc, a, l, nb, lit, ok, ul, st, dc, df, o2, burning = 0, dl, ic, ru;
+    QG = P.hc * P.eta; QC = P.hcCoal * P.eta;
+    for (c = 0; c < n; c++) {
+      k0 = c * ns; rc = r[c];
+      a = y[k0 + CG] / rc; dc = y[k0 + CD] / rc; prog[c] = a > dc ? a : dc;
+      fprev[c] = flame[c];
+    }
+    for (c = 0; c < n; c++) {
+      k0 = c * ns; rc = r[c]; uc = wu[c];
+      // dust lifted off the roadway where the wind's dynamic pressure is over qLift
+      if (sig[c] > 0 && 0.5 * rc * uc * uc > P.qLift) {
+        dl = sig[c] * Math.min(1, (uc < 0 ? -uc : uc) * h / P.lLift); sig[c] -= dl; dl *= pa[c]; ic = inc[c];
+        y[k0 + KC] += dl * (1 - ic); y[k0 + KI] += dl * ic;
+      }
+      ok = can(c);
+      if (!ok) { flame[c] = 0; continue; }
+      // lit: a kernel, already burning, a burning neighbour more than half burnt, or hot burnt gas mixed in
+      lit = kern[c] || fprev[c] || (prog[c] >= 0.5 && wp[c] / (RGAS * wr[c]) >= P.tAit);
+      ul = uc < 0 ? -uc : uc;
+      for (l = nb0[c]; l < nb0[c + 1]; l++) {
+        nb = nbC[l];
+        if (nbI[l] >= 0 && wall[nbI[l]]) continue;
+        if (!lit && fprev[nb] && prog[nb] >= 0.5) lit = 1;
+        a = wu[nb] < 0 ? -wu[nb] : wu[nb]; if (a > ul) ul = a;
+      }
+      if (!lit) { flame[c] = 0; continue; }
+      flame[c] = 1; kern[c] = 0; burning++;
+      if (flameAt[c] < 0) flameAt[c] = B.t + h;
+      // the flame front crosses the cell at the turbulent burning velocity into the unburnt gas: unburnt gas (density
+      // ru, compressed isentropically from ambient) is burnt at ru S_T per m2 of roadway, so the progress rises at
+      // (ru / rho) 0.5 S_T / dx; the flame is two cells thick and each cell lights its neighbour when half burnt
+      ru = unburnt(c) / rc;
+      if (ok & 1) {
+        st = Math.min(P.fMax * P.sl, P.sl + P.kT * ul);
+        a = 1 - y[k0 + CG] / rc; dc = Math.min(a, ru * 0.5 * st * idx[c] * h);
+        o2 = (O2AIR - y[k0 + OX] / rc) / a;
+        df = Math.min(GU, o2 / 4) * dc;                   // CH4 + 2 O2: 4 kg of oxygen per kg of methane
+        y[k0 + F] -= rc * df; y[k0 + OX] += 4 * rc * df; y[k0 + CG] += rc * dc;
+        e[c] += rc * df * QG; B.released += rc * df * QG * vol[c];
+      }
+      if (ok & 2) {
+        st = Math.min(P.fMax * P.slDust, P.slDust + P.kT * ul);
+        a = 1 - y[k0 + CD] / rc; dc = Math.min(a, ru * 0.5 * st * idx[c] * h);
+        o2 = O2AIR - y[k0 + OX] / rc; if (o2 < 0) o2 = 0;
+        df = Math.min(DK, o2 / (P.o2Coal * a)) * dc;
+        y[k0 + KC] -= rc * df; y[k0 + OX] += P.o2Coal * rc * df; y[k0 + CD] += rc * dc;
+        e[c] += rc * df * QC; B.released += rc * df * QC * vol[c];
+      }
+    }
+    return burning;
+  }
+
   function refresh() {
-    var c, q, rc, uc, pc, a;
+    var c, q, rc, uc, pc, a, k0, b2;
     for (c = 0; c < n; c++) {
       rc = r[c]; uc = m[c] / rc; pc = G1 * (e[c] - 0.5 * m[c] * uc);
       B.rho[c] = rc; B.u[c] = uc; B.p[c] = pc; B.T[c] = pc / (RGAS * rc);
       for (q = 0; q < ns; q++) B.Y[c * ns + q] = y[c * ns + q] / rc;
       if (pc - p0 > B.pMax[c]) B.pMax[c] = pc - p0;
       a = 0.5 * rc * uc * uc; if (a > B.qMax[c]) B.qMax[c] = a;
+      k0 = c * ns; a = y[k0 + CG] / rc; b2 = y[k0 + CD] / rc; if (b2 > a) a = b2;
+      B.burnt[c] = a < 0 ? 0 : a > 1 ? 1 : a;
+      B.lifted[c] = y[k0 + KC] + y[k0 + KI];
+      B.X[c] = volX(y[k0 + F] / rc);
     }
   }
   function disturbed(dp, du) {
@@ -325,18 +513,71 @@ function makeBlast(NET, p) {
   B.step = function (dt) {
     if (!(dt > 0)) return;
     if (!B.active) { B.t += dt; return; }
-    var left = dt, h, rate, guard = 0;
+    var left = dt, h, rate, guard = 0, burning = 0;
     while (left > 0 && guard++ < 1e6) {
       rate = prim(true);
       h = P.cfl / rate;
       if (!(h < left)) h = left; else if (left - h < 0.25 * h) h = 0.5 * left;
       sub(h);
+      burning = react(h);
       B.t += h; left -= h;
     }
     refresh();
-    if (disturbed(P.quietP, P.quietU)) B.quiet = 0;
+    front();
+    if (burning || disturbed(P.quietP, P.quietU)) B.quiet = 0;
     else { B.quiet += dt; if (B.quiet >= P.quietT) { B.active = false; settle(); } }
   };
+
+  // ---- the flame front: the burning cell furthest from the ignition along the network
+  function furthest() {
+    var c, best = -1, bs = -1;
+    for (c = 0; c < n; c++) if (flame[c] && dist[c] > bs && dist[c] < 1e30) { bs = dist[c]; best = c; }
+    return best;
+  }
+  function front() {
+    var c = furthest();
+    if (c >= 0 && dist[c] > B.reach) B.reach = dist[c];
+  }
+  // { cell, s: metres from the ignition along the network, speed: m/s }, or null when nothing burns. The speed is the
+  // front's arrival speed along its own path: distance over first-flame time back to the cell 5 cells (10 m) behind it
+  // (so it does not jump when another branch's front becomes the furthest)
+  B.flameFront = function () {
+    var c = furthest(), b = c, k, l, nb, bd, best, sp = 0, dt;
+    if (c < 0) return null;
+    for (k = 0; k < 5; k++) {
+      best = -1; bd = dist[b];
+      for (l = nb0[b]; l < nb0[b + 1]; l++) { nb = nbC[l]; if (dist[nb] < bd && flameAt[nb] >= 0) { bd = dist[nb]; best = nb; } }
+      if (best < 0) break;
+      b = best;
+    }
+    if (b !== c) { dt = flameAt[c] - flameAt[b]; sp = (dist[c] - dist[b]) / (dt > 1e-4 ? dt : 1e-4); }
+    return { cell: c, s: dist[c], speed: sp };
+  };
+  B.ignitable = function (c) { return c >= 0 && c < n && can(c) > 0; };
+  // light cell c: true if there is something there that burns (it then burns from the next step), false otherwise.
+  // The first ignition since load sets the origin that flameFront measures from (paths through intact stoppings closed).
+  B.ignite = function (c) {
+    if (!B.ignitable(c)) return false;
+    if (B.origin < 0) { B.origin = c; B.ignT = B.t; distances(c); }
+    kern[c] = 1; B.active = true; B.quiet = 0;
+    return true;
+  };
+  function distances(c0) {
+    var done = new Uint8Array(n), c, l, nb, best, bd, d;
+    dist.fill(1e31); dist[c0] = 0;
+    for (;;) {
+      best = -1; bd = 1e30;
+      for (c = 0; c < n; c++) if (!done[c] && dist[c] < bd) { bd = dist[c]; best = c; }
+      if (best < 0) break;
+      done[best] = 1;
+      for (l = nb0[best]; l < nb0[best + 1]; l++) {
+        nb = nbC[l];
+        if (nbI[l] >= 0 && wall[nbI[l]]) continue;
+        d = bd + 0.5 * (dlen[best] + dlen[nb]);
+        if (d < dist[nb]) dist[nb] = d;
+      }
+    }
+  }
 
   // relaxed: snap the whole field to ambient at rest, keeping each cell's scalar fractions (and the peaks)
   function settle() {
@@ -367,12 +608,24 @@ function makeBlast(NET, p) {
     B.dustInc = field("dustInc", f.dustInc, [n, 8]); B.dustLoad = field("dustLoad", f.dustLoad, [n, 8]);
     r.fill(rho0); m.fill(0); e.fill(e0); y.fill(0);
     jr.fill(rho0); je.fill(e0); jy.fill(0);
-    var ch = B.ch4 && typeof B.ch4 !== "number" ? B.ch4 : null, l, cnt = new Float64Array(nJ);
-    if (ch) {
-      for (var c = 0; c < n; c++) y[c * ns] = rho0 * ch[c];
-      for (l = 0; l < nL; l++) { jy[lj[l] * ns] += rho0 * ch[lc[l]]; cnt[lj[l]]++; }
-      for (j = 0; j < nJ; j++) if (cnt[j] > 0) jy[j * ns] /= cnt[j];
+    var ch = B.ch4 == null ? null : B.ch4, l, q, c, xv, yf, cnt = new Float64Array(nJ);
+    // methane comes in as a volume fraction and is carried as a mass fraction; it displaces its share of the air's oxygen
+    if (ch !== null) for (c = 0; c < n; c++) {
+      xv = typeof ch === "number" ? ch : ch[c]; xv = xv > 1 ? 1 : xv > 0 ? xv : 0;
+      yf = xv * MCH4 / (xv * MCH4 + (1 - xv) * MAIR);
+      y[c * ns + F] = rho0 * yf; y[c * ns + OX] = rho0 * O2AIR * yf;
     }
+    for (l = 0; l < nL; l++) { for (q = 0; q < ns; q++) jy[lj[l] * ns + q] += y[lc[l] * ns + q]; cnt[lj[l]]++; }
+    for (j = 0; j < nJ; j++) if (cnt[j] > 0) for (q = 0; q < ns; q++) jy[j * ns + q] /= cnt[j];
+    // roadway dust: per cell, or per 50 m stretch by x (both roadways, their cut-throughs and face stubs); none in the shafts
+    // the shafts are lined: no deposit there, and dust blown into them is judged by stretch 0's incombustible share
+    var at = function (v, c) { return v == null ? 0 : typeof v === "number" ? v : v.length === n ? v[c] : v[str[c]]; };
+    for (c = 0; c < n; c++) {
+      inc[c] = Math.max(0, Math.min(1, at(B.dustInc, c)));
+      sig[c] = shaft[c] ? 0 : Math.max(0, at(B.dustLoad, c));
+    }
+    flame.fill(0); kern.fill(0); flameAt.fill(-1); dist.fill(1e31);
+    B.released = 0; B.heatLost = 0; B.reach = 0; B.origin = -1; B.ignT = null;
     wall.fill(0); S.stopShut.fill(0);
     if (P.stoppings) for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) { wall[stopIf[g]] = 1; S.stopShut[g] = 1; }
     B.pMax.fill(0); B.qMax.fill(0);
@@ -385,6 +638,9 @@ function makeBlast(NET, p) {
   B.stopCells = [];
   for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) B.stopCells.push({ seg: g, a: stopIf[g], b: stopIf[g] + 1 });
   B.stopDp = function (q) { var sc = B.stopCells[q]; return B.p[sc.a] - B.p[sc.b]; };
+
+  // back to the state just after the last load: the same gas and dust, air at rest, nothing burning
+  B.reset = function () { B.load({ ch4: B.ch4, dustInc: B.dustInc, dustLoad: B.dustLoad }); };
 
   B.openStopping = function (id) {
     if (stopIf[id] >= 0) { wall[stopIf[id]] = 0; S.stopShut[id] = 0; }
@@ -421,7 +677,7 @@ function makeBlast(NET, p) {
     var C = makeBlast(NET, o), key;
     for (key in S) C.U[key].set(S[key]);
     VIEWS.forEach(function (v) { C[v].set(B[v]); });
-    ["t", "active", "quiet", "doorsOpen", "doorsT", "substeps", "floors"].forEach(function (v) { C[v] = B[v]; });
+    SCAL.forEach(function (v) { C[v] = B[v]; });
     C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
     return C;
   };

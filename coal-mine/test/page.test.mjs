@@ -365,3 +365,63 @@ test("the gas on the page: it builds at the faces with the brattice down, is dra
   assert.deepEqual(errs, []);
   await page.close();
 });
+
+// ---- burning on the page (Task 7): ignition sources start the explosion solver; Task 8 draws it properly ----
+test("Light it: nothing burns in fresh air; in gas at the face it starts the explosion, holds the shift, tints the flame red; reset puts it all back", { timeout: 300000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); });
+  assert.match(await page.textContent("#light"), /^Light it/);
+  await page.click("#light");
+  let s = await page.evaluate(() => ({ blast: window.__fig.S.blast, active: window.__fig.B.active, story: document.querySelector("#shot").textContent }));
+  assert.equal(s.blast, false, "fresh air does not burn"); assert.equal(s.active, false); assert.match(s.story, /nothing/i);
+  // the brattice down for 25 minutes: the miner face fills with gas in range
+  s = await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", false); F.ff(1500); return { x: F.V.ch4[F.lightCell()], t: F.ops().t }; });
+  assert.ok(s.x > 0.044 && s.x < 0.17, "gas at the face in range: " + s.x);
+  const t0 = s.t;
+  await page.keyboard.press("l");
+  s = await page.evaluate(() => ({ blast: window.__fig.S.blast, kind: window.__fig.S.blastKind, active: window.__fig.B.active }));
+  assert.equal(s.blast, true); assert.equal(s.kind, "manual"); assert.equal(s.active, true);
+  // let it run: the solver steps in sim time, the shift and the gas are held
+  await page.evaluate(() => window.__fig.pause(false));
+  await page.waitForFunction(() => window.__fig.B.t > 1.5 && window.__fig.B.flame.some((f) => f), null, { timeout: 200000, polling: 100 });
+  await page.evaluate(() => window.__fig.pause(true)); await drawn(page);
+  s = await page.evaluate(() => ({ t: window.__fig.ops().t, burning: window.__fig.B.flame.reduce((a, b) => a + b, 0), red: window.__fig.flameDrawn(), tris: window.__fig.E.triCount, read: document.querySelector("[data-readout]").textContent }));
+  assert.equal(s.t, t0, "the shift is held while it burns");
+  assert.ok(s.burning > 0 && s.red > 0, "burning cells drawn red: " + s.burning + " burning, " + s.red + " red runs");
+  assert.ok(s.tris < 60000); assert.match(s.read, /flame/i);
+  // reset: the mine, the gas and the solver come back
+  s = await page.evaluate(() => { const F = window.__fig; F.reset(); return { blast: F.S.blast, active: F.B.active, t: F.ops().t, gas: F.V.total(), flame: F.B.flame.reduce((a, b) => a + b, 0) }; });
+  assert.deepEqual(s, { blast: false, active: false, t: 0, gas: 0, flame: 0 });
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("an ignition source from the shift (the damaged enclosure in gas) starts the explosion by itself", { timeout: 300000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const s = await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("enclosure", true); F.ff(3000); return { blast: F.S.blast, kind: F.S.blastKind, active: F.B.active, ignT: F.B.ignT, cell: F.B.origin, miner: F.ops().miner.cell }; });
+  assert.equal(s.blast, true); assert.equal(s.kind, "enclosure"); assert.equal(s.active, true); assert.equal(s.cell, s.miner, "lit at the miner");
+  await page.evaluate(() => { const F = window.__fig; F.setSw("brattice", true); F.setSw("enclosure", false); F.reset(); });
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the gas and the shift run in 1 s chunks (x100 matches x1); keys work after a slider; the monitor says it is our setting", { timeout: 200000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const same = await page.evaluate(() => {
+    const F = window.__fig, snap = () => ({ t: F.ops().t, cut: F.ops().cut, gas: Array.from(F.V.ch4) });
+    F.pause(true); F.reset(); F.setSw("drainage", false); F.advance(30); const a = snap();
+    F.reset(); for (let i = 0; i < 30; i++) F.advance(1); const b = snap();
+    F.setSw("drainage", true); F.reset();
+    return JSON.stringify(a) === JSON.stringify(b);
+  });
+  assert.equal(same, true, "30 s in one go equals thirty 1 s steps");
+  assert.match(await page.textContent('[data-sw="monitor"][data-v="ok"]'), /trips at 1\.25%, our setting/);
+  await page.locator("#dust-in").focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.evaluate(() => Math.round(window.__fig.SW.dust[4] * 100)), 80, "the arrow key still moves the slider");
+  await page.keyboard.press("b");
+  assert.equal(await page.evaluate(() => window.__fig.SW.brattice), false, "B works with the slider focused");
+  await page.keyboard.press("b");
+  assert.deepEqual(errs, []);
+  await page.close();
+});

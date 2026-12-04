@@ -11,6 +11,7 @@ const W = 1200, H = 720;
 const NET_JS = readFileSync(join(HERE, "net.js"), "utf8");
 const OPS_JS = readFileSync(join(HERE, "ops.js"), "utf8");
 const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
+const BLAST_JS = readFileSync(join(HERE, "blast.js"), "utf8");
 
 const TXT = {
   start: "A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.",
@@ -30,7 +31,7 @@ const P = k.fitProjection(corners.concat([[0, 0, 232], [-30, 40, 217]]), W, H, {
 // looks: a point to put in the middle of the stage and a zoom. The section look is the home view
 const LOOKS = {
   section: { q: null, zoom: 1 },
-  faces: { q: [397, 19, 1], zoom: 8.5, az: 236, el: 38 },
+  faces: { q: [397, 19, 1], zoom: 8.5, az: 236, el: 38, light: [409, 0, 1] },   // light: where "Light it" lights here (the miner face)
   pit: { q: [4, -3, -3], zoom: 7, az: 245, el: 34 },
   surface: { q: [-10, 18, 210], zoom: 4.4, az: 244, el: 22 },
 };
@@ -46,6 +47,7 @@ const D = __DATA__;
 ${NET_JS}
 ${OPS_JS}
 ${VENT_JS}
+${BLAST_JS}
 const stage = document.querySelector(".mk-stage");
 const storyEl = document.querySelector("#shot");
 const sceneG = stage.querySelector('[data-part="scene"]');
@@ -468,7 +470,7 @@ const skipItems = GROUPS.skip.items;
 const placeSkip = () => { for (const key in skipItems) { const it = skipItems[key]; it.m = mT(it.home[0], it.home[1], it.home[2]); } };
 placeSkip();
 
-const S = { t: 0, dirty: true, look: "section", marks: [] };
+const S = { t: 0, dirty: true, look: "section", marks: [], blast: false, blastKind: null };
 
 // ===================== the shift: OPS (ops.js) runs the mine; place() moves the machines to where it says =====================
 // Every frame only group and item matrices change: every mesh is built once and cached (the belt's coal shares six lump shapes,
@@ -490,7 +492,12 @@ const SPEEDS = [1, 10, 100];
 const DRUM_W = 50 / 60 * TAU;          // cutter drum at 50 rpm (ours)
 const RIG_FEED = 0.3, RIG_T = 6;       // while drilling the rig rocks in and out 0.3 m every 6 s, so you can see it working (ours)
 const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "", card: "", showGas: true };
-run.R = OPS.step(0, SWITCHES, gasAt);
+// ---- the explosion: blast.js, loaded from the gas and the stone dust at the moment something lights it
+const B = makeBlast(NET);
+const dustAt = (c) => B.lifted[c] > 0 && B.ignitable(c);                     // lifted dust that would burn (for the shot)
+const CHUNK = 1;                       // s: the shift and the gas are stepped together in chunks no longer than this
+const BLAST_DT = 0.1;                  // s: the most explosion sim time one frame takes (x10 and x100 run it no faster)
+run.R = OPS.step(0, SWITCHES, gasAt, dustAt);
 // how fast the drawn motion goes: real time at x1; at x10 and x100 the drum and rig go no faster than twice real time
 const visDt = (wall, sim) => Math.min(sim, wall * 2);
 function heap(it, t, z0, dz) { it.hidden = t < 0.05; if (!it.hidden) it.m = mT(0, 0, z0 + dz * Math.min(1, t / 12)); }
@@ -534,7 +541,9 @@ function card() {
     .map((x) => "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>").join("");
 }
 function readout(force) {
-  const r = run.R, txt = AU.format(Math.floor(r.tonnes)) + " t out · " + MINER_SHORT[r.miner.state] + " · x" + SPEEDS[run.speed];
+  const r = run.R;
+  let txt = AU.format(Math.floor(r.tonnes)) + " t out · " + MINER_SHORT[r.miner.state] + " · x" + SPEEDS[run.speed];
+  if (S.blast) { let pm = 0; for (let i = 0; i < NET.n; i++) if (B.pMax[i] > pm) pm = B.pMax[i]; txt = "Explosion · flame " + AU.format(B.reach) + " m from where it lit · peak " + AU.format(pm / 1000) + " kPa"; }
   if (force || txt !== run.text) { run.text = txt; if (readEl) readEl.textContent = txt; }
   const st = "Miner " + MINER_SAYS[r.miner.state] + ", " + AU.format(r.metres) + " m cut. Blast face " + BLAST_SAYS[r.drill.phase] + ", " + AU.format(r.blasts) + " shots. Skip " + SKIP_SAYS[r.skip.phase] + ".";
   if (force || st !== run.stats) { run.stats = st; if (statsEl) statsEl.textContent = st; }
@@ -575,6 +584,8 @@ for (const b of document.querySelectorAll("[data-sw]")) b.addEventListener("clic
 for (const [id, k] of [["fan", "fan"], ["dust-out", "dustOut"], ["dust-in", "dustIn"]]) { const el = document.getElementById(id); if (el) el.addEventListener("input", () => setSw(k, +el.value / 100)); }
 const pocketBtn = document.querySelector("#pocket");
 if (pocketBtn) pocketBtn.addEventListener("click", () => hitPocket());
+const lightBtn = document.querySelector("#light");
+if (lightBtn) lightBtn.addEventListener("click", () => light());
 const KEYS = {
   t: () => setSpeed(run.speed + 1),
   f: () => setSw("fan", SWITCHES.fan > 0.5 ? 0.5 : SWITCHES.fan > 0 ? 0 : 1),
@@ -585,29 +596,64 @@ const KEYS = {
   p: () => hitPocket(),
   s: () => setSw("sandstone", !SWITCHES.sandstone),
   d: () => setSw("enclosure", !SWITCHES.enclosure),
+  l: () => light(),
 };
+// a slider keeps the keys it uses (arrows, page up and down, home, end); every other key still works with it focused
+const SLIDER_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
 document.addEventListener("keydown", (ev) => {
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target && ev.target.closest && ev.target.closest("input,select,textarea"))) return;
+  const t = ev.target, field = t && t.closest && t.closest("input,select,textarea");
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || (field && !(field.type === "range" && SLIDER_KEYS.indexOf(ev.key) < 0))) return;
   const f = KEYS[ev.key.toLowerCase()];
   if (f) { ev.preventDefault(); f(); }
 });
-// advance the shift by wall seconds of real time; frames are redrawn at most every 33 ms
+// the shift and the gas, stepped together in chunks of at most CHUNK sim seconds, so the monitor and the ignition sources
+// read gas no staler than that at any time speed. The first ignition source stops it: the explosion takes over.
+function advance(sim) {
+  let left = sim;
+  while (left > 1e-9 && !S.blast) {
+    const d = Math.min(CHUNK, left);
+    run.R = OPS.step(d, SWITCHES, gasAt, dustAt); V.stepGas(d, run.R.emit); left -= d;
+    if (run.R.sources.length) ignite(run.R.sources[0].cell, run.R.sources[0].kind);
+  }
+}
+// ---- lighting it: load the explosion from the gas and the stone dust as they are now, then light the cell
+const SAYS_LIT = { sandstone: "The picks struck sandstone and the sparks lit the gas.", enclosure: "The damaged flameproof enclosure on the miner lit the gas.", shot: "The quarry explosive lit the gas at the blast face.", manual: "Lit." };
+function ignite(cell, kind) {
+  if (S.blast) { B.ignite(cell); return true; }                // a second light while it burns
+  B.load({ ch4: V.ch4, dustInc: SWITCHES.dust, dustLoad: B.P.dustLoad });
+  if (!B.ignite(cell)) { tell("Nothing there burns: " + pctOf(V.ch4[cell]) + " methane, and methane burns only between 4.4% and 17%."); return false; }
+  S.blast = true; S.blastKind = kind; tell(SAYS_LIT[kind] || SAYS_LIT.manual); readout(true); S.dirty = true;
+  return true;
+}
+// the cell "Light it" lights: the nearest cell to where the look is aimed, or the miner face
+const minerFaceCell = (() => { const s = NET.segs.find((g) => g.kind === "face" && node(g.b)[1] === Y_IN && NET.nodes[g.b].kind === "face"); return NET.cellAt(s.id, s.len - 0.01); })();
+function lightCell() {
+  const L = D.LOOKS[S.look], q = (L && L.light) || lookQ;
+  if (!q) return minerFaceCell;
+  let best = minerFaceCell, bd = Infinity;
+  for (let c = 0; c < NET.n; c++) { const p = NET.pos(c), d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+const light = (cell) => ignite(cell === undefined ? lightCell() : cell, "manual");
+// advance by wall seconds of real time; frames are redrawn at most every 33 ms. While the explosion runs (from ignition
+// until reset) the shift and the gas are held and the explosion solver steps in sim time instead
 function shift(now) {
   const wall = run.last ? Math.min(0.1, (now - run.last) / 1000) : 0;
   run.last = now;
   if (!run.paused && wall > 0) {
     const sim = wall * SPEEDS[run.speed];
-    run.R = OPS.step(sim, SWITCHES, gasAt);
-    V.stepGas(sim, run.R.emit);
-    place(run.R, wall, sim);
-    if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
+    if (S.blast) { if (B.active) { B.step(Math.min(sim, BLAST_DT)); if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; } } }
+    else {
+      advance(sim);
+      place(run.R, wall, sim);
+      if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
+    }
   }
   if (now - run.read >= 250) { run.read = now; readout(); }
 }
 // fast-forward the shift without drawing in between (for tests and grabs): returns the tonnes out
 function fastForward(secs) {
-  let left = secs;
-  while (left > 1e-9) { const d = Math.min(10, left); run.R = OPS.step(d, SWITCHES, gasAt); V.stepGas(d, run.R.emit); left -= d; }
+  advance(secs);
   place(run.R, 0, 0); readout(true); S.dirty = true;
   return run.R.tonnes;
 }
@@ -618,7 +664,10 @@ place(run.R, 0, 0);
 // band, so nothing is meshed per frame. Pale blue is lean (under 4.4%), amber is the band that burns (4.4 to 17%), violet is
 // too rich to burn (over 17%), and each gets denser through its band.
 const GAS_LV = [[0.005, "#86b4dc", 0.07], [0.0125, "#86b4dc", 0.12], [0.025, "#86b4dc", 0.17], [0.044, "#f08a24", 0.28], [0.07, "#f08a24", 0.34], [0.11, "#f08a24", 0.4],
-  [0.17, "#8456cc", 0.42], [0.4, "#6a3cc0", 0.55]];
+  [0.17, "#8456cc", 0.42], [0.4, "#6a3cc0", 0.55],
+  // while it burns (placeholder until the explosion is drawn properly): burning now, and burnt gas still over 873 K
+  [Infinity, "#ff3b1f", 0.6], [Infinity, "#9a3a22", 0.35]];
+const LV_FLAME = GAS_LV.length - 2, LV_HOT = GAS_LV.length - 1;
 const gasLevel = (v) => { let k = -1; for (let i = 0; i < GAS_LV.length && v >= GAS_LV[i][0]; i++) k = i; return k; };
 const GAS_SHAPES = GAS_LV.map((L, k) => [false, true].map((sh) => () => {
   const o = { mat: "matte", bevel: 0, opacity: L[2], emit: [L[1], lightTheme ? 0 : 0.1] };
@@ -630,8 +679,10 @@ const GAS_SEGS = NET.segs.map((s) => {
 });
 const gasLv = new Int8Array(NET.n);
 function gasObjects(out) {
+  run.red = 0;
   if (!run.showGas) return;
-  for (let i = 0; i < NET.n; i++) gasLv[i] = gasLevel(V.ch4[i]);
+  if (S.blast) for (let i = 0; i < NET.n; i++) gasLv[i] = B.flame[i] ? LV_FLAME : B.burnt[i] > 0.5 && B.T[i] > 873 ? LV_HOT : gasLevel(B.X[i]);
+  else for (let i = 0; i < NET.n; i++) gasLv[i] = gasLevel(V.ch4[i]);
   for (const g of GAS_SEGS) {
     const s = g.s, A = g.A, B = g.B;
     for (let i = s.c0; i <= s.c1; ) {
@@ -641,6 +692,7 @@ function gasObjects(out) {
         const t0 = (i - s.c0) / g.m, t1 = (j + 1 - s.c0) / g.m, o = [0, 1, 2].map((a) => A[a] + (B[a] - A[a]) * t0), d = [0, 1, 2].map((a) => (B[a] - A[a]) * (t1 - t0));
         const m = g.sh ? [1, 0, 0, 0, 1, 0, 0, 0, d[2], o[0], o[1], o[2]] : [d[0], g.u[0], 0, d[1], g.u[1], 0, 0, 0, 1, o[0], o[1], o[2]];
         out.push({ cache: (g.sh ? "gasS" : "gas") + k, rev: 0, m, parts: GAS_SHAPES[k][g.sh ? 1 : 0] });
+        if (k === LV_FLAME) run.red++;
       }
       i = j + 1;
     }
@@ -734,7 +786,8 @@ for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("cl
 
 function reset() {
   resetGroups(); placeSkip(); syncSw();
-  OPS.reset(); V.resetGas(); run.R = OPS.step(0, SWITCHES, gasAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
+  OPS.reset(); V.resetGas(); B.reset(); S.blast = false; S.blastKind = null;
+  run.R = OPS.step(0, SWITCHES, gasAt, dustAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
   S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start);
 }
 function tick(now) {
@@ -751,6 +804,7 @@ window.__fig = {
   OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
   V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
+  B, light, lightCell, advance, flameDrawn: () => run.red || 0,
 };
 tell(D.TXT.start);
 syncSw();
@@ -772,7 +826,7 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
 const stage = stageHtml({
   W, H, fig: "Fig 38", title: "Coal mine", xray: false,
   label: "A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top.",
-  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure; the fan and stone dust sliders take the arrow keys.",
+  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face); the fan and stone dust sliders take the arrow keys.",
 });
 
 const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
@@ -781,18 +835,18 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
   <dl class="card" id="card" aria-live="off"></dl>
   <div class="ctl-row"><span class="ctl-label">Main fan</span><div class="slide"><input id="fan" type="range" min="0" max="100" step="5" value="100" aria-label="Main fan speed, F steps full, half, off"></div><output id="fan-out">100%</output></div>
   <div class="ctl-row"><span class="ctl-label">Brattice</span><button type="button" data-sw="brattice" data-v="true" aria-pressed="true" title="Curtain up (B)">Up<small>air to the faces</small></button><button type="button" data-sw="brattice" data-v="false" aria-pressed="false" title="Curtain down (B)">Down<small>B</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Methane monitor</span><button type="button" data-sw="monitor" data-v="ok" aria-pressed="true" title="Working (M)">Working<small>trips at 1.25%</small></button><button type="button" data-sw="monitor" data-v="covered" aria-pressed="false" title="Sensor covered (M)">Sensor covered</button><button type="button" data-sw="monitor" data-v="bypassed" aria-pressed="false" title="Bypassed (M)">Bypassed<small>M</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Methane monitor</span><button type="button" data-sw="monitor" data-v="ok" aria-pressed="true" title="Working (M)">Working<small>trips at 1.25%, our setting</small></button><button type="button" data-sw="monitor" data-v="covered" aria-pressed="false" title="Sensor covered (M)">Sensor covered</button><button type="button" data-sw="monitor" data-v="bypassed" aria-pressed="false" title="Bypassed (M)">Bypassed<small>M</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Gas drainage</span><button type="button" data-sw="drainage" data-v="true" aria-pressed="true" title="Drainage on (G)">On</button><button type="button" data-sw="drainage" data-v="false" aria-pressed="false" title="Drainage off (G)">Off<small>G</small></button></div>
   <div class="ctl-row"><span class="ctl-label">Stone dust outbye</span><div class="slide"><input id="dust-out" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from the shafts to 200 m, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-out-out">85%</output></div>
   <div class="ctl-row"><span class="ctl-label">Stone dust inbye</span><div class="slide"><input id="dust-in" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from 200 m to the faces, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-in-out">85%</output></div>
   <div class="ctl-row"><span class="ctl-label">Explosive</span><button type="button" data-sw="explosive" data-v="P5" aria-pressed="true" title="Permitted explosive (E)">P5 permitted</button><button type="button" data-sw="explosive" data-v="quarry" aria-pressed="false" title="Quarry explosive (E)">Quarry<small>E</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Hazards</span><button type="button" id="pocket" title="The miner cuts into a pocket of gas (P)">Hit a gas pocket<small>200 m³ · P</small></button><button type="button" data-sw="sandstone" aria-pressed="false" title="Cut into sandstone (S)">Sandstone<small>picks on rock · S</small></button><button type="button" data-sw="enclosure" aria-pressed="false" title="A damaged flameproof enclosure on the miner (D)">Damaged enclosure<small>flamepath open · D</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Hazards</span><button type="button" id="pocket" title="The miner cuts into a pocket of gas (P)">Hit a gas pocket<small>200 m³ · P</small></button><button type="button" data-sw="sandstone" aria-pressed="false" title="Cut into sandstone (S)">Sandstone<small>picks on rock · S</small></button><button type="button" data-sw="enclosure" aria-pressed="false" title="A damaged flameproof enclosure on the miner (D)">Damaged enclosure<small>flamepath open · D</small></button><button type="button" id="light" title="Light whatever is where you are looking, or at the miner face (L)">Light it<small>L</small></button></div>
 </div>`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH)",
-  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off",
+  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH); methane-air burning at 0.37 m/s before turbulence speeds it up, giving 50.0 MJ for every kilogram burnt, and lighting by itself at 600 °C (IEC 60079-20-1); the permitted explosive not lighting gas, which is what it is tested for; a methane zone alone carrying flame about 65 m at about 100 kPa (NIOSH; ours carries it 58 m at 69 kPa)",
+  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off; the monitor's 60 s hold after a trip; the explosion: the turbulent flame speed (0.37 m/s plus 0.2 times the wind, at most 100 times faster), coal dust burning at 0.2 m/s before that, 0.3 kg of dust on every square metre of roadway lifted once the wind's dynamic pressure passes 500 Pa (the layer lifting as 20 m of air blows over it), coal dust burning only above 50 g/m³, 32 MJ/kg from coal's combustible part and 2.4 kg of oxygen with each kilogram, only 70% of the heat counted (so methane burns at its real 2,230 K in a gas model that would otherwise run 800 K hot), the walls taking heat at 100 W/m² K, each stretch's own stone dust deciding whether dust burns there, and the shafts lined, with no dust of their own. These numbers are set so a methane zone alone carries flame about 65 m and dust under 80% carries it the length of the mine",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

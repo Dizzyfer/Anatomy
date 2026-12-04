@@ -4,7 +4,8 @@
 // The shift: "ff" fast-forwards that many sim seconds and pauses it there (so the frame is a known moment), "speed" sets the
 // time speed index, "run" lets it run on for that many ms of real time first, and "steps" takes more frames, fast-forwarding
 // that many sim seconds before each (saved as name-1.png, name-2.png ...) to show motion. "sw" sets switches (setSw) first;
-// "pocket" hits a gas pocket of that many m3 after the fast-forward, then runs "ff2" more sim seconds.
+// "pocket" hits a gas pocket of that many m3 after the fast-forward, then runs "ff2" more sim seconds. "light" lights it
+// at the miner face and runs the explosion "blastT" sim seconds.
 import { readFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -35,6 +36,8 @@ for (const spec of shots) {
   // switches first ("sw": { brattice: false, monitor: "covered", ... }), then "pocket" m3 hit after the fast-forward and "ff2" more sim seconds
   if (set.sw) await page.evaluate((o) => { for (const k in o.sw) window.__fig.setSw(k, o.sw[k]); }, set);
   if (set.ff !== undefined) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.reset(); F.ff(o.ff); if (o.pocket) { F.pocket(o.pocket); F.ff(o.ff2 || 0); } }, set);
+  // "light": light it after the fast-forward (where "set" aims, or the miner face), then run the explosion "blastT" sim seconds
+  if (set.light) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.light(); while (F.B.active && F.B.t < (o.blastT || 1)) F.B.step(0.01); F.S.dirty = true; }, set);
   if (set.speed !== undefined) await page.evaluate((o) => window.__fig.setSpeed(o.speed), set);
   if (Object.keys(set).length) await page.evaluate((o) => window.__fig.set(o), set);
   await page.waitForFunction(() => { const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0]; return Math.abs(v.zoom - g.zoom) < 0.01 && Math.abs(v.az - g.az) < 0.1 && Math.abs(v.el - g.el) < 0.1 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.1; }, null, { timeout: 120000, polling: 250 });

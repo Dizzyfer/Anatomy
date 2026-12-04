@@ -211,3 +211,47 @@ test("belt parcels come back as a copy: changing them does not touch the shift",
   const r3 = O.step(1, sw, none);
   assert.ok(r3.belt.parcels.length > 10 && r3.belt.parcels.every((q) => q.x > 0));
 });
+
+// ---- ignition sources (Task 7): OPS.step returns sources [{ cell, kind }] when a real source meets gas in range ----
+const kinds = (r) => r.sources.map((s) => s.kind);
+test("sandstone: the picks strike sparks only while the miner cuts, and they light gas only between 4.4% and 17%", () => {
+  for (const [g, want] of [[0.03, false], [0.05, true], [0.16, true], [0.18, false]]) {
+    const O = makeOps(NET), sw = defaultSwitches(); sw.sandstone = true; sw.monitor = "bypassed";
+    const r = O.step(5, sw, () => g);
+    assert.equal(r.cutting, true);
+    assert.equal(kinds(r).includes("sandstone"), want, "at " + g);
+    if (want) assert.equal(r.sources.find((s) => s.kind === "sandstone").cell, NET.cellAt(intakeFace.id, intakeFace.len - 0.01), "at the drum");
+  }
+  const O = makeOps(NET), sw = defaultSwitches(); sw.sandstone = false; sw.monitor = "bypassed";
+  assert.deepEqual(O.step(5, sw, () => 0.095).sources, [], "no sandstone, no sparks");
+  // bolting (not cutting): no sparks
+  const O2 = makeOps(NET), sw2 = defaultSwitches(); sw2.sandstone = true;
+  let r = null; run(O2, 3600, 1, sw2, none, (x) => { if (x.miner.state === "bolt") { r = x; return false; } });
+  assert.deepEqual(O2.step(1, sw2, () => 0.095).sources.filter((s) => s.kind === "sandstone"), [], "bolting does not spark");
+  void r;
+});
+
+test("damaged enclosure: lights gas in range at the miner; quarry explosive lights gas in range or lifted dust at the shot", () => {
+  const O = makeOps(NET), sw = defaultSwitches(); sw.enclosure = true;
+  assert.deepEqual(O.step(1, sw, () => 0.02).sources, [], "2% does not burn");
+  const r = O.step(1, sw, (c) => (c === O.minerCell() ? 0.08 : 0));
+  assert.deepEqual(r.sources, [{ cell: O.minerCell(), kind: "enclosure" }]);
+  // the shot
+  const shot = (explosive, gas, dust) => { const Q = makeOps(NET), s = defaultSwitches(); s.explosive = explosive; let out = null; for (let t = 0; t < 1000 && !out; t++) { const x = Q.step(1, s, gas, dust); if (x.blast) out = x; } return kinds(out); };
+  assert.ok(shot("quarry", () => 0.07).includes("shot"));
+  assert.ok(!shot("quarry", () => 0.01).includes("shot"), "lean: no");
+  assert.ok(shot("quarry", () => 0, () => true).includes("shot"), "lifted dust at the shot");
+  assert.ok(!shot("P5", () => 0.07, () => true).includes("shot"), "P5: tested not to ignite");
+});
+
+test("a monitor trip latches: the miner stays stopped at least 60 s of sim time, even if the gas clears at once", () => {
+  const O = makeOps(NET), sw = defaultSwitches();
+  let g = 0;
+  const gas = (c) => (c === O.minerCell() ? g : 0);
+  run(O, 10, 0.25, sw, gas);
+  g = 0.02; let r = O.step(0.25, sw, gas); assert.equal(r.miner.state, "gas");
+  g = 0; let first = null;
+  run(O, 120, 0.25, sw, gas, (x, t) => { if (first === null && x.miner.state !== "gas") first = t; });
+  assert.ok(first !== null && first >= 59.5 && first <= 61, "back to work after " + first + " s");
+  assert.equal(O.P.latch, 60);
+});

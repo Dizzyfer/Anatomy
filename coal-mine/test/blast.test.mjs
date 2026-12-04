@@ -65,7 +65,10 @@ test("load: ambient air at rest, fields stored, peaks zeroed, idle", () => {
   assert.equal(B.t, 0); assert.equal(B.active, false); assert.equal(B.doorsOpen, false); assert.equal(B.doorsT, null);
   assert.ok(Math.abs(B.ch4[5] - 0.02) < 1e-7); assert.notEqual(B.ch4, ch4, "copied, not aliased");
   assert.equal(B.dustInc.length, 8); assert.equal(B.dustLoad, 0.5);
-  assert.ok(Math.abs(B.Y[5] - 0.02) < 1e-6, "scalar 0 starts as ch4");
+  // methane is carried as a mass fraction (scalar 0 of 6), converted from the volume fraction; B.X gives it back
+  const Ym = 0.02 * 16.04 / (0.02 * 16.04 + 0.98 * 28.96);
+  assert.ok(Math.abs(B.Y[5 * B.P.ns] - Ym) < 1e-6, "scalar 0 is the methane mass fraction: " + B.Y[5 * B.P.ns] + " vs " + Ym);
+  assert.ok(Math.abs(B.X[5] - 0.02) < 1e-6, "B.X is the volume fraction");
   // a quiet mine stays exactly quiet
   B.step(0.5); assert.equal(B.active, false); assert.ok(Math.abs(B.p[100] - P0) < 0.5); assert.equal(B.u[100], 0);
 });
@@ -98,8 +101,9 @@ test("closed mine (collars shut), 100 kPa face pocket: mass and energy conserved
   B.pocket(cellsOf(minerFace), 100e3);
   const m0 = B.mass(), e0 = B.energy();
   run(B, 2);
-  const dm = Math.abs(B.mass() - m0) / m0, de = Math.abs(B.energy() - e0) / e0;
-  console.log("  conservation over 2 s: mass " + dm.toExponential(2) + ", energy " + de.toExponential(2));
+  // the energy the walls took (heat loss to the rock) is counted in B.heatLost
+  const dm = Math.abs(B.mass() - m0) / m0, de = Math.abs(B.energy() + B.heatLost - e0) / e0;
+  console.log("  conservation over 2 s: mass " + dm.toExponential(2) + ", energy (with " + (B.heatLost / 1e3).toFixed(1) + " kJ lost to the walls) " + de.toExponential(2));
   assert.ok(dm < 1e-6, "mass " + dm); assert.ok(de < 1e-6, "energy " + de);
   // the wave really crossed the x=390 and x=0 junctions (plenums) and the x=400 joint
   assert.ok(B.pMax[pitW] > 1000, "pit bottom saw " + B.pMax[pitW]);
@@ -194,8 +198,10 @@ test("stoppings are walls until opened", () => {
 });
 
 const QUIET_BY = 150;   // s; measured 118 s (see the report)
+// adiabatic walls here (hw 0): with heat loss the walls warm the cold expanded pocket gas back up, which can add a
+// little acoustic energy (0.05% at 78 s), so "never rises" is a check of the solver itself, without wall heat
 test("active: wave energy never rises after a 100 kPa face pocket, quiet by a measured time, then snapped to ambient", () => {
-  const B = makeBlast(NET); B.load({});
+  const B = makeBlast(NET, { hw: 0 }); B.load({});
   B.pocket(cellsOf(minerFace), 100e3);
   assert.equal(B.active, true);
   const E = [];

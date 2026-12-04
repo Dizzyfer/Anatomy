@@ -8,6 +8,15 @@
 // blast face after each shot. vent.js carries it (V.stepGas). No sourced specific-emission figure is used: the gas values
 // are ours, set so that with everything safe the miner's monitor stays under its trip line, with drainage off it trips
 // again and again while cutting, and with the brattice down the faces pass 5% within half an hour.
+// Ignition: step() also returns sources = [{ cell, kind }], each kind at most once per call, where a real ignition source
+// meets methane between 4.4% and 17% by volume (IEC 60079-20-1), read with the same gas(cell) function:
+// - "sandstone": SW.sandstone, the miner cutting (picks striking sandstone throw sparks), gas in range at the drum's cell;
+// - "enclosure": SW.enclosure (the damaged flameproof enclosure on the miner, its flamepath open), gas in range at the
+//   miner's cell (the sensor head's);
+// - "shot": a shot fires with quarry explosive and the gas at the shot cell is in range, or dust(cell) (an optional 4th
+//   argument, true where the explosion has lifted dust that would burn) is true there. P5 permitted explosive never
+//   lights it: that is what it is tested not to do (the real tests fire it into gas).
+// "manual" ("Light it") comes from the page, not from here.
 // Plain script: pasted into the page as it is, and loaded the same way by the tests. Positions along a heading are metres
 // from the shafts (the x of the mine frame; roadways run low x to high x, face stubs junction to face).
 
@@ -57,6 +66,8 @@ function makeOps(NET, p) {
     rigBack: 15, rigV: 0.5, // the rig backs this far out for the shot, at this speed
     tripOn: 0.0125,         // methane fraction that trips a working monitor (1.25 %, the NSW hazardous-zone line)
     tripOff: 0.010,         // and below which it lets the miner start again
+    latch: 60,              // s a trip holds the miner stopped at the least, however fast the gas clears (ours)
+    lfl: 0.044, ufl: 0.17,  // methane burns between these volume fractions (IEC 60079-20-1)
     faceGas: 0.02,          // m3/s of methane from the exposed coal at each face, all the time (ours)
     cutGas: 0.9,            // m3 of methane freed per tonne the miner cuts, with no gas drainage (ours)
     drain: 0.7,             // share of that cutting make taken by gas drainage ahead of the face, when it is on (ours)
@@ -88,7 +99,7 @@ function makeOps(NET, p) {
   function fresh() {
     st = {
       t: 0, tonnes: 0, cut: 0, blasted: 0, metres: 0, blastMetres: 0, blasts: 0, cuts: 0,
-      miner: { s: P.minerHome, phase: "cut", cutT: 0, boltT: 0, tripped: false, cutting: false },
+      miner: { s: P.minerHome, phase: "cut", cutT: 0, boltT: 0, tripped: false, tripT: 0, cutting: false },
       shuttle: { s: P.minerHome - P.tail, load: 0, phase: "load" },
       bin: 0,
       belt: { parcels: [], acc: 0, cur: 0, id: 0, running: true },
@@ -97,8 +108,12 @@ function makeOps(NET, p) {
       drill: { phase: "drill", t: 0, s: P.rigHome, left: 0, gasT: 0 },
       blast: null,
     };
-    emC = []; emV = [];
+    emC = []; emV = []; src = [];
   }
+  // ignition sources found over one call of step(), one of each kind
+  var src = [];
+  function spark(cell, kind) { for (var i = 0; i < src.length; i++) if (src[i].kind === kind) return; src.push({ cell: cell, kind: kind }); }
+  function inRange(g) { return g >= P.lfl && g <= P.ufl; }
   // the gas made over one call of step(): m3 per cell, added substep by substep
   var emC = [], emV = [];
   function make(cell, m3) {
@@ -114,14 +129,15 @@ function makeOps(NET, p) {
 
   function depart() { var S = st.shuttle; if (S.phase === "load" && S.load > 0) S.phase = "out"; }
 
-  function sub(h, sw, gas) {
+  function sub(h, sw, gas, dust) {
     var M = st.miner, S = st.shuttle, B = st.belt, K = st.skip, R = st.drill;
     st.t += h;
     // ---- the methane monitor on the miner: a working one trips at tripOn and resets below tripOff; covered or bypassed never stops it
+    // a trip latches for P.latch seconds at the least, so the miner does not flicker on and off
     if (sw.monitor === "ok") {
       var g = gas(minerCell());
-      if (!M.tripped && g >= P.tripOn) M.tripped = true;
-      else if (M.tripped && g < P.tripOff) M.tripped = false;
+      if (!M.tripped && g >= P.tripOn) { M.tripped = true; M.tripT = 0; }
+      else if (M.tripped) { M.tripT += h; if (g < P.tripOff && M.tripT >= P.latch - 1e-9) M.tripped = false; }
     } else M.tripped = false;
     // ---- the miner
     M.cutting = false;
@@ -142,6 +158,9 @@ function makeOps(NET, p) {
         if (M.boltT >= P.boltPerM * P.cutLen - 1e-9) { M.phase = "cut"; M.cutT = 0; }
       }
     }
+    // ---- ignition at the miner: picks on sandstone while cutting, the damaged flameproof enclosure
+    if (sw.sandstone && M.cutting && inRange(gas(drumCell()))) spark(drumCell(), "sandstone");
+    if (sw.enclosure && inRange(gas(minerCell()))) spark(minerCell(), "enclosure");
     // ---- the shuttle car
     if (S.phase === "load") S.s = M.s - P.tail;
     else if (S.phase === "out") { S.s = Math.max(P.tipX, S.s - P.shuttleV * h); if (S.s <= P.tipX) S.phase = "tip"; }
@@ -163,6 +182,7 @@ function makeOps(NET, p) {
       R.s = Math.max(P.rigHome - P.rigBack, R.s - P.rigV * h);
       if (R.t >= P.chargeT - 1e-9) {
         st.blast = { cell: blastCell, explosive: sw.explosive };
+        if (sw.explosive === "quarry" && (inRange(gas(blastCell)) || (dust && dust(blastCell)))) spark(blastCell, "shot");
         st.blasts++; st.blastMetres += P.pull; st.blasted += blastTonnes; R.left += blastTonnes; R.gasT = P.shotT;
         R.phase = "clear"; R.t = 0;
       }
@@ -202,11 +222,11 @@ function makeOps(NET, p) {
     }
   }
 
-  function step(dt, sw, gas) {
+  function step(dt, sw, gas, dust) {
     sw = sw || defaultSwitches(); gas = gas || function () { return 0; };
     var n = Math.ceil(dt / P.h - 1e-9), blast = null, cut = false;
-    emC = []; emV = [];
-    for (var i = 0; i < n; i++) { sub(dt / n, sw, gas); if (st.blast) blast = st.blast; if (st.miner.cutting) cut = true; }
+    emC = []; emV = []; src = [];
+    for (var i = 0; i < n; i++) { sub(dt / n, sw, gas, dust); if (st.blast) blast = st.blast; if (st.miner.cutting) cut = true; }
     var emit = [];
     for (var e = 0; e < emC.length; e++) emit.push({ cell: emC[e], m3s: emV[e] / dt });
     var M = st.miner, S = st.shuttle, B = st.belt, K = st.skip, R = st.drill, onBelt = B.cur;
@@ -224,7 +244,7 @@ function makeOps(NET, p) {
       drill: { s: R.s, phase: R.phase, t: R.t, left: R.left },
       blast: blast,
       emit: emit,
-      sources: [],
+      sources: src.slice(),
     };
   }
 
