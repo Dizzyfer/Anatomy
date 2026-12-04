@@ -1,0 +1,384 @@
+// Coal mine explosion core: pressure waves through the whole roadway network. No burning here (Task 7 adds it).
+//
+// Gas: ideal-gas air, gamma 1.4, R 287 J/kg K, ambient 101325 Pa and 288 K, no gravity (the 2.4 kPa hydrostatic head of a
+// 200 m shaft is left out so ambient at rest is an exact rest state). Quasi-1D Euler in each segment; the area is constant
+// within a segment, so there is no area source term. Conserved per cell (B.U, Float64Array): r = rho, m = rho*u (u
+// positive in the segment's a->b direction), e = E (total energy per m3), y = rho*Y for P.ns passive scalars (interleaved,
+// cell*ns + k).
+// Scalar 0 is loaded from ch4 (as given, a volume fraction) and is only carried with the air here; Task 7 gives it meaning.
+//
+// Fluxes: HLLC (Toro) with Davis wave speeds. HLLC rather than HLL because it keeps contact surfaces sharp, and the
+// burnt/unburnt boundary and the scalars of Task 7 ride on contacts. Scalars take the HLLC upwind side (the sign of S*).
+// Order: second order MUSCL-Hancock in primitive variables (rho, u, p, Y) with the van Leer limiter: one flux pass per
+// substep (cheap), sharp enough for 2 m cells. A cell drops to first order where its reconstructed rho or p would not stay
+// positive; cells at segment ends and beside a stopping are first order (junction and boundary fluxes use cell centres).
+// Time: B.step(dt) takes substeps at Courant number P.cfl (0.7) and lands exactly on dt.
+//
+// Junctions (where segments meet):
+// - Two segments of equal area (the x=400 joints): a plain interface between the two end cells, as inside a segment.
+// - Otherwise (the T-junctions at the cut-throughs, and the pit bottoms where the 6 m shafts meet the roadways): a small
+//   junction control volume (plenum) of V = sum over branches of area x cell length (about the real intersection volume,
+//   103 m3 at a T), holding rho, E and rho*Y, its air at rest (p_j = 0.4 E_j). Each branch end cell exchanges an HLLC flux
+//   with it through the branch area, against a ghost state with the plenum pressure p_j and the cell's own velocity
+//   (density and scalars from the cell when air flows into the junction, from the plenum when it flows out). That is the
+//   lumped junction of 1D duct networks: one pressure at the junction, mass and energy balanced by the plenum. Mass,
+//   energy and scalars pass through exactly (the same area-weighted flux leaves the cell and enters the plenum), so they
+//   are conserved to round-off; the momentum of air entering a junction is turned into heat and pressure there.
+//   (Riemann coupling to a plenum state at rest was tried first and halves the pressure an outgoing branch sees.)
+//   Linear check (tested): a weak pulse splits by area as acoustics says, 2 A1 / sum A into each other branch.
+// Boundaries:
+// - Face ends: reflecting walls (HLL mirror state: no mass or energy flux, wall pressure p + rho un^2 + (|un| + c) rho un).
+// - Winding shaft collar: open to atmosphere, a subsonic pressure boundary at 101325 Pa. Outflow: ghost = the cell's
+//   density, velocity and scalars at ambient pressure (the air leaves as a jet at ambient static pressure). Inflow: ghost =
+//   still ambient air (1.225 kg/m3, at rest, scalars 0), so air is drawn in from atmosphere at rest. (A ghost carrying the
+//   cell's velocity on inflow was tried first: it adds total pressure on every inflow and kept the mine sloshing.)
+// - Fan shaft collar: the explosion doors are a wall until the top cell first goes over P.doorsAt (5 kPa gauge, ours), then
+//   open like the winding collar until the next load. B.doorsOpen, B.doorsT (sim time they opened, or null).
+// - Stoppings (cut-throughs with stopping true): a wall across the middle of the cut-through, intact from load. Damage
+//   (Task 9) calls B.openStopping(segId) when one fails; it then stays open until the next load. P.stoppings false: none.
+// - P.collars "closed" (tests): both collars are walls and the doors never open.
+// Friction: wall friction from the same Atkinson factor as vent.js, k 0.012 N s2/m4 (ours, typical bolted coal roadway):
+// du/dt = -k (perim / area) u |u| / 1.2, applied semi-implicitly per substep. Energy is not removed, so the lost kinetic
+// energy heats the air (adiabatic walls; no heat loss to the rock). P.k 0 turns it off.
+//
+// API: makeBlast(NET, p?) -> B.
+// - B.load({ ch4, dustInc, dustLoad }) copies the fields (B.ch4, B.dustInc, B.dustLoad: arrays copied to Float32Array,
+//   numbers kept), resets the air to ambient at rest, peaks to 0, t to 0, doors shut, stoppings intact, active false.
+// - B.step(dt). B.p, B.u, B.rho, B.T, B.Y (Float32Array per cell, Y per cell*ns + k) are refreshed at the end of every
+//   step. B.pMax (peak gauge static pressure, Pa) and B.qMax (peak dynamic pressure 0.5 rho u^2, Pa) per cell since
+//   load, tracked every substep. B.t sim seconds since load; B.substeps substeps since load.
+// - B.pocket(cells, dp, T?): a still pocket at ambient + dp gauge and temperature T (default 288 K) in the given cells.
+//   Direct writes: change B.U.r/m/e/y (and B.U.jr/je/jy for junction plenums), then call B.sync().
+// - B.active: set true by pocket(), or by sync() when any cell has departed ambient at rest (by more than 1 Pa or
+//   0.01 m/s). Set false once every cell is within P.quietP (1 kPa, 1% of atmospheric) of ambient and slower than
+//   P.quietU (2 m/s, under the normal ventilation airspeed this solver does not carry) for P.quietT (1 s) of sim time
+//   (ours, all three). While inactive, step() only advances t. After a 100 kPa face pocket that takes about 30 s: the
+//   inbye loop (face stub + last 10 m of roadway = 20 m, the x=390 cut-through 40 m) has a trapped 4.3 Hz mode with
+//   pressure nodes at both x=390 junctions, so it cannot leak into the long roadways and only wall friction damps it.
+//   That is real 1D physics of this geometry; no damping is added for it, because made-up damping would also weaken the
+//   main blast wind.
+// - B.clone(): an independent deep copy that steps identically. B.mass(), B.energy(): totals over cells and junctions.
+// Every number marked "ours" is chosen for this figure, not taken from a test or a site.
+function makeBlast(NET, p) {
+  var o = p || {};
+  var segs = NET.segs, nodes = NET.nodes, n = NET.n;
+  var GAM = 1.4, RGAS = 287, G1 = GAM - 1;
+  var P = {
+    p0: 101325, T0: 288,
+    cfl: Math.min(0.8, o.cfl || 0.7),                   // Courant number of a substep (never above 0.8)
+    k: o.k === undefined ? 0.012 : o.k,                 // Atkinson friction factor, N s2/m4 (ours, as vent.js)
+    doorsAt: o.doorsAt || 5000,                         // explosion doors open at this gauge pressure, Pa (ours)
+    collars: o.collars || "open",
+    stoppings: o.stoppings === undefined ? true : !!o.stoppings,
+    ns: o.ns || 1,                                      // passive scalars carried with the air
+    quietP: o.quietP || 1000, quietU: o.quietU || 2, quietT: o.quietT || 1,   // when the field counts as relaxed (ours)
+    rhoMin: 1e-3, pMin: 100                             // floors, only reached if something has gone badly wrong
+  };
+  var ns = P.ns, p0 = P.p0, rho0 = p0 / (RGAS * P.T0), e0 = p0 / G1;
+  var j, k, g;
+
+  // ---- geometry per cell
+  var nseg = segs.length, sc0 = new Int32Array(nseg), sc1 = new Int32Array(nseg);
+  var idx = new Float64Array(n), vol = new Float64Array(n), fa = new Float64Array(n);
+  segs.forEach(function (s) {
+    var m = s.c1 - s.c0 + 1, d = s.len / m;
+    sc0[s.id] = s.c0; sc1[s.id] = s.c1;
+    for (var c = s.c0; c <= s.c1; c++) { idx[c] = 1 / d; vol[c] = s.area * d; fa[c] = P.k * s.perim / (1.2 * s.area); }
+  });
+  // stoppings: the interface in the middle of the cut-through (between cell stopIf and stopIf + 1)
+  var stopIf = new Int32Array(nseg).fill(-1);
+  segs.forEach(function (s) { if (s.stopping && s.c1 > s.c0) stopIf[s.id] = s.c0 + Math.floor((s.c1 - s.c0) / 2); });
+
+  // ---- junctions and boundaries
+  var dA = [], dB = [], dSA = [], dSB = [];                       // direct joints: end cells and their outward signs
+  var lc = [], ls = [], lj = [], lw = [];                         // plenum links: cell, outward sign, plenum, A/V
+  var bc = [], bs = [], bt = [];                                  // boundaries: cell, sign, type 0 wall / 1 open / 2 doors
+  var jV = [], jA = [], jNode = [];
+  nodes.forEach(function (nd) {
+    var ends = nd.segs.map(function (id) {
+      var s = segs[id], atB = s.b === nd.id;
+      return { s: s, cell: atB ? s.c1 : s.c0, sign: atB ? 1 : -1 };
+    });
+    if (ends.length === 1) {
+      var e1 = ends[0], type = 0;
+      if (nd.kind === "collar" && P.collars !== "closed") type = e1.s.kind === "shaftF" ? 2 : 1;
+      bc.push(e1.cell); bs.push(e1.sign); bt.push(type);
+    } else if (ends.length === 2 && Math.abs(ends[0].s.area - ends[1].s.area) < 1e-9) {
+      dA.push(ends[0].cell); dSA.push(ends[0].sign); dB.push(ends[1].cell); dSB.push(ends[1].sign);
+    } else if (ends.length >= 2) {
+      var J = jV.length, V = 0, A = 0;
+      ends.forEach(function (e) {
+        V += e.s.area * e.s.len / (e.s.c1 - e.s.c0 + 1); A += e.s.area;
+        lc.push(e.cell); ls.push(e.sign); lj.push(J); lw.push(e.s.area);
+      });
+      jV.push(V); jA.push(A); jNode.push(nd.id);
+    }
+  });
+  var nJ = jV.length, nD = dA.length, nL = lc.length, nB = bc.length;
+  for (k = 0; k < nL; k++) lw[k] /= jV[lj[k]];
+  var doorsCell = -1;
+  for (k = 0; k < nB; k++) if (bt[k] === 2) doorsCell = bc[k];
+  dA = Int32Array.from(dA); dB = Int32Array.from(dB); dSA = Float64Array.from(dSA); dSB = Float64Array.from(dSB);
+  lc = Int32Array.from(lc); ls = Float64Array.from(ls); lj = Int32Array.from(lj); lw = Float64Array.from(lw);
+  bc = Int32Array.from(bc); bs = Float64Array.from(bs); bt = Int32Array.from(bt);
+  jV = Float64Array.from(jV); jA = Float64Array.from(jA);
+
+  // ---- state (everything clone() copies lives in S)
+  var S = {
+    r: new Float64Array(n), m: new Float64Array(n), e: new Float64Array(n), y: new Float64Array(n * ns),
+    jr: new Float64Array(nJ), je: new Float64Array(nJ), jy: new Float64Array(nJ * ns),
+    wall: new Uint8Array(n), stopShut: new Uint8Array(nseg)
+  };
+  var r = S.r, m = S.m, e = S.e, y = S.y, jr = S.jr, je = S.je, jy = S.jy, wall = S.wall;
+  var B = {
+    P: P, U: S, n: n, junctions: jNode,
+    p: new Float32Array(n), u: new Float32Array(n), rho: new Float32Array(n), T: new Float32Array(n),
+    Y: new Float32Array(n * ns),
+    pMax: new Float32Array(n), qMax: new Float32Array(n),
+    t: 0, active: false, quiet: 0, doorsOpen: false, doorsT: null, substeps: 0,
+    ch4: null, dustInc: null, dustLoad: null
+  };
+  var VIEWS = ["p", "u", "rho", "T", "Y", "pMax", "qMax"];
+
+  // ---- scratch (no allocation per step)
+  var wr = new Float64Array(n), wu = new Float64Array(n), wp = new Float64Array(n), wy = new Float64Array(n * ns);
+  var Lr = new Float64Array(n), Lu = new Float64Array(n), Lp = new Float64Array(n), Ly = new Float64Array(n * ns);
+  var Rr = new Float64Array(n), Ru = new Float64Array(n), Rp = new Float64Array(n), Ry = new Float64Array(n * ns);
+  var qr = new Float64Array(nJ), qp = new Float64Array(nJ), qy = new Float64Array(nJ * ns);
+
+  // ---- HLLC flux; results in FM (mass), FP (momentum), FE (energy); FL true when the left state is upwind for scalars
+  var FM = 0, FP = 0, FE = 0, FL = true;
+  function hllc(rl, ul, pl, rr, ur, pr) {
+    var cl = Math.sqrt(GAM * pl / rl), cr = Math.sqrt(GAM * pr / rr);
+    var sl = Math.min(ul - cl, ur - cr), sr = Math.max(ul + cl, ur + cr);
+    var el, er, ml, mr, ss, f;
+    if (sl >= 0) { el = pl / G1 + 0.5 * rl * ul * ul; FM = rl * ul; FP = FM * ul + pl; FE = ul * (el + pl); FL = true; return; }
+    if (sr <= 0) { er = pr / G1 + 0.5 * rr * ur * ur; FM = rr * ur; FP = FM * ur + pr; FE = ur * (er + pr); FL = false; return; }
+    ml = rl * (sl - ul); mr = rr * (sr - ur);
+    ss = (pr - pl + ml * ul - mr * ur) / (ml - mr);
+    if (ss >= 0) {
+      el = pl / G1 + 0.5 * rl * ul * ul; f = ml / (sl - ss);
+      FM = rl * ul + sl * (f - rl);
+      FP = rl * ul * ul + pl + sl * (f * ss - rl * ul);
+      FE = ul * (el + pl) + sl * (f * (el / rl + (ss - ul) * (ss + pl / ml)) - el);
+      FL = true;
+    } else {
+      er = pr / G1 + 0.5 * rr * ur * ur; f = mr / (sr - ss);
+      FM = rr * ur + sr * (f - rr);
+      FP = rr * ur * ur + pr + sr * (f * ss - rr * ur);
+      FE = ur * (er + pr) + sr * (f * (er / rr + (ss - ur) * (ss + pr / mr)) - er);
+      FL = false;
+    }
+  }
+  // wall on the side of cell c with outward sign sg: momentum only (HLL with a mirror state)
+  function wallFlux(c, sg, kk, rc, uc, pc) {
+    var un = sg * uc, ps = pc + rc * un * (un + Math.abs(un) + Math.sqrt(GAM * pc / rc));
+    m[c] -= sg * kk * (ps > 0 ? ps : 0);
+  }
+  // apply the last flux to cell c: side -1 if c is the left (upstream-sign) state, +1 if right; sg its outward sign;
+  // ya/yo: the upwind scalar source array and offset
+  function apply(c, side, sg, kk, ya, yo) {
+    r[c] += side * kk * FM; m[c] -= sg * kk * FP; e[c] += side * kk * FE;
+    for (var q = 0; q < ns; q++) y[c * ns + q] += side * kk * FM * ya[yo + q];
+  }
+  var ZERO = new Float64Array(ns);
+
+  // primitives at the start of a substep; peaks; doors; returns the largest wave speed / cell length
+  function prim(track) {
+    var rate = 0, c, rc, uc, pc, a, q;
+    for (c = 0; c < n; c++) {
+      rc = r[c];
+      if (!(rc > P.rhoMin)) { rc = r[c] = P.rhoMin; }
+      uc = m[c] / rc; pc = G1 * (e[c] - 0.5 * m[c] * uc);
+      if (!(pc > P.pMin)) { pc = P.pMin; e[c] = pc / G1 + 0.5 * m[c] * uc; }
+      wr[c] = rc; wu[c] = uc; wp[c] = pc;
+      a = (Math.abs(uc) + Math.sqrt(GAM * pc / rc)) * idx[c]; if (a > rate) rate = a;
+      for (q = 0; q < ns; q++) wy[c * ns + q] = y[c * ns + q] / rc;
+      if (track) {
+        if (pc - p0 > B.pMax[c]) B.pMax[c] = pc - p0;
+        a = 0.5 * rc * uc * uc; if (a > B.qMax[c]) B.qMax[c] = a;
+      }
+    }
+    for (j = 0; j < nJ; j++) {
+      rc = jr[j];
+      if (!(rc > P.rhoMin)) { rc = jr[j] = P.rhoMin; }
+      pc = G1 * je[j];
+      if (!(pc > P.pMin)) { pc = P.pMin; je[j] = pc / G1; }
+      qr[j] = rc; qp[j] = pc;
+      a = Math.sqrt(GAM * pc / rc) * jA[j] / jV[j]; if (a > rate) rate = a;
+      for (q = 0; q < ns; q++) qy[j * ns + q] = jy[j * ns + q] / rc;
+    }
+    if (!B.doorsOpen && doorsCell >= 0 && wp[doorsCell] - p0 > P.doorsAt) { B.doorsOpen = true; B.doorsT = B.t; }
+    return rate;
+  }
+  function vl(a, b) { var q = a * b; return q > 0 ? 2 * q / (a + b) : 0; }
+
+  // MUSCL-Hancock face states (L = left face of the cell, R = right face), half a substep on
+  function faces(h) {
+    var s, c, c0, c1, q, kq, rc, uc, pc, dr, du, dp, hh, rh, uh, ph, a1, a2, a3, a4, dy, yh;
+    for (s = 0; s < nseg; s++) {
+      c0 = sc0[s]; c1 = sc1[s];
+      for (c = c0; c <= c1; c++) {
+        rc = wr[c]; uc = wu[c]; pc = wp[c];
+        if (c === c0 || c === c1 || wall[c - 1] || wall[c]) { first(c); continue; }
+        dr = vl(rc - wr[c - 1], wr[c + 1] - rc); du = vl(uc - wu[c - 1], wu[c + 1] - uc);
+        dp = vl(pc - wp[c - 1], wp[c + 1] - pc);
+        hh = 0.5 * h * idx[c];
+        rh = rc - hh * (uc * dr + rc * du); uh = uc - hh * (uc * du + dp / rc); ph = pc - hh * (GAM * pc * du + uc * dp);
+        a1 = rh - 0.5 * dr; a2 = rh + 0.5 * dr; a3 = ph - 0.5 * dp; a4 = ph + 0.5 * dp;
+        if (!(a1 > 0 && a2 > 0 && a3 > 0 && a4 > 0)) { first(c); continue; }
+        Lr[c] = a1; Rr[c] = a2; Lu[c] = uh - 0.5 * du; Ru[c] = uh + 0.5 * du; Lp[c] = a3; Rp[c] = a4;
+        for (q = 0; q < ns; q++) {
+          kq = c * ns + q; dy = vl(wy[kq] - wy[kq - ns], wy[kq + ns] - wy[kq]); yh = wy[kq] - hh * uc * dy;
+          Ly[kq] = yh - 0.5 * dy; Ry[kq] = yh + 0.5 * dy;
+        }
+      }
+    }
+  }
+  function first(c) {
+    Lr[c] = Rr[c] = wr[c]; Lu[c] = Ru[c] = wu[c]; Lp[c] = Rp[c] = wp[c];
+    for (var q = 0; q < ns; q++) Ly[c * ns + q] = Ry[c * ns + q] = wy[c * ns + q];
+  }
+
+  function sub(h) {
+    var s, c, c0, c1, q, kl, kr, yf, l, jj, kk, sg, un, w;
+    faces(h);
+    // interfaces inside segments
+    for (s = 0; s < nseg; s++) {
+      c0 = sc0[s]; c1 = sc1[s];
+      for (c = c0; c < c1; c++) {
+        kl = h * idx[c]; kr = h * idx[c + 1];
+        if (wall[c]) {                                    // an intact stopping
+          wallFlux(c, 1, kl, Rr[c], Ru[c], Rp[c]); wallFlux(c + 1, -1, kr, Lr[c + 1], Lu[c + 1], Lp[c + 1]); continue;
+        }
+        hllc(Rr[c], Ru[c], Rp[c], Lr[c + 1], Lu[c + 1], Lp[c + 1]);
+        r[c] -= kl * FM; m[c] -= kl * FP; e[c] -= kl * FE;
+        r[c + 1] += kr * FM; m[c + 1] += kr * FP; e[c + 1] += kr * FE;
+        for (q = 0; q < ns; q++) {
+          yf = FM * (FL ? Ry[c * ns + q] : Ly[(c + 1) * ns + q]);
+          y[c * ns + q] -= kl * yf; y[(c + 1) * ns + q] += kr * yf;
+        }
+      }
+    }
+    // equal-area joints: the end cells meet directly (direction from the A end to the B end)
+    for (l = 0; l < nD; l++) {
+      var ca = dA[l], cb = dB[l], sa = dSA[l], sb = dSB[l];
+      hllc(wr[ca], sa * wu[ca], wp[ca], wr[cb], -sb * wu[cb], wp[cb]);
+      apply(ca, -1, sa, h * idx[ca], wy, (FL ? ca : cb) * ns);
+      apply(cb, 1, sb, h * idx[cb], wy, (FL ? ca : cb) * ns);
+    }
+    // junction plenums: ghost = (cell or plenum density, the cell's velocity, plenum pressure)
+    for (l = 0; l < nL; l++) {
+      c = lc[l]; sg = ls[l]; jj = lj[l]; un = sg * wu[c];
+      var up = un >= 0;
+      hllc(wr[c], un, wp[c], up ? wr[c] : qr[jj], un, qp[jj]);
+      var ya = FL || up ? wy : qy, yo = FL || up ? c * ns : jj * ns;
+      apply(c, -1, sg, h * idx[c], ya, yo);
+      w = h * lw[l];
+      jr[jj] += w * FM; je[jj] += w * FE;
+      for (q = 0; q < ns; q++) jy[jj * ns + q] += w * FM * ya[yo + q];
+    }
+    // ends: walls, open collars, explosion doors
+    for (l = 0; l < nB; l++) {
+      c = bc[l]; sg = bs[l]; kk = h * idx[c];
+      if (bt[l] === 0 || (bt[l] === 2 && !B.doorsOpen)) { wallFlux(c, sg, kk, wr[c], wu[c], wp[c]); continue; }
+      un = sg * wu[c];
+      if (un >= 0) hllc(wr[c], un, wp[c], wr[c], un, p0); else hllc(wr[c], un, wp[c], rho0, 0, p0);
+      if (FL || un >= 0) apply(c, -1, sg, kk, wy, c * ns); else apply(c, -1, sg, kk, ZERO, 0);
+    }
+    // wall friction, semi-implicit; the kinetic energy it takes stays in e as heat
+    if (P.k > 0) for (c = 0; c < n; c++) { un = m[c] / r[c]; m[c] /= 1 + h * fa[c] * (un < 0 ? -un : un); }
+    B.substeps++;
+  }
+
+  function refresh() {
+    var c, q, rc, uc, pc, a;
+    for (c = 0; c < n; c++) {
+      rc = r[c]; uc = m[c] / rc; pc = G1 * (e[c] - 0.5 * m[c] * uc);
+      B.rho[c] = rc; B.u[c] = uc; B.p[c] = pc; B.T[c] = pc / (RGAS * rc);
+      for (q = 0; q < ns; q++) B.Y[c * ns + q] = y[c * ns + q] / rc;
+      if (pc - p0 > B.pMax[c]) B.pMax[c] = pc - p0;
+      a = 0.5 * rc * uc * uc; if (a > B.qMax[c]) B.qMax[c] = a;
+    }
+  }
+  function disturbed(dp, du) {
+    for (var c = 0; c < n; c++) if (Math.abs(B.p[c] - p0) > dp || Math.abs(B.u[c]) > du) return true;
+    return false;
+  }
+
+  B.step = function (dt) {
+    if (!(dt > 0)) return;
+    if (!B.active) { B.t += dt; return; }
+    var left = dt, h, rate, guard = 0;
+    while (left > 0 && guard++ < 1e6) {
+      rate = prim(true);
+      h = P.cfl / rate;
+      if (!(h < left)) h = left; else if (left - h < 0.25 * h) h = 0.5 * left;
+      sub(h);
+      B.t += h; left -= h;
+    }
+    refresh();
+    if (disturbed(P.quietP, P.quietU)) B.quiet = 0;
+    else { B.quiet += dt; if (B.quiet >= P.quietT) B.active = false; }
+  };
+
+  B.sync = function () {
+    refresh();
+    if (disturbed(1, 0.01)) { B.active = true; B.quiet = 0; }
+  };
+
+  function cp(v) { return v == null ? null : typeof v === "number" ? v : new Float32Array(v); }
+  B.load = function (f) {
+    f = f || {};
+    B.ch4 = cp(f.ch4); B.dustInc = cp(f.dustInc); B.dustLoad = cp(f.dustLoad);
+    r.fill(rho0); m.fill(0); e.fill(e0); y.fill(0);
+    jr.fill(rho0); je.fill(e0); jy.fill(0);
+    var ch = B.ch4 && B.ch4.length === n ? B.ch4 : null, l, cnt = new Float64Array(nJ);
+    if (ch) {
+      for (var c = 0; c < n; c++) y[c * ns] = rho0 * ch[c];
+      for (l = 0; l < nL; l++) { jy[lj[l] * ns] += rho0 * ch[lc[l]]; cnt[lj[l]]++; }
+      for (j = 0; j < nJ; j++) if (cnt[j] > 0) jy[j * ns] /= cnt[j];
+    }
+    wall.fill(0); S.stopShut.fill(0);
+    if (P.stoppings) for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) { wall[stopIf[g]] = 1; S.stopShut[g] = 1; }
+    B.pMax.fill(0); B.qMax.fill(0);
+    B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0;
+    refresh();
+  };
+
+  B.openStopping = function (id) {
+    if (stopIf[id] >= 0) { wall[stopIf[id]] = 0; S.stopShut[id] = 0; }
+  };
+
+  B.pocket = function (cells, dp, T) {
+    var pp = p0 + dp, rr = pp / (RGAS * (T || P.T0));
+    for (var a = 0; a < cells.length; a++) {
+      var c = cells[a];
+      for (var q = 0; q < ns; q++) y[c * ns + q] = rr * y[c * ns + q] / r[c];
+      r[c] = rr; m[c] = 0; e[c] = pp / G1;
+    }
+    refresh();
+    if (dp !== 0) { B.active = true; B.quiet = 0; }
+  };
+
+  function total(a, ja) {
+    var t = 0, c;
+    for (c = 0; c < n; c++) t += a[c] * vol[c];
+    for (c = 0; c < nJ; c++) t += ja[c] * jV[c];
+    return t;
+  }
+  B.mass = function () { return total(r, jr); };
+  B.energy = function () { return total(e, je); };
+
+  B.clone = function () {
+    var C = makeBlast(NET, o), key;
+    for (key in S) C.U[key].set(S[key]);
+    VIEWS.forEach(function (v) { C[v].set(B[v]); });
+    ["t", "active", "quiet", "doorsOpen", "doorsT", "substeps"].forEach(function (v) { C[v] = B[v]; });
+    C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
+    return C;
+  };
+
+  B.load({});
+  return B;
+}
