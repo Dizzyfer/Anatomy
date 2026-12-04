@@ -104,15 +104,16 @@ test("explosion doors: the event fires when blast.js opens them at 5 kPa, not be
 // the two runs the brief names, shared by the tests below (each about 10 s of CPU)
 let GAS = null, DUST = null;
 function fullRun(inc) {
-  const B = lit(inc), DM = makeDamage(NET); DM.reset();
-  let bad = null, nMax = 0, steps = 0, ms = 0;
+  const B = lit(inc), DM = makeDamage(NET); DM.reset({}, B);
+  let bad = null, nMax = 0, steps = 0, ms = 0, lidMax = 0, lidAt = [];
   const ev = run(B, DM, 8, 0.002, (b, d) => {
     steps++; nMax = Math.max(nMax, d.bodies.length);
+    if (b.doorsOpen) { lidMax = Math.max(lidMax, d.lid.a); if (Math.round(b.t * 500) % 250 === 0) lidAt.push(b.t.toFixed(1) + " s " + (d.lid.a * 180 / Math.PI).toFixed(0)); }
     if (bad) return;
     for (const x of d.bodies) { if (!finiteBody(x)) { bad = "not finite: " + JSON.stringify(x.p); break; } if (!d.inside(x.p, -0.02)) { bad = x.kind + "/" + x.shape + " outside at " + x.p.map((v) => v.toFixed(2)).join(","); break; } }
   });
   // what one update costs, debris and all, from a clone at 3 s (timed separately from the checks above)
-  return { B, DM, ev, bad, nMax, steps };
+  return { B, DM, ev, bad, nMax, steps, lidMax, lidAt };
 }
 const gasRun = () => GAS || (GAS = fullRun(0.85));
 const dustRun = () => DUST || (DUST = fullRun(0.5));
@@ -120,6 +121,7 @@ function summary(name, r) {
   const by = {}; for (const e of r.ev) { by[e.kind] = by[e.kind] || []; by[e.kind].push(e.t); }
   console.log("  " + name + ": " + Object.keys(by).map((k) => k + " x" + by[k].length + " from " + Math.min(...by[k]).toFixed(2) + " s").join(", ") + "; bodies " + r.DM.bodies.length + " (most " + r.nMax + ", cap " + r.DM.T.cap + ")");
   for (const m of ["miner", "shuttle", "drill"]) { const M = r.DM.mach[m]; console.log("    " + m + ": moved " + ((M.s - M.s0) * 1000).toFixed(1) + " mm, most force " + (M.fMax / 1e3).toFixed(0) + " kN = " + M.gMax.toFixed(2) + " of its weight"); }
+  console.log("    lid after the doors opened (deg): " + r.lidAt.join(", ") + "; most " + (r.lidMax * 180 / Math.PI).toFixed(0));
   console.log("    stoppings: " + r.DM.items.filter((i) => i.kind === "stopping").map((i) => "x" + i.x + (i.gone ? " gone at " + i.t.toFixed(3) + " s" : " standing")).join(", ") + "; lid " + (r.DM.lid.a * 180 / Math.PI).toFixed(0) + " deg; skip up " + r.DM.skip.dz.toFixed(2) + " m");
 }
 
@@ -128,6 +130,10 @@ test("a gas-only blast (stone dust 85%) leaves the outbye stoppings standing", {
   const st = r.DM.items.filter((i) => i.kind === "stopping");
   for (const i of st) if (i.x <= 200) assert.equal(i.gone, false, "x" + i.x + " stands");
   for (let k = 0; k < 3; k++) if (stopX(r.B, k) <= 200) assert.equal(r.B.U.stopShut[r.B.stopCells[k].seg], 1);
+  // the solver opened the fan collar: the lid is drawn open while the gas comes out under it (at least 20 deg, ours: clearly
+  // open on screen), lifted by the outflow, not balanced on the edge of its opening pressure
+  assert.ok(r.B.doorsOpen, "doors open in the solver");
+  assert.ok(r.lidMax >= 20 * Math.PI / 180, "lid open by " + (r.lidMax * 180 / Math.PI).toFixed(1) + " deg");
 });
 
 test("a full dust run (stone dust 50%) takes every stopping, throws the belt and flings the door lid open", { timeout: 300000 }, () => {
@@ -157,6 +163,7 @@ test("events fire once per item, and only where the solver's pressure or wind pa
       if (e.kind === "belt") assert.ok(e.q > r.DM.T.beltQ && r.B.qMax[e.cell] > r.DM.T.beltQ, key + " q " + e.q);
       if (e.kind === "brattice") assert.ok(e.q > r.DM.T.bratticeQ, key);
       if (e.kind === "stopping") assert.ok(e.dp > r.DM.T.stopP, key);
+      if (["miner", "shuttle", "drill"].includes(e.kind)) assert.ok(Math.abs(r.DM.mach[e.kind].s - r.DM.mach[e.kind].s0) >= r.DM.T.shoved, key + " moved under " + r.DM.T.shoved);
     }
     // items still standing never saw their threshold
     for (const it of r.DM.items) if (!it.gone && it.kind === "belt") assert.ok(it.cells.every((c) => r.B.qMax[c] <= r.DM.T.beltQ), "belt #" + it.id);
@@ -208,4 +215,31 @@ test("budget: DM.update on a full dust run at its busiest costs under 8 ms a 0.1
   for (let i = 0; i < 10; i++) { B.step(0.1); const t0 = performance.now(); DM.update(B); worst = Math.max(worst, performance.now() - t0); }
   console.log("  DM.update for 0.1 s of explosion with " + DM.bodies.length + " bodies: worst " + worst.toFixed(2) + " ms");
   assert.ok(worst < 8, "worst " + worst);
+});
+
+// the machines are moved every solver substep (B.watch), so how often DM looks does not change how far they go
+test("machine displacement agrees within 20% whether DM updates every 2 ms or every 100 ms (the page at x1)", { timeout: 300000 }, () => {
+  // B always stepped at 2 ms; DM looks every bStep x every ms. A third run steps B itself at 100 ms (the page's x1 frames)
+  const go = (h, every) => {
+    const B = lit(0.5), DM = makeDamage(NET); DM.reset({}, B);
+    let n = 0;
+    for (let t = 0; t < 4 - 1e-9; t += h) { B.step(h); if (++n % every === 0) DM.update(B); }
+    DM.update(B);
+    const o = {}; for (const m of ["miner", "shuttle", "drill"]) o[m] = { d: DM.mach[m].s - DM.mach[m].s0, imp: DM.mach[m].abs, g: DM.mach[m].gMax };
+    return o;
+  };
+  // imp here is the gross push, the time integral of |F| (the drill's net push nearly cancels)
+  const r2 = go(0.002, 1), r100 = go(0.002, 50), rB = go(0.1, 1);
+  const within = (a, b, f, floor) => Math.abs(a - b) <= Math.max(f * Math.max(Math.abs(a), Math.abs(b)), floor);
+  for (const m of ["miner", "shuttle", "drill"]) {
+    const a = r2[m], b = r100[m], c = rB[m];
+    console.log("  " + m + ": DM every 2 ms " + (a.d * 1000).toFixed(2) + " mm (impulse " + (a.imp / 1e3).toFixed(1) + " kN s, peak " + a.g.toFixed(2) + " of its weight); every 100 ms " + (b.d * 1000).toFixed(2) + " mm; B itself stepped at 100 ms " + (c.d * 1000).toFixed(2) + " mm (impulse " + (c.imp / 1e3).toFixed(1) + " kN s)");
+    // within 20%, or within 0.1 mm for a machine that barely stirs
+    assert.ok(within(a.d, b.d, 0.2, 1e-4), m + ": " + a.d + " vs " + b.d);
+    assert.ok(within(a.imp, b.imp, 0.2, 0), m + " impulse");
+    // stepped at 100 ms the solver itself gives a slightly different explosion (it is forced below its own CFL step at
+    // 2 ms): the push on each machine still agrees within 20%
+    assert.ok(within(a.imp, c.imp, 0.2, 0), m + " impulse, B at 100 ms: " + a.imp + " vs " + c.imp);
+  }
+  assert.ok(Math.abs(r2.drill.d) > 0.5e-3, "the drill rig does move: " + r2.drill.d);
 });

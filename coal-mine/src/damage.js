@@ -10,7 +10,8 @@
 //   them since load (B.stopMax, every substep) passes stopP 52 kPa: NIOSH RI 9676 (Weiss et al. 2008, Explosion effects
 //   on mine ventilation stoppings) measured a dry-stacked, coated solid concrete block stopping destroyed at a total
 //   explosion pressure of about 52 kPa (7.6 psi) at Lake Lynn (hollow-core block 25 to 36 kPa; wet-laid solid block
-//   172 kPa). On failure DM calls B.openStopping, so the gas flows through from then on, and the wall breaks into 60
+//   172 kPa). DM sets B.stopLimit to it, so the solver opens the stopping in the substep the difference passes it (and
+//   the gas flows through from then on, however often DM looks); DM then fires the event and the wall breaks into 60
 //   pieces (two 0.3 m leaves, each a 6 x 5 grid of chunks of blockwork with jittered cuts, ours; concrete 2000 kg/m3).
 // - Brattice (the curtain to the face): each of its 5 panels tears where the peak dynamic pressure 0.5 rho u^2 at its
 //   cell passes bratticeQ 1 kPa (ours: cloth on a wire), into 6 scraps. Only if the curtain is up.
@@ -23,15 +24,19 @@
 //   the pressure-gradient force, frontal area x (gauge pressure just outbye of it - just inbye of it), plus drag,
 //   Cd 1.0 (ours, a blunt body) x frontal area x the mean dynamic pressure 0.5 rho u |u| over the cells it covers, taken
 //   at the speed of the air through the gap round it, u / (1 - A / roadway area) (the usual blockage correction).
-//   It moves only when that beats sliding friction 0.6 x its weight, and then slides against it. Masses ours: miner
+//   It moves only when that beats sliding friction 0.6 x its weight, and then slides against it. The solver does this
+//   every substep (B.watch, B.slide), so it does not depend on how often DM looks. The event fires once it has slid
+//   shoved 50 mm (ours: what you would see as a shove); less than that is no event. Masses ours: miner
 //   60 t, shuttle car 25 t, drill rig 20 t (in the range of real machines of the kind); frontal areas from the drawn
 //   shapes: 6.5, 5.6, 6.0 m2. The wind in a roadway is level, so nothing lifts them: they do not fly (DM.mach[m].gMax
 //   says how close the largest force came to the weight). Machines do not collide with each other.
-// - Explosion doors: open when blast.js opens them (B.doorsOpen, 5 kPa gauge at the fan collar, ours). The lid then
-//   swings on its hinge: pushed by the gauge pressure plus dynamic pressure of the gas coming up the shaft over the
-//   shaft's area (centre 4.6 m from the hinge) times cos(angle) while it faces the jet, against its weight. Its mass is
-//   ours, set so its weight balances 5 kPa under it (14.4 t). It lands open on the fan drift roof (174 deg) or falls shut,
-//   restitution 0.25.
+// - Explosion doors: open when blast.js opens them (B.doorsOpen, 5 kPa gauge at the fan collar, ours: the fan's suction
+//   and the latch hold the lid down until then). From then on the lid swings on its hinge, lifted by the gas coming out
+//   under it: (gauge pressure + 0.5 rho u^2 of the outflow) over the shaft's area, at the shaft's centre 4.6 m from the
+//   hinge, times the share of the jet the tilted lid still covers (all of it up to 34 deg, none past 80 deg), against
+//   its weight. The lid is ours: 6 mm plate on a frame, 55 kg/m2, 4.7 t, so its weight equals 1.6 kPa under it. It
+//   hangs open while the gas comes out, falls back when it stops, or is flung right over onto the fan drift roof (174
+//   deg) if the jet throws it past upright; restitution 0.25.
 // - Fan housing: blown off its plinth once the peak gauge pressure at the fan shaft collar passes fanP 7 kPa (ours: a
 //   sheet-steel casing and evase, set above the 5 kPa that opens the doors, so the doors spare the fan in a small blast), in
 //   3 pieces (casing, bend and evase, motor) given a kick of that pressure x the fan's 21 m2 x 0.1 s (ours) / their mass
@@ -44,8 +49,8 @@
 // ours) and volume. Each substep: drag from the air at its point (B.u along the passage, B.rho), taken implicitly so
 // light pieces follow the air without blowing up; the pressure-gradient force (minus dp/ds x volume); gravity. It
 // collides with the roadway floor, walls and roof, the shaft walls, the face, standing stoppings, the surface and the
-// fan collar while the lid is shut, the edges of the drawn surface: restitution 0.25, Coulomb friction 0.6 (the
-// Hindenburg values). Pieces carried up
+// fan collar while the lid is shut, the edges of the drawn surface: restitution 0.25, Coulomb friction 0.6 (ours).
+// Pieces carried up
 // a shaft come out into the open air over the collar, where a jet (the collar's wind, spreading 1 m in 15 m and
 // slowing as its area grows, ours) carries them up until they fall back to the ground or down the shaft. Long pieces
 // (belt and frame, 6 m) stay lined up with the passage they are in (they cannot turn in a 5 m roadway) and only roll;
@@ -63,7 +68,7 @@ function makeDamage(NET, thr) {
     stopP: 52000, bratticeQ: 1000, beltQ: 10000, rollerQ: 3000, fanP: 7000, skipQ: 1000, doorsAt: 5000,
     mu: 0.6, rest: 0.25, g: 9.81, cd: 1.0,
     mass: { miner: 60000, shuttle: 25000, drill: 20000 }, area: { miner: 6.5, shuttle: 5.6, drill: 6.0 }, cap: 600,
-    skipKg: 10000, skipA: 3.6, fanKick: 0.1, concrete: 2000, cloth: 0.5, beltKgM: 20, frameKgM: 35, seed: 38
+    skipKg: 10000, skipA: 3.6, fanKick: 0.1, lidKgM2: 55, shoved: 0.05, concrete: 2000, cloth: 0.5, beltKgM: 20, frameKgM: 35, seed: 38
   };
   var key;
   for (key in o) T[key] = o[key];
@@ -256,7 +261,7 @@ function makeDamage(NET, thr) {
       c = laneCell(sh.cy, x < 0 ? 0 : x);
       var uL = Bf.u[c] * (1 - w), uS = Bf.u[sh.seg.c0] * w;
       AX = uL; AY = 0; AZ = uS; GX = dpds(c) * (1 - w); GY = 0; GZ = dpds(sh.seg.c0) * w; AR = Bf.rho[sh.seg.c0]; AC = sh.seg.c0;
-      DXa = 0; DYa = 0; DZa = 1;
+      DXa = 1; DYa = 0; DZa = 0;                       // long pieces stay level until they are above the roadway roof
       return;
     }
     for (k = 0; k < cuts.length; k++) {
@@ -339,7 +344,7 @@ function makeDamage(NET, thr) {
   }
 
   // ---- reset
-  DM.reset = function (place) {
+  DM.reset = function (place, B) {
     var pl = place || {};
     seed = T.seed; nextId = 0;
     DM.t = 0; DM.events = []; DM.bodies = []; DM.stopGone = {};
@@ -347,12 +352,14 @@ function makeDamage(NET, thr) {
     items.forEach(function (it) { it.gone = false; it.t = null; it.spawned = false; if (it.qSince !== undefined) it.qSince = 0; });
     ["miner", "shuttle", "drill"].forEach(function (m) {
       var s0 = pl[m] === undefined ? L.mach[m].s0 : pl[m];
-      DM.mach[m] = { s: s0, s0: s0, v: 0, fMax: 0, gMax: 0, moving: false };
+      DM.mach[m] = { s: s0, s0: s0, base: s0, v: 0, fMax: 0, gMax: 0, imp: 0, imp0: 0, abs: 0, abs0: 0 };
       byKind[m][0].cell = laneCell(L.mach[m].y, s0);
     });
     DM.lid = { a: 0, w: 0 }; DM.fan = { off: false };
     DM.skip = { z0: pl.skipZ === undefined ? L.skip.z : pl.skipZ, dz: 0, v: 0, sx: 0, sv: 0 };
+    DM.watching = null;
     rebuild();
+    if (B) attach(B);
   };
 
   // ---- the checks: each item fires once when the solver's own field at it passes its threshold
@@ -371,7 +378,9 @@ function makeDamage(NET, thr) {
       var si = B.stopCells.findIndex ? B.stopCells.findIndex(function (s) { return s.seg === it.seg; }) : -1;
       if (si < 0 || !(B.stopMax[si] > T.stopP)) continue;
       var dpNow = B.stopDp(si), sgn = dpNow !== 0 ? (dpNow > 0 ? 1 : -1) : 1, sc = B.stopCells[si];
-      out.push(ev(it, sgn > 0 ? sc.a : sc.b, B.stopMax[si], qNow(sc.a), B.t));
+      // the solver opened it in the substep the difference passed stopP (B.stopLimit); opening it here as well covers a
+      // solver without that limit
+      out.push(ev(it, sgn > 0 ? sc.a : sc.b, B.stopMax[si], qNow(sc.a), B.stopT && B.stopT[si] >= 0 ? B.stopT[si] : B.t));
       B.openStopping(it.seg); DM.stopGone[it.seg] = true; rebuild();
       spawn(it, spawnStopping(it, sgn * B.stopMax[si]));
     }
@@ -402,38 +411,47 @@ function makeDamage(NET, thr) {
   }
   function skipCell() { var z = DM.skip.z0 + DM.skip.dz + L.skip.h / 2; return z < SHW.z0 ? SHW.seg.c0 : segCell(SHW.seg, z - SHW.z0); }
 
-  // ---- machines: the force along the roadway, then sliding against friction
-  function machForce(m) {
-    var M = DM.mach[m], G = L.mach[m], A = T.area[m], back = M.s - G.back, front = M.s + G.front;
-    var cb = laneCell(G.y, back - 1), cf = laneCell(G.y, Math.min(X_FACE - 0.5, front + 1)), qs = 0, nq = 0, x, c;
-    for (x = back; x <= front + 1e-6; x += dx) { c = laneCell(G.y, x); qs += 0.5 * Bf.rho[c] * Bf.u[c] * Math.abs(Bf.u[c]); nq++; }
-    M.dpNow = Bf.p[cb] - Bf.p[cf]; M.qNow = qs / nq;
-    // drag on the air speeding up through the gap round it: u / (1 - A / roadway area)
-    var gap = 1 - A / (RW * RH);
-    return A * M.dpNow + T.cd * A * M.qNow / (gap * gap);
+  // ---- machines: the solver slides them every substep (B.watch / B.slide); DM tells it where they are and reads them back
+  var MACH = ["miner", "shuttle", "drill"];
+  function watchList() {
+    return MACH.map(function (m) {
+      var M = DM.mach[m], G = L.mach[m], A = T.area[m], back = M.s - G.back, front = M.s + G.front, cs = [], x, c;
+      for (x = back; x <= front + 1e-6; x += dx) { c = laneCell(G.y, x); if (cs.indexOf(c) < 0) cs.push(c); }
+      // the face stops the miner and the drill rig; the miner's tail stops the shuttle car; nothing goes past the shafts
+      var hi = m === "shuttle" ? DM.mach.miner.s - L.mach.miner.back - G.front - 0.3 - M.s : G.s0 - M.s;
+      return { back: laneCell(G.y, back - 1), front: laneCell(G.y, Math.min(X_FACE - 0.5, front + 1)), cells: cs, area: A, cd: T.cd,
+        gap: 1 - A / (RW * RH), mass: T.mass[m], mu: T.mu, lo: G.back + 0.5 - M.s, hi: Math.max(0, hi) };
+    });
   }
-  function machStep(m, F, h, out) {
-    var M = DM.mach[m], G = L.mach[m], mass = T.mass[m], fr = T.mu * mass * g, a, v0 = M.v;
-    if (Math.abs(F) > M.fMax) { M.fMax = Math.abs(F); M.gMax = M.fMax / (mass * g); }
-    if (M.v === 0 && Math.abs(F) <= fr) return;
-    if (!M.moving) { M.moving = true; var it = byKind[m][0]; if (!it.gone) out.push(ev(it, laneCell(G.y, M.s), M.dpNow, M.qNow, Bf.t)); }
-    a = (F - fr * (M.v !== 0 ? (M.v > 0 ? 1 : -1) : (F > 0 ? 1 : -1))) / mass;
-    M.v += a * h;
-    if (v0 !== 0 && M.v * v0 < 0) M.v = 0;
-    M.s += M.v * h;
-    // the face stops the miner and the drill rig; the miner's tail stops the shuttle car
-    var sMax = m === "shuttle" ? DM.mach.miner.s - L.mach.miner.back - G.front - 0.3 : G.s0, sMin = G.back + 0.5;
-    if (M.s > sMax) { M.s = sMax; M.v = 0; }
-    if (M.s < sMin) { M.s = sMin; M.v = 0; }
+  // (re)attach to B: the solver's slides start from zero, so what has slid so far is kept in M.base
+  function attach(B) {
+    MACH.forEach(function (m) { var M = DM.mach[m]; M.base = M.s; M.imp0 = M.imp; M.abs0 = M.abs; });
+    B.watch(watchList()); B.stopLimit = T.stopP; DM.watching = B;
+  }
+  function machRead(B, out) {
+    MACH.forEach(function (m, k) {
+      var M = DM.mach[m], it = byKind[m][0];
+      M.s = M.base + B.slide.x[k]; M.v = B.slide.v[k]; M.imp = M.imp0 + B.slide.imp[k]; M.abs = M.abs0 + B.slide.abs[k];
+      if (B.slide.fMax[k] > M.fMax) { M.fMax = B.slide.fMax[k]; M.gMax = M.fMax / (T.mass[m] * g); }
+      if (!it.gone && Math.abs(M.s - M.s0) >= T.shoved) {
+        var c = laneCell(L.mach[m].y, M.s);
+        out.push(ev(it, c, M.fMax / T.area[m], 0.5 * Bf.rho[c] * Bf.u[c] * Bf.u[c], Bf.t));
+      }
+    });
   }
 
   // ---- the lid on its hinge, and the skip on its rope
+  var LID_M = T.lidKgM2 * L.door.w * L.door.w, LID_I = LID_M * L.door.w * L.door.w / 3, SA = Math.PI * SHF.R * SHF.R;
+  DM.T.lidKg = LID_M;
+  // the share of the jet out of the collar the lid still covers, tilted by a: it reaches w cos(a) from the hinge, and the
+  // jet spans rc - R to rc + R
+  function cover(a) { var f = (L.door.w * Math.cos(a) - (L.door.rc - SHF.R)) / (2 * SHF.R); return f < 0 ? 0 : f > 1 ? 1 : f; }
   function lidStep(h) {
     if (!Bf.doorsOpen) return;
-    var D = L.door, m = T.doorsAt * Math.PI * SHF.R * SHF.R * D.rc / (g * D.w / 2), I = m * D.w * D.w / 3, c = SHF.seg.c1;
-    var a = DM.lid.a, push = Math.max(0, Bf.p[c] - P0) + (Bf.u[c] > 0 ? 0.5 * Bf.rho[c] * Bf.u[c] * Bf.u[c] : 0);
-    var tq = (a < Math.PI / 2 ? push * Math.PI * SHF.R * SHF.R * D.rc * Math.cos(a) : 0) - m * g * D.w / 2 * Math.cos(a);
-    DM.lid.w += tq / I * h; DM.lid.a += DM.lid.w * h;
+    var D = L.door, c = SHF.seg.c1, a = DM.lid.a;
+    var push = Math.max(0, Bf.p[c] - P0) + (Bf.u[c] > 0 ? 0.5 * Bf.rho[c] * Bf.u[c] * Bf.u[c] : 0);
+    var tq = push * SA * D.rc * cover(a) - LID_M * g * D.w / 2 * Math.cos(a);
+    DM.lid.w += tq / LID_I * h; DM.lid.a += DM.lid.w * h;
     if (DM.lid.a > Math.PI / 2) DM.lid.flung = true;
     if (DM.lid.a < 0) { DM.lid.a = 0; DM.lid.w = DM.lid.w < -0.05 ? -DM.lid.w * T.rest : 0; }
     if (DM.lid.a > D.aMax) { DM.lid.a = D.aMax; DM.lid.w = DM.lid.w > 0.05 ? -DM.lid.w * T.rest : 0; }
@@ -530,15 +548,16 @@ function makeDamage(NET, thr) {
   DM.update = function (B) {
     Bf = B;
     var out = [];
-    if (B.t < DM.t - 1e-9) DM.t = B.t;               // B was loaded again: the wreck stays, the clock follows
+    if (B.t < DM.t - 1e-9) { DM.t = B.t; DM.watching = null; }   // B was loaded again: the wreck stays, the clock follows
+    if (DM.watching !== B) attach(B);
     var dt = B.t - DM.t;
     checks(B, out);
+    machRead(B, out);
     if (dt > 0) {
-      var k, b, ns, h, s, m, F = {};
-      // machines, the lid and the skip in substeps of at most 5 ms
+      var k, b, ns, h, s;
+      // the lid and the skip in substeps of at most 5 ms (the machines move inside the solver)
       ns = Math.min(400, Math.max(1, Math.ceil(dt / 0.005))); h = dt / ns;
-      for (m in DM.mach) F[m] = machForce(m);
-      for (s = 0; s < ns; s++) { for (m in DM.mach) machStep(m, F[m], h, out); lidStep(h); skipStep(h); }
+      for (s = 0; s < ns; s++) { lidStep(h); skipStep(h); }
       // each piece in its own substeps: at most 10 ms, and short enough that it moves no more than 0.25 m in one
       // (the air it reads is B's at B.t throughout, so pieces do not need to step together)
       for (k = 0; k < DM.bodies.length; k++) {

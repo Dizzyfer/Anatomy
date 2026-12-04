@@ -106,7 +106,9 @@
 // - B.waveEnergy(): kinetic plus acoustic energy, sum of (0.5 rho u^2 + (p - p0)^2 / (2 gamma p0)) x volume, J.
 // - B.stopCells[k] = { seg, a, b }: the cells either side of stopping k (a on the segment's a side); B.stopDp(k) the
 //   pressure difference p[a] - p[b] now (Pa); B.stopMax[k] the largest |difference| at any substep since load or the last
-//   B.clearStopMax(). B.openStopping(segId) opens one (damage.js calls it when one fails) and works the flame distances
+//   B.clearStopMax(); B.stopLimit (Pa, set by damage.js, 0 = never): a stopping opens by itself in the substep the
+//   difference passes it, at B.stopT[k]. B.watch(list) / B.slide: sliding blocks (the machines) moved by the pressure and wind every substep
+//   (see watch() below). B.openStopping(segId) opens one (damage.js calls it when one fails) and works the flame distances
 //   out again from the first ignition, so a flame through it is measured the short way.
 // - B.clone(): an independent deep copy that steps identically. B.mass(), B.energy(): totals over cells and junctions.
 // - Burning: B.ignite(cell) lights a cell and returns true if something there burns (methane 4.4 to 17%, or lifted
@@ -319,7 +321,11 @@ function makeBlast(NET, p) {
       for (q = 0; q < ns; q++) qy[j * ns + q] = jy[j * ns + q] / rc;
     }
     if (!B.doorsOpen && doorsCell >= 0 && wp[doorsCell] - p0 > P.doorsAt) { B.doorsOpen = true; B.doorsT = B.t; }
-    if (track) for (q = 0; q < nSt; q++) { a = Math.abs(wp[stA[q]] - wp[stA[q] + 1]); if (a > B.stopMax[q]) B.stopMax[q] = a; }
+    if (track) for (q = 0; q < nSt; q++) {
+      a = Math.abs(wp[stA[q]] - wp[stA[q] + 1]); if (a > B.stopMax[q]) B.stopMax[q] = a;
+      // a stopping gives way in the substep the difference across it passes B.stopLimit (set by damage.js; 0 = never)
+      if (B.stopLimit > 0 && a > B.stopLimit && wall[stA[q]]) { B.stopT[q] = B.t; B.openStopping(B.stopCells[q].seg); }
+    }
     return rate;
   }
   function vl(a, b) { var q = a * b; return q > 0 ? 2 * q / (a + b) : 0; }
@@ -527,6 +533,7 @@ function makeBlast(NET, p) {
       rate = prim(true);
       h = P.cfl / rate;
       if (!(h < left)) h = left; else if (left - h < 0.25 * h) h = 0.5 * left;
+      if (nW) slide(h);
       sub(h);
       burning = react(h);
       B.t += h; left -= h;
@@ -638,6 +645,8 @@ function makeBlast(NET, p) {
     wall.fill(0); S.stopShut.fill(0);
     if (P.stoppings) for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) { wall[stopIf[g]] = 1; S.stopShut[g] = 1; }
     B.pMax.fill(0); B.qMax.fill(0); if (B.stopMax) B.stopMax.fill(0);
+    if (B.slide) for (var sk in B.slide) B.slide[sk].fill(0);
+    if (B.stopT) B.stopT.fill(-1);
     B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0; B.floors = 0;
     refresh();
   };
@@ -652,6 +661,45 @@ function makeBlast(NET, p) {
   B.stopMax = new Float32Array(B.stopCells.length);
   var stA = Int32Array.from(B.stopCells.map(function (q) { return q.a; })), nSt = stA.length;
   B.clearStopMax = function () { B.stopMax.fill(0); };
+  // B.stopLimit (Pa, 0 = never): a shut stopping opens by itself in the substep the difference across it passes this;
+  // B.stopT[k] the sim time it did (-1 not yet)
+  B.stopLimit = 0; B.stopT = new Float64Array(B.stopCells.length).fill(-1);
+
+  // sliding blocks for damage (Task 9: the machines). B.watch(list) takes one entry per block: { back, front: the cells just
+  // outbye and just inbye of it, cells: the cells it covers, area (m2), cd, gap (1 - area / roadway area), mass (kg), mu,
+  // lo, hi: how far it may slide either way (m) }. Every substep, from the state at its start, the force along the
+  // roadway is F = area (p[back] - p[front]) + cd area mean(0.5 rho u |u|) / gap^2, and the block slides against friction
+  // mu mass g (it starts only when |F| passes that). B.slide = { x (m from where it was watched), v (m/s), abs (time integral of |F|), imp (the time
+  // integral of F, N s), fMax (N) }, refreshed every substep, so the answer does not depend on how B is stepped. Zeroed
+  // by watch() and load(); copied by clone().
+  var WL = [], nW = 0;
+  B.slide = { x: new Float64Array(0), v: new Float64Array(0), imp: new Float64Array(0), abs: new Float64Array(0), fMax: new Float64Array(0) };
+  B.watch = function (list) {
+    WL = (list || []).map(function (w) {
+      return { back: w.back, front: w.front, cells: Int32Array.from(w.cells), area: w.area, cd: w.cd, g2: w.gap * w.gap, mass: w.mass,
+        fr: w.mu * w.mass * 9.81, lo: w.lo, hi: w.hi };
+    });
+    B.watchList = list || []; nW = WL.length;
+    B.slide = { x: new Float64Array(nW), v: new Float64Array(nW), imp: new Float64Array(nW), abs: new Float64Array(nW), fMax: new Float64Array(nW) };
+  };
+  function slide(h) {
+    var k, w, F, qs, i, c, a, v0, X = B.slide.x, V = B.slide.v;
+    for (k = 0; k < nW; k++) {
+      w = WL[k]; qs = 0;
+      for (i = 0; i < w.cells.length; i++) { c = w.cells[i]; qs += 0.5 * wr[c] * wu[c] * Math.abs(wu[c]); }
+      F = w.area * (wp[w.back] - wp[w.front]) + w.cd * w.area * qs / w.cells.length / w.g2;
+      B.slide.imp[k] += F * h; B.slide.abs[k] += Math.abs(F) * h;
+      if (Math.abs(F) > B.slide.fMax[k]) B.slide.fMax[k] = Math.abs(F);
+      if (V[k] === 0 && Math.abs(F) <= w.fr) continue;
+      v0 = V[k];
+      a = (F - w.fr * (v0 !== 0 ? (v0 > 0 ? 1 : -1) : (F > 0 ? 1 : -1))) / w.mass;
+      V[k] += a * h;
+      if (v0 !== 0 && V[k] * v0 < 0) V[k] = 0;
+      X[k] += V[k] * h;
+      if (X[k] > w.hi) { X[k] = w.hi; V[k] = 0; }
+      if (X[k] < w.lo) { X[k] = w.lo; V[k] = 0; }
+    }
+  }
 
   // a shot throws up the deposit over the shot zone: every cell within P.shotZone (6 m, ours) of cell c along the
   // roadway gets its whole deposit lifted into its air, still (whether it then burns is ignitable()'s call)
@@ -713,7 +761,8 @@ function makeBlast(NET, p) {
     var C = makeBlast(NET, o), key;
     for (key in S) C.U[key].set(S[key]);
     VIEWS.forEach(function (v) { C[v].set(B[v]); });
-    C.stopMax.set(B.stopMax);
+    C.stopMax.set(B.stopMax); C.stopT.set(B.stopT); C.stopLimit = B.stopLimit;
+    C.watch(B.watchList); for (key in B.slide) C.slide[key].set(B.slide[key]);
     SCAL.forEach(function (v) { C[v] = B[v]; });
     C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
     return C;

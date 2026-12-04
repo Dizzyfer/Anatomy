@@ -24,7 +24,7 @@ Not modelled: methane's lower density, the dust's own mass and heat capacity, gr
 
 ## What breaks
 
-Damage (`src/damage.js`) reads the pressure and wind the solver worked out at each item, and every broken thing comes apart into rigid pieces that the gas then carries: drag from the local wind and density, the pressure gradient, gravity, and collisions with the floor, walls, roof, shafts and the surface (restitution 0.25, friction 0.6). Nothing squashes. Real: a dry-stacked, coated solid concrete block stopping was destroyed at about 52 kPa (7.6 psi) in NIOSH's Lake Lynn tests (RI 9676, Weiss et al. 2008), so a stopping here fails once 52 kPa stands across it, and the gas goes through from then on. A 20 m methane blast with the stone dust at 85% leaves all three stoppings standing (about 40 to 45 kPa across them); a dust explosion at 50% blows out every one.
+Damage (`src/damage.js`) reads the pressure and wind the solver worked out at each item, and every broken thing comes apart into rigid pieces that the gas then carries: drag from the local wind and density, the pressure gradient, gravity, and collisions with the floor, walls, roof, shafts and the surface (restitution 0.25, friction 0.6). Nothing squashes. Real: a dry-stacked, coated solid concrete block stopping was destroyed at a total explosion pressure of about 52 kPa (7.6 psi) in NIOSH's Lake Lynn tests (Weiss et al. 2008, *Explosion Effects on Mine Ventilation Stoppings*, NIOSH RI 9676, https://stacks.cdc.gov/view/cdc/9710). That is the total pressure of a pulse lasting some time; here it is applied as the instantaneous peak difference across the stopping (the solver's, every substep), so a stopping fails in the moment 52 kPa stands across it, and the gas goes through from then on. A 20 m methane blast with the stone dust at 85% leaves all three stoppings standing (about 40 to 45 kPa across them); a dust explosion at 50% blows out every one.
 
 Ours, made up:
 
@@ -33,11 +33,13 @@ Ours, made up:
 | brattice tears | 0.5 ρ u² over 1 kPa |
 | belt and its structure thrown | 0.5 ρ u² over 10 kPa, in 12 m sections |
 | rollers lift out | once the belt over them has gone and 0.5 ρ u² passes 3 kPa |
-| machines | slide when the pressure difference across them times their frontal area, plus drag (Cd 1.0 at the speed through the gap round them), beats friction 0.6 × their weight; 60 t miner, 25 t shuttle car, 20 t drill rig. In the dead-end headings they move only millimetres |
-| explosion door lid | 14.4 t (its weight balances 5 kPa under it), swung by the pressure and the jet under it |
-| fan blown off its plinth | 7 kPa at the fan shaft collar |
+| machines | slide when the pressure difference across them times their frontal area, plus drag (Cd 1.0 at the speed through the gap round them), beats friction 0.6 × their weight, worked out every solver substep; 60 t miner, 25 t shuttle car, 20 t drill rig. "Shoved" once they have slid 50 mm. In the dead-end headings they move only millimetres, so they never count as shoved |
+| explosion door lid | 6 mm plate on a frame, 55 kg/m², 4.7 t (its weight equals 1.6 kPa under it); held down until the doors open at 5 kPa, then lifted by the gas coming out under it, as far as the tilted lid still covers the jet |
+| fan blown off its plinth | 7 kPa at the fan shaft collar. Chosen after seeing runs: the gas-only blast brings 5.4 kPa to the fan collar and the page's full dust run 9.8 kPa, and our first guess of 10 kPa missed the page run; 7 kPa is above the 5 kPa that opens the doors |
 | skip disturbed | 0.5 ρ u² over 1 kPa; 10 t, Cd 1.0 × 3.6 m² |
 | pieces | concrete 2000 kg/m³ in 0.3 m chunks; belt 20 kg/m; frame 35 kg/m; idler set 45 kg; brattice 0.5 kg/m²; at most 600 pieces (the whole mine is 557) |
+
+Not checked against anything real: every "ours" value above; that a stopping's strength under a short peak equals its strength under NIOSH's longer pulses; how far stopping blocks, belt and rollers are thrown in a real explosion; the drag of tumbling pieces; how far real machines are shoved; how real explosion doors open and close; the fan's strength; the skip's response to the shaft wind. The solver itself gives a slightly different explosion when it is stepped at 100 ms instead of 2 ms, and the machines' few millimetres of slide follow that (the push on them agrees within 10%).
 
 **[▶ Play with it](https://dizzyfer.github.io/Anatomy/coal-mine/)** · [light version](https://dizzyfer.github.io/Anatomy/coal-mine/light.html)
 

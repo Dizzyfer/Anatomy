@@ -361,3 +361,24 @@ test("B.stopMax[k]: the largest |pressure difference| across stopping k, every s
   assert.equal(B.stopMax[k], 0);
   B.load({}); assert.equal(B.stopMax[k], 0);
 });
+
+// sliding blocks (the machines, for damage.js): moved every substep, so the stepping does not matter; zeroed by load, cloned
+test("B.watch: a block in the roadway is pushed by the pressure every substep, the same at 4 ms and 100 ms steps", () => {
+  const go = (h) => {
+    const B = makeBlast(NET); B.load({});
+    const x0 = 300, cells = []; for (let x = x0 - 8; x <= x0; x += 2) cells.push(intakeAt(x));
+    B.watch([{ back: intakeAt(x0 - 9), front: intakeAt(x0 + 1), cells, area: 6, cd: 1, gap: 0.65, mass: 20000, mu: 0.6, lo: -5, hi: 5 }]);
+    const side = []; for (let x = x0 + 2; x <= x0 + 40; x += 2) side.push(intakeAt(x));
+    B.pocket(side, 100e3);                                         // pushes it outbye (towards -x)
+    for (let t = 0; t < 0.4 - 1e-9; t += h) B.step(h);
+    return B;
+  };
+  // 4 ms and 100 ms both let the solver take its own CFL substeps; forced below them (1 to 2 ms) the solver's own peak
+  // drops a few percent (200 against 214 kN here), and the slide, which is only the force beyond friction, more
+  const a = go(0.004), b = go(0.1);
+  console.log("  block pushed by a 100 kPa pocket: 4 ms steps " + (a.slide.x[0] * 1000).toFixed(1) + " mm, 100 ms steps " + (b.slide.x[0] * 1000).toFixed(1) + " mm; impulse " + (a.slide.imp[0] / 1e3).toFixed(1) + " / " + (b.slide.imp[0] / 1e3).toFixed(1) + " kN s; peak " + (a.slide.fMax[0] / 1e3).toFixed(0) + " kN");
+  assert.ok(a.slide.x[0] < -1e-3, "it slid outbye: " + a.slide.x[0]);
+  assert.ok(Math.abs(a.slide.x[0] - b.slide.x[0]) < 0.05 * Math.abs(a.slide.x[0]), "same either way");
+  const C = a.clone(); assert.equal(C.slide.x[0], a.slide.x[0]); assert.equal(C.watchList.length, 1);
+  a.load({}); assert.equal(a.slide.x[0], 0); assert.equal(a.slide.imp[0], 0);
+});
