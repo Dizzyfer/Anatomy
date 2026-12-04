@@ -200,7 +200,8 @@ test("each Look at button moves the camera there; double click goes back, but no
 
 test("hiding or moving a named group changes what is drawn there, and reset puts it back", { timeout: 400000 }, async () => {
   const { page, errs } = await open("index.html", 900, 700);
-  await page.evaluate(() => window.__fig.set({ look: "faces" })); await snap(page);
+  // the shift moves the machines every frame: hold it, at its start, so only this test moves the miner
+  await page.evaluate(() => { window.__fig.pause(true); window.__fig.reset(); window.__fig.set({ look: "faces" }); }); await snap(page);
   const home = await page.evaluate(() => window.__fig.parts.miner.home);
   const c = await toPage(page, [home[0] - 5, home[1], 1]), clip = { x: c[0] - 80, y: c[1] - 60, width: 160, height: 120 };
   const shot = () => page.screenshot({ clip });
@@ -229,6 +230,68 @@ test("loads at phone width (390 px) with its own home view, no errors, and draws
   assert.ok(v.tris < 60000);
   const share = await canvasShare(page);
   assert.ok(share > 0.05, "draws " + (share * 100).toFixed(1) + "%");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+// ---- the shift on the page (Task 3) ----
+const opsNow = (page) => page.evaluate(() => { const r = window.__fig.ops(); return { t: r.t, tonnes: r.tonnes, miner: r.miner.s, shuttle: r.shuttle.s, lumps: r.belt.parcels.length }; });
+
+test("the shift runs on the page: an hour fast-forwarded brings coal up, the readout counts it, the machines sit where OPS says", { timeout: 120000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const info = await page.evaluate(() => {
+    const F = window.__fig; F.pause(true); F.reset();
+    const t0 = F.ops().tonnes, t1 = F.ff(3600), r = F.ops(), g = F.parts, sk = g.skip.items.skip, cw = g.skip.items.cw;
+    return { t0, t1, minerX: g.miner.m[9], minerS: r.miner.s, shuttleX: g.shuttle.m[9], shuttleS: r.shuttle.s, skipZ: sk.m[11], skipWant: sk.home[2] + r.skip.h, cwZ: cw.m[11], cwWant: cw.home[2] - r.skip.h,
+      drillX: g.drill.m[9], drillS: r.drill.s, read: document.querySelector("[data-readout]").textContent, stats: document.querySelector("#shift").textContent, emit: Array.isArray(r.emit) && Array.isArray(r.sources) };
+  });
+  assert.equal(info.t0, 0, "reset starts the count at nothing");
+  assert.ok(info.t1 > 0, "tonnes out after an hour: " + info.t1);
+  assert.equal(info.minerX, info.minerS); assert.equal(info.shuttleX, info.shuttleS);
+  assert.ok(Math.abs(info.skipZ - info.skipWant) < 1e-9 && Math.abs(info.cwZ - info.cwWant) < 1e-9, "skip and counterweight where OPS has them");
+  assert.ok(Math.abs(info.drillX - info.drillS) <= 0.3 + 1e-9, "drill rig at OPS's place (give or take its feed)");
+  assert.ok(info.read.startsWith(info.t1 + " t out"), "readout: " + info.read);
+  assert.match(info.stats, /^Miner /); assert.ok(info.emit);
+  // ten hours: more than a thousand tonnes, written the Australian way
+  const big = await page.evaluate(() => { window.__fig.ff(36000); return { t: window.__fig.ops().tonnes, read: document.querySelector("[data-readout]").textContent }; });
+  assert.ok(big.t >= 1000, "ten hours: " + big.t);
+  assert.ok(big.read.startsWith(new Intl.NumberFormat("en-AU").format(big.t) + " t out") && big.read.includes(","), "en-AU thousands: " + big.read);
+  // reset brings the count and the machines home
+  const back = await page.evaluate(() => { const F = window.__fig; F.reset(); return { t: F.ops().tonnes, x: F.parts.miner.m[9], home: F.parts.miner.home[0], read: document.querySelector("[data-readout]").textContent }; });
+  assert.equal(back.t, 0); assert.equal(back.x, back.home); assert.ok(back.read.startsWith("0 t out"), back.read);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the mine runs by itself in real time, and the time-speed button (and T) step it x1, x10, x100", { timeout: 120000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  // sim seconds per real second over a short wait
+  const rate = async () => { const a = await page.evaluate(() => [window.__fig.ops().t, performance.now()]); await page.waitForTimeout(1500); const b = await page.evaluate(() => [window.__fig.ops().t, performance.now()]); return (b[0] - a[0]) / ((b[1] - a[1]) / 1000); };
+  const a = await opsNow(page);
+  const r1 = await rate();
+  const b = await opsNow(page);
+  assert.ok(b.t > a.t, "sim time runs on its own");
+  assert.ok(b.miner !== a.miner || b.shuttle !== a.shuttle, "and the machines move");
+  assert.equal(await page.textContent("#speed"), "x1time speed (T)");
+  await page.click("#speed");
+  assert.equal(await page.evaluate(() => window.__fig.speed()), 10);
+  assert.match(await page.textContent("#speed"), /^x10/);
+  const r10 = await rate();
+  await page.click("#speed");
+  assert.equal(await page.evaluate(() => window.__fig.speed()), 100);
+  const r100 = await rate();
+  console.log("# sim seconds per second: x1 " + r1.toFixed(2) + ", x10 " + r10.toFixed(2) + ", x100 " + r100.toFixed(2));
+  // each frame advances at most 0.1 s of real time, so a slow software renderer (swiftshader here: frames of about half a second)
+  // runs every speed slower than the wall clock by the same factor; the ratios between speeds are what the button sets
+  assert.ok(r1 > 0.02 && r1 <= 1.05, "x1 runs at most real time: " + r1);
+  assert.ok(r10 / r1 > 6 && r10 / r1 < 14, "x10 is about ten times x1: " + r10 / r1);
+  assert.ok(r100 / r10 > 6 && r100 / r10 < 14, "x100 is about ten times x10: " + r100 / r10);
+  assert.match(await page.textContent("[data-readout]"), /x100$/);
+  await page.keyboard.press("t");
+  assert.equal(await page.evaluate(() => window.__fig.speed()), 1, "T goes round to x1");
+  await page.keyboard.press("T");
+  assert.equal(await page.evaluate(() => window.__fig.speed()), 10);
+  assert.ok((await page.evaluate(() => window.__fig.E.triCount)) < 60000, "under the triangle budget with coal on the belt");
   assert.deepEqual(errs, []);
   await page.close();
 });

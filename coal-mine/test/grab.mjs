@@ -1,6 +1,9 @@
 // Frame grabs of the built page, for looking at. Serves the repo over http, opens the page in Chrome (swiftshader) and saves PNGs.
 // node coal-mine/test/grab.mjs <outdir> [name:file:width:height:setJSON ...]
 // e.g. section:index.html:1280:900:{}  faces:index.html:1280:900:{"look":"faces"}
+// The shift: "ff" fast-forwards that many sim seconds and pauses it there (so the frame is a known moment), "speed" sets the
+// time speed index, "run" lets it run on for that many ms of real time first, and "steps" takes more frames, fast-forwarding
+// that many sim seconds before each (saved as name-1.png, name-2.png ...) to show motion.
 import { readFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -28,11 +31,20 @@ for (const spec of shots) {
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto(base + file, { waitUntil: "load" });
   await page.waitForFunction(() => window.__fig && window.__fig.E.triCount > 0, null, { timeout: 30000 });
+  if (set.ff !== undefined) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.reset(); F.ff(o.ff); }, set);
+  if (set.speed !== undefined) await page.evaluate((o) => window.__fig.setSpeed(o.speed), set);
   if (Object.keys(set).length) await page.evaluate((o) => window.__fig.set(o), set);
   await page.waitForFunction(() => { const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0]; return Math.abs(v.zoom - g.zoom) < 0.01 && Math.abs(v.az - g.az) < 0.1 && Math.abs(v.el - g.el) < 0.1 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.1; }, null, { timeout: 120000, polling: 250 });
   await page.waitForTimeout(1200);
-  const info = await page.evaluate(() => ({ tris: Math.round(window.__fig.E.triCount), zoom: window.__fig.E.view.zoom.toFixed(2), ms: window.__fig.E.ms.toFixed(1) }));
+  const info = await page.evaluate(() => { const F = window.__fig, r = F.ops && F.ops(); return { tris: Math.round(F.E.triCount), zoom: F.E.view.zoom.toFixed(2), ms: F.E.ms.toFixed(1), cpu: F.E.cpu.toFixed(1), t: r && Math.round(r.t), tonnes: r && r.tonnes, miner: r && r.miner.state, skip: r && r.skip.phase, lumps: r && r.belt.parcels.length }; });
+  if (set.run) { await page.evaluate(() => window.__fig.pause(false)); await page.waitForTimeout(set.run); }
+  const drawn = () => page.evaluate(() => new Promise((ok) => { window.__fig.S.dirty = true; const go = () => (window.__fig.S.dirty ? requestAnimationFrame(go) : requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 300)))); go(); }));
+  await drawn();
   await page.locator(".mk-stage").screenshot({ path: join(out, name + ".png") });
+  for (let i = 0; i < (set.steps || []).length; i++) {
+    await page.evaluate((d) => window.__fig.ff(d), set.steps[i]); await drawn();
+    await page.locator(".mk-stage").screenshot({ path: join(out, name + "-" + (i + 1) + ".png") });
+  }
   if (set.full) await page.screenshot({ path: join(out, name + "-page.png"), fullPage: true });
   console.log(name, JSON.stringify(info), errs.length ? "ERRORS " + errs.join(" | ") : "no errors");
   await page.close();

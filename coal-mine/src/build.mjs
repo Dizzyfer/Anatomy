@@ -9,6 +9,7 @@ const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 1200, H = 720;
 // the physics files are plain scripts, pasted into the page as they are (and loaded the same way by the tests)
 const NET_JS = readFileSync(join(HERE, "net.js"), "utf8");
+const OPS_JS = readFileSync(join(HERE, "ops.js"), "utf8");
 
 const TXT = {
   start: "A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.",
@@ -42,6 +43,7 @@ const LIVE = `
 ${engineScript()}
 const D = __DATA__;
 ${NET_JS}
+${OPS_JS}
 const stage = document.querySelector(".mk-stage");
 const storyEl = document.querySelector("#shot");
 const sceneG = stage.querySelector('[data-part="scene"]');
@@ -88,7 +90,7 @@ const COL = {
   clay: "#5b5751", silt: "#6f6a60", sand: "#b39a73", sand2: "#a58c6b", mud: "#6a655d", weath: "#8a6f53", soil: "#5d4a37", grass: "#59663d", hard: "#8b867b",
   conc: "#8f8c85", concD: "#77746e", steel: "#6f767b", steelD: "#44494d", galv: "#a0a6aa", rubber: "#1b1b1d",
   yellow: "#d9a62e", yellowD: "#a97f21", blue: "#3f74a3", blueD: "#2c5272", green: "#64824a", greenD: "#465c35", orange: "#e2732a", orangeD: "#b0561d",
-  oxide: "#a3462f", brick: "#93684c", roofD: "#4d4f52", curtain: "#e9dc9a", glass: "#9cc7d8",
+  oxide: "#a3462f", brick: "#93684c", roofD: "#4d4f52", curtain: "#e9dc9a", glass: "#9cc7d8", coal: "#3d3a37",
 };
 
 // ---- merged geometry: one tris part holds many little boxes and quads (bolts, mesh, stands), so the phone draws a few big meshes
@@ -350,9 +352,36 @@ function bratticeParts() {
   return o;
 }
 
+// ---- coal on the move: lumps for the belt (a few shapes, shared by every parcel of coal the belt carries), and heaps for the
+// shuttle car and the feeder's hopper, raised as they fill. Lumps are a shade lighter and glossier than the black belt so they read.
+function rng(seed) { let a = seed >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+// an irregular lump: an octahedron with each of its six points pulled in or out, a little flattened
+function lump(o, c, r, rnd) {
+  const D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((d) => { const k = r * (0.7 + rnd() * 0.6); return [c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k * 0.7]; });
+  for (const f of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) o.push([D[f[0]], D[f[1]], D[f[2]]]);
+}
+// one parcel of coal on the belt: 1.5 m of it (OPS.P.parcel), sitting in the trough (flat 0.44 m wide, sides rising at about 35 degrees)
+const LUMP_N = 6, COAL_Z = 1.05 + 0.17;
+const LUMPS = [];
+for (let k = 0; k < LUMP_N; k++) LUMPS.push(() => {
+  const rnd = rng(17 + k * 31), o = [], n = 4 + Math.floor(rnd() * 3);
+  for (let i = 0; i < n; i++) { const r = 0.09 + rnd() * 0.11, y = (rnd() - 0.5) * 0.5; lump(o, [((i + 0.5) / n) * 1.4 - 0.7 + (rnd() - 0.5) * 0.15, y, Math.max(0, Math.abs(y) - 0.22) * 0.7 + r * 0.45], r, rnd); }
+  return [tris(o, COL.coal, { mat: "satin" })];
+});
+// a heap: a slab of coal (top at z = 0, the rest hides in the machine's body when it is low) with lumps on top
+function heapParts(x0, x1, hw, seed) {
+  const rnd = rng(seed), o = [], out = [box(x0, x1, -hw, hw, -0.6, 0, COL.coal, { mat: "satin", bevel: 0 })];
+  for (let i = 0; i < 26; i++) lump(o, [x0 + 0.3 + rnd() * (x1 - x0 - 0.6), (rnd() - 0.5) * (2 * hw - 0.5), 0.02], 0.14 + rnd() * 0.14, rnd);
+  out.push(tris(o, COL.coal, { mat: "satin" }));
+  return out;
+}
+
 // ---- the winding shaft: skip and counterweight in their compartments; the skip loads at the bottom of the sump
 const SKIP = { x: 0.8, y: -1.1, w: [1.8, 2.0], h: 8.5, z: SUMP + 0.4 };
-const CW = { x: 0.8, y: 1.55, w: [1.0, 1.3], h: 5, z: TOP + 4 };
+// the skip tips with its floor at SKIP_TOP, in the headframe; the counterweight hangs there while the skip loads and goes down
+// to where the skip loads while the skip is at the top, so both travel SKIP_TOP - SKIP.z
+const SKIP_TOP = TOP + 3, TRAVEL = SKIP_TOP - SKIP.z;
+const CW = { x: 0.8, y: 1.55, w: [1.0, 1.3], h: 5, z: SKIP_TOP };
 function skipParts() {
   const a = SKIP.w[0] / 2, b = SKIP.w[1] / 2;
   return [box(-a, a, -b, b, 0, SKIP.h, COL.galv, { mat: "steel" }), box(-a - 0.05, a + 0.05, -b - 0.05, b + 0.05, 0.3, 1.2, COL.steelD, { mat: "steel" }),
@@ -407,19 +436,19 @@ function doorParts() {
 }
 
 // ---- the winding ropes, from the sheaves down to the skip and counterweight and back to the winder: drawn to wherever those are
-function ropeParts(zSkip, zCw) {
-  const r = 0.05, o = { seg: 4, mat: "steel" }, out = [];
-  for (const [y, zt] of [[SKIP.y, zSkip + SKIP.h + 0.8], [CW.y, zCw + CW.h + 0.5]]) {
-    out.push(tube([[SW[0] + SKIP.x, SW[1] + y, SHEAVE.z], [SW[0] + SKIP.x, SW[1] + y, zt]], r, COL.steelD, o));
-    out.push(tube([[SHEAVE.x - 0.4, SW[1] + y, SHEAVE.z + SHEAVE.r - 0.05], [SW[0] - 22, SW[1] + y * 0.6, TOP + 6.4]], r, COL.steelD, o));
-  }
-  return out;
+// (the falls are a rope 1 m long from z = 0 to 1, stretched in z by the matrix: its sides keep their normals, so it shades right)
+const ROPE_R = 0.05, ROPE_O = { seg: 4, mat: "steel" };
+function ropeRuns() { return [SKIP.y, CW.y].map((y) => tube([[SHEAVE.x - 0.4, SW[1] + y, SHEAVE.z + SHEAVE.r - 0.05], [SW[0] - 22, SW[1] + y * 0.6, TOP + 6.4]], ROPE_R, COL.steelD, ROPE_O)); }
+function ropeFall() { return [tube([[0, 0, 0], [0, 0, 1]], ROPE_R, COL.steelD, ROPE_O)]; }
+function ropeObjects(out, zSkip, zCw) {
+  out.push({ cache: "ropes", rev: 0, parts: ropeRuns });
+  for (const [y, zt] of [[SKIP.y, zSkip + SKIP.h + 0.8], [CW.y, zCw + CW.h + 0.5]]) out.push({ cache: "rope.fall", rev: 0, parts: ropeFall, m: [1, 0, 0, 0, 1, 0, 0, 0, SHEAVE.z - zt, SW[0] + SKIP.x, SW[1] + y, zt] });
 }
 
 group("belt", null, [{ key: "belt", parts: beltParts }]);
 group("miner", MINER.home, [{ key: "body", parts: minerBody }, { key: "drum", parts: minerDrum, axis: { c: MINER.drum, dir: [0, 1, 0] } }]);
-group("shuttle", SHUTTLE.home, [{ key: "car", parts: shuttleParts }]);
-group("feeder", FEEDER.home, [{ key: "feeder", parts: feederParts }]);
+group("shuttle", SHUTTLE.home, [{ key: "car", parts: shuttleParts }, { key: "heap", parts: () => heapParts(-4.0, 4.2, 1.05, 5), hidden: true }]);
+group("feeder", FEEDER.home, [{ key: "feeder", parts: feederParts }, { key: "heap", parts: () => heapParts(3.3, 9.1, 1.38, 9), hidden: true }]);
 group("drill", DRILL.home, [{ key: "rig", parts: drillParts }]);
 group("stoppings", null, XCUTS.filter((c) => c.stopping).map((c) => ({ key: "x" + Math.round(c.x), x: c.x, parts: () => stoppingParts(c.x) })));
 group("brattice", null, [{ key: "curtain", parts: bratticeParts }]);
@@ -432,14 +461,101 @@ const skipItems = GROUPS.skip.items;
 const placeSkip = () => { for (const key in skipItems) { const it = skipItems[key]; it.m = mT(it.home[0], it.home[1], it.home[2]); } };
 placeSkip();
 
-// ===================== state, drawing =====================
 const S = { t: 0, dirty: true, look: "section", marks: [] };
+
+// ===================== the shift: OPS (ops.js) runs the mine; place() moves the machines to where it says =====================
+// Every frame only group and item matrices change: every mesh is built once and cached (the belt's coal shares six lump shapes,
+// the rope falls are one cached rope stretched by a matrix), and the scene is redrawn at most about 30 times a second.
+const SWITCHES = defaultSwitches();
+const gasAt = () => 0;                 // no methane yet: the gas model comes later, so the monitor never trips on the page
+const OPS = makeOps(NET, {
+  minerHome: MINER.home[0],            // the front of the drum between cuts
+  tail: 12.4 - 1.5 + 4.4,              // drum front to the shuttle's middle while it loads: 1.5 m under the miner's tail boom
+  tipX: FEEDER.home[0] + 10 + 4.4,     // the shuttle's outbye end over the feeder's ramp while it tips
+  tailX: X_TAIL, headX: X_HEAD, travel: TRAVEL, rigHome: DRILL.home[0],
+});
+const SPEEDS = [1, 10, 100];
+const DRUM_W = 50 / 60 * TAU;          // cutter drum at 50 rpm (ours)
+const RIG_FEED = 0.3, RIG_T = 6;       // while drilling the rig rocks in and out 0.3 m every 6 s, so you can see it working (ours)
+const run = { R: null, speed: 0, paused: false, drum: 0, rig: 0, last: 0, drawn: 0, read: 0, text: "", stats: "" };
+run.R = OPS.step(0, SWITCHES, gasAt);
+// how fast the drawn motion goes: real time at x1; at x10 and x100 the drum and rig go no faster than twice real time
+const visDt = (wall, sim) => Math.min(sim, wall * 2);
+function heap(it, t, z0, dz) { it.hidden = t < 0.05; if (!it.hidden) it.m = mT(0, 0, z0 + dz * Math.min(1, t / 12)); }
+function place(r, wall, sim) {
+  const g = GROUPS;
+  g.miner.m = mT(r.miner.s, MINER.home[1], MINER.home[2]);
+  if (r.cutting) run.drum += visDt(wall, sim) * DRUM_W;
+  const dr = g.miner.items.drum, c = dr.axis.c;
+  dr.m = mMul(mT(c[0], c[1], c[2]), mMul(mRy(run.drum), mT(-c[0], -c[1], -c[2])));
+  g.shuttle.m = mT(r.shuttle.s, SHUTTLE.home[1], SHUTTLE.home[2]);
+  heap(g.shuttle.items.heap, r.shuttle.load, 1.05, 0.5);
+  heap(g.feeder.items.heap, r.feeder.bin, 0.85, 0.45);
+  let feed = 0;
+  if (r.drill.phase === "drill") { run.rig += visDt(wall, sim); feed = -RIG_FEED / 2 * (1 - Math.cos(run.rig * TAU / RIG_T)); }
+  g.drill.m = mT(r.drill.s + feed, DRILL.home[1], DRILL.home[2]);
+  const sk = skipItems.skip, cw = skipItems.cw;
+  sk.m = mT(sk.home[0], sk.home[1], sk.home[2] + r.skip.h);
+  cw.m = mT(cw.home[0], cw.home[1], cw.home[2] - r.skip.h);
+  S.t = r.t;
+}
+// the coal on the belt, one cached lump shape per parcel, placed where OPS has it
+function coalObjects(out) {
+  if (GROUPS.belt.hidden) return;
+  for (const q of run.R.belt.parcels) { const k = q.id % LUMP_N; out.push({ cache: "lump" + k, rev: 0, m: [1, 0, 0, 0, 1, 0, 0, 0, 1, q.x, BELT_Y, COAL_Z], parts: LUMPS[k] }); }
+}
+// ---- what the readout and the shift row say
+const MINER_SAYS = { cut: "cutting", wait: "waiting for the shuttle car", tram: "tramming back", bolt: "bolting the roof", gas: "stopped by the gas monitor" };
+const MINER_SHORT = { cut: "cutting", wait: "waiting for shuttle", tram: "tramming", bolt: "bolting", gas: "stopped by gas monitor" };
+const BLAST_SAYS = { drill: "drilling", charge: "charging the holes", clear: "loading out the shot coal" };
+const SKIP_SAYS = { wait: "at the bottom, waiting for coal", load: "loading", up: "winding up", dump: "tipping at the top", down: "going back down" };
+const AU = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
+const readEl = document.querySelector("[data-readout]"), statsEl = document.querySelector("#shift"), speedBtn = document.querySelector("#speed");
+function readout(force) {
+  const r = run.R, txt = AU.format(Math.floor(r.tonnes)) + " t out · " + MINER_SHORT[r.miner.state] + " · x" + SPEEDS[run.speed];
+  if (force || txt !== run.text) { run.text = txt; if (readEl) readEl.textContent = txt; }
+  const st = "Miner " + MINER_SAYS[r.miner.state] + ", " + AU.format(r.metres) + " m cut. Blast face " + BLAST_SAYS[r.drill.phase] + ", " + AU.format(r.blasts) + " shots. Skip " + SKIP_SAYS[r.skip.phase] + ".";
+  if (force || st !== run.stats) { run.stats = st; if (statsEl) statsEl.textContent = st; }
+}
+function setSpeed(i) {
+  run.speed = ((i % SPEEDS.length) + SPEEDS.length) % SPEEDS.length;
+  if (speedBtn) { speedBtn.firstChild.textContent = "x" + SPEEDS[run.speed]; speedBtn.setAttribute("aria-label", "Time speed x" + SPEEDS[run.speed] + ", T to change"); }
+  readout(true);
+}
+if (speedBtn) speedBtn.addEventListener("click", () => setSpeed(run.speed + 1));
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target && ev.target.closest && ev.target.closest("input,select,textarea"))) return;
+  if (ev.key === "t" || ev.key === "T") { ev.preventDefault(); setSpeed(run.speed + 1); }
+});
+// advance the shift by wall seconds of real time; frames are redrawn at most every 33 ms
+function shift(now) {
+  const wall = run.last ? Math.min(0.1, (now - run.last) / 1000) : 0;
+  run.last = now;
+  if (!run.paused && wall > 0) {
+    const sim = wall * SPEEDS[run.speed];
+    run.R = OPS.step(sim, SWITCHES, gasAt);
+    place(run.R, wall, sim);
+    if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
+  }
+  if (now - run.read >= 250) { run.read = now; readout(); }
+}
+// fast-forward the shift without drawing in between (for tests and grabs): returns the tonnes out
+function fastForward(secs) {
+  let left = secs;
+  while (left > 1e-9) { const d = Math.min(60, left); run.R = OPS.step(d, SWITCHES, gasAt); left -= d; }
+  place(run.R, 0, 0); readout(true); S.dirty = true;
+  return run.R.tonnes;
+}
+place(run.R, 0, 0);
+
+// ===================== state, drawing =====================
 const STATIC = [{ cache: "rock", rev: 0, parts: rockParts }, { cache: "roof", rev: 0, parts: roofParts }, { cache: "shafts", rev: 0, parts: shaftParts }];
 function draw() {
   const objs = STATIC.slice();
   groupObjects(objs);
   const zs = skipItems.skip.m ? skipItems.skip.m[11] : SKIP.z, zc = skipItems.cw.m ? skipItems.cw.m[11] : CW.z;
-  objs.push({ cache: "ropes", rev: Math.round(zs * 20) + "." + Math.round(zc * 20), parts: () => ropeParts(zs, zc) });
+  ropeObjects(objs, zs, zc);
+  coalObjects(objs);
   sceneG.innerHTML = E.render(objs);
 }
 
@@ -516,10 +632,15 @@ const homeBtn = stage.querySelector('[data-mk="home"]');
 if (homeBtn) homeBtn.addEventListener("click", () => look("section", true));
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => look(b.dataset.look));
 
-function reset() { resetGroups(); placeSkip(); S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start); }
-function tick() {
+function reset() {
+  resetGroups(); placeSkip();
+  OPS.reset(); run.R = OPS.step(0, SWITCHES, gasAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
+  S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start);
+}
+function tick(now) {
   if (pinchGoal && E.goal.zoom !== pinchGoal) E.goal.zoom = pinchGoal;
   follow();
+  shift(now);
   if (S.dirty) { S.dirty = false; draw(); }
   requestAnimationFrame(tick);
 }
@@ -527,8 +648,11 @@ window.__fig = {
   E, D, S, NET, parts: GROUPS, look, draw, mT, mMul, mRy, mRz,
   set: (o) => { if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
   reset, marks: () => S.marks.slice(),
+  OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
+  pause: (on) => { run.paused = !!on; run.last = 0; },
 };
 tell(D.TXT.start);
+setSpeed(0);
 requestAnimationFrame(tick);
 `;
 
@@ -536,22 +660,25 @@ const CSS = `.mk-page{width:min(1280px,100% - 28px)}
 .mk-stage{background:linear-gradient(180deg,#1b2029 0%,#171a20 45%,#111215 100%)}
 body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#dcdcd8 45%,#d2cfc8 100%)}
 .ctl button small{display:block;opacity:.62;font-size:10px;margin-top:2px}
+#speed{min-width:72px;font-variant-numeric:tabular-nums}
+.ctl .shift{flex:1;min-width:0;font-size:12.5px;line-height:1.45;opacity:.85}
 @media (max-width:560px){.mk-read{font-size:10px;padding:4px 9px}.mk-story{top:34px;bottom:auto}}`;
 
 const stage = stageHtml({
   W, H, fig: "Fig 38", title: "Coal mine", xray: false,
   label: "A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top.",
-  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface.",
+  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100.",
 });
 
 const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
   <div class="ctl-row wide"><span class="ctl-label">Look at</span><button type="button" data-look="section" aria-pressed="true">The section<small>all 400 m</small></button><button type="button" data-look="faces" aria-pressed="false">The faces<small>miner and blast face</small></button><button type="button" data-look="pit" aria-pressed="false">Pit bottom<small>belt, skip, refuge</small></button><button type="button" data-look="surface" aria-pressed="false">On top<small>headframe and fan</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><span id="shift" class="shift" aria-live="off"></span></div>
 </div>`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom",
-  made: "the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in",
+  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom",
+  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
