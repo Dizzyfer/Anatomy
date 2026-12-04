@@ -320,3 +320,44 @@ test("junction plenum: with the end cells at rest, hot plenum air flows out as i
   const node = NET.nodes[B.junctions[j]];
   node.segs.forEach((id) => { const s = NET.segs[id], c = s.a === node.id ? s.c0 : s.c1; assert.ok(B.T[c] > 290, "end cell " + B.T[c]); });
 });
+
+// Task 7 leftover: flame distances were worked out once, at ignition, with the stoppings shut. Opening one must work them out
+// again, so cells reached through it count for flameFront() and reach by the short way, not the way round by x = 390.
+test("openStopping recomputes the flame distances: a flame through a blown stopping is measured the short way", () => {
+  const B = makeBlast(NET);
+  const k = B.stopCells.findIndex((sc) => NET.nodes[NET.segs[sc.seg].a].p[0] === 200), sc = B.stopCells[k], xs = NET.segs[sc.seg];
+  const ch4 = new Float32Array(NET.n);
+  for (let c = xs.c0; c <= xs.c1; c++) ch4[c] = 0.095;                // methane in range all through the x = 200 cut-through
+  B.load({ ch4, dustLoad: 0 });
+  const lit = sc.a - 3;                                                // 6 m short of the stopping, on the intake side
+  assert.equal(B.ignite(lit), true);
+  const far = xs.c1;                                                   // the cell at the return end, beyond the stopping
+  const before = B.U.dist[far];
+  B.openStopping(sc.seg);
+  const after = B.U.dist[far];
+  console.log("  distance from the ignition to the far end of the cut-through: shut " + before.toFixed(1) + " m, blown " + after.toFixed(1) + " m");
+  assert.ok(before > 300, "the way round by x = 390 while it stands: " + before);
+  assert.ok(Math.abs(after - (NET.s[far] - NET.s[lit])) < 0.01, "straight through once it is blown: " + after);
+  // burn on until the flame reaches the far end: the front and the reach then read about 30 m, not the 400 m way round
+  let s = 0, at = -1;
+  for (let t = 0; t < 4 && at < 0; t += 0.002) { B.step(0.002); const f = B.flameFront(); if (f) s = Math.max(s, f.s); if (B.flameAt[far] >= 0) at = B.reach; }
+  console.log("  the flame reached the far end at " + B.flameAt[far].toFixed(2) + " s, reach then " + at.toFixed(1) + " m");
+  assert.ok(at >= 0, "the flame went through");
+  assert.ok(at < 40 && s < 40, "reach " + at + ", front " + s);
+});
+
+// damage reads the worst pressure across each stopping since the last time it looked, caught every substep
+test("B.stopMax[k]: the largest |pressure difference| across stopping k, every substep, since load or the last clearStopMax", () => {
+  const B = makeBlast(NET); B.load({});
+  assert.equal(B.stopMax.length, B.stopCells.length);
+  const k = B.stopCells.findIndex((sc) => NET.nodes[NET.segs[sc.seg].a].p[0] === 200);
+  const side = []; for (let i = B.stopCells[k].a - 5; i <= B.stopCells[k].a; i++) side.push(i);
+  B.pocket(side, 20e3);
+  B.step(0.0001);
+  assert.ok(Math.abs(B.stopMax[k] - 20e3) < 200, "caught at the first substep: " + B.stopMax[k]);
+  B.step(0.2);
+  assert.ok(B.stopMax[k] >= Math.abs(B.stopDp(k)) && B.stopMax[k] > 15e3, "kept: " + B.stopMax[k]);
+  B.clearStopMax();
+  assert.equal(B.stopMax[k], 0);
+  B.load({}); assert.equal(B.stopMax[k], 0);
+});

@@ -105,7 +105,9 @@
 //   for either: made-up damping would also weaken the main blast wind.
 // - B.waveEnergy(): kinetic plus acoustic energy, sum of (0.5 rho u^2 + (p - p0)^2 / (2 gamma p0)) x volume, J.
 // - B.stopCells[k] = { seg, a, b }: the cells either side of stopping k (a on the segment's a side); B.stopDp(k) the
-//   pressure difference p[a] - p[b] now (Pa). B.openStopping(segId) opens one (Task 9).
+//   pressure difference p[a] - p[b] now (Pa); B.stopMax[k] the largest |difference| at any substep since load or the last
+//   B.clearStopMax(). B.openStopping(segId) opens one (damage.js calls it when one fails) and works the flame distances
+//   out again from the first ignition, so a flame through it is measured the short way.
 // - B.clone(): an independent deep copy that steps identically. B.mass(), B.energy(): totals over cells and junctions.
 // - Burning: B.ignite(cell) lights a cell and returns true if something there burns (methane 4.4 to 17%, or lifted
 //   dust over mec in a stretch under 80%; B.ignitable(cell) says so), false otherwise (nothing happens). A second
@@ -317,6 +319,7 @@ function makeBlast(NET, p) {
       for (q = 0; q < ns; q++) qy[j * ns + q] = jy[j * ns + q] / rc;
     }
     if (!B.doorsOpen && doorsCell >= 0 && wp[doorsCell] - p0 > P.doorsAt) { B.doorsOpen = true; B.doorsT = B.t; }
+    if (track) for (q = 0; q < nSt; q++) { a = Math.abs(wp[stA[q]] - wp[stA[q] + 1]); if (a > B.stopMax[q]) B.stopMax[q] = a; }
     return rate;
   }
   function vl(a, b) { var q = a * b; return q > 0 ? 2 * q / (a + b) : 0; }
@@ -634,7 +637,7 @@ function makeBlast(NET, p) {
     B.released = 0; B.heatLost = 0; B.reach = 0; B.origin = -1; B.ignT = null;
     wall.fill(0); S.stopShut.fill(0);
     if (P.stoppings) for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) { wall[stopIf[g]] = 1; S.stopShut[g] = 1; }
-    B.pMax.fill(0); B.qMax.fill(0);
+    B.pMax.fill(0); B.qMax.fill(0); if (B.stopMax) B.stopMax.fill(0);
     B.t = 0; B.active = false; B.quiet = 0; B.doorsOpen = false; B.doorsT = null; B.substeps = 0; B.floors = 0;
     refresh();
   };
@@ -644,6 +647,11 @@ function makeBlast(NET, p) {
   B.stopCells = [];
   for (g = 0; g < nseg; g++) if (stopIf[g] >= 0) B.stopCells.push({ seg: g, a: stopIf[g], b: stopIf[g] + 1 });
   B.stopDp = function (q) { var sc = B.stopCells[q]; return B.p[sc.a] - B.p[sc.b]; };
+  // B.stopMax[k]: the largest |p[a] - p[b]| across stopping k at any substep since load or the last B.clearStopMax()
+  // (damage reads it, so a peak between two of its looks is not missed)
+  B.stopMax = new Float32Array(B.stopCells.length);
+  var stA = Int32Array.from(B.stopCells.map(function (q) { return q.a; })), nSt = stA.length;
+  B.clearStopMax = function () { B.stopMax.fill(0); };
 
   // a shot throws up the deposit over the shot zone: every cell within P.shotZone (6 m, ours) of cell c along the
   // roadway gets its whole deposit lifted into its air, still (whether it then burns is ignitable()'s call)
@@ -665,8 +673,13 @@ function makeBlast(NET, p) {
   // back to the state just after the last load: the same gas and dust, air at rest, nothing burning
   B.reset = function () { B.load({ ch4: B.ch4, dustInc: B.dustInc, dustLoad: B.dustLoad }); };
 
+  // opening a stopping also works the flame distances out again (paths through it now count), so a flame that goes
+  // through a blown stopping is measured the short way for flameFront() and reach
   B.openStopping = function (id) {
-    if (stopIf[id] >= 0) { wall[stopIf[id]] = 0; S.stopShut[id] = 0; }
+    if (stopIf[id] >= 0 && wall[stopIf[id]]) {
+      wall[stopIf[id]] = 0; S.stopShut[id] = 0;
+      if (B.origin >= 0) distances(B.origin);
+    }
   };
 
   B.pocket = function (cells, dp, T) {
@@ -700,6 +713,7 @@ function makeBlast(NET, p) {
     var C = makeBlast(NET, o), key;
     for (key in S) C.U[key].set(S[key]);
     VIEWS.forEach(function (v) { C[v].set(B[v]); });
+    C.stopMax.set(B.stopMax);
     SCAL.forEach(function (v) { C[v] = B[v]; });
     C.ch4 = cp(B.ch4); C.dustInc = cp(B.dustInc); C.dustLoad = cp(B.dustLoad);
     return C;

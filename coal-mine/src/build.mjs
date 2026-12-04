@@ -12,6 +12,7 @@ const NET_JS = readFileSync(join(HERE, "net.js"), "utf8");
 const OPS_JS = readFileSync(join(HERE, "ops.js"), "utf8");
 const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
 const BLAST_JS = readFileSync(join(HERE, "blast.js"), "utf8");
+const DAMAGE_JS = readFileSync(join(HERE, "damage.js"), "utf8");
 
 const TXT = {
   start: "A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.",
@@ -52,6 +53,7 @@ ${NET_JS}
 ${OPS_JS}
 ${VENT_JS}
 ${BLAST_JS}
+${DAMAGE_JS}
 const stage = document.querySelector(".mk-stage");
 const storyEl = document.querySelector("#shot");
 const sceneG = stage.querySelector('[data-part="scene"]');
@@ -222,7 +224,7 @@ function shaftParts() {
 const GROUPS = {};
 function group(name, home, items) {
   const g = { name: name, home: home, m: home ? mT(home[0], home[1], home[2]) : null, hidden: false, rev: 0, items: {} };
-  for (const it of items) g.items[it.key] = Object.assign({ m: null, hidden: false, rev: 0 }, it);
+  for (const it of items) { g.items[it.key] = Object.assign({ m: null, hidden: false, rev: 0 }, it); g.items[it.key].hidden0 = g.items[it.key].hidden; }
   GROUPS[name] = g; return g;
 }
 function groupObjects(out) {
@@ -231,28 +233,37 @@ function groupObjects(out) {
     for (const key in g.items) { const it = g.items[key]; if (it.hidden) continue; out.push({ cache: n + "." + key, rev: g.rev + "." + it.rev, m: g.m && it.m ? mMul(g.m, it.m) : g.m || it.m || undefined, parts: it.parts }); }
   }
 }
-function resetGroups() { for (const n in GROUPS) { const g = GROUPS[n]; g.m = g.home ? mT(g.home[0], g.home[1], g.home[2]) : null; g.hidden = false; for (const key in g.items) { const it = g.items[key]; it.m = null; it.hidden = false; } } }
+function resetGroups() { for (const n in GROUPS) { const g = GROUPS[n]; g.m = g.home ? mT(g.home[0], g.home[1], g.home[2]) : null; g.hidden = false; for (const key in g.items) { const it = g.items[key]; it.m = null; it.hidden = it.hidden0; } } }
 
 // ---- the belt: stands, troughed carry idlers every 3 m, return idlers every 6 m, the belt both ways, the drive at the head
-// and the chute that tips into the skip. Drawn in mine coordinates.
-function beltParts() {
-  const st = [], out = [], y = BELT_Y, zc = 1.05, hw = 0.62;
-  for (const s of [-0.78, 0.78]) boxT(st, X_HEAD, X_TAIL, y + s - 0.05, y + s + 0.05, zc - 0.12, zc, false);
+// and the chute that tips into the skip. Drawn in mine coordinates, in the 12 m sections damage.js throws (DM.L.belt): each
+// section is its frame and belt (stringers, stands, the carry belt and the return belt) and its rollers, and every piece
+// it breaks into is drawn from the same functions over its own stretch, so the pieces are exactly what was there.
+const BELT_ZC = 1.05, BELT_HW = 0.62, BELT_ZB = BELT_ZC + 0.17;
+function beltFrame(xa, xb) {
+  const st = [], y = BELT_Y, zc = BELT_ZC;
+  for (const s of [-0.78, 0.78]) boxT(st, xa, xb, y + s - 0.05, y + s + 0.05, zc - 0.12, zc, false);
   for (let x = X_HEAD + 1.5; x < X_TAIL; x += 3) {
+    if (x < xa || x >= xb) continue;
     for (const s of [-0.78, 0.78]) boxT(st, x - 0.04, x + 0.04, y + s - 0.04, y + s + 0.04, 0, zc - 0.12, true);
     boxT(st, x - 0.05, x + 0.05, y - 0.8, y + 0.8, zc - 0.05, zc, false);
-    const r = 0.065, zr = zc + r + 0.02;
-    out.push(tube([[x, y - 0.21, zr], [x, y + 0.21, zr]], r, COL.galv, { seg: 6, mat: "steel" }));
-    out.push(tube([[x, y - 0.25, zr + 0.01], [x, y - 0.62, zr + 0.21]], r, COL.galv, { seg: 6, mat: "steel" }));
-    out.push(tube([[x, y + 0.25, zr + 0.01], [x, y + 0.62, zr + 0.21]], r, COL.galv, { seg: 6, mat: "steel" }));
-    if (Math.round((x - X_HEAD - 1.5) / 3) % 2 === 0) out.push(tube([[x, y - 0.6, 0.32], [x, y + 0.6, 0.32]], r, COL.galv, { seg: 6, mat: "steel" }));
   }
-  out.push(tris(st, COL.steel, { mat: "steel" }));
-  // the carrying belt, troughed, and the return belt underneath
-  const zb = zc + 0.17, sec = (x) => [[x, y - hw, zb + 0.28], [x, y - 0.22, zb], [x, y + 0.22, zb], [x, y + hw, zb + 0.28], [x, y + hw, zb + 0.3], [x, y + 0.22, zb + 0.02], [x, y - 0.22, zb + 0.02], [x, y - hw, zb + 0.3]];
-  out.push(loft([sec(X_HEAD), sec(X_TAIL)], COL.rubber, { mat: "rubber", crease: 0.98 }));
-  out.push(box(X_HEAD, X_TAIL, y - 0.55, y + 0.55, 0.4, 0.42, COL.rubber, { mat: "rubber", bevel: 0 }));
-  // head end: drive pulley, gearbox and motor, and the chute into the shaft; tail pulley under the feeder
+  return [tris(st, COL.steel, { mat: "steel" })];
+}
+const beltSec = (x) => { const y = BELT_Y, hw = BELT_HW, zb = BELT_ZB; return [[x, y - hw, zb + 0.28], [x, y - 0.22, zb], [x, y + 0.22, zb], [x, y + hw, zb + 0.28], [x, y + hw, zb + 0.3], [x, y + 0.22, zb + 0.02], [x, y - 0.22, zb + 0.02], [x, y - hw, zb + 0.3]]; };
+const beltCarry = (xa, xb) => [loft([beltSec(xa), beltSec(xb)], COL.rubber, { mat: "rubber", crease: 0.98 })];
+const beltReturn = (xa, xb) => [box(xa, xb, BELT_Y - 0.55, BELT_Y + 0.55, 0.4, 0.42, COL.rubber, { mat: "rubber", bevel: 0 })];
+function idlerParts(x) {
+  const y = BELT_Y, r = 0.065, zr = BELT_ZC + r + 0.02;
+  return [tube([[x, y - 0.21, zr], [x, y + 0.21, zr]], r, COL.galv, { seg: 6, mat: "steel" }), tube([[x, y - 0.25, zr + 0.01], [x, y - 0.62, zr + 0.21]], r, COL.galv, { seg: 6, mat: "steel" }),
+    tube([[x, y + 0.25, zr + 0.01], [x, y + 0.62, zr + 0.21]], r, COL.galv, { seg: 6, mat: "steel" })];
+}
+const returnRoll = (x) => [tube([[x, BELT_Y - 0.6, 0.32], [x, BELT_Y + 0.6, 0.32]], 0.065, COL.galv, { seg: 6, mat: "steel" })];
+const sectionFrame = (sec) => beltFrame(sec.x0, sec.x1).concat(beltCarry(sec.x0, sec.x1), beltReturn(sec.x0, sec.x1));
+const sectionRollers = (sec) => { const out = []; for (const q of sec.stations) { out.push(...idlerParts(q.x)); if (q.ret) out.push(...returnRoll(q.x)); } return out; };
+// head end: drive pulley, gearbox and motor, and the chute into the shaft; tail pulley under the feeder (these stay put)
+function beltEnds() {
+  const out = [], y = BELT_Y, zb = BELT_ZB;
   out.push(prism(circle(X_HEAD, zb, 0.42, 16), "y", y - 0.7, y + 0.7, COL.steel, { mat: "steel" }));
   out.push(prism(circle(X_TAIL, zb - 0.05, 0.36, 16), "y", y - 0.7, y + 0.7, COL.steel, { mat: "steel" }));
   out.push(box(X_HEAD + 0.6, X_HEAD + 3.2, y - 0.95 - 0.9, y - 0.95, 0, 0.5, COL.steelD, { mat: "steel" }));
@@ -356,19 +367,23 @@ function stoppingParts(x) {
 // ---- the brattice curtain: hung from the roof from the outbye corner of the last cut-through, along the heading towards the miner
 const LAST = XCUTS[XCUTS.length - 1];
 const BRAT = [[LAST.x - HW - 1.2, Y_IN + HW], [LAST.x - HW + 0.8, Y_IN + 1.85], [X_FACE - 6.5, Y_IN + 1.85]];
-function bratticeParts() {
-  const sh = [], o = [];
+// the curtain's cloth between x0 and x1 (all of it by default), in 0.8 m strips that wave a little
+function bratticeCloth(x0, x1) {
+  const sh = [], lo = x0 === undefined ? -1e9 : x0, hi = x1 === undefined ? 1e9 : x1;
   for (let i = 0; i + 1 < BRAT.length; i++) {
     const a = BRAT[i], b = BRAT[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8));
     for (let j = 0; j < n; j++) {
       const f0 = j / n, f1 = (j + 1) / n, w0 = 0.07 * Math.sin(j * 2.1), w1 = 0.07 * Math.sin((j + 1) * 2.1);
       const p0 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0 + w0], p1 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1 + w1];
+      const xm = (p0[0] + p1[0]) / 2;
+      if (xm < lo || xm >= hi) continue;
       quad(sh, [p0[0], p0[1], 0.05], [p1[0], p1[1], 0.05], [p1[0], p1[1], RH - 0.05], [p0[0], p0[1], RH - 0.05]);
     }
   }
-  o.push(tris(sh, COL.curtain, { mat: "plastic" }), tube(BRAT.map((p) => [p[0], p[1], RH - 0.04]), 0.03, COL.steelD, { seg: 4 }));
-  return o;
+  return tris(sh, COL.curtain, { mat: "plastic" });
 }
+const bratticeRail = () => tube(BRAT.map((p) => [p[0], p[1], RH - 0.04]), 0.03, COL.steelD, { seg: 4 });
+function bratticeParts() { return [bratticeCloth(), bratticeRail()]; }
 
 // ---- coal on the move: lumps for the belt (a few shapes, shared by every parcel of coal the belt carries), and heaps for the
 // shuttle car and the feeder's hopper, raised as they fill. Lumps are a shade lighter and glossier than the black belt so they read.
@@ -430,19 +445,22 @@ function headframeParts() {
   return out;
 }
 // ---- the main fan on the fan shaft: housing on a plinth, the bend and the evasé throwing the air upwards
-function fanParts() {
-  const out = [], cy = SF[1], zc = TOP + 2.8, xa = SF[0] - 16, xb = SF[0] - 22, R = 2.6;
-  out.push(box(xb, xa, cy - 2.2, cy + 2.2, TOP, TOP + 0.4, COL.concD, { mat: "concrete" }));
-  out.push(prism(circle(cy, zc, R, 24), "x", xb, xa, COL.blue, { mat: "paint" }));
+const FAN = { cy: SF[1], zc: TOP + 2.8, xa: SF[0] - 16, xb: SF[0] - 22, R: 2.6 };
+const fanPlinth = () => [box(FAN.xb, FAN.xa, FAN.cy - 2.2, FAN.cy + 2.2, TOP, TOP + 0.4, COL.concD, { mat: "concrete" })];
+function fanCase() {
+  const { cy, zc, xa, xb, R } = FAN, out = [prism(circle(cy, zc, R, 24), "x", xb, xa, COL.blue, { mat: "paint" })];
   for (const x of [xa + 0.15, (xa + xb) / 2, xb - 0.15]) out.push(lathe([[R, -0.15], [R + 0.22, -0.15], [R + 0.22, 0.15], [R, 0.15]], COL.blueD, { c: [x, cy, zc], axis: "x", closed: true, seg: 24 }));
-  const rings = [], n = 18, Rb = 4.2, C0 = [xb, cy, zc + Rb];
+  return out;
+}
+function fanEvase() {
+  const { cy, zc, xb, R } = FAN, rings = [], n = 18, Rb = 4.2, C0 = [xb, cy, zc + Rb];
   for (let i = 0; i <= 6; i++) { const th = (i / 6) * (Math.PI / 2), p = [C0[0] - Rb * Math.sin(th), cy, C0[2] - Rb * Math.cos(th)], d = [-Math.cos(th), 0, Math.sin(th)]; rings.push(ringAt(p, d, R + 0.08 + i * 0.03, n)); }
   const top = [C0[0] - Rb, cy, C0[2]];
   for (let i = 1; i <= 4; i++) rings.push(ringAt([top[0], cy, top[2] + i * 2.6], [0, 0, 1], R + 0.26 + i * 0.42, n));
-  out.push(loft(rings, COL.blue, { mat: "paint", caps: false, crease: 0.5 }));
-  out.push(box(xb + 1.0, xb + 2.2, cy + R - 0.2, cy + R + 1.2, TOP, TOP + 2.2, COL.steelD, { mat: "steel" }));
-  return out;
+  return [loft(rings, COL.blue, { mat: "paint", caps: false, crease: 0.5 })];
 }
+const fanMotor = () => [box(FAN.xb + 1.0, FAN.xb + 2.2, FAN.cy + FAN.R - 0.2, FAN.cy + FAN.R + 1.2, TOP, TOP + 2.2, COL.steelD, { mat: "steel" })];
+const fanParts = () => fanCase().concat(fanEvase(), fanMotor());
 // ---- the explosion door: a steel lid on the fan shaft collar housing, hinged along its outbye edge (its own frame: hinge on the y axis)
 const DOOR = { hinge: [SF[0] - 4.6, SF[1], TOP + 4], w: 9.2 };
 function doorParts() {
@@ -463,15 +481,20 @@ function ropeObjects(out, zSkip, zCw) {
   for (const [y, zt] of [[SKIP.y, zSkip + SKIP.h + 0.8], [CW.y, zCw + CW.h + 0.5]]) out.push({ cache: "rope.fall", rev: 0, parts: ropeFall, m: [1, 0, 0, 0, 1, 0, 0, 0, SHEAVE.z - zt, SW[0] + SKIP.x, SW[1] + y, zt] });
 }
 
-group("belt", null, [{ key: "belt", parts: beltParts }]);
+// damage.js: what the explosion breaks (DM.L is the layout of the belt sections, brattice panels and fan pieces drawn here)
+const DM = makeDamage(NET);
+group("belt", null, [{ key: "ends", parts: beltEnds }].concat(
+  DM.L.belt.sections.map((sec, i) => ({ key: "f" + i, parts: () => sectionFrame(sec) })),
+  DM.L.belt.sections.map((sec, i) => ({ key: "r" + i, parts: () => sectionRollers(sec) }))));
 group("miner", MINER.home, [{ key: "body", parts: minerBody }, { key: "drum", parts: minerDrum, axis: { c: MINER.drum, dir: [0, 1, 0] } }, { key: "bag", parts: bagParts, hidden: true }]);
 group("shuttle", SHUTTLE.home, [{ key: "car", parts: shuttleParts }, { key: "heap", parts: () => heapParts(-4.0, 4.2, 1.05, 5), hidden: true }]);
 group("feeder", FEEDER.home, [{ key: "feeder", parts: feederParts }, { key: "heap", parts: () => heapParts(3.3, 9.1, 1.38, 9), hidden: true }]);
 group("drill", DRILL.home, [{ key: "rig", parts: drillParts }]);
 group("stoppings", null, XCUTS.filter((c) => c.stopping).map((c) => ({ key: "x" + Math.round(c.x), x: c.x, parts: () => stoppingParts(c.x) })));
-group("brattice", null, [{ key: "curtain", parts: bratticeParts }]);
+group("brattice", null, [{ key: "curtain", parts: bratticeParts }, { key: "rail", parts: () => [bratticeRail()], hidden: true }].concat(
+  DM.L.brattice.panels.map((p, i) => ({ key: "p" + i, parts: () => [bratticeCloth(p.x0, p.x1)], hidden: true }))));
 group("fanW", null, [{ key: "headframe", parts: headframeParts }]);
-group("fanF", null, [{ key: "fan", parts: fanParts }]);
+group("fanF", null, [{ key: "fan", parts: fanParts }, { key: "plinth", parts: fanPlinth }]);
 group("doors", DOOR.hinge, [{ key: "lid", parts: doorParts }]);
 group("skip", null, [{ key: "skip", parts: skipParts, home: [SW[0] + SKIP.x, SW[1] + SKIP.y, SKIP.z] }, { key: "cw", parts: cwParts, home: [SW[0] + CW.x, SW[1] + CW.y, CW.z] }]);
 group("refuge", REFUGE.home, [{ key: "chamber", parts: refugeParts }]);
@@ -532,7 +555,8 @@ function place(r, wall, sim) {
 // the coal on the belt, one cached lump shape per parcel, placed where OPS has it
 function coalObjects(out) {
   if (GROUPS.belt.hidden) return;
-  for (const q of run.R.belt.parcels) { const k = q.id % LUMP_N; out.push({ cache: "lump" + k, rev: 0, m: [1, 0, 0, 0, 1, 0, 0, 0, 1, q.x, BELT_Y, COAL_Z], parts: LUMPS[k] }); }
+  for (const q of run.R.belt.parcels) {
+    if (S.blast) { const it = DMK.belt[Math.floor((q.x - DM.L.belt.x0) / DM.L.belt.sec)]; if (it && it.gone && it.spawned) continue; } const k = q.id % LUMP_N; out.push({ cache: "lump" + k, rev: 0, m: [1, 0, 0, 0, 1, 0, 0, 0, 1, q.x, BELT_Y, COAL_Z], parts: LUMPS[k] }); }
 }
 // ---- what the readout and the shift row say
 const MINER_SAYS = { cut: "cutting", wait: "waiting for the shuttle car", tram: "tramming back", bolt: "bolting the roof", gas: "stopped by the gas monitor" };
@@ -549,13 +573,20 @@ function card() {
   if (S.blast) {
     const f = B.flameFront();
     return [["Since it lit", BX.since.toFixed(2) + " s"], ["Peak overpressure so far", AU.format(BX.peak / 1000) + " kPa"], ["Flame speed", f ? AU.format(f.speed) + " m/s" : "out"],
-      ["Flame has run", AU.format(B.reach) + " m"], ["Time", BX.slow ? "slow motion, " + rateText() : rateText()]]
+      ["Flame has run", AU.format(B.reach) + " m"], ["Broken so far", brokenText()], ["Time", BX.slow ? "slow motion, " + rateText() : rateText()]]
       .map((x) => "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>").join("");
   }
   return [["Tonnes out", AU.format(Math.floor(r.tonnes)) + " t"], ["Methane at the miner", pctOf(V.ch4[cell])],
     ["Monitor reads", pctOf(sensorAt(cell)) + " · " + MON_SAYS[SWITCHES.monitor] + (r.miner.state === "gas" ? ", miner stopped" : "")],
     ["Air at the miner face", V.faceQ.miner.toFixed(1) + " m³/s"], ["Fan", SWITCHES.fan > 0 ? Math.round(SWITCHES.fan * 100) + "%" : "off"]]
     .map((x) => "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>").join("");
+}
+// what has broken: stoppings out, belt thrown, the doors and the fan
+function brokenText() {
+  const st = DMK.stopping.filter((i) => i.gone).length, bt = DMK.belt.filter((i) => i.gone).length * DM.L.belt.sec;
+  const bits = [st + " of " + DMK.stopping.length + " stoppings", AU.format(Math.min(bt, DM.L.belt.x1 - DM.L.belt.x0)) + " m of belt"];
+  if (DMK.doors[0].gone) bits.push("doors open"); if (DMK.fanHousing[0].gone) bits.push("fan off");
+  return bits.join(" · ");
 }
 function readout(force) {
   const r = run.R;
@@ -590,7 +621,7 @@ function syncSw() {
   sl("fan", Math.round(SWITCHES.fan * 100), SWITCHES.fan > 0 ? Math.round(SWITCHES.fan * 100) + "%" : "off");
   sl("dust-out", Math.round(dustAvg(0) * 100), Math.round(dustAvg(0) * 100) + "%");
   sl("dust-in", Math.round(dustAvg(4) * 100), Math.round(dustAvg(4) * 100) + "%");
-  GROUPS.brattice.items.curtain.hidden = !SWITCHES.brattice;
+  bratticeShow();
   GROUPS.miner.items.bag.hidden = SWITCHES.monitor !== "covered";
 }
 const hitPocket = (m3) => { V.pocket(m3 === undefined ? POCKET : m3); };
@@ -650,6 +681,7 @@ function ignite(cell, kind) {
   if (kind === "shot") B.shotLift(cell);
   if (!B.ignite(cell)) { tell("Nothing there burns: " + pctOf(V.ch4[cell]) + " methane, and methane burns only between 4.4% and 17%."); return false; }
   S.blast = true; S.blastKind = kind; tell(SAYS_LIT[kind] || SAYS_LIT.manual);
+  DM.reset({ miner: run.R.miner.s, shuttle: run.R.shuttle.s, drill: GROUPS.drill.m[9], skipZ: skipItems.skip.m[11], brattice: SWITCHES.brattice }); run.dmMax = 0; run.flungSaid = false;
   BX.peak = 0; BX.slow = BX.slowOn; BX.slowDone = false; BX.stage = "start"; BX.noFlame = 0; PUFF.fill(0); RING_ON.fill(0);
   BX.wall = { start: 0, slow: 0, normal: 0 }; BX.sim = { start: 0, slow: 0, normal: 0 };
   for (const cl of COLLARS) { cl.w = 0; cl.ph = 0; }
@@ -694,6 +726,60 @@ function fastForward(secs) {
   return run.R.tonnes;
 }
 place(run.R, 0, 0);
+
+// ---- what the explosion breaks (damage.js): DM.update(B) after every explosion step finds what has passed its threshold
+// and moves the loose pieces; here the scene follows it. Broken items are hidden and their pieces drawn where DM has them,
+// each piece a cached mesh made from the same parts as the item it came from, moved by its own matrix; the machines, the
+// door lid and the skip are moved by their group or item matrices. Nothing is squashed or stretched.
+const DMK = {};
+for (const it of DM.items) (DMK[it.kind] = DMK[it.kind] || []).push(it);
+const broke = (it) => !!(it && it.gone && it.spawned);
+// the curtain: whole while it is up and untorn; once a panel tears, the rail and the panels still hanging
+function bratticeShow() {
+  const g = GROUPS.brattice.items, up = SWITCHES.brattice, torn = S.blast && DM.brattice && DMK.brattice.some(broke);
+  g.curtain.hidden = !up || torn; g.rail.hidden = !(up && torn);
+  DMK.brattice.forEach((it, i) => { g["p" + i].hidden = !(up && torn) || broke(it); });
+}
+function applyDamage() {
+  const G = GROUPS;
+  for (const it of DMK.stopping) G.stoppings.items["x" + Math.round(it.x)].hidden = broke(it);
+  DMK.belt.forEach((it, i) => { G.belt.items["f" + i].hidden = broke(it); G.belt.items["r" + i].hidden = broke(DMK.roller[i]); });
+  bratticeShow();
+  G.fanF.items.fan.hidden = broke(DMK.fanHousing[0]);
+  G.doors.m = mMul(mT(DOOR.hinge[0], DOOR.hinge[1], DOOR.hinge[2]), mRy(-DM.lid.a));
+  G.miner.m = mT(DM.mach.miner.s, MINER.home[1], MINER.home[2]);
+  G.shuttle.m = mT(DM.mach.shuttle.s, SHUTTLE.home[1], SHUTTLE.home[2]);
+  G.drill.m = mT(DM.mach.drill.s, DRILL.home[1], DRILL.home[2]);
+  const sk = skipItems.skip;
+  sk.m = mT(sk.home[0] + DM.skip.sx, sk.home[1], DM.skip.z0 + DM.skip.dz);
+}
+// the pieces, made where they were (DM.matrix moves them from there)
+const scrapParts = (b) => { const c = b.c0, w = b.dims[0] / 2, h = b.dims[1] / 2, o = [], A = [c[0] - w, c[1], c[2] - h], B2 = [c[0] + w, c[1], c[2] - h], C = [c[0] + w, c[1], c[2] + h], Dd = [c[0] - w, c[1], c[2] + h]; quad(o, A, B2, C, Dd); quad(o, A, Dd, C, B2); return [tris(o, COL.curtain, { mat: "plastic" })]; };
+const blockParts = (b) => { const c = b.c0, d = b.dims; return [box(c[0] - d[0] / 2, c[0] + d[0] / 2, c[1] - d[1] / 2, c[1] + d[1] / 2, c[2] - d[2] / 2, c[2] + d[2] / 2, "#b7b2a7", { mat: "concrete", bevel: 0.03 })]; };
+const PIECES = {
+  block: blockParts, scrap: scrapParts,
+  belt: (b) => beltCarry(b.dims[0], b.dims[1]), ret: (b) => beltReturn(b.dims[0], b.dims[1]), frame: (b) => beltFrame(b.dims[0], b.dims[1]),
+  idler: (b) => idlerParts(b.dims[0]), rroll: (b) => returnRoll(b.dims[0]),
+  fanCase: () => fanCase(), fanEvase: () => fanEvase(), fanMotor: () => fanMotor(),
+};
+function debrisObjects(out) {
+  run.debris = 0;
+  if (!S.blast) return;
+  for (const b of DM.bodies) {
+    if (!b.draw) b.draw = { cache: "db" + b.id, rev: b.shape + "|" + b.c0.join(","), parts: () => PIECES[b.shape](b) };
+    out.push({ cache: b.draw.cache, rev: b.draw.rev, m: DM.matrix(b), parts: b.draw.parts });
+    run.debris++;
+  }
+}
+// what the story says when something big breaks
+const SAYS_BROKE = { stopping: (e) => "The stopping at " + Math.round(DMK.stopping[e.id].x) + " m gave way at " + AU.format(e.dp / 1000) + " kPa across it.", doors: (e) => "The explosion doors on the fan shaft lifted at " + AU.format(e.dp / 1000) + " kPa.", fanHousing: (e) => "The fan was blown off its plinth at " + AU.format(e.dp / 1000) + " kPa." };
+function damageStep() {
+  const t0 = performance.now(), ev = DM.update(B);
+  run.dmMs = performance.now() - t0; run.dmMax = Math.max(run.dmMax || 0, run.dmMs);
+  for (const e of ev) if (SAYS_BROKE[e.kind]) tell(SAYS_BROKE[e.kind](e));
+  if (DM.lid.flung && !run.flungSaid) { run.flungSaid = true; tell("The explosion door was flung right over onto the fan drift."); }
+  applyDamage();
+}
 
 // ---- the gas you can see: a tint in the roadway air wherever methane is over 0.5%. Each band of concentration is one cached,
 // see-through box (a unit length of roadway, or of shaft), placed and stretched by its matrix over each run of cells in that
@@ -995,7 +1081,7 @@ function chaseStep(dt) {
 // one step of the explosion: dt of explosion time, then the numbers, slow motion and the chase follow it
 function blastTick(dt) {
   if (!S.blast) return;
-  if (dt > 0) B.step(dt);
+  if (dt > 0) { B.step(dt); damageStep(); }
   blastStats(); collarWind(dt); chaseStep(dt);
   if (dt > 0) { advect(dt); ringScan(); }
   BX.noFlame = BX.flames ? 0 : BX.noFlame + dt;
@@ -1034,6 +1120,7 @@ function draw() {
   const zs = skipItems.skip.m ? skipItems.skip.m[11] : SKIP.z, zc = skipItems.cw.m ? skipItems.cw.m[11] : CW.z;
   ropeObjects(objs, zs, zc);
   coalObjects(objs);
+  debrisObjects(objs);
   gasObjects(objs);
   blastObjects(objs);
   sceneG.innerHTML = E.render(objs);
@@ -1118,7 +1205,7 @@ for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("cl
 
 function reset() {
   resetGroups(); placeSkip(); syncSw();
-  OPS.reset(); V.resetGas(); B.reset(); S.blast = false; S.blastKind = null;
+  OPS.reset(); V.resetGas(); B.reset(); DM.reset(); S.blast = false; S.blastKind = null; syncSw();
   chaseStop(); shake(); BX.slow = false; BX.slowDone = false; BX.stage = ""; BX.noFlame = 0; PUFF.fill(0); RING_ON.fill(0); BX.peak = 0; BX.since = 0; BX.flames = 0; BX.uMax = 0; BX.phase = ""; for (const cl of COLLARS) cl.w = 0;
   run.R = OPS.step(0, SWITCHES, gasAt, dustAt); run.drum = 0; run.rig = 0; place(run.R, 0, 0); readout(true);
   S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start);
@@ -1137,7 +1224,7 @@ window.__fig = {
   OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
   V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
-  B, light, lightCell, advance, flameDrawn: () => run.red || 0,
+  B, light, lightCell, advance, flameDrawn: () => run.red || 0, DM, debrisDrawn: () => run.debris || 0, dmMs: () => ({ last: run.dmMs || 0, max: run.dmMax || 0 }),
   blastFF, setSlow, rings: () => run.rings || 0, drawnB: () => ({ flame: run.red || 0, vis: run.bvis || 0, rings: run.rings || 0, sprites: run.spr || 0 }),
   blast: () => ({ slow: BX.slow, stage: BX.stage, rate: slowRate(), noFlame: BX.noFlame, wall: Object.assign({}, BX.wall), sim: Object.assign({}, BX.sim), slowOn: BX.slowOn, slowDone: BX.slowDone, chase: BX.chase, phase: BX.phase, q: BX.q.slice(), cell: BX.cell, held: !!BX.held, flames: BX.flames, uMax: BX.uMax, peak: BX.peak, since: BX.since, collars: COLLARS.map((c) => c.w), shook: run.shook || 0 }),
 };
@@ -1180,8 +1267,8 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH); methane-air burning at 0.37 m/s before turbulence speeds it up, giving 50.0 MJ for every kilogram burnt, and lighting by itself at 600 °C (IEC 60079-20-1); the permitted explosive not lighting gas, which is what it is tested for; a methane zone alone carrying flame about 65 m at about 100 kPa (NIOSH; ours carries it 58 m at 69 kPa)",
-  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off; the monitor's 60 s hold after a trip; the explosion: the turbulent flame speed (0.37 m/s plus 0.2 times the wind, at most 100 times faster), coal dust burning at 0.2 m/s before that, 0.3 kg of dust on every square metre of roadway lifted once the wind's dynamic pressure passes 500 Pa (the layer lifting as 20 m of air blows over it), coal dust burning only above 50 g/m³, 32 MJ/kg from coal's combustible part and 2.4 kg of oxygen with each kilogram, only 70% of the heat counted (so methane burns at its real 2,230 K in a gas model that would otherwise run 800 K hot), the walls taking heat at 100 W/m² K, each stretch's own stone dust deciding whether dust burns there, and the shafts lined, with no dust of their own. These numbers are set so a methane zone alone carries flame about 65 m and dust under 80% carries it the length of the mine",
+  real: "coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH); methane-air burning at 0.37 m/s before turbulence speeds it up, giving 50.0 MJ for every kilogram burnt, and lighting by itself at 600 °C (IEC 60079-20-1); the permitted explosive not lighting gas, which is what it is tested for; a methane zone alone carrying flame about 65 m at about 100 kPa (NIOSH; ours carries it 58 m at 69 kPa); a dry-stacked solid concrete block stopping destroyed at about 52 kPa (NIOSH RI 9676), which is where ours give way",
+  made: "the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off; the monitor's 60 s hold after a trip; the explosion: the turbulent flame speed (0.37 m/s plus 0.2 times the wind, at most 100 times faster), coal dust burning at 0.2 m/s before that, 0.3 kg of dust on every square metre of roadway lifted once the wind's dynamic pressure passes 500 Pa (the layer lifting as 20 m of air blows over it), coal dust burning only above 50 g/m³, 32 MJ/kg from coal's combustible part and 2.4 kg of oxygen with each kilogram, only 70% of the heat counted (so methane burns at its real 2,230 K in a gas model that would otherwise run 800 K hot), the walls taking heat at 100 W/m² K, each stretch's own stone dust deciding whether dust burns there, and the shafts lined, with no dust of their own. These numbers are set so a methane zone alone carries flame about 65 m and dust under 80% carries it the length of the mine; what breaks: the curtain tearing at 1 kPa of wind pressure, the belt thrown at 10 kPa and its rollers at 3 kPa once it has gone, the machines' masses (60 t, 25 t, 20 t) and drag, the door lid's 14.4 t, the fan blown off at 7 kPa, the skip's 10 t, and every piece's mass and drag",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

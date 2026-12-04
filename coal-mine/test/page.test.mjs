@@ -610,3 +610,60 @@ test("slow motion on the page's own clock: real frames step the explosion at 1/2
   assert.deepEqual(errs, []);
   await page.close();
 });
+
+// ---- what breaks (Task 9)
+const groupState = (page) => page.evaluate(() => {
+  const G = window.__fig.parts, r = (m) => (m ? m.map((v) => Math.round(v * 1e4) / 1e4) : null), out = {};
+  for (const n in G) { const g = G[n]; out[n] = { m: r(g.m), hidden: g.hidden, items: {} }; for (const k in g.items) out[n].items[k] = { m: r(g.items[k].m), hidden: g.items[k].hidden }; }
+  return out;
+});
+test("what breaks on the page: a full dust run blows out the stoppings, throws the belt, flings the lid and draws the pieces as they fly; reset puts every group back", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  // the switches stay as they are set through a reset (here the curtain down), so the state to come back to is taken with them
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.reset(); });
+  const before = await groupState(page);
+  await flameAt0(page);
+  await page.click("#light");
+  const r = await page.evaluate(() => {
+    const F = window.__fig, DM = F.DM, o = { ev: 0, fly: 0, drawMs: 0, draws: 0, bodies: 0 };
+    for (let i = 0; i < 400; i++) {
+      F.blastFF(0.02, 0.02);
+      if (i % 50 === 25) { const t0 = performance.now(); F.draw(); o.drawMs = Math.max(o.drawMs, performance.now() - t0); o.draws++; o.fly = Math.max(o.fly, F.debrisDrawn()); }
+    }
+    const G = F.parts, st = G.stoppings.items, bi = G.belt.items;
+    o.events = DM.events.map((e) => e.kind);
+    o.stopHidden = Object.keys(st).filter((k) => st[k].hidden).length;
+    o.beltHidden = Object.keys(bi).filter((k) => k[0] === "f" && bi[k].hidden).length;
+    o.sections = DM.L.belt.sections.length;
+    o.shut = Array.from(F.B.U.stopShut).reduce((a, b) => a + b, 0);
+    o.lid = DM.lid.a; o.doorsM = G.doors.m.slice(); o.fanHidden = G.fanF.items.fan.hidden;
+    o.bodies = DM.bodies.length; o.dm = F.dmMs(); o.card = document.querySelector("#card").textContent;
+    return o;
+  });
+  console.log("  full dust run on the page: " + r.bodies + " pieces (" + r.fly + " drawn), DM.update worst " + r.dm.max.toFixed(2) + " ms a 20 ms step, a frame's draw at most " + r.drawMs.toFixed(1) + " ms; " + r.stopHidden + " stoppings out, " + r.beltHidden + "/" + r.sections + " belt sections thrown, lid " + (r.lid * 180 / Math.PI).toFixed(0) + " deg");
+  assert.equal(r.stopHidden, 3, "the three stoppings blown out");
+  assert.equal(r.shut, 0, "and open in the solver");
+  assert.ok(r.beltHidden > 0.8 * r.sections, "the belt thrown: " + r.beltHidden);
+  assert.ok(r.lid > Math.PI / 2 && Math.abs(r.doorsM[0] - 1) > 0.5, "the lid flung open and drawn so: " + r.lid);
+  assert.equal(r.fanHidden, true, "the fan blown off");
+  assert.ok(r.bodies > 100 && r.fly === r.bodies, "every piece drawn: " + r.fly + " of " + r.bodies);
+  assert.match(r.card, /3 of 3 stoppings/);
+  assert.ok(r.dm.max < 20, "DM.update stays cheap: " + r.dm.max);
+  // the pieces are on screen: hiding them changes the picture of the mine
+  await page.evaluate(() => window.__fig.set({ look: "section" })); await snap(page);
+  const on = await page.locator(".mk-stage").screenshot();
+  await page.evaluate(() => { window.__fig.DM.bodies.forEach((b) => { b.hold = b.p.slice(); b.p[2] -= 1000; }); window.__fig.S.dirty = true; }); await drawn(page);
+  const off = await page.locator(".mk-stage").screenshot();
+  await page.evaluate(() => { window.__fig.DM.bodies.forEach((b) => { b.p = b.hold; }); });
+  const d = await pxDiff(page, on, off);
+  assert.ok(d > 0.002, "the pieces show: " + d);
+  // reset: every group and item back as it was before the shift ran, nothing of the wreck left
+  await page.evaluate(() => window.__fig.reset());
+  const after = await groupState(page);
+  assert.deepEqual(after, before, "every group and item back");
+  const z = await page.evaluate(() => { const F = window.__fig; window.__mk2skip = true; F.draw(); window.__mk2skip = false; return { bodies: F.DM.bodies.length, drawn: F.debrisDrawn(), gone: F.DM.items.filter((i) => i.gone).length, shut: Array.from(F.B.U.stopShut).reduce((a, b) => a + b, 0) }; });
+  assert.deepEqual(z, { bodies: 0, drawn: 0, gone: 0, shut: 3 });
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
