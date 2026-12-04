@@ -453,52 +453,79 @@ function offFor(q) {
   const r = [sA, -cA, 0], u = [-cA * sE, -sA * sE, cE], ar = dx / kk, au = -dy / kk;
   return [q[0] - D.PIVOT[0] - (ar * r[0] + au * u[0]), q[1] - D.PIVOT[1] - (ar * r[1] + au * u[1]), q[2] - D.PIVOT[2] - (ar * r[2] + au * u[2])];
 }
-function follow() {
-  if (lookQ) { E.goal.off = offFor(lookQ); E.goal.offK = 0.2; }
-  E.aoRadius = AO0 / Math.max(1, E.view.zoom);
+// The engine has no public "the goal moved" call and stops its own zoom at 3.2, so this page leans on three of its internals
+// (mk2/engine.mjs is shared by every figure and is left alone):
+//  1. E.home() sets the goal to the home view and starts the engine's private idle loop, which steps the view towards the goal
+//     and redraws until it gets there. kick() calls it and puts the goal straight back, so the loop heads for our goal instead.
+//  2. The engine's own pinch handler is a pointermove listener on window that clamps the zoom to 3.2. Ours is added after it on
+//     the same target, so it runs second and wins; tick() also re-asserts the pinch zoom every frame in case that order changes.
+//  3. The engine keeps buttons and the tool strip out of dragging and double click (its noDrag); the page applies the same rule.
+const NO_DRAG = "button,input,a,select,.mk-tools,[data-nodrag]";
+const noDrag = (t) => !!(t && t.closest && t.closest(NO_DRAG));
+function kick() {
+  const g = E.goal, keep = { az: g.az, el: g.el, zoom: g.zoom, off: g.off, offK: g.offK };
+  E.home();
+  g.az = keep.az; g.el = keep.el; g.zoom = keep.zoom; g.off = keep.off; g.offK = keep.offK;
 }
-// the engine only steps the view by itself after a drag or a tool button; this nudges it into stepping towards a goal set here
-function kick() { const g = { az: E.goal.az, el: E.goal.el, zoom: E.goal.zoom }; E.home(); E.goal.az = g.az; E.goal.el = g.el; E.goal.zoom = g.zoom; }
-E.onIdle = follow;
+// keep the look's target in the middle while the view turns or zooms: recomputed only when what it depends on changes,
+// written into the one goal.off array, and run from tick() alone
+const followKey = [NaN, NaN, NaN, null];
+function follow() {
+  const g = E.goal;
+  E.aoRadius = AO0 / Math.max(1, E.view.zoom);
+  if (!lookQ) return;
+  if (followKey[0] === g.az && followKey[1] === g.el && followKey[2] === g.zoom && followKey[3] === lookQ) return;
+  followKey[0] = g.az; followKey[1] = g.el; followKey[2] = g.zoom; followKey[3] = lookQ;
+  const o = offFor(lookQ);
+  if (!g.off) g.off = [0, 0, 0];
+  g.off[0] = o[0]; g.off[1] = o[1]; g.off[2] = o[2]; g.offK = 0.2;
+  kick();
+}
 function look(name, quiet) {
   const L = D.LOOKS[name]; if (!L) return;
   S.look = name;
   const az0 = E.goal.az, turns = Math.round((az0 - P0.az) / 360) * 360;
   E.goal.az = (L.az ?? P0.az) + turns; E.goal.el = L.el ?? P0.el; E.goal.zoom = L.zoom;
-  lookQ = L.q;
-  if (!L.q) E.goal.off = [0, 0, 0];
+  lookQ = L.q; followKey[0] = NaN;
+  if (!L.q) { if (!E.goal.off) E.goal.off = [0, 0, 0]; E.goal.off[0] = E.goal.off[1] = E.goal.off[2] = 0; }
   // a tight shadow box round what you are looking at: sharper shadows, and the 200 m shafts stop throwing theirs across it
   E.shadowBox = L.q ? [L.q[0] - 45, L.q[1] - 45, L.q[2] - 15, L.q[0] + 45, L.q[1] + 45, L.q[2] + 30] : null;
-  follow(); kick();
+  kick();
   for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.dataset.look === name));
   if (!quiet) tell(D.TXT[name]);
 }
-const zoomBy = (f) => { E.goal.zoom = clamp(E.goal.zoom * f, 0.6, D.ZMAX); follow(); kick(); };
-// take over the zoom buttons, ctrl-wheel and pinch so they reach D.ZMAX; the engine's own handlers stop at 3.2
+const zoomBy = (f) => { E.goal.zoom = clamp(E.goal.zoom * f, 0.6, D.ZMAX); kick(); };
+// take over the zoom buttons, ctrl-wheel and pinch so they reach D.ZMAX (see the note above)
 for (const [key, f] of [["zin", 1.25], ["zout", 0.8]]) { const b = stage.querySelector('[data-mk="' + key + '"]'); if (b) b.addEventListener("click", (ev) => { ev.stopImmediatePropagation(); zoomBy(f); }, true); }
 stage.addEventListener("wheel", (ev) => { if (!ev.ctrlKey && !ev.metaKey && !document.fullscreenElement) return; ev.preventDefault(); ev.stopPropagation(); zoomBy(Math.exp(-ev.deltaY * 0.004)); }, { capture: true, passive: false });
-const pts = new Map(); let pinch = 0, pinchZ = 1;
-stage.addEventListener("pointerdown", (ev) => { pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2) { const v = Array.from(pts.values()); pinch = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); pinchZ = E.goal.zoom; } });
+const pts = new Map(); let pinch = 0, pinchZ = 1, pinchGoal = 0;
+stage.addEventListener("pointerdown", (ev) => {
+  if (noDrag(ev.target) || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+  pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pts.size === 2) { const v = Array.from(pts.values()); pinch = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); pinchZ = E.goal.zoom; }
+});
 window.addEventListener("pointermove", (ev) => {
   if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
-  if (pts.size === 2 && pinch > 0) { const v = Array.from(pts.values()), d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); E.goal.zoom = clamp(pinchZ * (d / pinch), 0.6, D.ZMAX); follow(); }
+  if (pts.size === 2 && pinch > 0) { const v = Array.from(pts.values()), d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); pinchGoal = clamp(pinchZ * (d / pinch), 0.6, D.ZMAX); E.goal.zoom = pinchGoal; }
 });
-const ptrUp = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = 0; };
+const ptrUp = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) { pinch = 0; pinchGoal = 0; } };
 window.addEventListener("pointerup", ptrUp); window.addEventListener("pointercancel", ptrUp);
-stage.addEventListener("dblclick", () => { lookQ = null; E.goal.off = [0, 0, 0]; S.look = "section"; for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.dataset.look === "section")); });
+// double click goes back to the whole section, as the engine's does, and through the same path as the home button
+stage.addEventListener("dblclick", (ev) => { if (noDrag(ev.target)) return; look("section", true); });
 const homeBtn = stage.querySelector('[data-mk="home"]');
 if (homeBtn) homeBtn.addEventListener("click", () => look("section", true));
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => look(b.dataset.look));
 
 function reset() { resetGroups(); placeSkip(); S.t = 0; S.marks = []; S.dirty = true; look("section", true); tell(D.TXT.start); }
 function tick() {
+  if (pinchGoal && E.goal.zoom !== pinchGoal) E.goal.zoom = pinchGoal;
   follow();
   if (S.dirty) { S.dirty = false; draw(); }
   requestAnimationFrame(tick);
 }
 window.__fig = {
-  E, S, NET, parts: GROUPS, look, draw, mT, mMul, mRy, mRz,
-  set: (o) => { if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; follow(); kick(); S.dirty = true; },
+  E, D, S, NET, parts: GROUPS, look, draw, mT, mMul, mRy, mRz,
+  set: (o) => { if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
   reset, marks: () => S.marks.slice(),
 };
 tell(D.TXT.start);

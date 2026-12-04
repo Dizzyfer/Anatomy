@@ -71,44 +71,164 @@ function serve() {
   });
 }
 
-test("loads in Chrome with no page errors and draws the mine", async () => {
-  const require = createRequire("/home/claude/tools/node_modules/");
-  const { chromium } = require("playwright");
-  const srv = await serve(), base = "http://127.0.0.1:" + srv.address().port;
-  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  try {
-    for (const f of ["index.html", "light.html"]) {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const errs = [];
-      page.on("pageerror", (e) => errs.push(e.message));
-      page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errs.push(m.text()); });
-      page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("/favicon.ico")) errs.push(r.status() + " " + r.url()); });
-      await page.goto(base + "/coal-mine/" + f, { waitUntil: "load" });
-      await page.waitForFunction(() => window.__fig && window.__fig.E && window.__fig.E.triCount > 0, null, { timeout: 30000 });
-      await page.waitForTimeout(800);
-      const info = await page.evaluate((names) => {
-        const F = window.__fig;
-        return { ok: F.E.ok, tris: F.E.triCount, api: ["set", "reset", "marks"].every((k) => typeof F[k] === "function") && typeof F.S === "object",
-          missing: names.filter((n) => !F.parts || !F.parts[n]), marks: Array.isArray(F.marks()) };
-      }, GROUPS);
-      assert.equal(info.ok, true, f + ": WebGL2 engine running");
-      assert.ok(info.api && info.marks, f + ": __fig has S, set, reset, marks");
-      assert.deepEqual(info.missing, [], f + ": named groups");
-      // a non-empty canvas: the stage with the canvas showing differs from the stage with it hidden
-      const stage = page.locator(".mk-stage");
-      const on = await stage.screenshot();
-      await page.evaluate(() => { document.querySelector(".mk-gl").style.visibility = "hidden"; });
-      const off = await stage.screenshot();
-      await page.evaluate(() => { document.querySelector(".mk-gl").style.visibility = ""; });
-      const diff = await page.evaluate(async ([a, b]) => {
-        const px = async (s) => { const im = await createImageBitmap(await (await fetch("data:image/png;base64," + s)).blob()); const c = new OffscreenCanvas(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height).data; };
-        const A = await px(a), B = await px(b); let n = 0;
-        for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) n++;
-        return n / (A.length / 4);
-      }, [on.toString("base64"), off.toString("base64")]);
-      assert.ok(diff > 0.05, f + ": the canvas draws something (" + (diff * 100).toFixed(1) + "% of the stage)");
-      assert.deepEqual(errs, [], f + ": page errors");
-      await page.close();
-    }
-  } finally { await browser.close(); srv.close(); }
+// ---- browser helpers: one Chrome (swiftshader) and one local server for all the browser tests ----
+let browser = null, srv = null, base = "";
+async function chrome() {
+  if (browser) return;
+  const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright");
+  srv = await serve(); base = "http://127.0.0.1:" + srv.address().port;
+  browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+}
+test.after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
+// open a page, collecting page errors, console errors and failed requests (a missing favicon aside)
+async function open(f, width, height) {
+  await chrome();
+  const page = await browser.newPage({ viewport: { width, height } });
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errs.push(m.text()); });
+  page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("/favicon.ico")) errs.push(r.status() + " " + r.url()); });
+  await page.goto(base + "/coal-mine/" + f, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__fig && window.__fig.E && window.__fig.E.triCount > 0, null, { timeout: 30000 });
+  return { page, errs };
+}
+// wait until the camera has got where it is going
+const settle = (page) => page.waitForFunction(() => {
+  const E = window.__fig.E, v = E.view, g = E.goal, o = v.off || [0, 0, 0], q = g.off || [0, 0, 0];
+  return Math.abs(v.zoom - g.zoom) < 0.005 && Math.abs(v.az - g.az) < 0.05 && Math.abs(v.el - g.el) < 0.05 && Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 0.05;
+}, null, { timeout: 180000, polling: 200 });
+// put the view exactly on its goal and redraw, so two pictures of the same goal match pixel for pixel
+const snap = async (page) => { await settle(page); await page.evaluate(() => { const E = window.__fig.E, v = E.view, g = E.goal; v.az = g.az; v.el = g.el; v.zoom = g.zoom; if (g.off) v.off = g.off.slice(); window.__fig.S.dirty = true; }); await drawn(page); };
+// wait until a change to the scene has been drawn (tick draws on the next frame, the engine flushes after it)
+const drawn = (page) => page.evaluate(() => new Promise((ok) => { const go = () => (window.__fig.S.dirty ? requestAnimationFrame(go) : requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 150)))); go(); }));
+// the share of pixels that differ between two PNG screenshots
+const pxDiff = (page, a, b) => page.evaluate(async ([a, b]) => {
+  const px = async (s) => { const im = await createImageBitmap(await (await fetch("data:image/png;base64," + s)).blob()); const c = new OffscreenCanvas(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height).data; };
+  const A = await px(a), B = await px(b); let n = 0;
+  for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) n++;
+  return n / (A.length / 4);
+}, [a.toString("base64"), b.toString("base64")]);
+// a non-empty canvas: the stage with the canvas showing differs from the stage with it hidden
+async function canvasShare(page) {
+  const stage = page.locator(".mk-stage"), on = await stage.screenshot();
+  await page.evaluate(() => { document.querySelector(".mk-gl").style.visibility = "hidden"; });
+  const off = await stage.screenshot();
+  await page.evaluate(() => { document.querySelector(".mk-gl").style.visibility = ""; });
+  return pxDiff(page, on, off);
+}
+// where a world point lands on the page, in CSS pixels
+const toPage = (page, p) => page.evaluate((p) => {
+  const E = window.__fig.E, D = window.__fig.D, s = E.project(p), r = document.querySelector(".mk-stage").getBoundingClientRect(), k = Math.min(r.width / D.W, r.height / D.H);
+  return [r.left + r.width / 2 + (s[0] - D.W / 2) * k, r.top + r.height / 2 + (s[1] - D.H / 2) * k];
+}, p);
+const camera = (page) => page.evaluate(() => { const F = window.__fig, E = F.E; return { look: F.S.look, zoom: E.view.zoom, gzoom: E.goal.zoom, az: E.view.az, el: E.view.el, off: (E.view.off || [0, 0, 0]).slice(), goff: (E.goal.off || [0, 0, 0]).slice(), sb: E.shadowBox, story: document.querySelector("#shot").textContent }; });
+const near0 = (v, t, what) => assert.ok(Math.hypot(v[0], v[1], v[2]) < t, what + ": " + JSON.stringify(v));
+
+test("loads in Chrome with no page errors and draws the mine", { timeout: 120000 }, async () => {
+  for (const f of ["index.html", "light.html"]) {
+    const { page, errs } = await open(f, 1280, 900);
+    await page.waitForTimeout(800);
+    const info = await page.evaluate((names) => {
+      const F = window.__fig;
+      return { ok: F.E.ok, tris: F.E.triCount, api: ["set", "reset", "marks"].every((k) => typeof F[k] === "function") && typeof F.S === "object",
+        missing: names.filter((n) => !F.parts || !F.parts[n]), marks: Array.isArray(F.marks()) };
+    }, GROUPS);
+    assert.equal(info.ok, true, f + ": WebGL2 engine running");
+    assert.ok(info.api && info.marks, f + ": __fig has S, set, reset, marks");
+    assert.deepEqual(info.missing, [], f + ": named groups");
+    assert.ok(info.tris < 60000, f + ": triangle budget, " + Math.round(info.tris) + " drawn");
+    const share = await canvasShare(page);
+    assert.ok(share > 0.05, f + ": the canvas draws something (" + (share * 100).toFixed(1) + "% of the stage)");
+    assert.deepEqual(errs, [], f + ": page errors");
+    await page.close();
+  }
+});
+
+test("every look has its text", { timeout: 60000 }, async () => {
+  const { page, errs } = await open("index.html", 900, 700);
+  const t = await page.evaluate(() => { const D = window.__fig.D; return { looks: Object.keys(D.LOOKS), txt: D.TXT, buttons: Array.from(document.querySelectorAll("[data-look]")).map((b) => b.dataset.look) }; });
+  for (const k of t.looks.concat(["start"])) assert.ok(typeof t.txt[k] === "string" && t.txt[k].length > 20, "text for " + k);
+  assert.deepEqual(t.buttons.slice().sort(), t.looks.slice().sort(), "a Look at button for every look");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("zoom goes past the engine's 3.2, and home comes back to the whole section", { timeout: 400000 }, async () => {
+  const { page, errs } = await open("index.html", 900, 700);
+  for (let i = 0; i < 8; i++) await page.click('[data-mk="zin"]');
+  await settle(page);
+  let c = await camera(page);
+  assert.ok(c.zoom > 3.2 && c.zoom < 6.5, "zoomed to " + c.zoom);
+  await page.click('[data-look="pit"]'); await settle(page);
+  await page.click('[data-mk="home"]'); await settle(page);
+  c = await camera(page);
+  assert.ok(Math.abs(c.zoom - 1) < 0.01, "home zoom " + c.zoom);
+  near0(c.off, 0.05, "home pan"); near0(c.goff, 1e-9, "home pan goal");
+  assert.equal(c.look, "section"); assert.equal(c.sb, null, "no tight shadow box at home");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("each Look at button moves the camera there; double click goes back, but not off a button", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 900, 700);
+  const looks = await page.evaluate(() => window.__fig.D.LOOKS), txt = await page.evaluate(() => window.__fig.D.TXT);
+  for (const name of ["faces", "pit", "surface"]) {
+    const L = looks[name];
+    await page.click('[data-look="' + name + '"]'); await settle(page);
+    const c = await camera(page);
+    assert.equal(c.look, name);
+    assert.equal(await page.getAttribute('[data-look="' + name + '"]', "aria-pressed"), "true");
+    assert.ok(Math.abs(c.zoom - L.zoom) < 0.01 && Math.abs(c.az - L.az) < 0.1 && Math.abs(c.el - L.el) < 0.1, name + " view " + JSON.stringify(c));
+    assert.equal(c.story, txt[name]);
+    assert.ok(Array.isArray(c.sb), name + ": tight shadow box");
+    const mid = await page.evaluate((q) => window.__fig.E.project(q), L.q), D = await page.evaluate(() => [window.__fig.D.W, window.__fig.D.H]);
+    assert.ok(Math.hypot(mid[0] - D[0] / 2, mid[1] - D[1] / 2) < 4, name + ": target in the middle, at " + mid);
+  }
+  // a double click on a tool button is the button's, not the stage's
+  await page.dblclick('[data-mk="zin"]'); await settle(page);
+  let c = await camera(page);
+  assert.equal(c.look, "surface", "double click on + keeps the look"); assert.ok(Array.isArray(c.sb));
+  const r = await page.locator(".mk-stage").boundingBox();
+  await page.mouse.dblclick(r.x + r.width * 0.3, r.y + r.height * 0.55); await settle(page);
+  c = await camera(page);
+  assert.equal(c.look, "section"); assert.equal(c.sb, null, "shadow box cleared by double click");
+  assert.ok(Math.abs(c.zoom - 1) < 0.01, "zoom " + c.zoom); near0(c.off, 0.05, "pan"); near0(c.goff, 1e-9, "pan goal");
+  assert.equal(await page.getAttribute('[data-look="section"]', "aria-pressed"), "true");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("hiding or moving a named group changes what is drawn there, and reset puts it back", { timeout: 400000 }, async () => {
+  const { page, errs } = await open("index.html", 900, 700);
+  await page.evaluate(() => window.__fig.set({ look: "faces" })); await snap(page);
+  const home = await page.evaluate(() => window.__fig.parts.miner.home);
+  const c = await toPage(page, [home[0] - 5, home[1], 1]), clip = { x: c[0] - 80, y: c[1] - 60, width: 160, height: 120 };
+  const shot = () => page.screenshot({ clip });
+  const t0 = await page.evaluate(() => window.__fig.E.triCount), before = await shot();
+  await page.evaluate(() => { window.__fig.parts.miner.hidden = true; window.__fig.S.dirty = true; }); await drawn(page);
+  const hid = await shot(), t1 = await page.evaluate(() => window.__fig.E.triCount);
+  assert.ok(t1 < t0, "fewer triangles with the miner hidden");
+  assert.ok((await pxDiff(page, before, hid)) > 0.1, "hiding the miner changes its patch of the stage");
+  await page.evaluate(() => { const F = window.__fig, h = F.parts.miner.home; F.parts.miner.hidden = false; F.parts.miner.m = F.mT(h[0] - 40, h[1], h[2]); F.S.dirty = true; }); await drawn(page);
+  assert.ok((await pxDiff(page, before, await shot())) > 0.1, "moving the miner away changes its patch too");
+  await page.evaluate(() => { window.__fig.reset(); window.__fig.set({ look: "faces" }); }); await snap(page);
+  const m = await page.evaluate(() => window.__fig.parts.miner.m);
+  assert.deepEqual(m.slice(9), home, "reset puts the miner home");
+  const after = await shot(), back = await pxDiff(page, before, after);
+  if (back >= 0.02 && process.env.GRAB_FAIL) { writeFileSync(process.env.GRAB_FAIL + "-before.png", before); writeFileSync(process.env.GRAB_FAIL + "-after.png", after); }
+  assert.ok(back < 0.02, "and it is drawn where it was (" + (back * 100).toFixed(1) + "% differs)");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("loads at phone width (390 px) with its own home view, no errors, and draws", { timeout: 120000 }, async () => {
+  const { page, errs } = await open("index.html", 390, 844);
+  await page.waitForTimeout(800);
+  const v = await page.evaluate(() => ({ az: window.__fig.E.view.az, want: 222, desk: window.__fig.D.P.azimuth, tris: window.__fig.E.triCount }));
+  assert.ok(Math.abs(v.az - v.want) < 0.01, "phone projection in use");
+  assert.ok(v.tris < 60000);
+  const share = await canvasShare(page);
+  assert.ok(share > 0.05, "draws " + (share * 100).toFixed(1) + "%");
+  assert.deepEqual(errs, []);
+  await page.close();
 });
