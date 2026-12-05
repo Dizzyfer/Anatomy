@@ -40,6 +40,8 @@ for (const spec of shots) {
   // "light": light it after the fast-forward (where "set" aims, or the miner face), then run the explosion "blastT" sim seconds
   if (set.light) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.light(o.lightAt); F.blastFF(o.blastT || 1); }, set);
   // "burst": [dp, T, x0] sets a still pocket of air by hand (__fig.burst, for tests and grabs) and runs it "blastT" seconds
+  // "launch": press the Cow launch tube button, then run it "blastT" seconds
+  if (set.launch) await page.evaluate((o) => { const F = window.__fig; F.pause(true); document.querySelector("#launch").click(); F.blastFF(o.blastT || 1); }, set);
   if (set.burst) await page.evaluate((o) => { const F = window.__fig; F.pause(true); F.burst(o.burst[0], o.burst[1], o.burst[2]); F.blastFF(o.blastT || 1); }, set);
   if (set.speed !== undefined) await page.evaluate((o) => window.__fig.setSpeed(o.speed), set);
   // set() aims the camera (and hands it back from the chase), so only when the shot asks for a view

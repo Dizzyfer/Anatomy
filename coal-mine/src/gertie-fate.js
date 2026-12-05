@@ -31,7 +31,7 @@
 // - pitArrived(B, NET) -> true once the gauge pressure at the shaft's bottom cell has passed GPIT_DP.
 // - fateJob(B, NET, o?) -> J: J.run(budgetMs) steps a clone of B on, o.dt (0.01 s) at a time, for at most budgetMs of
 //   real time, and returns true when J.fate is known ("fly", "refuge", "knocked"); J.info: { fate, zMax, tOut, vOut,
-//   tCaught, t0, tEnd, ms (real time spent), steps }; J.track her ride in the clone, J.at(t) -> { z, v } on it at
+//   tCaught, t0, tEnd, tLift (when the wind first lifts her off the floor), ms (real time spent), steps }; J.track her ride in the clone, J.at(t) -> { z, v } on it at
 //   sim time t. Only the clone moves.
 // - gertieFate(B, NET, o?) -> the fate string (a fateJob run to the end in one go).
 // - flyStep(F, air, h): her flight in the open air over the collar, F = { p, v, open } (open: the canopy, 0 to 1) in
@@ -70,6 +70,12 @@ function rideShaft(field, depth, o) {
 }
 
 // the winding shaft's cells: c0 at the pit bottom (z 0 to 2 m) up to c1 at the collar
+// the shaft's cells for a network, worked out once per network (a module-level cache, nothing stored on NET)
+var gShaftCache = { net: null, s: null };
+function gShaft(NET) {
+  if (gShaftCache.net !== NET) { gShaftCache.net = NET; gShaftCache.s = gShaftOf(NET); }
+  return gShaftCache.s;
+}
 function gShaftOf(NET) {
   var s = null, i;
   for (i = 0; i < NET.segs.length; i++) if (NET.segs[i].kind === "shaftW") s = NET.segs[i];
@@ -84,7 +90,7 @@ function gShaftOf(NET) {
 }
 function shaftField(B, NET) {
   NET = NET || B.NET;
-  var S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET)), f = { u: 0, rho: 1.2, burning: false };
+  var S = gShaft(NET), f = { u: 0, rho: 1.2, burning: false };
   return function (z) {
     var k = Math.floor(z / S.dz), c, i, burn;
     if (k < 0) k = 0; if (k > S.m - 1) k = S.m - 1;
@@ -97,16 +103,16 @@ function shaftField(B, NET) {
 }
 function pitArrived(B, NET) {
   NET = NET || B.NET;
-  var S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET));
+  var S = gShaft(NET);
   return Math.abs(B.p[S.c0] - 101325) > GPIT_DP;
 }
 
 var gNowMs = function () { return typeof performance !== "undefined" ? performance.now() : Date.now(); };
 function fateJob(B, NET, o) {
   NET = NET || B.NET;
-  var q = o || {}, C = B.clone(), S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET)), field = shaftField(C, NET);
+  var q = o || {}, C = B.clone(), S = gShaft(NET), field = shaftField(C, NET);
   var dt = q.dt || 0.01, sub = q.sub || 0.002, tMax = q.tMax || 30, g = gertieStart(), quiet = 0, t0 = C.t, reach0 = C.reach, still = 0;
-  var J = { fate: null, done: false, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, ms: 0, steps: 0 } };
+  var J = { fate: null, done: false, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, tLift: null, ms: 0, steps: 0 } };
   function finish(f) {
     J.fate = f; J.done = true;
     var I = J.info; I.fate = f; I.zMax = g.zMax; I.tOut = g.tOut === null ? null : t0 + g.tOut; I.vOut = g.vOut;
@@ -133,6 +139,7 @@ function fateJob(B, NET, o) {
       n = Math.max(1, Math.round(dt / sub)); h = dt / n;
       for (k = 0; k < n && !g.out && !g.caught; k++) gertieStep(g, field(g.z), h, S.depth);
       J.track.push(C.t, g.z, g.v);
+      if (J.info.tLift === null && g.z > 0) J.info.tLift = C.t;
       if (g.caught) { finish("refuge"); break; }
       if (g.out) { finish("fly"); break; }
       // the flame is no longer coming: nothing burns, or the furthest it has got (B.reach) has not grown for 2 s

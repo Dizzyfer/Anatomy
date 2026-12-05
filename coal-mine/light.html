@@ -187,7 +187,7 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
 .card div{display:flex;gap:8px;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--mk-line)}.card dt{opacity:.62;text-transform:uppercase;letter-spacing:.05em;font-size:10px;white-space:nowrap}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .ctl .shift{flex:1;min-width:0;font-size:12.5px;line-height:1.45;opacity:.85}
 @media (max-width:560px){.mk-read{font-size:10px;padding:4px 9px}.mk-story{top:34px;bottom:auto}.card{font-size:10px}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 38</span><h1>Coal mine</h1><span class="mk-sub">Drag to turn it, zoom in to see the machines</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), O switches the slow motion off and on (an explosion runs at 1/2 of real time while the flame is still creeping, then at 1/20 until nothing has burnt for 1.5 s of its own time, or 8 s after it lit); the fan and stone dust sliders take the arrow keys.">
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), C fires the cow launch tube (a hand-set charge of air at 1,000 kPa over the whole section, far beyond anything this mine makes, so Gertie can fly), O switches the slow motion off and on (an explosion runs at 1/2 of real time while the flame is still creeping, then at 1/20 until nothing has burnt for 1.5 s of its own time, or 8 s after it lit); the fan and stone dust sliders take the arrow keys.">
 <svg class="mk-over" viewBox="0 0 1200 720" role="img" aria-label="A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 38</b><span>Coal mine</span></div>
@@ -206,9 +206,9 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
   <div class="ctl-row"><span class="ctl-label">Stone dust outbye</span><div class="slide"><input id="dust-out" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from the shafts to 200 m, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-out-out">85%</output></div>
   <div class="ctl-row"><span class="ctl-label">Stone dust inbye</span><div class="slide"><input id="dust-in" type="range" min="0" max="100" step="5" value="85" aria-label="Stone dust from 200 m to the faces, incombustible share; 80% is the line"><span class="mark" data-label="80%"></span></div><output id="dust-in-out">85%</output></div>
   <div class="ctl-row"><span class="ctl-label">Explosive</span><button type="button" data-sw="explosive" data-v="P5" aria-pressed="true" title="Permitted explosive (E)">P5 permitted</button><button type="button" data-sw="explosive" data-v="quarry" aria-pressed="false" title="Quarry explosive (E)">Quarry<small>E</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Hazards</span><button type="button" id="pocket" title="The miner cuts into a pocket of gas (P)">Hit a gas pocket<small>200 m³ · P</small></button><button type="button" data-sw="sandstone" aria-pressed="false" title="Cut into sandstone (S)">Sandstone<small>picks on rock · S</small></button><button type="button" data-sw="enclosure" aria-pressed="false" title="A damaged flameproof enclosure on the miner (D)">Damaged enclosure<small>flamepath open · D</small></button><button type="button" id="light" title="Light whatever is where you are looking, or at the miner face (L)">Light it<small>L</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Hazards</span><button type="button" id="pocket" title="The miner cuts into a pocket of gas (P)">Hit a gas pocket<small>200 m³ · P</small></button><button type="button" data-sw="sandstone" aria-pressed="false" title="Cut into sandstone (S)">Sandstone<small>picks on rock · S</small></button><button type="button" data-sw="enclosure" aria-pressed="false" title="A damaged flameproof enclosure on the miner (D)">Damaged enclosure<small>flamepath open · D</small></button><button type="button" id="light" title="Light whatever is where you are looking, or at the miner face (L)">Light it<small>L</small></button><button type="button" id="launch" title="Cow launch tube: a hand-set charge far beyond anything this mine makes (C)">Cow launch tube<small>1,000 kPa by hand · C</small></button></div>
 </div></figure>
-<p class="mk-cap">An underground coal section 200 m down: two roadways 400 m long, a continuous miner at one face and a blast face at the other, the belt that carries the coal back to the shaft, and the fan that pulls air through it all.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH); methane-air burning at 0.37 m/s before turbulence speeds it up, giving 50.0 MJ for every kilogram burnt, and lighting by itself at 600 °C (IEC 60079-20-1); the permitted explosive not lighting gas, which is what it is tested for; a methane zone alone carrying flame about 65 m at about 100 kPa (NIOSH; ours carries it 58 m at 69 kPa); a dry-stacked solid concrete block stopping destroyed at about 52 kPa (NIOSH RI 9676), which is where ours give way (applied as the instant peak across them); Gertie's 680 kg, a mature Holstein (Oklahoma State University) <b>Made up:</b> the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off; the monitor's 60 s hold after a trip; the explosion: the turbulent flame speed (0.37 m/s plus 0.2 times the wind, at most 100 times faster), coal dust burning at 0.2 m/s before that, 0.3 kg of dust on every square metre of roadway lifted once the wind's dynamic pressure passes 500 Pa (the layer lifting as 20 m of air blows over it), coal dust burning only above 50 g/m³, 32 MJ/kg from coal's combustible part and 2.4 kg of oxygen with each kilogram, only 70% of the heat counted (so methane burns at its real 2,230 K in a gas model that would otherwise run 800 K hot), the walls taking heat at 100 W/m² K, each stretch's own stone dust deciding whether dust burns there, and the shafts lined, with no dust of their own. These numbers are set so a methane zone alone carries flame about 65 m and dust under 80% carries it the length of the mine; what breaks: the curtain tearing at 1 kPa of wind pressure, the belt thrown at 10 kPa and its rollers at 3 kPa once it has gone, the machines' masses (60 t, 25 t, 20 t) and drag, the door lid's 4.7 t, the fan blown off at 7 kPa (chosen after seeing runs), the skip's 10 t, and every piece's mass and drag; Gertie's drag (Cd x A 1.6 m²), when the flame counts as at her, when she is knocked over (a push past a third of her weight), the 20 m/s that takes her hat, the 6.7 m/s surface breeze, and the 2.4 m canopy from Fig 37 (Cd 0.8); her pace to the refuge chamber is drawn, not worked out<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/coal-mine">Source</a></p></main><script type="module">
+<p class="mk-cap">An underground coal section 200 m down: two roadways 400 m long, a continuous miner at one face and a blast face at the other, the belt that carries the coal back to the shaft, and the fan that pulls air through it all.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> coal at about 1.35 t per cubic metre in the seam (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t; continuous miners cut and load at up to about 40 t/min (Mining Monthly); the size of the roadways, 5.2 m wide and 3.3 m high, in the range of Australian development roadways (about 4.8 to 5.4 m wide and about 3 m high: Mining Monthly); the layout of a development section, with headings joined by cut-throughs, stoppings in all but the last, and a curtain to carry air to the face; a downcast shaft that winds the coal and an upcast shaft with the main fan, its evasé and explosion doors; the coal's path from continuous miner to shuttle car to feeder-breaker to belt to skip; roof bolts and mesh; a refuge chamber near pit bottom; methane burning between about 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe); 1.25% methane in the general body of air as a hazardous zone (NSW), which is where our monitor trips; stone dust at 80% incombustible or more not carrying a flame (NIOSH); methane-air burning at 0.37 m/s before turbulence speeds it up, giving 50.0 MJ for every kilogram burnt, and lighting by itself at 600 °C (IEC 60079-20-1); the permitted explosive not lighting gas, which is what it is tested for; a methane zone alone carrying flame about 65 m at about 100 kPa (NIOSH; ours carries it 58 m at 69 kPa); a dry-stacked solid concrete block stopping destroyed at about 52 kPa (NIOSH RI 9676), which is where ours give way (applied as the instant peak across them); Gertie's 680 kg, a mature Holstein (Oklahoma State University) <b>Made up:</b> the shift's numbers: the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull; the mine itself: its depth, length and layout, and the rock it is in; every machine's shape and size, drawn from no particular make; the bolts, drawn far sparser than real; the coal and rock cut away so you can see in; the air: the fan's curve, the roadways' friction, the stoppings' leaks, and the curtain sending 30% of the cut-through's air to each face; the gas: 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, gas drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket blowing out at 4 m³/s, the air mixing evenly across each roadway, and the monitor letting the miner go again below 1.0%. The gas numbers are not from any real seam: they are set so the monitor holds with everything switched on and trips again and again with the drainage off; the monitor's 60 s hold after a trip; the explosion: the turbulent flame speed (0.37 m/s plus 0.2 times the wind, at most 100 times faster), coal dust burning at 0.2 m/s before that, 0.3 kg of dust on every square metre of roadway lifted once the wind's dynamic pressure passes 500 Pa (the layer lifting as 20 m of air blows over it), coal dust burning only above 50 g/m³, 32 MJ/kg from coal's combustible part and 2.4 kg of oxygen with each kilogram, only 70% of the heat counted (so methane burns at its real 2,230 K in a gas model that would otherwise run 800 K hot), the walls taking heat at 100 W/m² K, each stretch's own stone dust deciding whether dust burns there, and the shafts lined, with no dust of their own. These numbers are set so a methane zone alone carries flame about 65 m and dust under 80% carries it the length of the mine; what breaks: the curtain tearing at 1 kPa of wind pressure, the belt thrown at 10 kPa and its rollers at 3 kPa once it has gone, the machines' masses (60 t, 25 t, 20 t) and drag, the door lid's 4.7 t, the fan blown off at 7 kPa (chosen after seeing runs), the skip's 10 t, and every piece's mass and drag; Gertie's drag (Cd x A 1.6 m²), when the flame counts as at her, when she is knocked over (a push past a third of her weight), the 20 m/s that takes her hat, the 6.7 m/s surface breeze, and the 2.4 m canopy from Fig 37 (Cd 0.8); her pace to the refuge chamber, made up: she is a supercow and runs as fast as she must to get in before the flame, up to 60 m/s<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/coal-mine">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -988,7 +988,7 @@ o0=vec4(col,1.);}`;
   return E;
 }
 
-const D = {"W":1200,"H":720,"P":{"origin":[1068.393481987473,558.1915894357038],"scale":2.0147576575252852,"azimuth":258,"elevation":50},"PP":{"origin":[955.9202331191434,711.0801734633899],"scale":2.5279661654343855,"azimuth":222,"elevation":40},"PIVOT":[200,20,0],"TXT":{"start":"A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.","section":"The whole section: two roadways 400 m long, 40 m apart, joined by cut-throughs every 100 m. All but the last are closed with stoppings, so the air has to reach the faces before it can cross over.","faces":"The faces. The continuous miner cuts the intake heading and loads the shuttle car; the return heading is drilled and blasted. The curtain off the last cut-through turns some of the air up to the miner.","pit":"Pit bottom. The belt tips into the skip, which winds the coal 200 m up the winding shaft. The refuge chamber sits in a cuddy beside the belt.","surface":"On top: the headframe and winder over the winding shaft, and the main fan drawing air up the fan shaft and out through the evasé. The lid on the fan shaft is the explosion door.","gRefuge":"The flame will reach the shaft bottom before the wind could carry Gertie out, so she runs for the refuge chamber.","gIn":"Gertie is in the refuge chamber with the door shut.","gOut":"Gertie walks out of the refuge chamber. No hat. Not a scratch.","gKnocked":"The blast knocks Gertie flat.","gRise":"The wind carried Gertie #Z m up the winding shaft and dropped her back down it.","gUp":"Gertie gets up. No hat. Not a scratch.","gStood":"Gertie braced and stayed on her feet. The hat did not.","gFly":"Gertie leaves the top of the winding shaft at #V m/s, about #K km/h.","gChute":"Out comes the parachute from Fig 37, 2.4 m across with her face on it: a parachute far too small for a cow. She is heading down at about #VD m/s. The hat did not make it.","gLanded":"Gertie is down #D m from the collar at #V m/s, about #K km/h. No hat. Cow fine."},"LOOKS":{"section":{"q":null,"zoom":1},"faces":{"q":[397,19,1],"zoom":8.5,"az":236,"el":38,"light":[409,0,1]},"pit":{"q":[4,-3,-3],"zoom":7,"az":245,"el":34},"surface":{"q":[-10,18,210],"zoom":4.4,"az":244,"el":22}},"ZMAX":16,"WALL_STEPS":[[-34,200],[26,176],[44,140.4],[62,118],[80,80],[98,53.6],[116,31]]};
+const D = {"W":1200,"H":720,"P":{"origin":[1068.393481987473,558.1915894357038],"scale":2.0147576575252852,"azimuth":258,"elevation":50},"PP":{"origin":[955.9202331191434,711.0801734633899],"scale":2.5279661654343855,"azimuth":222,"elevation":40},"PIVOT":[200,20,0],"TXT":{"start":"A development section 200 m underground. Fresh air goes down the winding shaft and along the intake to the faces, then back along the return and up the fan shaft.","section":"The whole section: two roadways 400 m long, 40 m apart, joined by cut-throughs every 100 m. All but the last are closed with stoppings, so the air has to reach the faces before it can cross over.","faces":"The faces. The continuous miner cuts the intake heading and loads the shuttle car; the return heading is drilled and blasted. The curtain off the last cut-through turns some of the air up to the miner.","pit":"Pit bottom. The belt tips into the skip, which winds the coal 200 m up the winding shaft. The refuge chamber sits in a cuddy beside the belt.","surface":"On top: the headframe and winder over the winding shaft, and the main fan drawing air up the fan shaft and out through the evasé. The lid on the fan shaft is the explosion door.","launch":"Cow launch tube: a charge of air at 1,000 kPa over the whole section, set by hand. Nothing in this mine comes near it; it is here so Gertie can fly. Whether she does is still up to the wind.","gRefuge":"The flame will reach the shaft bottom, so Gertie runs for the refuge chamber.","gIn":"Gertie is in the refuge chamber with the door shut.","gOut":"Gertie walks out of the refuge chamber. No hat. Not a scratch.","gKnocked":"The blast knocks Gertie flat.","gRise":"The wind carried Gertie #Z m up the winding shaft and dropped her back down it.","gUp":"Gertie gets up. No hat. Not a scratch.","gStood":"Gertie braced and stayed on her feet. The hat did not.","gFly":"Gertie leaves the top of the winding shaft at #V m/s, about #K km/h.","gChute":"Out comes the parachute from Fig 37, 2.4 m across with her face on it: a parachute far too small for a cow. She is heading down at about #VD m/s. The hat did not make it.","gLanded":"Gertie is down #D m from the collar at #V m/s, about #K km/h. No hat. Cow fine."},"LOOKS":{"section":{"q":null,"zoom":1},"faces":{"q":[397,19,1],"zoom":8.5,"az":236,"el":38,"light":[409,0,1]},"pit":{"q":[4,-3,-3],"zoom":7,"az":245,"el":34},"surface":{"q":[-10,18,210],"zoom":4.4,"az":244,"el":22}},"ZMAX":16,"WALL_STEPS":[[-34,200],[26,176],[44,140.4],[62,118],[80,80],[98,53.6],[116,31]]};
 // Coal mine roadway network: 1D cells along roadways, cut-throughs, face stubs and two shafts.
 // Frame: x along the roadways (0 at the shafts, L at the faces), intake y = 0, return y = W, z up.
 function buildNet(opts) {
@@ -3000,7 +3000,7 @@ function makeDamage(NET, thr) {
 // - pitArrived(B, NET) -> true once the gauge pressure at the shaft's bottom cell has passed GPIT_DP.
 // - fateJob(B, NET, o?) -> J: J.run(budgetMs) steps a clone of B on, o.dt (0.01 s) at a time, for at most budgetMs of
 //   real time, and returns true when J.fate is known ("fly", "refuge", "knocked"); J.info: { fate, zMax, tOut, vOut,
-//   tCaught, t0, tEnd, ms (real time spent), steps }; J.track her ride in the clone, J.at(t) -> { z, v } on it at
+//   tCaught, t0, tEnd, tLift (when the wind first lifts her off the floor), ms (real time spent), steps }; J.track her ride in the clone, J.at(t) -> { z, v } on it at
 //   sim time t. Only the clone moves.
 // - gertieFate(B, NET, o?) -> the fate string (a fateJob run to the end in one go).
 // - flyStep(F, air, h): her flight in the open air over the collar, F = { p, v, open } (open: the canopy, 0 to 1) in
@@ -3039,6 +3039,12 @@ function rideShaft(field, depth, o) {
 }
 
 // the winding shaft's cells: c0 at the pit bottom (z 0 to 2 m) up to c1 at the collar
+// the shaft's cells for a network, worked out once per network (a module-level cache, nothing stored on NET)
+var gShaftCache = { net: null, s: null };
+function gShaft(NET) {
+  if (gShaftCache.net !== NET) { gShaftCache.net = NET; gShaftCache.s = gShaftOf(NET); }
+  return gShaftCache.s;
+}
 function gShaftOf(NET) {
   var s = null, i;
   for (i = 0; i < NET.segs.length; i++) if (NET.segs[i].kind === "shaftW") s = NET.segs[i];
@@ -3053,7 +3059,7 @@ function gShaftOf(NET) {
 }
 function shaftField(B, NET) {
   NET = NET || B.NET;
-  var S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET)), f = { u: 0, rho: 1.2, burning: false };
+  var S = gShaft(NET), f = { u: 0, rho: 1.2, burning: false };
   return function (z) {
     var k = Math.floor(z / S.dz), c, i, burn;
     if (k < 0) k = 0; if (k > S.m - 1) k = S.m - 1;
@@ -3066,16 +3072,16 @@ function shaftField(B, NET) {
 }
 function pitArrived(B, NET) {
   NET = NET || B.NET;
-  var S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET));
+  var S = gShaft(NET);
   return Math.abs(B.p[S.c0] - 101325) > GPIT_DP;
 }
 
 var gNowMs = function () { return typeof performance !== "undefined" ? performance.now() : Date.now(); };
 function fateJob(B, NET, o) {
   NET = NET || B.NET;
-  var q = o || {}, C = B.clone(), S = NET.__gertieShaft || (NET.__gertieShaft = gShaftOf(NET)), field = shaftField(C, NET);
+  var q = o || {}, C = B.clone(), S = gShaft(NET), field = shaftField(C, NET);
   var dt = q.dt || 0.01, sub = q.sub || 0.002, tMax = q.tMax || 30, g = gertieStart(), quiet = 0, t0 = C.t, reach0 = C.reach, still = 0;
-  var J = { fate: null, done: false, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, ms: 0, steps: 0 } };
+  var J = { fate: null, done: false, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, tLift: null, ms: 0, steps: 0 } };
   function finish(f) {
     J.fate = f; J.done = true;
     var I = J.info; I.fate = f; I.zMax = g.zMax; I.tOut = g.tOut === null ? null : t0 + g.tOut; I.vOut = g.vOut;
@@ -3102,6 +3108,7 @@ function fateJob(B, NET, o) {
       n = Math.max(1, Math.round(dt / sub)); h = dt / n;
       for (k = 0; k < n && !g.out && !g.caught; k++) gertieStep(g, field(g.z), h, S.depth);
       J.track.push(C.t, g.z, g.v);
+      if (J.info.tLift === null && g.z > 0) J.info.tLift = C.t;
       if (g.caught) { finish("refuge"); break; }
       if (g.out) { finish("fly"); break; }
       // the flame is no longer coming: nothing burns, or the furthest it has got (B.reach) has not grown for 2 s
@@ -3961,9 +3968,12 @@ function canopyMesh(open) {
 // ===================== Gertie in the mine =====================
 // During the shift she rides the belt out lying on it, hops off at the head and waits on the floor beside the winding shaft,
 // by the skip loading point. When it lights, the pressure front reaching pit bottom starts gertie-fate.js's look-ahead (a
-// copy of the solver run on ahead, a few ms of it a frame, so nothing stalls); until it answers she stands where she is.
+// copy of the solver run on ahead, a few ms of it a frame). Until it answers, the explosion on screen is held behind the copy
+// at every time speed (blastTick), and never past the moment the copy's wind first lifts her, so her fate is always known
+// before the live solver gets to it; she stands where she is meanwhile.
 // - "refuge": the flame would reach her first. She runs for the refuge chamber (over the belt, along the cuddy, in at the
-//   door) and is in before the flame gets there, as the look-ahead says she would be: her pace is drawn, not worked out.
+//   door) and is in before the flame gets there. She is a supercow: her pace is whatever gets her in first (made up, see
+//   gertieDecide), up to GT.vMax so she cannot jump across the pit bottom in a frame.
 //   She walks out once nothing has burnt within 60 m of pit bottom for 2 s and the air there is under 400 K (ours).
 // - otherwise she rides the live solver's wind: gertieStep (drag and gravity in the winding shaft's cells) every frame,
 //   from where the look-ahead had her at that moment. A push sideways past a third of her weight (ours) knocks her over;
@@ -3975,6 +3985,8 @@ function canopyMesh(open) {
 // her height and speed are the physics.
 const GT = {
   spot: [SW[0] + 5.3, SW[1] + 1.0, 0], yaw: Math.PI,          // where she waits: on the floor beside the shaft, facing it
+  vMax: 60,                                                    // m/s: the fastest she runs for the refuge chamber (a supercow; ours, so no frame jumps her across)
+  margin: 0,                                                   // s: while the look-ahead runs, the explosion on screen stays this far behind it (set below)
   col: [SW[0] - 0.4, SW[1] + 0.55],                           // her line up the shaft: clear of the skip, counterweight and sheaves
   ride0: 40,                                                   // she is on the belt this far out when the page opens or resets (m)
   head: X_HEAD + 2.2,                                          // she gets off here
@@ -3982,6 +3994,7 @@ const GT = {
   topple: 1 / 3,                                               // the push that knocks her over, as a share of her weight (ours)
   wind: [-3, 6, 0],                                            // the breeze on the surface, m/s (ours)
   slice: 6,                                                    // ms of look-ahead a frame
+  sliceHeld: 12,                                               // ms a frame while it is holding the explosion back
   pivot: [0.2, 0, 0.95],                                       // her middle, for the tumble
 };
 const GPIT = (() => { const s = segsOf("intake").find((g) => node(g.a)[0] === SW[0]); return NET.cellAt(s.id, GT.spot[0] - node(s.a)[0]); })();
@@ -3990,12 +4003,14 @@ const GDOOR = { hinge: [8.25, -0.5], x: REFUGE.home[0] + 8.25, y: REFUGE.home[1]
 const GPATH = [[GT.spot[0], GT.spot[1]], [8.6, GT.spot[1]], [8.6, Y_IN - HW - 1.1], [REFUGE.home[0] + 9.8, Y_IN - HW - 1.1], [REFUGE.home[0] + 9.8, REFUGE.home[1]], [GDOOR.x + 1.5, REFUGE.home[1]], [GDOOR.x - 1.2, REFUGE.home[1]]];
 const GSEG = []; let GLEN = 0;
 for (let i = 0; i + 1 < GPATH.length; i++) { const a = GPATH[i], b = GPATH[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); GSEG.push({ a, b, l, s0: GLEN }); GLEN += l; }
+// the hold: her run to the door at her fastest plus 0.1 s, so a "refuge" answer always comes in time for her to get in
+GT.margin = GLEN / GT.vMax + 0.1;
 const GZ = {};
 function gertieReset() {
   Object.assign(GZ, { mode: "belt", x: GT.ride0, p: [GT.ride0, BELT_Y, BELT_ZB + 0.02], yaw: Math.PI, pitch: 0, roll: 0, walk: 0, hopT: 0, hop0: null,
     hat: "on", hatP: null, hatV: null, hatT: 0, hatSpin: 0, hatFlat: null, job: null, fate: null, info: null, tArr: null, g: null, F: null,
     tumble: 0, down: 0, downGoal: 0, calm: 0, s: 0, v: 0, doorA: 0, said: {}, zTop: 0, vOut: null, landV: null, tLand: null, open: 0, opened: null,
-    fold: 0, noFlame: 0, uMax: 0, mismatch: null, ms: 0, msMax: 0, msFrames: 0, lift: false, sync: false });
+    fold: 0, noFlame: 0, uMax: 0, mismatch: null, ms: 0, sliceMax: 0, msFrames: 0, held: 0, frozen: false, capped: false, lift: false, inAt: null, inBy: null, downMax: 0 });
 }
 gertieReset();
 const fillT = (t, o) => { for (const k in o) t = t.split("#" + k).join(o[k]); return t; };
@@ -4052,17 +4067,13 @@ function groundAt(x, y) {
   for (const b of DM.bodies) if (b.p[2] > TOP - 1 && Math.hypot(b.p[0] - x, b.p[1] - y) < (b.r || 1) + 1.3) z = Math.max(z, b.p[2] + (b.r || 1));
   return z;
 }
-// one explosion step for her (after B.step): the look-ahead, then whatever her fate has her doing
+// one explosion step for her (after B.step): start the look-ahead when the front reaches pit bottom (blastTick runs it), then
+// whatever her fate has her doing
 function gertieBlast(dt) {
   if (!S.blast) return;
   const c0 = SHAFT_W.c0, uS = B.u[c0], uP = B.u[GPIT], windHere = Math.max(Math.abs(uS), Math.abs(uP));
   if (GZ.mode === "wait" || GZ.mode === "dash" || (GZ.mode === "ride" && GZ.g.z < RH)) GZ.uMax = Math.max(GZ.uMax, windHere);
   if (!GZ.job && !GZ.fate && pitArrived(B)) { GZ.job = fateJob(B, NET, { dt: 0.005 }); GZ.tArr = B.t; }
-  if (GZ.job && !GZ.fate) {
-    const done = GZ.job.run(GZ.sync ? undefined : GT.slice);
-    GZ.ms = GZ.job.info.ms; GZ.msFrames++;
-    if (done) gertieDecide();
-  }
   if (GZ.hat === "on" && (GZ.mode === "wait" || GZ.mode === "dash" || GZ.mode === "ride") && windHere > GT.hatWind) hatOff();
   hatStep(dt);
   // flame within 60 m of the pit bottom (a flame that keeps catching again far inbye does not keep her in)
@@ -4093,8 +4104,8 @@ function gertieDecide() {
   GZ.fate = GZ.job.fate; GZ.info = GZ.job.info;
   if (GZ.fate === "refuge") {
     GZ.mode = "dash"; GZ.s = 0;
-    // in before the flame, as the look-ahead says: no slower than a trot (ours), faster if it has to be
-    GZ.v = Math.max(4.5, GLEN / Math.max(0.25, 0.8 * (GZ.info.tCaught - B.t)));
+    // a supercow: in by 80% of the time the flame takes to reach her, no slower than a trot, no faster than GT.vMax
+    GZ.v = clamp(GLEN / Math.max(1e-3, 0.8 * (GZ.info.tCaught - B.t)), 4.5, GT.vMax); GZ.inBy = B.t + GLEN / GZ.v;
     gSay("gRefuge");
   } else {
     GZ.mode = "ride"; GZ.g = gertieStart();
@@ -4109,7 +4120,7 @@ function gertieDash(dt) {
   const want = Math.atan2(sg.b[1] - sg.a[1], sg.b[0] - sg.a[0]);
   GZ.yaw += Math.atan2(Math.sin(want - GZ.yaw), Math.cos(want - GZ.yaw)) * Math.min(1, dt * GZ.v * 1.5);
   if (GZ.s > GLEN - 4) GZ.doorA = Math.min(1, GZ.doorA + dt * GZ.v / 2);
-  if (GZ.p[0] < GDOOR.x + 0.3 && k === GSEG.length - 1) { GZ.mode = "in"; gSay("gIn"); }
+  if (GZ.p[0] < GDOOR.x + 0.3 && k === GSEG.length - 1) { GZ.mode = "in"; GZ.inAt = B.t; gSay("gIn"); }
 }
 // she rides the live solver: drag and gravity in the winding shaft's cells (gertie-fate.js), in steps of at most 2 ms
 function gertieRide(dt) {
@@ -4129,12 +4140,12 @@ function gertieRide(dt) {
     GZ.downGoal = 1; GZ.tumble = 0;
     if (GZ.lift) gSay("gRise", { Z: AU.format(g.zMax) }); else gSay("gKnocked");
   }
-  if (GZ.downGoal === 1) GZ.down = Math.min(1, GZ.down + dt / 0.35);
-  // she gets up on the floor once she could stand in the wind (its push under what knocks her over, the shaft's under half
+  if (GZ.downGoal === 1) { GZ.down = Math.min(1, GZ.down + dt / 0.35); GZ.downMax = Math.max(GZ.downMax, GZ.down); }
+  // she gets up on the floor (the air at her under 400 K, as for the walk-out) once she could stand in the wind (its push under what knocks her over, the shaft's under half
   // what lifts her) and it has stayed so for 2 s: the shafts ring for a long time after, so the air at pit bottom sloshes
   const calm = g.z === 0 && push < GT.topple * GFATE.m * G && Math.abs(B.u[SHAFT_W.c0]) < 0.5 * hoverSpeed(B.rho[SHAFT_W.c0]);
   GZ.calm = calm ? GZ.calm + dt : 0;
-  if (GZ.calm > 2 && GZ.noFlame > 0.5) {
+  if (GZ.calm > 2 && GZ.noFlame > 0.5 && B.T[GPIT] < 400) {
     GZ.mode = "stand"; GZ.p = GT.spot.slice(); gHatGone();
     if (GZ.downGoal) gSay("gUp"); else gSay("gStood");
     GZ.downGoal = 0;
@@ -4382,6 +4393,8 @@ const slowBtn = document.querySelector("#slow");
 if (slowBtn) slowBtn.addEventListener("click", () => setSlow(!BX.slowOn));
 const lightBtn = document.querySelector("#light");
 if (lightBtn) lightBtn.addEventListener("click", () => light());
+const launchBtn = document.querySelector("#launch");
+if (launchBtn) launchBtn.addEventListener("click", () => launchTube());
 const KEYS = {
   t: () => setSpeed(run.speed + 1),
   f: () => setSw("fan", SWITCHES.fan > 0.5 ? 0.5 : SWITCHES.fan > 0 ? 0 : 1),
@@ -4393,6 +4406,7 @@ const KEYS = {
   s: () => setSw("sandstone", !SWITCHES.sandstone),
   d: () => setSw("enclosure", !SWITCHES.enclosure),
   l: () => light(),
+  c: () => launchTube(),
   o: () => setSlow(!BX.slowOn),
 };
 // a slider keeps the keys it uses (arrows, page up and down, home, end); every other key still works with it focused
@@ -4440,15 +4454,21 @@ function blastBegin(kind, cell) {
   for (const cl of COLLARS) { cl.w = 0; cl.ph = 0; }
   blastStats(); chaseStart(cell); gertieIgnite(); readout(true); S.dirty = true;
 }
+// the cow launch tube (button and C): the same hand-set charge, for Gertie. Her fate still comes from the look-ahead
+const LAUNCH = { dp: 1e6, T: 288 };
+function launchTube() {
+  if (S.blast) { tell("Reset first: the cow launch tube needs a mine with nothing going on."); return false; }
+  return burst(LAUNCH.dp, LAUNCH.T, 0, D.TXT.launch);
+}
 // for tests and frame grabs: a still pocket of air at dp over every roadway, cut-through and face cell from x0 inbye, at
 // temperature T, with no gas or dust. Nothing on the page makes one; it is far beyond what the gas in this mine does
-function burst(dp, T, x0) {
+function burst(dp, T, x0, say) {
   if (S.blast) return false;
   B.load({ dustInc: SWITCHES.dust, dustLoad: 0 });
   const cells = [];
   for (let c = 0; c < NET.n; c++) { const k = NET.segs[NET.seg[c]].kind; if (k !== "shaftW" && k !== "shaftF" && NET.pos(c)[0] >= (x0 || 0)) cells.push(c); }
   B.pocket(cells, dp, T || 288);
-  tell("A pocket of air at " + AU.format(dp / 1000) + " kPa over the section, set by hand: far more than the gas in this mine makes.");
+  tell(say || "A pocket of air at " + AU.format(dp / 1000) + " kPa over the section, set by hand: far more than the gas in this mine makes.");
   blastBegin("burst", GPIT);
   return true;
 }
@@ -4471,8 +4491,7 @@ function shift(now) {
     const sim = wall * SPEEDS[run.speed];
     if (S.blast) {
       const key = BX.slow ? BX.stage : "normal", d = Math.min(wall * slowRate(), BLAST_DT);
-      BX.wall[key] += wall; BX.sim[key] += d;                   // how much real and explosion time each rate took (tests)
-      blastTick(d);
+      BX.wall[key] += wall; BX.sim[key] += blastTick(d);        // how much real and explosion time each rate took (tests)
       if (now - run.drawn >= 33) { run.drawn = now; S.dirty = true; }
     }
     else {
@@ -4846,21 +4865,45 @@ function chaseStep(dt) {
 }
 // one step of the explosion: dt of explosion time, then the numbers, slow motion and the chase follow it
 function blastTick(dt) {
-  if (!S.blast) return;
-  if (dt > 0) { B.step(dt); damageStep(); }
-  if (dt > 0) { const t0 = performance.now(); gertieBlast(dt); run.gMs = performance.now() - t0; run.gMax = Math.max(run.gMax || 0, run.gMs); }
+  if (!S.blast) return 0;
+  // Gertie's look-ahead, a slice a frame; until it answers the explosion on screen stays behind the clone (at every rate), so
+  // her fate is always known before the live solver gets there
+  if (dt > 0 && GZ.job && !GZ.fate) {
+    const t0 = performance.now(), done = GZ.job.run(GZ.capped ? GT.sliceHeld : GT.slice), ms = performance.now() - t0;
+    GZ.ms = GZ.job.info.ms; GZ.msFrames++; GZ.sliceMax = Math.max(GZ.sliceMax, ms);
+    if (done) { gertieDecide(); GZ.frozen = false; }
+    else {
+      // behind the copy by her run to the door, and never past the moment the copy's wind first lifts her (she must not miss it)
+      const I = GZ.job.info, cap = Math.min(GZ.job.C.t - GT.margin, I.tLift === null ? Infinity : I.tLift - 1e-3);
+      const want = dt; dt = Math.min(dt, Math.max(0, cap - B.t)); GZ.capped = dt < want; GZ.frozen = dt === 0; if (GZ.frozen) GZ.held++;
+    }
+  }
+  // while she rides the shaft's wind (or flies, or runs) the solver is stepped in pieces of at most 10 ms, so she feels the wind as
+  // it changes at any time speed (one 0.1 s step at x10 and x100 would hand her a single snapshot of it)
+  // (only while the wind can move her: off the floor, or the shaft's wind over 80% of what lifts her, or the collar jet
+  // still blowing under her in the air; once she lies at rest the frames go back to whole steps)
+  const live = GZ.mode === "dash" || (GZ.mode === "ride" && (GZ.g.z > 0 || Math.abs(B.u[SHAFT_W.c0]) > 0.8 * hoverSpeed(B.rho[SHAFT_W.c0]))) || (GZ.mode === "air" && B.u[SHAFT_W.c1] > 5);
+  const piece = live ? 0.01 : dt;
+  let gms = 0;
+  for (let left = dt; left > 1e-9; ) {
+    const h = Math.min(piece, left); left -= h;
+    B.step(h);
+    const t0 = performance.now(); gertieBlast(h); gms += performance.now() - t0;
+  }
+  // the wreck follows once a frame (damage.js steps its pieces on to B.t itself; the stoppings break inside the solver)
+  if (dt > 0) { damageStep(); run.gMs = gms; run.gMax = Math.max(run.gMax || 0, gms); }
   blastStats(); collarWind(dt); chaseStep(dt);
   if (dt > 0) { advect(dt); ringScan(); }
   BX.noFlame = BX.flames ? 0 : BX.noFlame + dt;
   if (BX.stage === "start") { const f = B.flameFront(); if (f && f.speed > SLOW_FRONT) BX.stage = "slow"; }
   if (BX.slow && (BX.noFlame >= SLOW_OUT || BX.since >= SLOW_T)) { BX.slow = false; BX.slowDone = true; }
+  return dt;
 }
 // run the explosion on by secs of its own time without drawing (tests and grabs): in steps of h, as the frames would
 function blastFF(secs, h) {
-  const st = h || 0.01;
-  GZ.sync = true;
-  for (let t = 0; t < secs - 1e-9; t += st) blastTick(Math.min(st, secs - t));
-  GZ.sync = false;
+  // secs of explosion time in steps of h; while Gertie's look-ahead holds the clock a step may move it less, so run until it has moved secs
+  const st = h || 0.01, end = B.t + secs;
+  for (let guard = 0; S.blast && B.t < end - 1e-9 && guard < 1e6; guard++) blastTick(Math.min(st, end - B.t));
   readout(true); S.dirty = true;
 }
 // the gauge pressure near what the camera is looking at shakes the view a little: up to 4 px at 120 kPa within 30 m
@@ -4995,7 +5038,7 @@ window.__fig = {
   V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
   B, light, lightCell, advance, flameDrawn: () => run.red || 0, DM, debrisDrawn: () => run.debris || 0, dmMs: () => ({ last: run.dmMs || 0, max: run.dmMax || 0 }),
-  blastFF, setSlow, burst, GZ, GT, gertie: () => ({ uPit: B.u[GPIT], uBot: B.u[SHAFT_W.c0], mode: GZ.mode, fate: GZ.fate, info: GZ.info, tArr: GZ.tArr, hat: GZ.hat, z: GZ.g ? GZ.g.z : 0, zMax: GZ.g ? GZ.g.zMax : 0, vOut: GZ.vOut, landV: GZ.landV, p: gertieM().slice(9), down: GZ.down, ms: GZ.ms, frames: GZ.msFrames, mismatch: GZ.mismatch, text: gertieText(), gMs: run.gMs || 0, gMax: run.gMax || 0, pending: !!(GZ.job && !GZ.fate) }),
+  blastFF, setSlow, burst, launchTube, GZ, GT, gertie: () => ({ uPit: B.u[GPIT], uBot: B.u[SHAFT_W.c0], mode: GZ.mode, fate: GZ.fate, info: GZ.info, tArr: GZ.tArr, hat: GZ.hat, z: GZ.g ? GZ.g.z : 0, zMax: GZ.g ? GZ.g.zMax : 0, vOut: GZ.vOut, landV: GZ.landV, p: gertieM().slice(9), down: GZ.down, ms: GZ.ms, sliceMax: GZ.sliceMax, held: GZ.held, frames: GZ.msFrames, inAt: GZ.inAt, pace: GZ.v, downMax: GZ.downMax, liveZMax: GZ.g ? GZ.g.zMax : 0, mismatch: GZ.mismatch, text: gertieText(), gMs: run.gMs || 0, gMax: run.gMax || 0, pending: !!(GZ.job && !GZ.fate) }),
   rings: () => run.rings || 0, drawnB: () => ({ flame: run.red || 0, vis: run.bvis || 0, rings: run.rings || 0, sprites: run.spr || 0 }),
   blast: () => ({ slow: BX.slow, stage: BX.stage, rate: slowRate(), noFlame: BX.noFlame, wall: Object.assign({}, BX.wall), sim: Object.assign({}, BX.sim), slowOn: BX.slowOn, slowDone: BX.slowDone, chase: BX.chase, phase: BX.phase, q: BX.q.slice(), cell: BX.cell, held: !!BX.held, flames: BX.flames, uMax: BX.uMax, peak: BX.peak, since: BX.since, collars: COLLARS.map((c) => c.w), shook: run.shook || 0 }),
 };

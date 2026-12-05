@@ -600,7 +600,8 @@ test("slow motion on the page's own clock: real frames step the explosion at 1/2
   assert.ok(Math.abs(rb - 0.05) < 1e-6, "frames step it at 1/20: " + rb);
   assert.ok(b.dt / b.wall > 0.03 && b.dt / b.wall < 0.055, "about 1/20 of real time passed in the explosion: " + (b.dt / b.wall).toFixed(4));
   // after the rule lets go, frames step it at the time speed (x1, at most 0.1 s a frame)
-  await page.evaluate(() => { const F = window.__fig; while (F.blast().slow) F.blastFF(0.05); });
+  // (and after Gertie's look-ahead has answered: until it does, the explosion is held behind it at every rate, Task 10)
+  await page.evaluate(() => { const F = window.__fig; while (F.blast().slow || F.gertie().pending) F.blastFF(0.05); });
   await still();
   const c = await span(1000);
   assert.equal(c.slow, false);
@@ -680,7 +681,8 @@ test("Gertie: no real event named in the page; she rides the belt out and waits 
   g = await gz(page);
   assert.equal(g.mode, "belt"); assert.ok(g.p[0] > 21 && g.p[0] < 25.5, "riding out at the belt's 3 m/s (and the moment before the pause): " + g.p[0]);
   await page.evaluate(() => window.__fig.ff(60)); g = await gz(page);
-  assert.equal(g.mode, "wait"); assert.ok(Math.abs(g.p[0] - 5.3) < 1e-6 && g.p[2] === 0, "at her spot: " + g.p);
+  const spot = await page.evaluate(() => window.__fig.GT.spot);
+  assert.equal(g.mode, "wait"); assert.ok(Math.hypot(g.p[0] - spot[0], g.p[1] - spot[1]) < 1e-6 && g.p[2] === 0, "at her spot: " + g.p);
   await page.evaluate(() => window.__fig.reset()); g = await gz(page);
   assert.equal(g.mode, "belt"); assert.equal(g.hat, "on"); assert.equal(g.fate, null);
   assert.deepEqual(errs, []);
@@ -699,12 +701,13 @@ test("Gertie, full dust on real frames: the look-ahead runs in slices, she runs 
   });
   await page.waitForFunction(() => window.__fig.gertie().fate !== null, null, { timeout: 300000, polling: 100 });
   const a = await page.evaluate(() => { const F = window.__fig, g = F.gertie(); return { g, t: F.B.t, rings: F.rings() }; });
-  console.log("  look-ahead: " + a.g.ms.toFixed(0) + " ms over " + a.g.frames + " frames, answered " + (a.t - a.g.tArr).toFixed(3) + " s of explosion time after the front reached pit bottom; fate " + a.g.fate + "; Gertie's own step at most " + a.g.gMax.toFixed(1) + " ms a frame");
+  console.log("  look-ahead: " + a.g.ms.toFixed(0) + " ms over " + a.g.frames + " frames, worst slice " + a.g.sliceMax.toFixed(1) + " ms, answered " + (a.t - a.g.tArr).toFixed(3) + " s of explosion time after the front reached pit bottom; fate " + a.g.fate + "; Gertie's own step at most " + a.g.gMax.toFixed(1) + " ms a frame");
   assert.equal(a.g.fate, "refuge");
   assert.ok(a.g.frames > 3, "it took several frames: " + a.g.frames);
-  assert.ok(a.t - a.g.tArr < 0.4, "answered within 0.4 s of explosion time in slow motion (swiftshader frames are slow; 0.1 s of wall time a frame at most)");
   await page.evaluate(() => { const F = window.__fig; F.pause(true); F.blastFF(20); });
   const b = await gz(page);
+  console.log("  in the chamber at " + b.inAt.toFixed(3) + " s, the flame reaches her spot at " + b.info.tCaught.toFixed(3) + " s (pace " + b.pace + " m/s)");
+  assert.ok(b.inAt < b.info.tCaught, "in before the flame");
   assert.equal(b.mode, "stand"); assert.notEqual(b.hat, "on"); assert.equal(b.mismatch, null);
   assert.match(await page.evaluate(() => document.querySelector("#card").textContent), /out of the refuge chamber, no hat/);
   await undust(page);
@@ -716,9 +719,12 @@ test("Gertie knocked: inbye dust burns, outbye stone dust stops it; she is knock
   const { page, errs } = await open("index.html", 1280, 900);
   await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustIn", 0.5); F.ff(1500); F.light(); });
   let down = 0, g;
-  for (let i = 0; i < 40; i++) { g = await page.evaluate(() => { window.__fig.blastFF(0.5); return window.__fig.gertie(); }); down = Math.max(down, g.down); }
-  console.log("  knocked: fate " + g.fate + ", lifted " + g.info.zMax.toFixed(1) + " m by the look-ahead, " + g.zMax.toFixed(1) + " m live; now " + g.text);
+  // she gets up once she could stand in the wind and the air at her is under 400 K (up to 90 s of explosion time)
+  for (let i = 0; i < 180; i++) { g = await page.evaluate(() => { window.__fig.blastFF(0.5); return window.__fig.gertie(); }); down = Math.max(down, g.down); if (g.mode === "stand" && i > 10) break; }
+  const tUp = await page.evaluate(() => window.__fig.B.t);
+  console.log("  knocked: fate " + g.fate + ", lifted " + g.info.zMax.toFixed(1) + " m by the look-ahead, " + g.zMax.toFixed(1) + " m live; now " + g.text + " at " + tUp.toFixed(1) + " s");
   assert.equal(g.fate, "knocked"); assert.equal(down, 1, "knocked over"); assert.equal(g.mode, "stand"); assert.notEqual(g.hat, "on");
+  assert.equal(g.mismatch, null, "the live solver never put the flame on her");
   assert.ok(Math.abs(g.zMax - g.info.zMax) < 0.5, "live height as the look-ahead's");
   await undust(page);
   assert.deepEqual(errs, []);
@@ -733,6 +739,7 @@ test("Gertie flies only from a pocket set by hand (1 MPa): out of the collar at 
   const cam = await page.evaluate(() => window.__fig.blast().phase);
   console.log("  fly: out at " + g.vOut.toFixed(1) + " m/s (look-ahead " + g.info.vOut.toFixed(1) + "), down at " + g.landV.toFixed(1) + " m/s at " + g.p.map((v) => v.toFixed(1)).join(", ") + "; camera " + cam);
   assert.equal(g.fate, "fly"); assert.equal(g.mode, "stand"); assert.notEqual(g.hat, "on");
+  assert.equal(g.mismatch, null, "the live solver never put the flame on her");
   assert.ok(Math.abs(g.vOut - g.info.vOut) < 0.05 * g.info.vOut, "exit speed live vs look-ahead");
   assert.ok(Math.abs(g.landV - 46) < 3, "under the canopy at about 46 m/s");
   const [x, y, z] = g.p;
@@ -742,6 +749,76 @@ test("Gertie flies only from a pocket set by hand (1 MPa): out of the collar at 
   assert.match(await page.evaluate(() => document.querySelector("#card").textContent), /down at \d+ m\/s, no hat/);
   await page.evaluate(() => window.__fig.reset());
   assert.equal((await gz(page)).mode, "belt");
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+// real frames with slow motion off: the look-ahead holds the explosion behind it, so her fate is known in time at any speed
+async function realFrames(page, setup, speed, until) {
+  await page.evaluate(([setup, speed]) => {
+    const F = window.__fig, c0 = F.NET.segs.find((s) => s.kind === "shaftW").c0;
+    F.pause(true); F.reset(); for (const k in setup) F.setSw(k, setup[k]); F.ff(1500);
+    F.setSlow(false); F.setSpeed(speed); F.light();
+    while (F.B.p[c0] - 101325 < 1000 && F.B.t < 10) F.blastFF(0.005, 0.005);
+    // drawing is skipped (as in the slow motion clock test) so software rendering does not set the frame rate: this is about the clocks
+    window.__mk2skip = true; F.pause(false);
+  }, [setup, speed]);
+  await page.waitForFunction(until, null, { timeout: 500000, polling: 200 });
+  await page.evaluate(() => { window.__fig.pause(true); window.__mk2skip = false; });
+  return gz(page);
+}
+test("Gertie at x1 with slow motion off, full dust, real frames: the answer comes in time, she is in before the flame, no mismatch", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const g = await realFrames(page, { brattice: false, dustOut: 0.5, dustIn: 0.5 }, 0, () => { const g = window.__fig.gertie(); return g.fate !== null && g.fate !== "refuge" || (g.info && window.__fig.B.t > g.info.tCaught + 0.3); });
+  console.log("  x1: fate " + g.fate + ", answered at " + (g.info.tEnd - 0).toFixed(2) + " s in the clone, held " + g.held + " frames, worst slice " + g.sliceMax.toFixed(1) + " ms; in at " + (g.inAt === null ? "never" : g.inAt.toFixed(3)) + " s, flame at her " + g.info.tCaught.toFixed(3) + " s");
+  assert.equal(g.fate, "refuge"); assert.ok(g.inAt !== null && g.inAt < g.info.tCaught, "in before the flame");
+  assert.ok(["in", "out", "stand"].includes(g.mode), g.mode); assert.equal(g.mismatch, null); assert.ok(g.pace <= 60, "supercow, but no faster than GT.vMax");
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+test("Gertie at x10 with slow motion off, inbye dust, real frames: knocked as the look-ahead says, the same height live, no mismatch", { timeout: 700000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  // past the lift and the drop (she gets up much later, once the air at her has cooled)
+  const g = await realFrames(page, { brattice: false, dustIn: 0.5 }, 1, () => { const g = window.__fig.gertie(); return g.fate !== null && window.__fig.B.t > g.tArr + 6; });
+  console.log("  x10: fate " + g.fate + ", held " + g.held + " frames, look-ahead zMax " + g.info.zMax.toFixed(2) + " m, live " + g.liveZMax.toFixed(2) + " m, knocked over " + g.downMax);
+  assert.equal(g.fate, "knocked"); assert.equal(g.mismatch, null); assert.equal(g.downMax, 1, "drawn knocked over");
+  assert.ok(Math.abs(g.liveZMax - g.info.zMax) < 0.5, "live height as the look-ahead's");
+  assert.ok(g.held > 0, "the clock was held while the look-ahead ran");
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+test("triangles mid-blast with the wreck and Gertie under her canopy stay under 60k", { timeout: 400000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.ff(30); F.burst(1e6, 288, 0); F.blastFF(12); F.S.dirty = true; });
+  await drawn(page);
+  const r = await page.evaluate(() => ({ tris: Math.round(window.__fig.E.triCount), mode: window.__fig.gertie().mode, open: window.__fig.GZ.open, bodies: window.__fig.DM.bodies.length }));
+  console.log("  mid-blast: " + r.tris + " triangles with " + r.bodies + " pieces and Gertie " + r.mode + " (canopy " + r.open.toFixed(2) + ")");
+  assert.equal(r.mode, "air"); assert.ok(r.open > 0.5); assert.ok(r.bodies > 100);
+  assert.ok(r.tris < 60000, "triangle budget: " + r.tris);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the cow launch tube: the button on a freshly loaded mine fires the hand-set charge; the look-ahead says fly, and she flies", { timeout: 400000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => window.__fig.pause(true));
+  await page.click("#launch");
+  const story = await page.evaluate(() => document.querySelector("#shot").textContent);
+  let g;
+  for (let i = 0; i < 80; i++) { g = await page.evaluate(() => { window.__fig.blastFF(0.5); return window.__fig.gertie(); }); if (g.mode === "stand") break; }
+  console.log("  launch tube: fate " + g.fate + ", out at " + (g.vOut || 0).toFixed(1) + " m/s, down at " + (g.landV || 0).toFixed(1) + " m/s; story: " + story);
+  assert.match(story, /set by hand/); assert.match(story, /so Gertie can fly/);
+  assert.equal(g.fate, "fly"); assert.equal(g.mismatch, null); assert.ok(g.vOut > 0);
+  // a second press while it runs does nothing but say so; reset clears it all
+  assert.equal(await page.evaluate(() => window.__fig.launchTube()), false);
+  await page.evaluate(() => window.__fig.reset());
+  const z = await page.evaluate(() => ({ blast: window.__fig.S.blast, bodies: window.__fig.DM.bodies.length, mode: window.__fig.gertie().mode }));
+  assert.deepEqual(z, { blast: false, bodies: 0, mode: "belt" });
+  // the C key fires it too
+  await page.keyboard.press("c");
+  assert.equal(await page.evaluate(() => window.__fig.S.blastKind), "burst");
   assert.deepEqual(errs, []);
   await page.close();
 });
