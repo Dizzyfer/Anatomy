@@ -822,3 +822,60 @@ test("the cow launch tube: the button on a freshly loaded mine fires the hand-se
   assert.deepEqual(errs, []);
   await page.close();
 });
+
+// the filming marks: a full dust run through blastFF gives the run's events once each, in time order, "lit" first; "flame out"
+// only once no cell has burnt for the stated 1 s hold (a dying dust flame flickers on and off), and nothing burns after it; reset clears them
+test("filming marks: a full dust run lists its events once each in time order, lit first; flame out holds; reset clears them", { timeout: 400000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const r = await page.evaluate(() => {
+    const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1500);
+    const lit = F.light(), out = { lit, during: [] };
+    // look at the marks every 0.05 s, and record the burning-cell count each step, to check flame out against the solver
+    let lastBurn = 0;
+    for (let k = 0; k < 360; k++) { F.blastFF(0.05); const n = F.B.flame.reduce((a, b) => a + b, 0); if (n > 0) lastBurn = F.B.t; out.during.push([+F.B.t.toFixed(3), n]); }
+    out.marks = F.marks(); out.lastBurn = lastBurn; out.t = F.B.t;
+    F.setSw("brattice", true); F.setSw("dustOut", 0.85); F.setSw("dustIn", 0.85); F.reset();
+    out.after = F.marks(); out.blast = F.S.blast;
+    return out;
+  });
+  const what = r.marks.map((m) => m.what);
+  console.log("  marks: " + r.marks.map((m) => m.what + " " + m.t + (m.fate ? " " + m.fate : "") + (m.kPaPeak !== undefined ? " (" + m.kPaPeak + " kPa peak)" : "") + (m.kPaAcross !== undefined ? " (" + m.kPaAcross + " kPa across)" : "")).join(", "));
+  assert.equal(r.lit, true, "it lit");
+  assert.equal(what[0], "lit", "lit first");
+  assert.equal(r.marks[0].t, 0);
+  for (let i = 1; i < r.marks.length; i++) assert.ok(r.marks[i].t >= r.marks[i - 1].t, "sorted at " + what[i]);
+  assert.equal(new Set(what).size, what.length, "no duplicates: " + what.join(", "));
+  for (const w of ["slow motion 1/20", "first stopping down", "pressure front at pit bottom", "fate decided", "doors open", "fan blown off", "in the refuge chamber", "flame at pit bottom", "flame at the winding shaft", "flame at the fan shaft", "hat off", "flame out"])
+    assert.ok(what.includes(w), "has " + w + ": " + what.join(", "));
+  const m = (w) => r.marks.find((x) => x.what === w);
+  assert.equal(m("fate decided").fate, "refuge");
+  assert.ok(m("doors open").kPaPeak >= 5 && m("first stopping down").kPaAcross >= 52, "the kPa fields say what they are");
+  assert.ok(m("pressure front at pit bottom").t < m("fate decided").t && m("fate decided").t < m("in the refuge chamber").t && m("in the refuge chamber").t < m("flame at pit bottom").t, "Gertie's order");
+  // flame out: its time is the last step anything burnt (to within a step), and nothing burns at any step after it
+  const fo = m("flame out").t;
+  assert.ok(Math.abs(fo - r.lastBurn) <= 0.051 || r.lastBurn <= fo, "flame out at " + fo + " s, last burning step " + r.lastBurn + " s");
+  assert.ok(r.during.filter((d) => d[0] > fo + 0.06).every((d) => d[1] === 0), "nothing burns after flame out");
+  assert.deepEqual(r.after, [], "reset clears the marks"); assert.equal(r.blast, false);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+
+test("the Reset button and the R key: after a blast either one gives a clean mine, no marks and no tonnes", { timeout: 300000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const state = () => page.evaluate(() => { const F = window.__fig; return { blast: F.S.blast, marks: F.marks().length, tonnes: F.ops().tonnes, active: F.B.active, bodies: F.DM.bodies.length }; });
+  const blast = () => page.evaluate(() => { const F = window.__fig; F.pause(true); F.ff(1800); document.querySelector("#launch").click(); F.blastFF(1.5); return { blast: F.S.blast, marks: F.marks().length, tonnes: F.ops().tonnes, bodies: F.DM.bodies.length }; });
+  const b1 = await blast();
+  assert.ok(b1.blast && b1.marks > 0 && b1.tonnes > 0, "a blast with tonnes out: " + JSON.stringify(b1));
+  await page.locator("#reset").click();
+  const s1 = await state();
+  assert.deepEqual(s1, { blast: false, marks: 0, tonnes: 0, active: false, bodies: 0 }, "the button resets");
+  const b2 = await blast();
+  assert.ok(b2.blast && b2.marks > 0, "blast again: " + JSON.stringify(b2));
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press("r");
+  const s2 = await state();
+  assert.deepEqual(s2, { blast: false, marks: 0, tonnes: 0, active: false, bodies: 0 }, "the R key resets");
+  console.log("  reset: blast 1 " + JSON.stringify(b1) + " -> " + JSON.stringify(s1) + "; blast 2 -> R -> " + JSON.stringify(s2));
+  assert.deepEqual(errs, []);
+  await page.close();
+});

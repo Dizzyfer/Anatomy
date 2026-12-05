@@ -4576,12 +4576,15 @@ function debrisObjects(out) {
   }
 }
 // what the story says when something big breaks
-const SAYS_BROKE = { stopping: (e) => "The stopping at " + Math.round(DMK.stopping[e.id].x) + " m gave way at " + AU.format(e.dp / 1000) + " kPa across it.", doors: (e) => "The explosion doors on the fan shaft lifted at " + AU.format(e.dp / 1000) + " kPa.", fanHousing: (e) => "The fan was blown off its plinth at " + AU.format(e.dp / 1000) + " kPa." };
+// e.dp is the most the solver has seen there so far (for a stopping, across it), not the point it gave way: the doors open at
+// 5 kPa and the fan goes at 7 kPa, but by the time a frame sees it the collar may be far past that, so the lines say "has reached"
+const SAYS_BROKE = { stopping: (e) => "The stopping at " + Math.round(DMK.stopping[e.id].x) + " m gave way, with " + AU.format(e.dp / 1000) + " kPa across it.", doors: (e) => "The explosion doors on the fan shaft lift. The collar has reached " + AU.format(e.dp / 1000) + " kPa.", fanHousing: (e) => "The fan is blown off its plinth. The collar has reached " + AU.format(e.dp / 1000) + " kPa." };
+const MARK_KPA = { stopping: "kPaAcross", doors: "kPaPeak", fanHousing: "kPaPeak" };
 const MARK_BROKE = { stopping: "first stopping down", doors: "doors open", fanHousing: "fan blown off" };
 function damageStep() {
   const t0 = performance.now(), ev = DM.update(B);
   run.dmMs = performance.now() - t0; run.dmMax = Math.max(run.dmMax || 0, run.dmMs);
-  for (const e of ev) if (SAYS_BROKE[e.kind]) { tell(SAYS_BROKE[e.kind](e)); mark(MARK_BROKE[e.kind], e.t, { kPa: +(e.dp / 1000).toFixed(1) }); }
+  for (const e of ev) if (SAYS_BROKE[e.kind]) { tell(SAYS_BROKE[e.kind](e)); const o = {}; o[MARK_KPA[e.kind]] = +(e.dp / 1000).toFixed(1); mark(MARK_BROKE[e.kind], e.t, o); }
   if (DM.lid.flung && !run.flungSaid) { run.flungSaid = true; tell("The explosion door was flung right over onto the fan drift."); mark("door flung over"); }
   applyDamage();
 }
@@ -4937,11 +4940,15 @@ function blastTick(dt) {
   return dt;
 }
 // the marks that come from the solver's own fields and Gertie's state, looked at once a step
+// "flame out" once no cell has burnt for FLAME_OUT_HOLD s of explosion time: a dying dust flame flickers, single cells relighting
+// with gaps of up to about 0.15 s (0.2 s and more in coarse steps), so a shorter hold calls it early; its t is when the last
+// flame went out, its real time when that was confirmed
+const FLAME_OUT_HOLD = 1;
 function blastMarks() {
   if (B.flameAt[GPIT] >= 0) mark("flame at pit bottom", B.flameAt[GPIT]);
   if (B.flameAt[SHAFT_W.c0] >= 0) mark("flame at the winding shaft", B.flameAt[SHAFT_W.c0]);
   if (B.flameAt[SHAFT_F.c0] >= 0) mark("flame at the fan shaft", B.flameAt[SHAFT_F.c0]);
-  if (B.ignT !== null && !BX.flames && B.t > B.ignT + 0.05) mark("flame out");
+  if (B.ignT !== null && BX.noFlame >= FLAME_OUT_HOLD) mark("flame out", B.t - BX.noFlame);
   if (GZ.tArr !== null) mark("pressure front at pit bottom", GZ.tArr);
   if (BX.phase === "pull") mark("camera pulls back");
 }
