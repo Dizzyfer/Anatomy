@@ -1,57 +1,119 @@
 # Coal mine
 
-An underground coal section 200 m down: two roadways 400 m long through the seam, joined by cut-throughs, with a continuous miner and shuttle car at one face, a drill rig at the blast face in the other, a belt carrying the coal back to the winding shaft and a skip winding it to the surface, and the main fan on the second shaft pulling the air through it all. The rock over the roadways is cut away so you can see in. The shift runs on its own: the miner cuts and bolts, the shuttle car trams the coal to the feeder, the belt carries it to the skip, the blast face drills and fires, and a counter keeps the tonnes wound out of the shaft. The time button (or T) runs it at x1, x10 or x100. Methane comes off the faces and the coal as it is cut, the air carries it out, and it shows as a tint in the roadways wherever it passes 0.5%. Every safety control is a switch: the fan, the curtain to the faces, the methane monitor (cover its sensor or bypass it), gas drainage, stone dust, the explosive, and hazards to trigger. The gas numbers are ours, not from any real seam. When something lights the gas (picks striking sandstone, a damaged flameproof enclosure, quarry explosive at the blast face, or the Light it button, L), the explosion is computed, not drawn: a 1D gas-dynamics solver along every roadway and shaft carries the pressure wave, the flame burns the methane and the coal dust the wind lifts, and stone-dusted roadway stops it. What you see is drawn from that solver, cell by cell, every frame: flame where it burns, burnt gas glowing as it cools, the lifted dust as a dark cloud (pale where it is mostly stone dust), a ring wherever the pressure jumps, so you can watch the pressure front run ahead of the flame, and a column out of each collar as tall as the wind coming out of it. When it lights, it runs in slow motion (1/2 while the flame creeps, then 1/20 until nothing has burnt for 1.5 s, at most 8 s; O switches that off) with the camera following the flame front, then pulls back to the whole section; a drag or a zoom gives you the camera back. The readout gives the peak overpressure so far, the flame speed and the time since it lit.
+An underground coal section 200 m down that runs on its own. Coal is cut, blasted, carried out on the belt and wound up the shaft, and a counter keeps the tonnes. Every safety control is a switch. Turn enough of them off and the methane builds until something lights it. Then the pressure wave and the flame are worked out along every roadway and shaft: the coal dust carries the flame, or the stone dust stops it, and what breaks follows the pressure. No real mine, seam or explosion is modelled or named, and nobody is drawn. Explosions like this have killed many thousands of people working underground in coal mines.
 
-## The explosion's numbers
+**[▶ Play with it](https://dizzyfer.github.io/Anatomy/coal-mine/)** · [light version](https://dizzyfer.github.io/Anatomy/coal-mine/light.html)
 
-Real: methane burns between 4.4% and 17% in air (IEC 60079-20-1) at a laminar 0.37 m/s, gives 50.0 MJ/kg, and lights by itself at 600 °C (IEC 60079-20-1); coal dust with 80% or more incombustible does not carry a flame (NIOSH). Rock dusting is specified for the dust lying on the roadway, so here each 50 m stretch's own stone dust decides whether dust burns in it, whatever the wind has blown in. Calibrated against NIOSH: a methane zone alone carries flame about 65 m at about 100 kPa. Ours, 20 m of 9.5% methane at the face, carries it 58 m at 69 kPa 30 m out. With dust at 50% incombustible everywhere, the flame runs the whole mine and up both shafts. At 80% it stops where the methane does. With 50% inbye and 80% outbye of x = 200 m, it stops at the 200 m line and the pressure still blows out of both shafts.
+![A cutaway of two underground coal roadways joined by cut-throughs, flame running along both of them and a dark cloud of lifted dust ahead of it](docs/thumb.jpg)
 
-Ours, made up and set only to land those results (in `src/blast.js`):
+## What you can do
+
+- **Watch the shift.** Two roadways 400 m long run through the seam, joined by cut-throughs, with the rock over them cut away so you can see in. A continuous miner cuts and bolts at one face, and a shuttle car trams the coal to the feeder. A drill rig drills and fires the other face. The belt carries the coal back to the winding shaft, where a skip winds it to the surface. The main fan on the second shaft pulls the air through it all. **Time** (or T) runs it at x1, x10 or x100. **Reset** (or R) gives you a fresh mine and a new shift, with the switches as you left them.
+- **Look at** the whole section, the faces, pit bottom or the surface. Drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section.
+- **Switch the safety controls off.** The switches are the main fan (full, half or off), the curtain to the faces, the methane monitor (working, sensor covered or bypassed), gas drainage, stone dust (two sliders, outbye and inbye of 200 m, with 80% marked) and the explosive (permitted or quarry). Methane comes off the faces and the coal as it is cut, and the air carries it out. It shows as a tint wherever it passes 0.5%: pale blue while too lean to burn, amber in the band that burns, violet when too rich.
+- **Make trouble.** You can hit a gas pocket, cut into sandstone, or run the miner with a damaged flameproof enclosure. Any of them lights the gas if the gas is in range when it gets there. The **Light it** button (L) lights whatever is where you are looking, or the miner face.
+- **Watch it go.** When it lights, it runs in slow motion with the camera following the flame front, then pulls back to the whole section. The readout gives the peak overpressure so far, the flame speed and the time since it lit. Slow motion runs at 1/2 while the flame creeps, then 1/20 until nothing has burnt for 1.5 s of explosion time, for at most 8 s. A full coal dust explosion therefore takes about 2.3 minutes of real time in slow motion. The **Slow motion** button (O) switches it off. A drag or a zoom gives you the camera back.
+- **Gertie** rides the belt out and waits at the bottom of the winding shaft. The solver decides what happens to her. The **Cow launch tube** (C) gives her the wind to fly.
+
+## The explosion
+
+It is computed, not drawn. A 1D gas-dynamics solver runs along every roadway, cut-through and shaft (`src/blast.js`, 2 m cells). It carries the pressure wave. The flame burns the methane and the coal dust the wind lifts off the roadway, and stone-dusted roadway stops it. What you see comes from that solver, cell by cell, every frame:
+
+- flame where it burns;
+- burnt gas glowing as it cools;
+- the lifted dust as a dark cloud, pale where it is mostly stone dust;
+- a faint ring wherever the pressure jumps, so you can watch the pressure front run ahead of the flame;
+- a column out of each collar as tall as the wind coming out of it.
+
+Real, with sources:
+- Methane burns between 4.4% and 17% in air (IEC 60079-20-1 data, NSW TestSafe). It burns at a laminar 0.37 m/s, gives 50.0 MJ/kg and lights by itself at 600 °C (IEC 60079-20-1).
+- NSW treats 1.25% methane in the general body of air as a hazardous zone. Our monitor trips there and lets the miner go again below 1.0% (that reset is our setting).
+- Coal dust with 80% or more incombustible does not carry a flame (NIOSH). Rock dusting is specified for the dust lying on the roadway. So here each 50 m stretch's own stone dust decides whether dust burns in it, whatever the wind has blown in.
+- A methane ignition zone alone carries flame about 65 m at about 100 kPa (NIOSH).
+- Coal in the seam is about 1.35 t/m³ (USGS uses 1.32 for bituminous coal), so a 1 m cut is about 23 t. Continuous miners cut and load at up to about 40 t/min (Mining Monthly).
+- Roadways are 5.2 m wide and 3.3 m high. That is in the range of Australian development roadways, about 4.8 to 5.4 m wide and about 3 m high (Mining Monthly).
+- A permitted explosive does not light gas, which is what it is tested for.
+
+What our solver gives, from the tests (`coal-mine/test/burn.test.mjs`, and the same runs for 8 s with the current door):
+
+| Run | Result |
+|---|---|
+| 20 m of 9.5% methane at the face, no dust | Flame 58 m; 69 kPa 30 m out (NIOSH: about 65 m and 100 kPa). 42 kPa at the fan collar under the shut door, and 22 to 23 kPa at both shaft bottoms. |
+| Same, coal dust at 50% incombustible everywhere | Flame through the whole mine and up both shafts; 233 kPa at most. The winding shaft bottom sees 127 kPa and the fan shaft bottom 138 kPa. The fan collar sees 85 kPa and the winding collar 29 kPa. |
+| Dust at 80% everywhere | Flame stops where the methane does (58 m). |
+| 50% inbye of x = 200 m, 80% outbye | Flame stops at the 200 m line. Pressure still blows out of both shafts: 85 kPa at the fan collar, 15 kPa at the winding collar. |
+
+Made up, and tuned only to land the NIOSH results above (in `src/blast.js`):
 
 | What | Value |
 |---|---|
 | turbulent flame speed | 0.37 m/s + 0.2 × the local wind, at most 100 × 0.37 m/s |
 | coal dust laminar flame speed | 0.2 m/s |
-| dust on the roadway (the page's) | 0.3 kg/m² on the whole perimeter; none in the lined shafts |
 | dust lifts | once 0.5 ρ u² passes 500 Pa, the layer lifting as 20 m of air passes over it |
 | coal dust burns above | 50 g/m³ of coal in the unburnt air |
-| coal's combustible part | 32 MJ/kg, 2.4 kg of oxygen per kg |
 | heat counted | 70% of the heat of combustion, so stoichiometric methane burns to its real 2,230 K (a gamma 1.4 gas would otherwise reach about 3,000 K) |
 | heat loss to the walls | 100 W/m² K |
-| flame thickness | two 2 m cells; a cell lights its neighbour once half burnt |
 
-Not modelled: methane's lower density, the dust's own mass and heat capacity, gravity, the fan and the ventilation flow during the explosion, burning inside the junctions, detonation.
+Made up, not tuned:
+
+| What | Value |
+|---|---|
+| dust on the roadway | 0.3 kg/m² on the whole perimeter; none in the lined shafts |
+| coal's combustible part | 32 MJ/kg, 2.4 kg of oxygen per kg |
+| flame thickness | two 2 m cells; a cell lights its neighbour once half burnt |
+| the shift | the miner cutting at 20 t/min and bolting 6 minutes a metre, 12 t shuttle and skip loads, a 3 m/s belt, 10 m/s winding, the blast face's 30-minute cycle and 1.5 m pull |
+| the air | the fan's curve, the roadways' friction, the stoppings' leaks, the curtain sending 30% of the cut-through's air to each face |
+| the gas | 0.02 m³/s off each face all the time, 0.9 m³ for every tonne cut, drainage taking 70% of that, 20 m³ off the blast face after each shot, a little off every metre of rib, a 200 m³ pocket at 4 m³/s, the monitor's 60 s hold after a trip. Set so the monitor holds with everything switched on and trips again and again with the drainage off; not from any real seam |
+| explosion doors open | 5 kPa at the fan collar |
+| slow motion | 1/2 while the flame front is under 5 m/s, then 1/20; off once nothing has burnt for 1.5 s, or 8 s after it lit |
+
+Not modelled: methane's lower density, the dust's own mass and heat capacity (so 80% is a hard line), gravity in the gas, the fan and the ventilation flow during the explosion, burning inside the junctions, detonation.
 
 ## What breaks
 
-Damage (`src/damage.js`) reads the pressure and wind the solver worked out at each item, and every broken thing comes apart into rigid pieces that the gas then carries: drag from the local wind and density, the pressure gradient, gravity, and collisions with the floor, walls, roof, shafts and the surface (restitution 0.25, friction 0.6). Nothing squashes. Real: a dry-stacked, coated solid concrete block stopping was destroyed at a total explosion pressure of about 52 kPa (7.6 psi) in NIOSH's Lake Lynn tests (Weiss et al. 2008, *Explosion Effects on Mine Ventilation Stoppings*, NIOSH RI 9676, https://stacks.cdc.gov/view/cdc/9710). That is the total pressure of a pulse lasting some time; here it is applied as the instantaneous peak difference across the stopping (the solver's, every substep), so a stopping fails in the moment 52 kPa stands across it, and the gas goes through from then on. A 20 m methane blast with the stone dust at 85% leaves all three stoppings standing (about 40 to 45 kPa across them); a dust explosion at 50% blows out every one.
+Damage (`src/damage.js`) reads the pressure and wind the solver worked out at each item. Every broken thing comes apart into rigid pieces that the gas then carries. The pieces feel drag from the local wind and density, the pressure gradient and gravity. They collide with the floor, walls, roof, shafts and the surface (restitution 0.25, friction 0.6). Nothing squashes.
 
-Ours, made up:
+Real: NIOSH's Lake Lynn tests destroyed a dry-stacked, coated solid concrete block stopping at a total explosion pressure of about 52 kPa, 7.6 psi (Weiss et al. 2008, *Explosion Effects on Mine Ventilation Stoppings*, NIOSH RI 9676, https://stacks.cdc.gov/view/cdc/9710). That is the total pressure of a pulse lasting some time. Here it is applied as the instantaneous peak difference across the stopping, at every solver substep. So a stopping fails the moment 52 kPa stands across it, and the gas goes through from then on.
+
+The 20 m methane blast with the stone dust at 85% leaves all three stoppings standing, with 40 to 45 kPa across them. A dust explosion at 50% blows out every one.
+
+Made up:
 
 | What | Value |
 |---|---|
 | brattice tears | 0.5 ρ u² over 1 kPa |
 | belt and its structure thrown | 0.5 ρ u² over 10 kPa, in 12 m sections |
 | rollers lift out | once the belt over them has gone and 0.5 ρ u² passes 3 kPa |
-| machines | slide when the pressure difference across them times their frontal area, plus drag (Cd 1.0 at the speed through the gap round them), beats friction 0.6 × their weight, worked out every solver substep; 60 t miner, 25 t shuttle car, 20 t drill rig. "Shoved" once they have slid 50 mm. In the dead-end headings they move only millimetres, so they never count as shoved |
-| explosion door lid | 6 mm plate on a frame, 55 kg/m², 4.7 t (its weight equals 1.6 kPa under it); held down until the doors open at 5 kPa, then lifted by the collar's static plus dynamic pressure, as far as the tilted lid still covers the shaft. The solver and the lid are one door: the gas leaves the fan collar through sin(angle) of its area (at least 5%, all of it past upright), so a shut lid holds the pressure up until it lifts |
-| fan blown off its plinth | 7 kPa at the fan shaft collar. Chosen after seeing runs made with an instant door: the gas-only blast brought 5.4 kPa to the fan collar and the page's full dust run 9.8 kPa, and our first guess of 10 kPa missed the page run; 7 kPa is above the 5 kPa that opens the doors. With the door now holding the pressure until it lifts, the collar sees 19 to 77 kPa and the fan goes in every run that opens the doors |
+| machines | Slide when the push on them beats friction 0.6 × their weight: the pressure difference across them times their frontal area, plus drag (Cd 1.0 at the speed through the gap round them). Worked out every solver substep. 60 t miner, 25 t shuttle car, 20 t drill rig. They count as "shoved" once they have slid 50 mm. In the dead-end headings they move only millimetres (about 4 mm at most in the dust run), so they never count as shoved. |
+| explosion door lid | 6 mm plate on a frame, 55 kg/m², 4.7 t (its weight equals 1.6 kPa under it). It is held down until the doors open at 5 kPa, then lifted by the collar's static plus dynamic pressure. The solver and the lid are one door: the gas leaves the fan collar through sin(angle) of its area, at least 5%, and all of it past upright. So a shut lid holds the pressure up until it lifts. |
+| fan blown off its plinth | 7 kPa at the fan shaft collar, above the 5 kPa that opens the doors. **Tuned:** chosen after seeing runs made with an earlier door that opened at once. With the door now holding the pressure until it lifts, the collar sees 42 kPa in the gas-only blast and 85 kPa with dust, so the fan goes in every run that opens the doors. |
 | skip disturbed | 0.5 ρ u² over 1 kPa; 10 t, Cd 1.0 × 3.6 m² |
-| pieces | concrete 2000 kg/m³ in 0.3 m chunks; belt 20 kg/m; frame 35 kg/m; idler set 45 kg; brattice 0.5 kg/m²; at most 600 pieces (the whole mine is 557) |
+| pieces | concrete 2000 kg/m³ in 0.3 m leaves; belt 20 kg/m; frame 35 kg/m; idler set 45 kg; brattice 0.5 kg/m²; at most 600 pieces (the whole mine is 557) |
 
-Not checked against anything real: every "ours" value above; that a stopping's strength under a short peak equals its strength under NIOSH's longer pulses; how far stopping blocks, belt and rollers are thrown in a real explosion; the drag of tumbling pieces; how far real machines are shoved; how real explosion doors open and close; the fan's strength; the skip's response to the shaft wind. The solver itself gives a slightly different explosion when it is stepped at 100 ms instead of 2 ms, and the machines' few millimetres of slide follow that (the push on them agrees within 10%).
+Drawn, not worked out: broken blockwork is drawn darker than the standing wall so the pieces read against the stone-dusted floor.
 
 ## Gertie
 
-Gertie, the block cow, rides the belt out during the shift and waits beside the bottom of the winding shaft. When the pressure front reaches pit bottom, a copy of the explosion solver runs on ahead with her in it (`src/gertie-fate.js`), a few milliseconds of it each frame. Until it answers, the explosion on screen is held behind the copy at every time speed (by her run to the door at her fastest plus 0.1 s, 0.48 s, and never past the moment the copy's wind first lifts her), so her fate is always known before the live solver gets there and she never stands in the flame waiting for it. Her fate is whatever the copy finds: the flame reaching her first sends her into the refuge chamber; a wind up the winding shaft that carries her out of the collar unburnt sends her flying; anything else knocks her about at the bottom (lifted part way up the shaft and dropped back counts as knocked). She then moves by the live solver's own wind: drag and gravity in the shaft's cells. Out of the collar she flies in the collar's jet and a surface breeze, under the parachute from Fig 37, a 2.4 m canopy with her face on it, far too small for a cow. Whatever happens, she loses the hat.
+Gertie, the block cow, rides the belt out during the shift and waits beside the bottom of the winding shaft. When the pressure front reaches pit bottom, a copy of the explosion solver runs on ahead with her in it (`src/gertie-fate.js`), a few milliseconds of it each frame. Until it answers, the explosion on screen is held behind the copy at every time speed. The hold is her run to the door at her fastest plus 0.1 s, 0.48 s in all, and never past the moment the copy's wind first lifts her. So her fate is always known before the live solver gets there, and she never stands in the flame waiting for it.
 
-What the solver says: a full dust run (stone dust 50% everywhere) brings the flame to pit bottom 1.2 s after the pressure, so she goes to the refuge chamber. With 80% or more stone dust outbye (the first 50 m from the shafts decides, as the shafts carry no dust of their own), the flame never reaches her and the wind at the shaft bottom, about 90 m/s of compressed air for 2 s and then hot, thin burnt gas, lifts her at most a few tens of metres before dropping her: knocked. In every run we tried with the gas this mine makes, she never reaches the collar. Only a pocket of air at 10 times atmospheric pressure over the whole section, set by hand, gets her out (at 106 m/s). Nothing is tuned to change that.
+Her fate is whatever the copy finds:
+- **Refuge:** the flame reaches her first, so she runs into the refuge chamber.
+- **Fly:** a wind up the winding shaft carries her out of the collar unburnt.
+- **Knocked:** anything else knocks her about at the bottom. Being lifted part way up the shaft and dropped back counts as knocked.
 
-The cow launch tube (button, or C) fires that hand-set charge: air at 1,000 kPa over the whole section, far beyond anything the gas in this mine can make. It is there so Gertie can fly. Her fate still comes from the same look-ahead, with the same mass, drag and rules; on a freshly loaded mine it gives "fly" (out of the collar at about 106 m/s). The wreck and reset work as for any other blast.
+She then moves by the live solver's own wind: drag and gravity in the shaft's cells. Out of the collar she flies in the collar's jet and a surface breeze, under the parachute from Fig 37. It is a 2.4 m canopy with her face on it, far too small for a cow. Whatever happens, she loses the hat.
+
+What the solver says:
+- **Full dust run** (stone dust 50% everywhere): the flame reaches her spot 1.24 s after the pressure front, so she goes to the refuge chamber.
+- **80% or more stone dust outbye:** the first 50 m from the shafts decides, as the shafts carry no dust of their own. The flame never reaches her. The wind at the shaft bottom is about 90 m/s of compressed air for 2 s, then hot, thin burnt gas. It lifts her about 13 m and drops her: knocked.
+- **Every run we tried with the gas this mine makes:** she never reaches the collar.
+- **Only by hand:** a pocket of air at 10 times atmospheric pressure over the whole section gets her out, at 106 m/s. Nothing is tuned to change that.
+
+The **cow launch tube** (button, or C) fires that hand-set charge: air at 1,000 kPa over the whole section, far beyond anything the gas in this mine can make. It is there so Gertie can fly. Her fate still comes from the same look-ahead, with the same mass, drag and rules. On a freshly loaded mine it gives "fly", out of the collar at about 106 m/s and down at about 46 m/s.
 
 Real: a mature Holstein is about 680 kg (Oklahoma State University, Breeds of Livestock).
 
-Ours, made up:
+Made up:
 
 | What | Value |
 |---|---|
@@ -59,22 +121,51 @@ Ours, made up:
 | the canopy | 2.4 m across, Cd 0.8 on its area, opens over 0.6 s at the top of her climb; she still comes down at about 46 m/s |
 | she counts as at the flame | when the shaft cell she is in burns, or, at the bottom, the intake cells within 8 m of the shaft |
 | the front has arrived | 2 kPa at the shaft's bottom cell |
-| the look-ahead stops | when she is out or caught, or 2 s after she has come to rest with the wind under half what lifts her and the flame no longer coming (nothing burning, or no further for 2 s); at most 30 s ahead |
-| knocked over | the wind along the roadway pushing her (0.5 ρ u² × 1.6 m²) past a third of her weight, or being dropped back down the shaft; up again once she could stand in it for 2 s and the air at her is under 400 K |
+| the look-ahead stops | When she is out or caught. Or 2 s after she has come to rest, with the wind under half what lifts her and the flame no longer coming (nothing burning, or no further for 2 s). At most 30 s ahead. |
+| knocked over | the wind along the roadway pushing her (0.5 ρ u² × 1.6 m²) past a third of her weight, or being dropped back down the shaft |
+| getting up | once she could stand in the wind for 2 s and the air at her and at the shaft bottom is under 400 K |
 | hat | taken by 20 m/s of wind at her |
-| the look-ahead's share of a frame | 6 ms asked for (12 ms while it is holding the explosion back); one solver step can run over, and the worst slice measured was 30 ms (Chrome, software rendering, a desktop CPU) |
 | surface breeze | 6.7 m/s |
 | walking out | once nothing has burnt within 60 m of pit bottom for 2 s and the air there is under 400 K |
-| her run to the refuge chamber | 22.7 m: along the walkway, over the belt, along the cuddy and in at the door. Made up: she is a supercow, so her pace is whatever gets her in by 80% of the time the flame takes to reach her, at least a trot (4.5 m/s) and at most 60 m/s (only so she cannot cross the pit bottom in a frame) |
-
-Her run: in the full dust run the flame reaches her 1.24 s after the pressure front. With slow motion on, the answer comes almost at once and she runs at about 23 m/s; with it off, the hold keeps her answer at least 0.48 s ahead of the flame, so she never needs more than 60 m/s.
+| her run to the refuge chamber | 22.7 m: along the walkway, over the belt, along the cuddy and in at the door. **Tuned:** she is a supercow, so her pace is whatever gets her in by 80% of the time the flame takes to reach her. That is at least a trot (4.5 m/s) and at most 60 m/s, only so she cannot cross the pit bottom in a frame. In the full dust run she runs at about 23 m/s and is in 0.3 s before the flame. |
+| the look-ahead's share of a frame | 6 ms asked for, 12 ms while it is holding the explosion back. One solver step can run over. The worst slices measured were 23 ms and 43 ms in two runs, in Chrome with software rendering on a 2-core cloud machine shared with other work. |
 
 Drawn, not worked out: her tumble and her slide from her spot into the shaft's free side as she rises, getting up, the canopy settling over her. While the look-ahead is still running she stands where she is.
 
-Not checked against anything real: every value above; whether a real cow (or anything that size) is lifted by a shaft's blast wind as a single drag coefficient says; the 1D solver's wind at the shaft bottom.
+## Not checked against anything real
 
-**[▶ Play with it](https://dizzyfer.github.io/Anatomy/coal-mine/)** · [light version](https://dizzyfer.github.io/Anatomy/coal-mine/light.html)
+- Every "made up" value above.
+- That a stopping's strength under a short peak equals its strength under NIOSH's longer pulses.
+- How far stopping blocks, belt and rollers are thrown in a real explosion, and the drag of tumbling pieces.
+- How far real machines are shoved.
+- How real explosion doors open and close.
+- The fan's strength, and the skip's response to the shaft wind.
+- Whether a real cow, or anything that size, is lifted by a shaft's blast wind as a single drag coefficient says.
+- The 1D solver's wind at the shaft bottom.
+- The solver gives a slightly different explosion when it is stepped at 100 ms instead of 2 ms. The machines' few millimetres of slide follow that, though the push on them agrees within 10%.
+- How it runs on a real phone. It has only been timed in Chrome's software renderer (see below).
 
 ## How it's built
 
-Mark II: drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo: soft shadows, ambient occlusion, ink outlines, bloom), on top of the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22), MIT licence. Drag to rotate, pinch or ctrl-scroll to zoom, double click to reset the view. To rebuild, copy this repo's `mk2/` folder into an Anatomy checkout, drop everything in `src/` into `examples/coal-mine/` and run `node build.mjs` (`--light` for the light theme); `node coal-mine/test/build-pages.mjs` does all of that for you.
+Mark II: drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo: soft shadows, ambient occlusion, ink outlines, bloom). It is built on the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22), MIT licence.
+
+The physics is in small plain files in `src/` (`net.js` the roadways, `vent.js` the air and gas, `ops.js` the shift, `blast.js` the explosion, `damage.js` what breaks, `gertie-fate.js` Gertie). The page pastes them in as they are, and the tests in `test/` load the same files in Node.
+
+To rebuild:
+1. Copy this repo's `mk2/` folder into an Anatomy checkout.
+2. Drop everything in `src/` into `examples/coal-mine/`.
+3. Run `node build.mjs` (`--light` for the light theme).
+
+`node coal-mine/test/build-pages.mjs` does all of that for you, and `node --test coal-mine/test/*.test.mjs` runs the tests.
+
+For filming, the page keeps `window.__fig`. `__fig.set({ look, az, el, zoom, at })` aims the camera. `__fig.S` is the page state. `__fig.marks()` lists the explosion's events, each with its explosion time and the real time since it lit:
+- lit;
+- first stopping down;
+- doors open;
+- fan blown off;
+- flame at pit bottom and at each shaft;
+- the pressure front at pit bottom;
+- Gertie's fate decided, then in the refuge chamber, knocked over, out of the collar, canopy opens or landed;
+- flame out.
+
+Frame time: timed at phone width (390 × 844 at 2x) with a full dust explosion running at x1, in Chrome's software renderer on a 2-core cloud machine. The page's own work each frame took 18 ms (median) and 57 ms (worst 1%). Most of the frame time there was the software renderer drawing the pixels, which a phone's GPU does instead. A phone's CPU is slower than this one, so expect the explosion to run at a lower frame rate than the quiet shift.

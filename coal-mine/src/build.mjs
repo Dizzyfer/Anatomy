@@ -978,7 +978,7 @@ function gAir(p) {
 function hatOff() {
   if (GZ.hat !== "on") return;
   const M = gertieM(), h = mApply(mMul(M, gertieHatM(KIT)), [0, 0, 0]);
-  GZ.hat = "fly"; GZ.hatP = h; GZ.hatT = 0; GZ.hatSpin = 0;
+  GZ.hat = "fly"; GZ.hatP = h; GZ.hatT = 0; GZ.hatSpin = 0; mark("hat off");
 }
 function hatStep(dt) {
   if (GZ.hat !== "fly") return;
@@ -1020,7 +1020,7 @@ function gertieBlast(dt) {
     GZ.doorA = Math.min(1, GZ.doorA + dt / 0.4);
     GZ.s = Math.min(2.2, GZ.s + 1.1 * dt); GZ.walk += 1.1 * dt * 2.6; GZ.yaw = 0;
     GZ.p = [GDOOR.x - 1.2 + GZ.s, GDOOR.y, 0];
-    if (GZ.s > 1.3) gSay("gOut");
+    if (GZ.s > 1.3) { gSay("gOut"); mark("out of the refuge chamber"); }
     if (GZ.s >= 2.2) { GZ.mode = "stand"; GZ.yaw = 0.6; gHatGone(); }
   } else if (GZ.mode === "ride") gertieRide(dt);
   else if (GZ.mode === "air") gertieAir(dt);
@@ -1034,6 +1034,7 @@ function gertieBlast(dt) {
 function gHatGone() { if (GZ.hat === "on") { GZ.hat = "flat"; GZ.hatFlat = [GZ.p[0] + 1.2 * Math.cos(GZ.yaw + 1.2), GZ.p[1] + 1.2 * Math.sin(GZ.yaw + 1.2), GZ.p[2]]; } }
 function gertieDecide() {
   GZ.fate = GZ.job.fate; GZ.info = GZ.job.info;
+  mark("fate decided", B.t, { fate: GZ.fate });
   if (GZ.fate === "refuge") {
     GZ.mode = "dash"; GZ.s = 0;
     // a supercow: in by 80% of the time the flame takes to reach her, no slower than a trot, no faster than GT.vMax
@@ -1052,7 +1053,7 @@ function gertieDash(dt) {
   const want = Math.atan2(sg.b[1] - sg.a[1], sg.b[0] - sg.a[0]);
   GZ.yaw += Math.atan2(Math.sin(want - GZ.yaw), Math.cos(want - GZ.yaw)) * Math.min(1, dt * GZ.v * 1.5);
   if (GZ.s > GLEN - 4) GZ.doorA = Math.min(1, GZ.doorA + dt * GZ.v / 2);
-  if (GZ.p[0] < GDOOR.x + 0.3 && k === GSEG.length - 1) { GZ.mode = "in"; GZ.inAt = B.t; gSay("gIn"); }
+  if (GZ.p[0] < GDOOR.x + 0.3 && k === GSEG.length - 1) { GZ.mode = "in"; GZ.inAt = B.t; gSay("gIn"); mark("in the refuge chamber"); }
 }
 // she rides the live solver: drag and gravity in the winding shaft's cells (gertie-fate.js), in steps of at most 2 ms
 function gertieRide(dt) {
@@ -1069,7 +1070,7 @@ function gertieRide(dt) {
   // knocked over: the wind along the roadway at her spot pushes her sideways past a third of her weight, or she is dropped back down the shaft
   const push = 0.5 * B.rho[GPIT] * GFATE.CdA * B.u[GPIT] * B.u[GPIT];
   if (g.z === 0 && GZ.downGoal === 0 && (push > GT.topple * GFATE.m * G || (wasUp && GZ.lift))) {
-    GZ.downGoal = 1; GZ.tumble = 0;
+    GZ.downGoal = 1; GZ.tumble = 0; mark("knocked over");
     if (GZ.lift) gSay("gRise", { Z: AU.format(g.zMax) }); else gSay("gKnocked");
   }
   if (GZ.downGoal === 1) { GZ.down = Math.min(1, GZ.down + dt / 0.35); GZ.downMax = Math.max(GZ.downMax, GZ.down); }
@@ -1077,9 +1078,10 @@ function gertieRide(dt) {
   // what lifts her) and it has stayed so for 2 s: the shafts ring for a long time after, so the air at pit bottom sloshes
   const calm = g.z === 0 && push < GT.topple * GFATE.m * G && Math.abs(B.u[SHAFT_W.c0]) < 0.5 * hoverSpeed(B.rho[SHAFT_W.c0]);
   GZ.calm = calm ? GZ.calm + dt : 0;
-  if (GZ.calm > 2 && GZ.noFlame > 0.5 && B.T[GPIT] < 400) {
+  if (GZ.calm > 2 && GZ.noFlame > 0.5 && Math.max(B.T[SHAFT_W.c0], B.T[GPIT]) < 400) {
     GZ.mode = "stand"; GZ.p = GT.spot.slice(); gHatGone();
     if (GZ.downGoal) gSay("gUp"); else gSay("gStood");
+    mark("on her feet");
     GZ.downGoal = 0;
   }
 }
@@ -1087,12 +1089,13 @@ function gertieOut() {
   const g = GZ.g; GZ.vOut = g.vOut; GZ.mode = "air"; GZ.open = 0; GZ.opened = null; GZ.zTop = TOP;
   GZ.F = { p: [GT.col[0], GT.col[1], TOP], v: [0, 0, g.vOut], open: 0 };
   gSay("gFly", { V: AU.format(g.vOut), K: AU.format(g.vOut * 3.6) });
+  mark("out of the collar", B.t, { v: +g.vOut.toFixed(1) });
 }
 // in the open air: the collar's jet (the wind out of the top cell, spreading 1 m in 15 m, as damage.js has it), the breeze, the canopy
 function gertieAir(dt) {
   const F = GZ.F, n = Math.max(1, Math.ceil(dt / 0.005)), h = dt / n;
   for (let k = 0; k < n && GZ.mode === "air"; k++) {
-    if (GZ.opened === null && F.v[2] <= 0) { GZ.opened = B.t; gSay("gChute", { VD: AU.format(CHUTE.vd) }); }
+    if (GZ.opened === null && F.v[2] <= 0) { GZ.opened = B.t; gSay("gChute", { VD: AU.format(CHUTE.vd) }); mark("canopy opens"); }
     F.open = GZ.opened === null ? 0 : Math.min(1, (B.t - GZ.opened) / GCANOPY.open);
     flyStep(F, gAir(F.p), h);
     GZ.zTop = Math.max(GZ.zTop, F.p[2]);
@@ -1100,6 +1103,7 @@ function gertieAir(dt) {
     if (F.p[2] <= gz && F.v[2] < 0) {
       F.p[2] = gz; GZ.landV = Math.hypot(F.v[0], F.v[1], F.v[2]); F.v = [0, 0, 0]; GZ.mode = "landed"; GZ.tLand = B.t; GZ.fold = 0;
       gSay("gLanded", { D: AU.format(Math.hypot(F.p[0] - SW[0], F.p[1] - SW[1])), V: AU.format(GZ.landV), K: AU.format(GZ.landV * 3.6) });
+      mark("landed", B.t, { v: +GZ.landV.toFixed(1) });
     }
   }
   GZ.open = F.open;
@@ -1327,6 +1331,8 @@ const lightBtn = document.querySelector("#light");
 if (lightBtn) lightBtn.addEventListener("click", () => light());
 const launchBtn = document.querySelector("#launch");
 if (launchBtn) launchBtn.addEventListener("click", () => launchTube());
+const resetBtn = document.querySelector("#reset");
+if (resetBtn) resetBtn.addEventListener("click", () => reset());
 const KEYS = {
   t: () => setSpeed(run.speed + 1),
   f: () => setSw("fan", SWITCHES.fan > 0.5 ? 0.5 : SWITCHES.fan > 0 ? 0 : 1),
@@ -1340,6 +1346,7 @@ const KEYS = {
   l: () => light(),
   c: () => launchTube(),
   o: () => setSlow(!BX.slowOn),
+  r: () => reset(),
 };
 // a slider keeps the keys it uses (arrows, page up and down, home, end); every other key still works with it focused
 const SLIDER_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
@@ -1377,6 +1384,13 @@ function ignite(cell, kind) {
   blastBegin(kind, cell);
   return true;
 }
+// filming marks (__fig.marks()): each event once per explosion, { what, t: explosion time (s, 0 when it lit), real: seconds of
+// real time since it lit as the page ran it (0 under blastFF, which runs without real time) }, plus what it found
+function mark(what, t, more) {
+  if (!S.blast || S.marks.some((m) => m.what === what)) return;
+  const w = BX.wall, real = w.start + w.slow + w.normal;
+  S.marks.push(Object.assign({ what, t: +(+(t === undefined ? B.t : t)).toFixed(3), real: +real.toFixed(3) }, more || {}));
+}
 // the explosion has started (lit, or a pocket set by hand): the wreck, the clocks, the camera and Gertie start with it
 function blastBegin(kind, cell) {
   S.blast = true; S.blastKind = kind;
@@ -1384,13 +1398,16 @@ function blastBegin(kind, cell) {
   BX.peak = 0; BX.slow = BX.slowOn; BX.slowDone = false; BX.stage = "start"; BX.noFlame = 0; PUFF.fill(0); RING_ON.fill(0);
   BX.wall = { start: 0, slow: 0, normal: 0 }; BX.sim = { start: 0, slow: 0, normal: 0 };
   for (const cl of COLLARS) { cl.w = 0; cl.ph = 0; }
+  S.marks = []; mark("lit", B.t, { kind });
   blastStats(); chaseStart(cell); gertieIgnite(); readout(true); S.dirty = true;
 }
 // the cow launch tube (button and C): the same hand-set charge, for Gertie. Her fate still comes from the look-ahead
 const LAUNCH = { dp: 1e6, T: 288 };
 function launchTube() {
   if (S.blast) { tell("Reset first: the cow launch tube needs a mine with nothing going on."); return false; }
-  return burst(LAUNCH.dp, LAUNCH.T, 0, D.TXT.launch);
+  const ok = burst(LAUNCH.dp, LAUNCH.T, 0, D.TXT.launch);
+  if (ok) S.marks[0].kind = "launch tube";
+  return ok;
 }
 // for tests and frame grabs: a still pocket of air at dp over every roadway, cut-through and face cell from x0 inbye, at
 // temperature T, with no gas or dust. Nothing on the page makes one; it is far beyond what the gas in this mine does
@@ -1470,7 +1487,10 @@ function applyDamage() {
 }
 // the pieces, made where they were (DM.matrix moves them from there)
 const scrapParts = (b) => { const c = b.c0, w = b.dims[0] / 2, h = b.dims[1] / 2, o = [], A = [c[0] - w, c[1], c[2] - h], B2 = [c[0] + w, c[1], c[2] - h], C = [c[0] + w, c[1], c[2] + h], Dd = [c[0] - w, c[1], c[2] + h]; quad(o, A, B2, C, Dd); quad(o, A, Dd, C, B2); return [tris(o, COL.curtain, { mat: "plastic" })]; };
-const blockParts = (b) => { const c = b.c0, d = b.dims; return [box(c[0] - d[0] / 2, c[0] + d[0] / 2, c[1] - d[1] / 2, c[1] + d[1] / 2, c[2] - d[2] / 2, c[2] + d[2] / 2, "#b7b2a7", { mat: "concrete", bevel: 0.03 })]; };
+// broken blockwork is drawn darker than the standing wall (its broken faces, and the soot and dust of the blast), so the
+// scattered pieces read against the pale stone-dusted floor when the whole section is in view
+const BLOCK_COL = "#6f6a62";
+const blockParts = (b) => { const c = b.c0, d = b.dims; return [box(c[0] - d[0] / 2, c[0] + d[0] / 2, c[1] - d[1] / 2, c[1] + d[1] / 2, c[2] - d[2] / 2, c[2] + d[2] / 2, BLOCK_COL, { mat: "concrete", bevel: 0.03 })]; };
 const PIECES = {
   block: blockParts, scrap: scrapParts,
   belt: (b) => beltCarry(b.dims[0], b.dims[1]), ret: (b) => beltReturn(b.dims[0], b.dims[1]), frame: (b) => beltFrame(b.dims[0], b.dims[1]),
@@ -1488,11 +1508,12 @@ function debrisObjects(out) {
 }
 // what the story says when something big breaks
 const SAYS_BROKE = { stopping: (e) => "The stopping at " + Math.round(DMK.stopping[e.id].x) + " m gave way at " + AU.format(e.dp / 1000) + " kPa across it.", doors: (e) => "The explosion doors on the fan shaft lifted at " + AU.format(e.dp / 1000) + " kPa.", fanHousing: (e) => "The fan was blown off its plinth at " + AU.format(e.dp / 1000) + " kPa." };
+const MARK_BROKE = { stopping: "first stopping down", doors: "doors open", fanHousing: "fan blown off" };
 function damageStep() {
   const t0 = performance.now(), ev = DM.update(B);
   run.dmMs = performance.now() - t0; run.dmMax = Math.max(run.dmMax || 0, run.dmMs);
-  for (const e of ev) if (SAYS_BROKE[e.kind]) tell(SAYS_BROKE[e.kind](e));
-  if (DM.lid.flung && !run.flungSaid) { run.flungSaid = true; tell("The explosion door was flung right over onto the fan drift."); }
+  for (const e of ev) if (SAYS_BROKE[e.kind]) { tell(SAYS_BROKE[e.kind](e)); mark(MARK_BROKE[e.kind], e.t, { kPa: +(e.dp / 1000).toFixed(1) }); }
+  if (DM.lid.flung && !run.flungSaid) { run.flungSaid = true; tell("The explosion door was flung right over onto the fan drift."); mark("door flung over"); }
   applyDamage();
 }
 
@@ -1528,6 +1549,10 @@ const V_HOT = HOT_C.map((L, k) => [0.6, 1].map((f) => vis(L[0], (0.17 - 0.006 * 
 const V_HAZE = vis(lightTheme ? "#6d655e" : "#4b4541", 0.18, 0);
 const NV = VIS.length;
 for (const L of GAS_LV) vis(L[1], L[2], lightTheme ? 0 : 0.1);              // the methane bands follow, at NV + band
+// the edge of a cloud fades in over two cells, as the flame's leading edge does: the cell next to clear air at a third of its
+// band's opacity, the one after at two thirds (GAS_FE[band][0], [1]); inside the cloud each cell keeps its own band
+const GAS_FE = GAS_LV.map((L) => [vis(L[1], L[2] / 3, lightTheme ? 0 : 0.033), vis(L[1], L[2] * 2 / 3, lightTheme ? 0 : 0.067)]);
+const isGas = (k) => k >= NV && k < NV + GAS_LV.length;
 // each look is a sleeve with open ends (top, floor and sides of a unit length of roadway; the wall of a unit length of shaft),
 // so two runs side by side, or a run and the next, show no pane between them
 const visShape = (k, sh) => () => {
@@ -1560,7 +1585,7 @@ function blastLook(c) {
   const g = gasLevel(B.X[c]);
   return g < 0 ? -1 : NV + g;
 }
-const gasLv = new Int16Array(NET.n);
+const gasLv = new Int16Array(NET.n), gasFe = new Int16Array(NET.n);
 function gasObjects(out) {
   run.red = 0; run.bvis = 0;
   if (!run.showGas) return;
@@ -1568,6 +1593,16 @@ function gasObjects(out) {
   else for (let i = 0; i < NET.n; i++) { const g = gasLevel(V.ch4[i]); gasLv[i] = g < 0 ? -1 : NV + g; }
   for (const g of GAS_SEGS) {
     const s = g.s, A = g.A, B = g.B;
+    // feather the cloud's edges along the segment (a junction at the segment's end is not an edge: the cloud may go on round it)
+    for (let i = s.c0; i <= s.c1; i++) {
+      const k = gasLv[i];
+      if (!isGas(k)) continue;
+      const clear = (j) => j >= s.c0 && j <= s.c1 && gasLv[j] === -1;
+      if (clear(i - 1) || clear(i + 1)) gasFe[i] = GAS_FE[k - NV][0];
+      else if (clear(i - 2) || clear(i + 2)) gasFe[i] = GAS_FE[k - NV][1];
+      else gasFe[i] = k;
+    }
+    for (let i = s.c0; i <= s.c1; i++) if (isGas(gasLv[i])) gasLv[i] = gasFe[i];
     for (let i = s.c0; i <= s.c1; ) {
       const k = gasLv[i]; let j = i;
       while (j < s.c1 && gasLv[j + 1] === k) j++;
@@ -1827,9 +1862,19 @@ function blastTick(dt) {
   blastStats(); collarWind(dt); chaseStep(dt);
   if (dt > 0) { advect(dt); ringScan(); }
   BX.noFlame = BX.flames ? 0 : BX.noFlame + dt;
-  if (BX.stage === "start") { const f = B.flameFront(); if (f && f.speed > SLOW_FRONT) BX.stage = "slow"; }
-  if (BX.slow && (BX.noFlame >= SLOW_OUT || BX.since >= SLOW_T)) { BX.slow = false; BX.slowDone = true; }
+  if (BX.stage === "start") { const f = B.flameFront(); if (f && f.speed > SLOW_FRONT) { BX.stage = "slow"; if (BX.slow) mark("slow motion 1/20"); } }
+  if (BX.slow && (BX.noFlame >= SLOW_OUT || BX.since >= SLOW_T)) { BX.slow = false; BX.slowDone = true; mark("slow motion over"); }
+  if (dt > 0) blastMarks();
   return dt;
+}
+// the marks that come from the solver's own fields and Gertie's state, looked at once a step
+function blastMarks() {
+  if (B.flameAt[GPIT] >= 0) mark("flame at pit bottom", B.flameAt[GPIT]);
+  if (B.flameAt[SHAFT_W.c0] >= 0) mark("flame at the winding shaft", B.flameAt[SHAFT_W.c0]);
+  if (B.flameAt[SHAFT_F.c0] >= 0) mark("flame at the fan shaft", B.flameAt[SHAFT_F.c0]);
+  if (B.ignT !== null && !BX.flames && B.t > B.ignT + 0.05) mark("flame out");
+  if (GZ.tArr !== null) mark("pressure front at pit bottom", GZ.tArr);
+  if (BX.phase === "pull") mark("camera pulls back");
 }
 // run the explosion on by secs of its own time without drawing (tests and grabs): in steps of h, as the frames would
 function blastFF(secs, h) {
@@ -1965,7 +2010,7 @@ function tick(now) {
 window.__fig = {
   E, D, S, NET, parts: GROUPS, look, draw, mT, mMul, mRy, mRz,
   set: (o) => { chaseStop(); if (o.look) look(o.look, true); if (o.az !== undefined) E.goal.az = o.az; if (o.el !== undefined) E.goal.el = o.el; if (o.zoom !== undefined) E.goal.zoom = clamp(o.zoom, 0.6, D.ZMAX); if (o.at) lookQ = o.at; followKey[0] = NaN; kick(); S.dirty = true; },
-  reset, marks: () => S.marks.slice(),
+  reset, marks: () => S.marks.slice().sort((a, b) => a.t - b.t),
   OPS, SW: SWITCHES, ops: () => run.R, ff: fastForward, speed: () => SPEEDS[run.speed], setSpeed,
   V, setSw, pocket: hitPocket, sensor: () => sensorAt(run.R.miner.cell), gasLevel, showGas: (on) => { run.showGas = !!on; S.dirty = true; },
   pause: (on) => { run.paused = !!on; run.last = 0; },
@@ -1994,12 +2039,12 @@ body[data-theme=light] .mk-stage{background:linear-gradient(180deg,#cfd6de 0%,#d
 const stage = stageHtml({
   W, H, fig: "Fig 38", title: "Coal mine", xray: false,
   label: "A cutaway of an underground coal mine 200 metres down. Two roadways 400 metres long run side by side through the coal seam, joined by cut-throughs, with the rock above them cut away and the layers of rock showing in the wall behind. A continuous miner and a shuttle car work one face and a drill rig the other; a belt conveyor runs back to the winding shaft, where a skip carries the coal up to a headframe on the surface. The second shaft has the main fan and its explosion door on top.",
-  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), C fires the cow launch tube (a hand-set charge of air at 1,000 kPa over the whole section, far beyond anything this mine makes, so Gertie can fly), O switches the slow motion off and on (an explosion runs at 1/2 of real time while the flame is still creeping, then at 1/20 until nothing has burnt for 1.5 s of its own time, or 8 s after it lit); the fan and stone dust sliders take the arrow keys.",
+  keysHelp: "Coal mine: drag to turn it, pinch or ctrl-scroll to zoom, double click to go back to the whole section. The Look at buttons take you to the faces, pit bottom or the surface. T changes the time speed: x1, x10, x100. The switches: F the fan (full, half, off), B the brattice, M the methane monitor (working, sensor covered, bypassed), G gas drainage, E the explosive, P hits a gas pocket, S cuts into sandstone, D damages a flameproof enclosure, L lights it (where you are looking, or the miner face), C fires the cow launch tube (a hand-set charge of air at 1,000 kPa over the whole section, far beyond anything this mine makes, so Gertie can fly), O switches the slow motion off and on (an explosion runs at 1/2 of real time while the flame is still creeping, then at 1/20 until nothing has burnt for 1.5 s of its own time, or 8 s after it lit), R resets the mine for a new shift; the fan and stone dust sliders take the arrow keys.",
 });
 
 const CONTROLS = `<div class="ctl" role="group" aria-label="Coal mine controls">
   <div class="ctl-row wide"><span class="ctl-label">Look at</span><button type="button" data-look="section" aria-pressed="true">The section<small>all 400 m</small></button><button type="button" data-look="faces" aria-pressed="false">The faces<small>miner and blast face</small></button><button type="button" data-look="pit" aria-pressed="false">Pit bottom<small>belt, skip, refuge</small></button><button type="button" data-look="surface" aria-pressed="false">On top<small>headframe and fan</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><button type="button" id="slow" aria-pressed="true" title="Slow motion when it lights (O)">Slow motion<small>when it lights · O</small></button><span id="shift" class="shift" aria-live="off"></span></div>
+  <div class="ctl-row wide"><span class="ctl-label">Shift</span><button type="button" id="speed" aria-label="Time speed x1, T to change">x1<small>time speed (T)</small></button><button type="button" id="slow" aria-pressed="true" title="Slow motion when it lights (O)">Slow motion<small>when it lights · O</small></button><button type="button" id="reset" title="A fresh mine and a new shift, with the switches as they are (R)">Reset<small>new shift · R</small></button><span id="shift" class="shift" aria-live="off"></span></div>
   <dl class="card" id="card" aria-live="off"></dl>
   <div class="ctl-row"><span class="ctl-label">Main fan</span><div class="slide"><input id="fan" type="range" min="0" max="100" step="5" value="100" aria-label="Main fan speed, F steps full, half, off"></div><output id="fan-out">100%</output></div>
   <div class="ctl-row"><span class="ctl-label">Brattice</span><button type="button" data-sw="brattice" data-v="true" aria-pressed="true" title="Curtain up (B)">Up<small>air to the faces</small></button><button type="button" data-sw="brattice" data-v="false" aria-pressed="false" title="Curtain down (B)">Down<small>B</small></button></div>
@@ -2019,7 +2064,7 @@ const foot = footHtml({
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Coal mine", fig: "Fig 38", hint: "Drag to turn it, zoom in to see the machines", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "An underground coal section 200 m down: two roadways 400 m long, a continuous miner at one face and a blast face at the other, the belt that carries the coal back to the shaft, and the fan that pulls air through it all.",
+  caption: "An underground coal section 200 m down: two roadways 400 m long, a continuous miner at one face and a blast face at the other, the belt that carries the coal back to the shaft, and the fan that pulls air through it all. Every safety control is a switch. Turn enough of them off and the methane builds until something lights it: the pressure wave and the flame are worked out along every roadway and shaft, the coal dust carries the flame or the stone dust stops it, and what breaks follows the pressure. Gertie waits at the bottom of the winding shaft, and the solver decides what happens to her.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);

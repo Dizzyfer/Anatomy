@@ -35,7 +35,8 @@
 //   against its 4.7 t (ours), and how far it has lifted sets how much of the collar the gas can leave by, so the solver
 //   and the drawn lid are the same door. DM draws B.lid.a.
 // - Fan housing: blown off its plinth once the peak gauge pressure at the fan shaft collar passes fanP 7 kPa (ours: a
-//   sheet-steel casing and evase, set above the 5 kPa that opens the doors, so the doors spare the fan in a small blast), in
+//   sheet-steel casing and evase, set above the 5 kPa that opens the doors; the shut lid holds the collar pressure up until
+//   it lifts, so the collar sees 42 kPa in a gas-only blast and 85 kPa with dust, and the fan goes whenever the doors open), in
 //   3 pieces (casing, bend and evase, motor) given a kick of that pressure x the fan's 21 m2 x 0.1 s (ours) / their mass
 //   (6, 4, 2.5 t, ours), away from the shaft.
 // - Skip: disturbed once the peak dynamic pressure at it passes skipQ 1 kPa (ours). The wind up the shaft pushes it,
