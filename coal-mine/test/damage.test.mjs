@@ -91,7 +91,7 @@ test("explosion doors: the event fires when blast.js opens them at 5 kPa, not be
     if (want) { assert.ok(ev[0].dp >= 5000, "opened at 5 kPa or more: " + ev[0].dp); assert.equal(ev[0].t, B.doorsT); }
     else assert.equal(amax, 0, "the lid never moved");
   }
-  // a short pocket vents in a moment and barely lifts the 14 t lid; a strong, long one flings it over onto the drift roof
+  // a short pocket vents in a moment and barely lifts the 4.7 t lid; a strong, long one flings it over onto the drift roof
   const B = makeBlast(NET); B.load({});
   const DM = makeDamage(NET); DM.reset();
   const cells = []; for (let c = shaftF.c1 - 99; c <= shaftF.c1; c++) cells.push(c);   // the top 200 m

@@ -579,35 +579,45 @@ test("the camera is the person's: a drag or a zoom stops the chase, the next exp
 
 test("slow motion on the page's own clock: real frames step the explosion at 1/2 while the flame creeps, then 1/20, then the time speed", { timeout: 300000 }, async () => {
   const { page, errs } = await open("index.html", 1280, 900);
-  // the camera is put on the section and held still, and drawing is skipped, so frames come at the display rate here
-  const still = () => page.evaluate(() => new Promise((ok) => { const F = window.__fig, E = F.E; F.set({ look: "section" }); const v = E.view, g = E.goal; v.az = g.az; v.el = g.el; v.zoom = g.zoom; v.off = (g.off || [0, 0, 0]).slice(); setTimeout(ok, 300); }));
+  // the page's clocks (performance.now, requestAnimationFrame, timers) are Playwright's fake clock from here, so every frame is
+  // exactly 16 ms of wall time and the ratios below are exact however busy this machine is (a real frame over 100 ms is
+  // counted as 100 ms by shift(), which made wall-clock ratios flaky). The look-ahead's few-ms slices see no time pass, so
+  // under the fake clock it runs to its answer within a frame.
+  await page.clock.install();
+  // the camera is put on the section and held still, and drawing is skipped
+  const still = async () => { await page.evaluate(() => { const F = window.__fig, E = F.E; F.set({ look: "section" }); const v = E.view, g = E.goal; v.az = g.az; v.el = g.el; v.zoom = g.zoom; v.off = (g.off || [0, 0, 0]).slice(); }); await page.clock.runFor(300); };
   await page.evaluate(() => { const F = window.__fig; F.pause(true); F.reset(); F.setSw("brattice", false); F.ff(1500); window.__mk2skip = true; F.light(); });
   await still();
-  // run real frames (drawing skipped so they come fast) and compare the explosion's clock with the wall clock
-  const span = (ms) => page.evaluate((ms) => new Promise((ok) => { const F = window.__fig, b0 = F.blast(), t0 = F.B.t, w0 = performance.now(); F.pause(false);
-    setTimeout(() => { F.pause(true); const b = F.blast(); ok({ dt: F.B.t - t0, wall: (performance.now() - w0) / 1000, stage: b.stage, slow: b.slow, w: b.wall, s: b.sim, w0: b0.wall, s0: b0.sim }); }, ms); }), ms);
+  // run frames for ms of (fake) wall time and compare the explosion's clock with the wall clock
+  const span = async (ms) => {
+    const a = await page.evaluate(() => { const F = window.__fig, b0 = F.blast(); window.__span = { b0, t0: F.B.t, w0: performance.now() }; F.pause(false); return true; });
+    await page.clock.runFor(ms);
+    return page.evaluate(() => { const F = window.__fig, s = window.__span; F.pause(true); const b = F.blast(); return { dt: F.B.t - s.t0, wall: (performance.now() - s.w0) / 1000, stage: b.stage, slow: b.slow, w: b.wall, s: b.sim, w0: s.b0.wall, s0: s.b0.sim }; });
+  };
   const a = await span(1000);
   assert.equal(a.stage, "start", "still creeping after a second at 1/2: " + JSON.stringify(a));
   const ra = a.s.start / a.w.start;
   assert.ok(Math.abs(ra - 0.5) < 1e-6, "frames step it at 1/2: " + ra);
-  assert.ok(a.dt / a.wall > 0.3 && a.dt / a.wall < 0.55, "about half of real time passed in the explosion: " + (a.dt / a.wall).toFixed(3));
-  // let it reach the running flame quickly, then run real frames at 1/20
+  // the first frame after pause(false) only starts the frame clock, so the explosion moved half of one frame less than the span
+  assert.ok(Math.abs(a.dt / a.wall - 0.5) < 0.02, "half of real time passed in the explosion: " + (a.dt / a.wall).toFixed(4));
+  // let it reach the running flame quickly, then run frames at 1/20
   await page.evaluate(() => { const F = window.__fig; while (F.blast().stage === "start") F.blastFF(0.02); });
   await still();
   const b = await span(2000);
   assert.equal(b.stage, "slow");
   const rb = (b.s.slow - b.s0.slow) / (b.w.slow - b.w0.slow);
   assert.ok(Math.abs(rb - 0.05) < 1e-6, "frames step it at 1/20: " + rb);
-  assert.ok(b.dt / b.wall > 0.03 && b.dt / b.wall < 0.055, "about 1/20 of real time passed in the explosion: " + (b.dt / b.wall).toFixed(4));
+  assert.ok(Math.abs(b.dt / b.wall - 0.05) < 0.002, "1/20 of real time passed in the explosion: " + (b.dt / b.wall).toFixed(4));
   // after the rule lets go, frames step it at the time speed (x1, at most 0.1 s a frame)
-  // (and after Gertie's look-ahead has answered: until it does, the explosion is held behind it at every rate, Task 10)
+  // (and after Gertie's look-ahead has answered: until it does, the explosion can be held behind it at every rate, Task 10)
   await page.evaluate(() => { const F = window.__fig; while (F.blast().slow || F.gertie().pending) F.blastFF(0.05); });
   await still();
   const c = await span(1000);
   assert.equal(c.slow, false);
   const rc = (c.s.normal - c.s0.normal) / (c.w.normal - c.w0.normal);
   assert.ok(Math.abs(rc - 1) < 1e-6, "x1 after: " + rc);
-  assert.ok(c.dt / c.wall > 0.6 && c.dt / c.wall <= 1.05, "about real time: " + (c.dt / c.wall).toFixed(3));
+  assert.ok(Math.abs(c.dt / c.wall - 1) < 0.03, "real time: " + (c.dt / c.wall).toFixed(4));
+  console.log("  explosion time over wall time: " + [a, b, c].map((x) => (x.dt / x.wall).toFixed(4)).join(", "));
   await page.evaluate(() => { window.__mk2skip = false; const F = window.__fig; F.setSw("brattice", true); F.reset(); });
   assert.deepEqual(errs, []);
   await page.close();
@@ -725,7 +735,7 @@ test("Gertie knocked: inbye dust burns, outbye stone dust stops it; she is knock
   console.log("  knocked: fate " + g.fate + ", lifted " + g.info.zMax.toFixed(1) + " m by the look-ahead, " + g.zMax.toFixed(1) + " m live; now " + g.text + " at " + tUp.toFixed(1) + " s");
   assert.equal(g.fate, "knocked"); assert.equal(down, 1, "knocked over"); assert.equal(g.mode, "stand"); assert.notEqual(g.hat, "on");
   assert.equal(g.mismatch, null, "the live solver never put the flame on her");
-  assert.ok(Math.abs(g.zMax - g.info.zMax) < 0.5, "live height as the look-ahead's");
+  assert.ok(Math.abs(g.zMax - g.info.zMax) < Math.max(1, 0.3 * g.info.zMax), "live height about the look-ahead's (the copy is taken when it lights and stepped its own way)");
   await undust(page);
   assert.deepEqual(errs, []);
   await page.close();
@@ -777,15 +787,145 @@ test("Gertie at x1 with slow motion off, full dust, real frames: the answer come
   assert.deepEqual(errs, []);
   await page.close();
 });
-test("Gertie at x10 with slow motion off, inbye dust, real frames: knocked as the look-ahead says, the same height live, no mismatch", { timeout: 700000 }, async () => {
+test("Gertie at x10 with slow motion off, inbye dust, real frames: knocked as the look-ahead says, about the same height live, no mismatch", { timeout: 700000 }, async () => {
   const { page, errs } = await open("index.html", 1280, 900);
   // past the lift and the drop (she gets up much later, once the air at her has cooled)
   const g = await realFrames(page, { brattice: false, dustIn: 0.5 }, 1, () => { const g = window.__fig.gertie(); return g.fate !== null && window.__fig.B.t > g.tArr + 6; });
   console.log("  x10: fate " + g.fate + ", held " + g.held + " frames, look-ahead zMax " + g.info.zMax.toFixed(2) + " m, live " + g.liveZMax.toFixed(2) + " m, knocked over " + g.downMax);
   assert.equal(g.fate, "knocked"); assert.equal(g.mismatch, null); assert.equal(g.downMax, 1, "drawn knocked over");
-  assert.ok(Math.abs(g.liveZMax - g.info.zMax) < 0.5, "live height as the look-ahead's");
-  assert.ok(g.held > 0, "the clock was held while the look-ahead ran");
+  // the look-ahead is a copy taken when it lit, stepped 5 ms at a time; the live solver here took 0.1 s frames from then on, so
+  // the two explosions differ a little in their numbers, and a lift this marginal (a wind near the 83 m/s that holds her up)
+  // shows it most: the same fate, about the same height
+  assert.ok(Math.abs(g.liveZMax - g.info.zMax) < Math.max(1, 0.3 * g.info.zMax), "live height about the look-ahead's");
+  // the look-ahead is taken when it lights, so by the time the front gets to pit bottom it has usually answered; any hold is
+  // logged above (the hold itself is pinned by the look-ahead tests below)
   await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+// the look-ahead is taken when it lights and runs on to the front at pit bottom itself: on frames at 60 a second with slow
+// motion on (as the page opens), each frame one explosion step of its rate / 60 s through the page's own blastTick (blastFF), her
+// fate is known before the live front reaches pit bottom, nothing holds the explosion after that, and the live run agrees
+async function emuFrames(page, setup) {
+  return page.evaluate((setup) => {
+    const F = window.__fig, G = F.GZ;
+    F.pause(true); F.reset(); for (const k in setup) F.setSw(k, setup[k]); F.ff(1500); F.setSlow(true); F.setSpeed(0); F.light();
+    const r = { frames: 0, heldAtStart: 0, heldAfter: 0, known: null, tArr: null, job: G.job, jobT: G.job ? G.job.C.t : null };
+    for (let i = 0; i < 20000 && G.tArr === null; i++) {
+      const h0 = G.held; F.blastFF(F.blast().rate / 60, F.blast().rate / 60); r.frames++;
+      if (G.held > h0) { if (G.job && G.job.arrived) r.heldAfter += G.held - h0; else r.heldAtStart += G.held - h0; }
+    }
+    r.tArr = G.tArr; r.known = !!(G.job && G.job.done && G.job.fate);
+    r.fateAt = G.fate; r.sameJob = G.job === r.job; r.jobT = r.jobT; delete r.job;
+    return r;
+  }, setup);
+}
+test("Gertie's look-ahead starts when it lights: with slow motion on, outbye stone dust and full dust both know her fate before the front reaches pit bottom, and the live run agrees", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  await page.evaluate(() => { window.__mk2skip = true; });
+  for (const [what, setup, fate] of [["outbye stone dust", { brattice: false, dustIn: 0.5 }, "knocked"], ["full dust", { brattice: false, dustOut: 0.5, dustIn: 0.5 }, "refuge"]]) {
+    const r = await emuFrames(page, setup);
+    console.log("  " + what + ": front at pit bottom " + r.tArr.toFixed(3) + " s after " + r.frames + " frames; fate known then " + r.known + ", acted on " + r.fateAt + "; held frames: " + r.heldAtStart + " at the start, " + r.heldAfter + " once the copy reached pit bottom");
+    assert.equal(r.jobT, 0, what + ": the copy was taken when it lit");
+    assert.ok(r.sameJob, what + ": one copy, taken when it lit");
+    assert.equal(r.known, true, what + ": the fate was known before the live front reached pit bottom");
+    assert.equal(r.fateAt, fate, what + ": she acts on it as the front arrives");
+    assert.equal(r.heldAfter, 0, what + ": nothing held once the copy had reached pit bottom");
+    const g = await page.evaluate(() => { const F = window.__fig; F.blastFF(12); return F.gertie(); });
+    console.log("    then: " + g.text + "; look-ahead zMax " + g.info.zMax.toFixed(2) + " m, live " + g.liveZMax.toFixed(2) + " m" + (g.inAt !== null ? "; in at " + g.inAt.toFixed(3) + " s, flame at her in the copy " + g.info.tCaught.toFixed(3) + " s" : ""));
+    assert.equal(g.mismatch, null, what + ": the live solver never put the flame on her");
+    if (fate === "refuge") {
+      assert.ok(g.inAt !== null && g.inAt < g.info.tCaught, "in before the flame");
+      // in early, she still waits for the flame to come and go before she walks out
+      const m = await page.evaluate(() => { const M = window.__fig.marks(), t = (w) => (M.find((x) => x.what === w) || {}).t; return { flame: t("flame at pit bottom"), out: t("out of the refuge chamber") }; });
+      assert.ok(m.flame !== undefined && m.out !== undefined && m.out > m.flame, "out after the flame has been: " + JSON.stringify(m));
+    }
+  }
+  await page.evaluate(() => { window.__mk2skip = false; window.__fig.reset(); });
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+test("reset while the look-ahead is still running, then a fresh blast: a clean mine, a new look-ahead and the right fate", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const r = await page.evaluate(() => {
+    const F = window.__fig, G = F.GZ; window.__mk2skip = true;
+    F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1500); F.setSlow(false); F.light();
+    F.blastFF(0.3, 0.05);
+    const old = G.job, pending = F.gertie().pending, oldDone = old.done;
+    F.reset();
+    const clean = { job: G.job, fate: G.fate, tArr: G.tArr, pending: F.gertie().pending, mode: G.mode, blast: F.S.blast, marks: F.marks().length, held: G.held, frozen: G.frozen };
+    F.ff(1500); F.light();
+    const fresh = G.job !== old && G.job.C.t === 0 && G.job.C !== old.C;
+    F.blastFF(12);
+    const g = F.gertie();
+    window.__mk2skip = false;
+    return { pending, oldDone, clean, fresh, fate: g.fate, mismatch: g.mismatch, inAt: g.inAt, tCaught: g.info && g.info.tCaught, decided: F.marks().filter((m) => m.what === "fate decided").length };
+  });
+  console.log("  pending when reset " + r.pending + " (answered " + r.oldDone + "); after reset " + JSON.stringify(r.clean) + "; fresh blast: new copy " + r.fresh + ", fate " + r.fate + ", in at " + (r.inAt === null ? "never" : r.inAt.toFixed(3)) + " s, flame " + (r.tCaught || 0).toFixed(3) + " s");
+  assert.equal(r.pending, true); assert.equal(r.oldDone, false, "reset came while the look-ahead was still working");
+  assert.deepEqual(r.clean, { job: null, fate: null, tArr: null, pending: false, mode: "belt", blast: false, marks: 0, held: 0, frozen: false });
+  assert.equal(r.fresh, true, "the fresh blast took its own copy, at its own ignition");
+  assert.equal(r.fate, "refuge"); assert.equal(r.mismatch, null); assert.ok(r.inAt !== null && r.inAt < r.tCaught);
+  assert.equal(r.decided, 1);
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+test("lit again while the look-ahead runs: a fresh copy from the live solver as it is then; after her fate, a new flame near pit bottom sends her to the refuge chamber", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const r = await page.evaluate(() => {
+    const F = window.__fig, G = F.GZ, B = F.B; window.__mk2skip = true;
+    F.pause(true); F.reset(); F.setSw("brattice", false); F.setSw("dustIn", 0.5); F.ff(1500); F.setSlow(false); F.light();
+    F.blastFF(0.2, 0.02);
+    const old = G.job;
+    // a cell that will still light: unburnt gas at the drill face end of the return
+    let cell = -1; for (let c = 0; c < F.NET.n; c++) if (B.ignitable(c) && !B.flame[c] && !(B.burnt[c] > 0)) { cell = c; break; }
+    const t = B.t, ok = cell >= 0 && F.light(cell);
+    const rebuilt = G.job !== old && Math.abs(G.job.C.t - t) < 1e-9 && G.job.arrived === false;
+    F.blastFF(10);
+    const a = F.gertie();
+    // after the fate: a relight is the live solver's alone; if its flame comes within 60 m of pit bottom she runs for it
+    F.light(cell);
+    const relit = G.relit;
+    F.GZ.mode = "stand"; F.GZ.p = F.GT.spot.slice(); F.GZ.landV = null;
+    F.gertieFlee();
+    const fled = { mode: G.mode, fled: G.fled !== null, story: document.querySelector("#shot").textContent };
+    F.blastFF(2);
+    window.__mk2skip = false;
+    return { cell, ok, rebuilt, fate: a.fate, mismatch: a.mismatch, relit, fled, after: G.mode, inAt: G.inAt };
+  });
+  console.log("  relit at cell " + r.cell + ": " + r.ok + ", fresh copy " + r.rebuilt + "; fate " + r.fate + "; after it, relit " + r.relit + ", she " + r.fled.mode + " (" + r.fled.story + "), then " + r.after);
+  assert.ok(r.ok, "it lit again"); assert.equal(r.rebuilt, true, "a fresh copy, from the live solver at the relight, still waiting for the front");
+  assert.equal(r.fate, "knocked"); assert.equal(r.mismatch, null);
+  assert.equal(r.fled.mode, "dash"); assert.ok(r.fled.fled); assert.match(r.fled.story, /new flame/);
+  assert.ok(r.inAt !== null, "she got into the refuge chamber (" + r.after + " now)");
+  await undust(page);
+  assert.deepEqual(errs, []);
+  await page.close();
+});
+test("switches and the gas pocket during a blast: the curtain stays as it was lit, a pocket asks for a reset, and the shift line says so once the flame is out", { timeout: 600000 }, async () => {
+  const { page, errs } = await open("index.html", 1280, 900);
+  const r = await page.evaluate(() => {
+    const F = window.__fig, C = F.parts.brattice.items; window.__mk2skip = true;
+    F.pause(true); F.reset(); F.setSw("brattice", false); F.ff(1500); F.light(); F.blastFF(0.2);
+    F.setSw("brattice", true);
+    const mid = { curtain: C.curtain.hidden, rail: C.rail.hidden, sw: F.SW.brattice, story: document.querySelector("#shot").textContent };
+    const v0 = F.V.total(), pocket = F.pocket(), v1 = F.V.total(), pStory = document.querySelector("#shot").textContent;
+    F.blastFF(10);
+    const out = F.marks().some((m) => m.what === "flame out"), line = document.querySelector("#shift").textContent;
+    F.reset();
+    const after = { curtain: C.curtain.hidden, line: document.querySelector("#shift").textContent };
+    window.__mk2skip = false;
+    return { mid, pocket, same: v0 === v1, pStory, out, line, after };
+  });
+  console.log("  " + JSON.stringify(r));
+  assert.equal(r.mid.sw, true); assert.equal(r.mid.curtain, true, "the curtain stays down while it burns"); assert.equal(r.mid.rail, true);
+  assert.match(r.mid.story, /next shift/);
+  assert.equal(r.pocket, false); assert.ok(r.same, "no gas queued"); assert.match(r.pStory, /^Reset first/);
+  assert.ok(r.out); assert.match(r.line, /flame is out\. Reset \(R\)/);
+  assert.equal(r.after.curtain, false, "up on the new shift"); assert.doesNotMatch(r.after.line, /flame is out/);
+  await page.evaluate(() => window.__fig.setSw("brattice", true));
   assert.deepEqual(errs, []);
   await page.close();
 });
@@ -850,7 +990,8 @@ test("filming marks: a full dust run lists its events once each in time order, l
   const m = (w) => r.marks.find((x) => x.what === w);
   assert.equal(m("fate decided").fate, "refuge");
   assert.ok(m("doors open").kPaPeak >= 5 && m("first stopping down").kPaAcross >= 52, "the kPa fields say what they are");
-  assert.ok(m("pressure front at pit bottom").t < m("fate decided").t && m("fate decided").t < m("in the refuge chamber").t && m("in the refuge chamber").t < m("flame at pit bottom").t, "Gertie's order");
+  // (the look-ahead is taken when it lights and usually has her answer before the front gets to pit bottom: she acts on it as it arrives)
+  assert.ok(m("pressure front at pit bottom").t <= m("fate decided").t && m("fate decided").t < m("in the refuge chamber").t && m("in the refuge chamber").t < m("flame at pit bottom").t, "Gertie's order");
   // flame out: its time is the last step anything burnt (to within a step), and nothing burns at any step after it
   const fo = m("flame out").t;
   assert.ok(Math.abs(fo - r.lastBurn) <= 0.051 || r.lastBurn <= fo, "flame out at " + fo + " s, last burning step " + r.lastBurn + " s");

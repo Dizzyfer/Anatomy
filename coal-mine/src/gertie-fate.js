@@ -8,8 +8,9 @@
 // in); CdA 1.6 m2 (ours: a blocky cow tumbling, about 1.5 m2 at Cd about 1.05); g 9.81 m/s2. She hovers where
 // 0.5 rho CdA u^2 = m g: about 83 m/s of air at 1.2 kg/m3, 72 m/s at 1.6 kg/m3.
 //
-// Her fate (gertieFate), decided when the pressure front first reaches pit bottom (the page calls it then): a copy of
-// the solver (B.clone(), never the live B) runs on ahead with her in it, nothing drawn, until one of these happens:
+// Her fate (gertieFate), decided from when the pressure front first reaches pit bottom (the page takes the copy when it
+// lights, and the copy runs on to that moment first, o.wait): a copy of the solver (B.clone(), never the live B) runs on
+// ahead with her in it, nothing drawn, until one of these happens:
 // - she clears the collar with no flame ever in the cell she is in: "fly";
 // - the flame reaches the cell she is in first (in the shaft, or at the pit bottom where she stands: the shaft's bottom
 //   cell and the intake cells within GPIT_X of the shaft): "refuge" (she is in the refuge chamber before it arrives);
@@ -33,6 +34,10 @@
 //   real time, and returns true when J.fate is known ("fly", "refuge", "knocked"); J.info: { fate, zMax, tOut, vOut,
 //   tCaught, t0, tEnd, tLift (when the wind first lifts her off the floor), ms (real time spent), steps }; J.track her ride in the clone, J.at(t) -> { z, v } on it at
 //   sim time t. Only the clone moves.
+//   o.wait: the clone may be taken before the pressure front has reached pit bottom (the page takes it when it lights). It
+//   is stepped on until pitArrived(clone), and her ride starts there (t0, J.arrived true), with the same rules as a job
+//   taken at the front. If the front never gets there (the clone's field goes quiet, or o.tWait, 60 s, passes first; ours)
+//   the job ends with J.none true and no fate.
 // - gertieFate(B, NET, o?) -> the fate string (a fateJob run to the end in one go).
 // - flyStep(F, air, h): her flight in the open air over the collar, F = { p, v, open } (open: the canopy, 0 to 1) in
 //   the air velocity air = [x, y, z] (m/s) at density 1.2: drag on her own CdA plus the canopy's, gravity. The canopy is
@@ -112,7 +117,8 @@ function fateJob(B, NET, o) {
   NET = NET || B.NET;
   var q = o || {}, C = B.clone(), S = gShaft(NET), field = shaftField(C, NET);
   var dt = q.dt || 0.01, sub = q.sub || 0.002, tMax = q.tMax || 30, g = gertieStart(), quiet = 0, t0 = C.t, reach0 = C.reach, still = 0;
-  var J = { fate: null, done: false, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, tLift: null, ms: 0, steps: 0 } };
+  var wait = !!q.wait, tWait = q.tWait || 60, tIgn = C.t;
+  var J = { fate: null, done: false, none: false, arrived: !wait, g: g, C: C, info: { fate: null, zMax: 0, tOut: null, vOut: null, tCaught: null, t0: t0, tEnd: null, tLift: null, ms: 0, steps: 0 } };
   function finish(f) {
     J.fate = f; J.done = true;
     var I = J.info; I.fate = f; I.zMax = g.zMax; I.tOut = g.tOut === null ? null : t0 + g.tOut; I.vOut = g.vOut;
@@ -131,6 +137,13 @@ function fateJob(B, NET, o) {
   J.run = function (budget) {
     if (J.done) return true;
     var start = gNowMs(), lim = budget === undefined ? Infinity : budget, k, n, h, f, burning, c, hv;
+    // taken before the front got to pit bottom: the clone runs on to it first, and her ride starts there
+    while (!J.arrived) {
+      if (pitArrived(C, NET)) { J.arrived = true; t0 = C.t; reach0 = C.reach; J.info.t0 = t0; J.track = [t0, 0, 0]; break; }
+      if (!C.active || C.t - tIgn >= tWait) { J.done = true; J.none = true; J.info.tEnd = C.t; J.info.ms += gNowMs() - start; return true; }
+      C.step(dt); J.info.steps++;
+      if (gNowMs() - start >= lim) { J.info.ms += gNowMs() - start; return false; }
+    }
     // she rests until the air moves her, so the first air she feels is the clone's state as it is now
     f = field(g.z);
     if (f.burning) { gertieStep(g, f, 0, S.depth); finish("refuge"); J.info.ms += gNowMs() - start; return true; }

@@ -158,3 +158,34 @@ test("flyStep: under the 2.4 m canopy (Cd 0.8) she still comes down at about 45 
   const F = { p: [0, 0, 0], v: [0, 0, 0], open: 1 }; for (let i = 0; i < 6000; i++) { L.flyStep(F, [5, 0, 0], 0.05); F.p[2] = F.v[2] = 0; }
   assert.ok(F.v[0] > 4 && F.v[0] <= 5.0001, "drifts with the wind " + F.v[0]);
 });
+
+// the page takes the copy when it lights (o.wait): the copy runs itself on to the front at pit bottom, then her ride starts
+// there with the same rules. It must give the same fate as a copy taken at the front, and leave the live B alone.
+function lit(ch4, inc, load) {
+  const B = L.makeBlast(NET); B.load({ ch4, dustInc: inc, dustLoad: load });
+  const DM = L.makeDamage(NET); DM.reset({}, B);
+  assert.ok(B.ignite(minerFace.c1), "it lights");
+  return B;
+}
+test("a look-ahead taken when it lights runs on to the front at pit bottom first, and gives the fate a look-ahead taken there gives", () => {
+  for (const [what, ch4, inc, load] of [["full dust", faceGas(0.095, 10), 0.5, 0.3], ["outbye stone dust", faceGas(0.095, 10), stretch(0.85, 0.5), 0.3], ["methane only", faceGas(0.095, 0), 0.85, 0]]) {
+    const B = lit(ch4, inc, load), t = B.t, p = Float32Array.from(B.p);
+    const W = L.fateJob(B, NET, { wait: true });
+    assert.equal(W.arrived, false, "not at pit bottom yet");
+    let slices = 0; while (!W.run(4)) slices++;
+    assert.equal(B.t, t); assert.deepEqual(Float32Array.from(B.p), p, "the live B did not move");
+    const A = L.fateJob(toPit(B)); A.run();
+    console.log("  " + what + ": from ignition " + W.fate + " (front at " + W.info.t0.toFixed(2) + " s, " + slices + " slices, " + W.info.ms.toFixed(0) + " ms); from the front " + A.fate + " (front at " + A.info.t0.toFixed(2) + " s, " + A.info.ms.toFixed(0) + " ms)");
+    assert.equal(W.arrived, true); assert.equal(W.none, false);
+    assert.equal(W.fate, A.fate, what + ": the same fate");
+    assert.ok(Math.abs(W.info.t0 - A.info.t0) < 0.02, what + ": her ride starts when the front gets there");
+    assert.deepEqual(W.at(W.info.t0 - 0.5), { z: 0, v: 0 }, "she is on the floor before it");
+  }
+});
+test("a look-ahead taken when it lights, for an explosion whose front never reaches pit bottom, ends with no fate", () => {
+  const B = L.makeBlast(NET); B.load({ dustInc: 0.85, dustLoad: 0 });
+  B.pocket([minerFace.c1, minerFace.c1 - 1], 1500, 288);
+  const J = L.fateJob(B, NET, { wait: true }); J.run();
+  console.log("  a 1.5 kPa pocket at the face: none " + J.none + ", copy ran to " + J.info.tEnd.toFixed(2) + " s");
+  assert.equal(J.done, true); assert.equal(J.none, true); assert.equal(J.fate, null); assert.equal(J.arrived, false);
+});
