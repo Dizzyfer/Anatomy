@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
 
-const { makeLayout, makeParts, makeAlive, MINE_SPEC, mineModels, mineDressing, surfacePlant } = load(["layout.js", "models.js"], ["makeLayout", "makeParts", "makeAlive", "MINE_SPEC", "mineModels", "mineDressing", "surfacePlant"]);
+const { makeLayout, makeParts, makeAlive, MINE_SPEC, MINE_RUN, mineModels, mineDressing, surfacePlant } = load(["layout.js", "models.js"], ["makeLayout", "makeParts", "makeAlive", "MINE_SPEC", "MINE_RUN", "mineModels", "mineDressing", "surfacePlant"]);
 const fresh = () => { const L = makeLayout(), P = makeParts(L), A = makeAlive(L, P); return { L, P, A }; };
 // blockage the table should hold at cell i: every item standing in it, by its frontal area, over the cell's A0
 const expected = (L, P, i) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i)) a += it.blockA; return a / L.cells[i].A0; };
@@ -94,7 +94,7 @@ test("the duty cycle: the drum turns and the miner sumps, cars run face to feede
 test("setPhase holds a machine where the shift puts it; free hands it back to the local cycle", () => {
   const { P, A } = fresh(), st = A.st;
   assert.equal(A.setPhase("miner", "shear"), true);
-  for (let k = 0; k < 600; k++) A.step(1 / 30);
+  for (let k = 0; k < 900; k++) A.step(1 / 30); // 30 s: the shear takes 25 s on the real clock
   assert.equal(A.phase(st.miner), "shear", "held");
   assert.ok(Math.abs(st.miner.a - (-0.33)) < 1e-6, "sheared to the floor and held there");
   A.free("miner");
@@ -178,4 +178,27 @@ test("the supply vehicle runs up the belt road and back now and then", () => {
   let lo = 1e9, hi = -1e9;
   for (let k = 0; k < 90 * 30; k++) { A.step(1 / 30); const x = P.byId.supply.m[9]; lo = Math.min(lo, x); hi = Math.max(hi, x); }
   assert.ok(hi - lo > 20, "it moved " + (hi - lo).toFixed(1) + " m");
+});
+
+test("the real clock: a car fills at the miner's loading rate, the miner waits for cars and stands to bolt, the winder waits for a full skip", () => {
+  const { A } = fresh(), st = A.st, R = MINE_RUN;
+  // a 13.6 t car at 10.9 t/min: 75 s of loading, after 8 s spotting
+  const C = st.cars[0];
+  let t = 0; while (A.phase(C) === "load" && t < 300) { A.step(0.1); t += 0.1; }
+  assert.ok(Math.abs(t - (R.spot + MINE_SPEC.shuttle.payload / R.loadRate)) < 1, "car 1 filled in " + t.toFixed(1) + " s");
+  // the miner doesn't work without a car under it
+  let idleNoCar = 0, workNoCar = 0, stood = 0, windsShort = 0;
+  for (let k = 0; k < 3600 * 10; k++) {
+    const under = st.cars.some((c) => A.phase(c) === "load" && c.t >= R.spot && c.load < 1); // as the step will find it
+    A.step(0.1);
+    if (!under && st.miner.working) workNoCar++;
+    if (!under) idleNoCar++;
+    if (st.miner.stand > 0) stood++;
+    const W = st.winder; if ((A.phase(W) === "wind" || A.phase(W) === "wind2") && W.t < 0.11 && st.pocket < 0) windsShort++;
+  }
+  assert.equal(workNoCar, 0, "never works without a car");
+  assert.ok(idleNoCar > 0 && stood > 0, "it waits for cars and stands to bolt");
+  assert.ok(st.pocket >= 0 && windsShort === 0);
+  // the hour's coal: the feeder only ever runs on what the cars dumped, the skips only wind full
+  assert.ok(st.hoisted % MINE_SPEC.skip.payload < 1e-6 || st.hoisted % MINE_SPEC.skip.payload > MINE_SPEC.skip.payload - 1e-6, "whole skips only: " + st.hoisted);
 });

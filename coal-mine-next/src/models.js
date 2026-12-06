@@ -24,8 +24,16 @@ const MINE_SPEC = {
   gertie: { mass: 680, blockA: 0.75 },                             // her own block: 680 kg, 1.47 m at the shoulder, about 0.72 m wide
   beltBay: { mass: 420, len: 3, blockA: 0.7 },                     // ours: 3 m of belt structure, belt and coal
 };
-// the duty cycle numbers (all ours, set to look like a working section, then held to by the coal flow)
-const MINE_RUN = { beltSpeed: 3.5, feederRate: 430, skipVmax: 12, skipAcc: 1.2, windDwell: 8, fanRev: 1.6 };
+// the duty cycle, on the real clock (the page's x10 and x100 do the fast-forwarding):
+//   loadRate: the miner loads a shuttle car at 10.9 t/min (182 kg/s), the rate continuous haulage was built to keep up with
+//     at the face (NIOSH, cited in the README); a 13.6 t car fills in 75 s
+//   spot: a car takes 8 s to spot under the miner before it loads; with its 12 s run in, a car change costs the miner about
+//     a fifth of its time (NIOSH: nearly 25 % of a miner's cycle is lost waiting for shuttle cars)
+//   cutCars, stand: after every 2 cars (27 t, about 1.1 m of heading) the miner stands 4.5 min while the roof over it is
+//     bolted and the cable, curtain and vent tubing are brought up (ours); with it the section averages about 210 t/h, inside
+//     the cited band (and near its top)
+//   feederRate: the feeder-breaker's discharge while it has coal (ours); beltSpeed, skips and fan as before (ours)
+const MINE_RUN = { beltSpeed: 3.5, feederRate: 430, skipVmax: 12, skipAcc: 1.2, windDwell: 8, fanRev: 1.6, loadRate: 10900 / 60, spot: 8, cutCars: 2, stand: 270 };
 
 // 3x4 matrices: [r00 r01 r02 r10 r11 r12 r20 r21 r22 tx ty tz], the engine's cached-object transform
 const xMul = (a, b) => [
@@ -188,9 +196,13 @@ function makeParts(L) {
 function makeAlive(L, P) {
   const D = L.dims, F = D.floor, R = MINE_RUN;
   const CYC = {
-    miner: [["sump", 4], ["shear", 7], ["back", 3], ["raise", 4]],
-    car: [["load", 20], ["out", 8], ["dump", 12], ["in", 8], ["wait", 12], ["go", 6]],
-    bolter: [["drill", 5], ["bolt", 1.5], ["lower", 3], ["tram", 2.5]],
+    // the miner sumps and shears "in well under a minute" (Penn State course notes, cited): 45 s a cycle
+    miner: [["sump", 10], ["shear", 25], ["back", 4], ["raise", 6]],
+    // a car loads until it is full (the time here is only nominal), runs 16.5 m to the feeder at 1.5 m/s, dumps in 40 s,
+    // runs round to the cut-through, waits there for the other car to leave the miner, and runs in (ours)
+    car: [["load", 1e9], ["out", 11], ["dump", 40], ["in", 12], ["wait", 1], ["go", 12]],
+    // a row of bolts: drill, set the bolt, lower, tram a metre (ours, about 1.5 min a row)
+    bolter: [["drill", 40], ["bolt", 20], ["lower", 10], ["tram", 15]],
     winder: [["load", R.windDwell], ["wind", 0], ["load2", R.windDwell], ["wind2", 0]],
     supply: [["park", 40], ["out", 12], ["stop", 15], ["back", 12]],
   };
@@ -207,18 +219,18 @@ function makeAlive(L, P) {
     cars: [Object.assign(mk(CYC.car, 0), { id: "car1", load: 0, wheel: 0, reel: 0, h: 0 }), Object.assign(mk(CYC.car, 2, 5), { id: "car2", load: 1, wheel: 0, reel: 0, h: 0 })],
     bolter: Object.assign(mk(CYC.bolter, 0), { y0: -18, step: 0, head: 0, mast: 0 }),
     winder: Object.assign(mk(CYC.winder, 0), { d: 0, v: 0, sheave: 0, zA: P.zLoad, zB: P.zDump }),
-    feeder: { store: 9000, drum: 0, on: true, chain: 0 },
+    feeder: { store: 0, drum: 0, on: true, chain: 0 },
     belt: { speed: R.beltSpeed, off: 0, running: true },
     supply: Object.assign(mk(CYC.supply, 0, 20), { x0: 214.5, run: 25 }),
     fan: { rev: R.fanRev, ang: 0 },
-    pocket: 20000, hoisted: 0, lit: true, beacon: 0,
+    pocket: 9000, hoisted: 0, lit: true, beacon: 0,
   };
   // car 2 starts half a cycle on (it is dumping while car 1 loads)
   st.cars[1].k = 2; st.cars[1].t = 1;
   // the belt's coal: kg per slot of belt, slots fixed to the belt, 0.25 m apart, the top run from tail (s = 0) to head
   const DU = 0.25, BL = P.beltX[1] - P.beltX[0], NS = Math.ceil(BL / DU);
   st.belt.load = new Float32Array(NS); st.belt.du = DU; st.belt.len = BL;
-  for (let j = 0; j < NS; j++) st.belt.load[j] = hashN(j, 7) < 0.86 ? (R.feederRate / R.beltSpeed) * DU * (0.7 + 0.6 * hashN(j, 3)) : 0;
+  // the belt starts empty: what goes on it comes off the feeder, which runs only on what the shuttle cars bring it
 
   // the car paths: polylines with arcs, sampled into points; a car's pose is found by distance along them
   const arc = (cx, cy, r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; };
@@ -252,7 +264,14 @@ function makeAlive(L, P) {
     m.k = k; m.t = 0; m.driven = true; return true;
   }
   // cue: move a machine's clock without taking it over (the demo uses it to time a shot); a driven machine is left alone
-  function cue(name, ph, t) { const m = machine(name); if (!m || m.driven) return false; const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false; m.k = k; m.t = t || 0; return true; }
+  // the skip at the bottom takes its load from the pocket as it sets off (a full one, unless a cue sends it early)
+  function skipTake() { const take = Math.min(MINE_SPEC.skip.payload, st.pocket); st.pocket -= take; st.hoisted += take; return take; }
+  function cue(name, ph, t) {
+    const m = machine(name); if (!m || m.driven) return false; const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false;
+    // cueing the winder into a wind: the skip setting off from the bottom takes what the pocket has, as it would anyway
+    if (m === st.winder && (ph === "wind" || ph === "wind2") && phase(m) !== ph) skipTake();
+    m.k = k; m.t = t || 0; return true;
+  }
   function free(name) { const m = machine(name); if (m) { m.driven = false; m.t = Math.min(m.t, m.cyc[m.k][1]); } }
   // hold: the shift stops a machine's clock where it is (power off, or waiting its turn) without moving it; hold(name, false) lets it go on
   function hold(name, on) { const m = machine(name); if (!m) return false; m.hold = !!on; return true; }
@@ -264,24 +283,39 @@ function makeAlive(L, P) {
 
   function step(dt) {
     st.t += dt;
-    // ---- the miner: sump in at the roof, shear down, back off, raise the boom ----
-    const M = st.miner; tick(M, dt);
+    // ---- the miner: sump in at the roof, shear down, back off, raise the boom. It works only with a car spotted under it
+    // to load (it waits for the car change), with power, and not while it stands for the cut to be bolted ----
+    const M = st.miner, under = st.cars.find((C) => phase(C) === "load" && C.t >= R.spot && C.load < 1);
+    if (M.stand > 0) M.stand = Math.max(0, M.stand - dt);
+    M.working = !!under && M.power > 0 && !M.hold && !M.stand && !M.driven;
+    if (M.working || M.driven) tick(M, dt);
     const u = ease(prog(M)), ph = phase(M), G2 = MINER_G;
     if (ph === "sump") { M.sump = G2.sump * u; M.a = G2.aTop; }
     else if (ph === "shear") { M.sump = G2.sump; M.a = G2.aTop + (G2.aLow - G2.aTop) * u; }
     else if (ph === "back") { M.sump = G2.sump * (1 - u); M.a = G2.aLow; }
     else { M.sump = 0; M.a = G2.aLow + (G2.aTop - G2.aLow) * u; }
     // power: 1 while the miner is energised; the shift cuts it when the methane monitor trips (drum, arms and conveyor stop)
-    M.cutting = (ph === "sump" || ph === "shear" ? 1 : 0.25) * M.power;
-    M.drum += dt * 2 * Math.PI * 0.9 * (st.lit ? 1 : 0) * M.power; M.gather += dt * 2 * Math.PI * 0.5 * M.power; M.conv += dt * 2.2 * M.cutting;
+    // cutting: 1 while it cuts (sump and shear), 0.25 while it repositions, 0 while it waits or has no power
+    const run = M.working ? 1 : 0;
+    M.cutting = (ph === "sump" || ph === "shear" ? 1 : 0.25) * run;
+    M.drum += dt * 2 * Math.PI * 0.9 * (st.lit ? 1 : 0) * run; M.gather += dt * 2 * Math.PI * 0.5 * run; M.conv += dt * 2.2 * M.cutting;
+    // the miner's conveyor fills the car under it at the loading rate while it works; a full car leaves, and after every few
+    // cars the miner stands while the cut is bolted
+    if (under && M.working) {
+      under.load = Math.min(1, under.load + (dt * R.loadRate) / MINE_SPEC.shuttle.payload);
+      if (under.load >= 1) { under.k = 1; under.t = 0; M.cars = (M.cars || 0) + 1; if (M.cars % R.cutCars === 0) M.stand = R.stand; }
+    }
     put("miner", xPose(G2.x0 + M.sump, 0, F, 0));
     // ---- the shuttle cars ----
     for (const C of st.cars) {
-      tick(C, dt);
+      // a car waits in the cut-through until the other one has left the miner (they never meet at the loading point)
+      const o = st.cars[0] === C ? st.cars[1] : st.cars[0], op = phase(o);
+      if (phase(C) === "load") C.t += C.hold ? 0 : dt; // loading: the clock only counts the spotting; the load ends it
+      else if (!(phase(C) === "wait" && (op === "load" || op === "go") && C.t + dt >= C.cyc[C.k][1])) tick(C, dt);
       const cp = phase(C), cu = prog(C);
       let pose, moving = 0;
       // a shuttle car drives either way (it never turns round), so its heading is whichever of the path's two directions is nearer the last one
-      if (cp === "load") { pose = [G.load[0], G.load[1], C.h]; C.load = Math.min(1, cu); }
+      if (cp === "load") { pose = [G.load[0], G.load[1], C.h]; }
       else if (cp === "out") { pose = along(PATH.out, PATH.out.len * ease(cu)); moving = 1; C.load = 1; }
       else if (cp === "dump") { pose = [G.feed[0], G.feed[1], C.h]; const was = C.load; C.load = Math.max(0, 1 - cu); st.feeder.store += (was - C.load) * MINE_SPEC.shuttle.payload; }
       else if (cp === "in") { pose = along(PATH.in, PATH.in.len * ease(cu)); moving = 1; C.load = 0; }
@@ -321,9 +355,12 @@ function makeAlive(L, P) {
         Bt.load[j] = add; Fd.store -= add;
       }
     }
-    // ---- the winder: two skips in balance; the one at the bottom is filled from the pocket, the one at the top dumps ----
-    const W = st.winder; const rolled = tick(W, dt), wp = phase(W);
-    if (rolled && (wp === "load" || wp === "load2")) { const take = Math.min(MINE_SPEC.skip.payload, st.pocket); st.pocket -= take; st.hoisted += take; }
+    // ---- the winder: two skips in balance. The one at the top tips as it arrives; the one at the bottom waits until the
+    // pocket holds a full skip's load, takes it, and then they wind ----
+    const W = st.winder, wp0 = phase(W), loading = wp0 === "load" || wp0 === "load2";
+    const waitCoal = loading && !W.driven && W.t + dt >= W.cyc[W.k][1] && st.pocket < MINE_SPEC.skip.payload;
+    const rolled = waitCoal ? false : tick(W, dt), wp = phase(W);
+    if (rolled && (wp === "wind" || wp === "wind2")) skipTake();
     const up = wp === "wind" ? windDist(W.t) : wp === "load2" ? travel : wp === "wind2" ? travel - windDist(W.t) : 0;
     W.v = wp === "wind" ? windSpeed(W.t) : wp === "wind2" ? -windSpeed(W.t) : 0;
     W.sheave += (W.v * dt) / 2.4; W.d = up;

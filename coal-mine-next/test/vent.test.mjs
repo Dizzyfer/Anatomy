@@ -40,7 +40,9 @@ test("a blown stopping drops to an open cut-through and short-circuits the face;
   const { L, V } = fresh(false), SW = defaultSwitches();
   V.solve(SW);
   const face0 = V.Qface, R0 = V.br.find((b) => b.seg && b.seg.name === "cut1").R;
+  assert.ok(V.converged && V.resid < 1e-6, "converged before: residual " + V.resid + " Pa");
   assert.equal(V.blowStopping(1), true);
+  assert.ok(V.converged && V.resid < 1e-6, "and after the stopping blows: residual " + V.resid + " Pa");
   assert.equal(V.blowStopping(1), false, "only once");
   const R1 = V.br.find((b) => b.seg && b.seg.name === "cut1").R;
   assert.ok(R0 > 4000 && R1 < 0.01, "cut-through 1 resistance " + R0 + " -> " + R1);
@@ -76,7 +78,7 @@ test("methane goes with the air: a puff at the face comes out of the fan shaft, 
   const b = V.bal;
   assert.ok(Math.abs(b.emitted - 30) < 1e-9, "30 m3 emitted");
   assert.ok(b.out > 29, "nearly all of it has gone up the fan shaft in 30 min: " + b.out.toFixed(3));
-  assert.ok(Math.abs(V.mass() - (b.emitted - b.out)) < 1e-9 * b.emitted, "balance " + (V.mass() - (b.emitted - b.out)));
+  assert.ok(Math.abs(V.mass() - (b.emitted - b.displaced - b.out)) < 1e-9 * b.emitted, "balance " + (V.mass() - (b.emitted - b.displaced - b.out)));
   for (let i = 0; i < NC; i++) assert.ok(V.ch4[i] >= -1e-15 && V.ch4[i] < 1, "cell " + i + " " + V.ch4[i]);
 });
 
@@ -89,5 +91,5 @@ test("with the fan off the gas only spreads, it doesn't flow, and it still balan
   assert.ok(V.ch4[face] > 0.05, "a still heading fills: " + V.ch4[face]);
   const shaftF = L.segs.find((s) => s.name === "shaftF");
   assert.ok(V.ch4[shaftF.cells[50]] < 1e-6, "nothing reaches the fan shaft");
-  assert.ok(Math.abs(V.mass() - (V.bal.emitted - V.bal.out)) < 1e-9 * V.bal.emitted);
+  assert.ok(Math.abs(V.mass() - (V.bal.emitted - V.bal.displaced - V.bal.out)) < 1e-9 * V.bal.emitted);
 });

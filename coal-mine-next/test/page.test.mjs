@@ -272,6 +272,12 @@ test("the switches panel: every switch, the time and Light it stop the tour and 
     assert.equal(await page.evaluate(() => window.__fig.S.touring), false);
     assert.equal(await page.evaluate(() => window.__fig.S.speed), n);
   }
+  // Reset puts every switch back (and stops the tour)
+  await page.evaluate(async () => { window.__fig.setSw("brattice", false); window.__fig.setSw("monitor", "bypassed"); window.__fig.tour(true); await window.__frames(2); });
+  await page.click("#reset");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), false, "Reset stops the tour");
+  assert.deepEqual(await page.evaluate(() => Object.assign({}, window.__fig.SW)), sw0, "Reset: the switches back to their defaults");
+  assert.equal(await page.getAttribute('[data-sw="brattice"]', "aria-pressed"), "true");
   // Light it in a clean mine: nothing to burn, and it says so
   await page.evaluate(() => window.__fig.resetMine());
   await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
@@ -307,6 +313,26 @@ test("sabotage on the page: brattice down builds gas at the face, the monitor tr
   assert.ok(parseFloat(r.out.ch4) > 5, r.out.ch4);
   assert.equal(r.lit.kind, "ignite"); assert.equal(r.lit.source, "light");
   assert.match(r.story2, /^Ignition: a flame put to it, in [0-9.]+ % methane at the face/);
+  const again = await page.evaluate(() => { window.__fig.lightIt(); return [window.__fig.events.slice(-1)[0].kind, document.querySelector("#shot").textContent]; });
+  assert.deepEqual(again, ["burning", "Already burning."]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the cost of the gas: the fan off an hour, the haze down the belt road at 390 px; and settling the mine at load", async () => {
+  const { page, errors } = await open("index.html", { width: 390, height: 844 });
+  const r = await page.evaluate(async () => {
+    const F = window.__fig; F.tour(false); F.set({ area: "haulage", snap: true, sw: { fan: 0 }, ff: 3600 });
+    await window.__frames(8);
+    const js = [];
+    for (let i = 0; i < 12; i++) { await window.__frames(1); js.push(F.S.ms); F.S.ms = 0; }
+    js.sort((a, b) => a - b);
+    return { med: js[6], max: js[11], drawn: F.S.gasDrawn, settle: F.S.settleMs, tris: F.E.triCount };
+  });
+  assert.ok(r.drawn > 50, "haze drawn: " + r.drawn + " sprites");
+  assert.ok(r.drawn <= 260, "and thinned to at most 260");
+  assert.ok(r.med < 16, "page JS " + r.med.toFixed(1) + " ms median");
+  console.log("# fan off 1 h, haulage at 390 px: " + r.drawn + " haze sprites, JS " + r.med.toFixed(1) + " ms median / " + r.max.toFixed(1) + " max, " + Math.round(r.tris) + " tris; settle at load " + r.settle.toFixed(0) + " ms");
   assert.deepEqual(errors, []);
   await page.close();
 });

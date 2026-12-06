@@ -34,11 +34,12 @@ test("a safe mine stays safe: 6 sim hours at x100, no ignition, no trip, under 1
   assert.equal(count(evs, "trip"), 0, "the monitor never trips");
   assert.ok(maxFace < 0.01, "face methane peaks at " + pct(maxFace));
   assert.ok(maxMon < 0.01, "the monitor peaks at " + pct(maxMon));
-  assert.ok(count(evs, "shot") >= 30, "shots fired: " + count(evs, "shot"));
-  assert.ok(cut / frames > 0.3, "the miner cut " + (100 * cut / frames).toFixed(0) + " % of the time");
-  assert.ok(r.sh.tonnes > 5000, "tonnes hoisted " + r.sh.tonnes.toFixed(0));
-  const b = r.V.bal, err = Math.abs(r.V.mass() - (b.emitted - b.out)) / b.emitted;
+  assert.equal(count(evs, "shot"), 3, "shots fired at 1, 3 and 5 h, quarry explosive, no gas test: " + count(evs, "shot"));
+  assert.ok(cut / frames > 0.15, "the miner cut " + (100 * cut / frames).toFixed(0) + " % of the time");
+  assert.ok(r.sh.tonnes > 900, "tonnes hoisted " + r.sh.tonnes.toFixed(0));
+  const b = r.V.bal, err = Math.abs(r.V.mass() - (b.emitted - b.displaced - b.out)) / b.emitted;
   assert.ok(err < 0.001, "gas balance error " + err);
+  assert.ok(b.displaced < 0.01 * b.emitted, "the gas new gas pushes out is a sliver in a safe mine: " + (b.displaced / b.emitted).toExponential(1));
   assert.ok(b.emitted > 1000, "it did emit: " + b.emitted.toFixed(0) + " m3");
   for (const v of r.V.ch4) assert.ok(Number.isFinite(v) && v >= 0 && v < 0.01);
   console.log("# safe 6 h: face peak " + pct(maxFace) + ", monitor peak " + pct(maxMon) + ", " + r.sh.tonnes.toFixed(0) + " t, " + b.emitted.toFixed(0) + " m3 emitted, balance error " + err.toExponential(1));
@@ -57,12 +58,14 @@ test("brattice down: the face climbs past 5 % within 30 sim min, and the monitor
   console.log("# brattice down: past 5 % at the face after " + (t5 / 60).toFixed(1) + " min");
 });
 
-test("the monitor latches: trips at 1.25 %, gives the power back only under 1.0 %", () => {
+test("the monitor (machine-mounted, 30 CFR 75.342): warns at 1.0 %, cuts the power at 2.0 %, gives it back only under 1.0 %", () => {
   const r = rig();
   run(r, 600);
   const mc = r.sh.monitorCell(), set = (v) => { r.V.ch4[mc] = v; };
-  set(0.0124); let e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "trip"), 0, "1.24 %: no trip");
-  set(0.0126); e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "trip"), 1, "1.26 %: trip"); assert.equal(r.sh.power, false);
+  set(0.0099); let e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "warn") + count(e, "trip"), 0, "0.99 %: nothing");
+  set(0.0101); e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "warn"), 1, "1.01 %: warning"); assert.equal(r.sh.power, true, "but the power stays on");
+  set(0.0199); e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "trip"), 0, "1.99 %: no trip");
+  set(0.0201); e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "trip"), 1, "2.01 %: trip"); assert.equal(r.sh.power, false);
   set(0.0105); e = r.sh.step(0.01, r.SW, r.V); assert.equal(r.sh.power, false, "1.05 %: still off (latched)");
   set(0.0095); e = r.sh.step(0.01, r.SW, r.V); assert.equal(count(e, "reset"), 1, "0.95 %: reset"); assert.equal(r.sh.power, true);
 });
@@ -74,7 +77,7 @@ test("a covered monitor reads clean air and never trips, while the gas builds", 
   const evs = run(r, 1800);
   assert.equal(count(evs, "trip"), 0);
   assert.equal(r.sh.reading, 0, "reads 0");
-  assert.ok(r.V.ch4[r.sh.monitorCell()] > 0.0125, "with " + pct(r.V.ch4[r.sh.monitorCell()]) + " at its head");
+  assert.ok(r.V.ch4[r.sh.monitorCell()] > 0.02, "with " + pct(r.V.ch4[r.sh.monitorCell()]) + " at its head");
   assert.equal(r.sh.power, true);
 });
 
@@ -83,11 +86,11 @@ test("a bypassed monitor reads and alarms but keeps the miner cutting", () => {
   run(r, 600);
   r.SW.brattice = false; r.SW.monitor = "bypassed";
   let cutHigh = 0;
-  const evs = run(r, 1800, (r) => { if (r.sh.cutting && r.V.ch4[r.sh.monitorCell()] > 0.02) cutHigh++; });
+  const evs = run(r, 1800, (r) => { if (r.sh.cutting && r.V.ch4[r.sh.monitorCell()] > 0.025) cutHigh++; });
   assert.ok(count(evs, "trip") >= 1 && evs.find((e) => e.kind === "trip").bypassed, "it trips its alarm");
   assert.equal(count(evs, "nopower"), 0, "but never the power");
-  assert.ok(r.sh.reading > 0.0125, "reading " + pct(r.sh.reading));
-  assert.ok(cutHigh > 100, "the miner cut on in over 2 % methane (" + cutHigh + " frames)");
+  assert.ok(r.sh.reading > 0.02, "reading " + pct(r.sh.reading));
+  assert.ok(cutHigh > 50, "the miner cut on in over 2.5 % methane (" + cutHigh + " frames)");
 });
 
 test("quarry explosive in gas over 4.4 % ignites at the shot; permitted explosive doesn't; nor does quarry in clean air", () => {
@@ -100,15 +103,21 @@ test("quarry explosive in gas over 4.4 % ignites at the shot; permitted explosiv
   assert.equal(ig.source, "shot"); assert.equal(ig.cell, r.sh.faceCell, "at the shot, the face");
   assert.ok(Math.abs(ig.ch4 - 0.06) < 1e-12);
   assert.ok(r.sh.lit && r.sh.lit.cell === r.sh.faceCell);
+  // permitted explosive: the shotfirer tests first, and holds the shot at 1.0 % or more (30 CFR 75.1324)
   r = rig({ explosive: "P5" }); run(r, 300); fill(r, 0.06);
-  assert.equal(count(r.sh.shot(r.SW, r.V), "ignite"), 0, "permitted explosive in 6 %: no ignition");
+  e = r.sh.shot(r.SW, r.V);
+  assert.equal(count(e, "ignite") + count(e, "shot"), 0, "permitted explosive in 6 %: the shot is held");
+  assert.equal(count(e, "shotheld"), 1);
+  fill(r, 0.0099);
+  e = r.sh.shot(r.SW, r.V);
+  assert.ok(count(e, "shot") === 1 && e[0].tested && e[0].ch4 < 0.01, "in 0.99 %: tested, fired");
   r = rig({ explosive: "quarry" }); run(r, 300); fill(r, 0.02);
   assert.equal(count(r.sh.shot(r.SW, r.V), "ignite"), 0, "quarry in 2 %: too lean");
   fill(r, 0.25);
   assert.equal(count(r.sh.shot(r.SW, r.V), "ignite"), 0, "quarry in 25 %: too rich");
   // and on its own: brattice down, quarry explosive, monitor working; the shift's own shots light it within the hour
   r = rig({ explosive: "quarry" }); run(r, 600); r.SW.brattice = false;
-  const evs = run(r, 3600);
+  const evs = run(r, 3600); // the first shot of the shift is an hour in
   const lit = evs.find((x) => x.kind === "ignite");
   assert.ok(lit && lit.source === "shot" && lit.ch4 >= 0.044 && lit.ch4 <= 0.17, "the shift's shot lit it: " + JSON.stringify(lit));
 });
@@ -137,6 +146,8 @@ test("sandstone and a damaged enclosure light gas only where the methane is in r
   ig = evs.find((e) => e.kind === "ignite");
   assert.ok(ig && ig.source === "enclosure", "the damaged enclosure lights it: " + JSON.stringify(ig));
   assert.ok(Math.abs(r.L.cells[ig.cell].x - (r.P.byId.miner.m[9] - 0.25)) < 1.01);
+  // light it while it is already alight
+  assert.equal(r.sh.lightIt(r.V)[0].kind, "burning");
   // light it in a clean mine: nothing to burn
   r = rig(); run(r, 600);
   evs = r.sh.lightIt(r.V);
@@ -147,7 +158,7 @@ test("tonnes rise only when a skip tips at the surface, by what it was loaded wi
   const r = rig();
   const W = r.A.st.winder;
   let last = 0, loaded = 0, rises = 0;
-  run(r, 1200, (r, e) => {
+  run(r, 3600, (r, e) => {
     const t = r.sh.tonnes;
     if (t !== last) {
       rises++;
@@ -161,14 +172,14 @@ test("tonnes rise only when a skip tips at the surface, by what it was loaded wi
       last = t;
     }
   });
-  assert.ok(rises > 20, rises + " dumps in 20 min");
+  assert.ok(rises >= 8, rises + " dumps in an hour");
   // everything tipped was loaded at the bottom first: hoisted (loaded) = tipped + what is in the skips now
   assert.ok(Math.abs(r.A.st.hoisted / 1000 - (r.sh.tonnes + (r.sh.S.inSkip[0] + r.sh.S.inSkip[1]) / 1000)) < 1e-9);
 });
 
 test("the shift drives the mine: a tripped miner stands with its drum stopped, a car waits under it, the fan follows its switch", () => {
   const r = rig({ pocket: true });
-  run(r, 600);
+  run(r, 900);
   assert.equal(r.sh.power, false, "the pocket trips the monitor");
   const M0 = Object.assign({}, r.A.st.miner), x0 = r.P.byId.miner.m[9];
   run(r, 60);
@@ -182,4 +193,29 @@ test("the shift drives the mine: a tripped miner stands with its drum stopped, a
   r.SW.fan = 1; r.SW.pocket = false; run(r, 600);
   assert.equal(r.sh.power, true, "pocket off: the gas clears and the power comes back");
   assert.ok(r.A.st.miner.drum > M0.drum, "the drum turns again");
+});
+
+test("one honest clock: the hoisted rate over 2 sim hours is inside the cited band for a development section", () => {
+  // the band: a shuttle car section's 234 t a shift (about 29 t/h over 8 h, NIOSH) to the best-practice target of 10 m of
+  // heading an operating hour (about 238 t/h in our 5.5 x 3.2 m heading at 1.35 t/m3, ACARP)
+  const r = rig();
+  run(r, 1200);
+  const t0 = r.sh.tonnes;
+  run(r, 7200);
+  const rate = (r.sh.tonnes - t0) / 2;
+  assert.ok(rate >= 29 && rate <= 238, "hoisted " + rate.toFixed(0) + " t/h");
+  assert.ok(rate > 150, "and near our design rate of about 200 t/h: " + rate.toFixed(0));
+  console.log("# hoisted " + rate.toFixed(0) + " t/h over 2 h");
+});
+
+test("the gas never passes 100 %: the worst sabotage for hours, and the fan off for 8 h", () => {
+  for (const [sw, sec, what] of [[{ brattice: false, drainage: false, pocket: true, monitor: "bypassed" }, 4 * 3600, "brattice down, drainage off, a pocket, monitor bypassed, 4 h"], [{ fan: 0, drainage: false, pocket: true }, 8 * 3600, "fan off, drainage off, a pocket, 8 h"]]) {
+    const r = rig(sw);
+    let top = 0;
+    run(r, sec, (r) => { for (const v of r.V.ch4) if (v > top) top = v; });
+    assert.ok(top <= 1 + 1e-12, what + ": peak " + pct(top));
+    const b = r.V.bal, err = Math.abs(r.V.mass() - (b.emitted - b.displaced - b.out)) / b.emitted;
+    assert.ok(err < 1e-6, what + ": balance " + err);
+    console.log("# " + what + ": peak " + pct(top) + ", displaced " + (100 * b.displaced / b.emitted).toFixed(1) + " % of the gas emitted");
+  }
 });

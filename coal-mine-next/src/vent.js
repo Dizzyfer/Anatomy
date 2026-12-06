@@ -80,7 +80,7 @@ function makeVent(L) {
       b.R = R;
     }
   }
-  let fanN = 1, Qb = 0, iters = 0;
+  let fanN = 1, Qb = 0, iters = 0, resid = 0, converged = true;
   // solve the steady flows for the switches: Hardy Cross (Newton on each loop in turn), warm-started from the last answer
   function solve(SW) {
     fanN = SW && SW.fan !== undefined ? Math.max(0, +SW.fan) : 1;
@@ -104,6 +104,10 @@ function makeVent(L) {
       }
       if (worst < 1e-9) break;
     }
+    // how well the loops balance: the largest pressure left over round any loop (Pa), and whether that is converged
+    resid = 0;
+    for (const lp of loops) { let F = 0; for (const [j, s] of lp) { const b = br[j], Qj = Q[j]; F += s * ((b.R + (b.fan ? C.fanA : 0)) * Qj * Math.abs(Qj) - (b.fan ? p0 : 0)); } resid = Math.max(resid, Math.abs(F)); }
+    converged = resid < 1e-6;
     // the flows into the cells (along each segment, a to b), and the brattice's exchange with the heading
     for (const b of br) if (b.seg) for (const i of b.seg.cells) q[i] = Q[br.indexOf(b)];
     const reach = Math.max(0, qSeg(intakeLast)); // air arriving at the last junction along the intake
@@ -125,9 +129,16 @@ function makeVent(L) {
 
   // ---- the gas ----
   let cB = 0; // the methane in the air the brattice carries
+  // the way out from the heading's junction: the last cut-through, the return from its inbye end to the fan shaft, the fan shaft
+  const qx = new Float64Array(segs.length), ROUTE = [];
+  { let at = iEnd; const take = (s) => { ROUTE.push([s, s.a === at ? 1 : -1]); at = s.a === at ? s.b : s.a; };
+    take(cuts[cuts.length - 1]);
+    for (const r of segs.filter((s) => s.kind === "return").sort((x, y) => segs[y.id].p1[0] - segs[x.id].p1[0])) take(r);
+    take(segs.find((s) => s.kind === "shaft" && s.b === collarF)); }
+  const inHeading = new Uint8Array(NC); for (const i of heading.cells) inHeading[i] = 1;
   const NN = nodes.length, num = new Float64Array(NN), den = new Float64Array(NN), cN = new Float64Array(NN);
   const Gend = (s) => (C.D * s.A0) / (s.dx / 2), Gin = (s) => (C.D * s.A0) / s.dx;
-  const bal = { emitted: 0, out: 0, m0: 0 };
+  const bal = { emitted: 0, out: 0, displaced: 0, m0: 0 };
   const COLLARS = [collarW, collarF].map((n) => [n, segs.find((s) => s.kind === "shaft" && s.b === n)]);
   const mass = () => { let m = 0; for (let i = 0; i < NC; i++) m += ch4[i] * vol[i]; return m; };
   // the longest stable substep: no cell may lose more than it holds
@@ -136,7 +147,7 @@ function makeVent(L) {
     for (const s of segs) {
       const ge = Gend(s), gi = Gin(s), n = s.n;
       for (let k = 0; k < n; k++) {
-        const i = s.cells[k], qq = s === heading ? qf[k] : Math.abs(q[i]);
+        const i = s.cells[k], qq = (s === heading ? qf[k] : Math.abs(q[i])) + 0.5; // (the face's gas adds to the flow on its way out: allow for 0.5 m3/s)
         const g = (k === 0 ? ge : gi) + (k === n - 1 ? (s === heading ? 0 : ge) : gi);
         h = Math.min(h, vol[i] / (qq + g));
       }
@@ -144,18 +155,25 @@ function makeVent(L) {
     return 0.9 * h;
   }
   function substep(h, emit) {
+    // the heading: the gas coming off the face is a flow of its own (pure methane), so it pushes the heading's air outbye
+    // with it rather than piling up in a fixed volume
+    if (emit) { qf[nH] = 0; for (let k = nH - 1; k >= 0; k--) qf[k] = qf[k + 1] + (k >= nH - nDel ? Qb / nDel : 0) + emit[heading.cells[k]]; }
+    // and that flow goes on the way the air goes, across the last cut-through, out along the return and up the fan shaft
+    // (the same way with the fan stopped: it is gas pushing its own way out), so every junction keeps its volumes
+    qx.fill(0);
+    if (emit) { const e = qf[0] - Qb; for (const [s, sg] of ROUTE) qx[s.id] = sg * e; }
     num.fill(0); den.fill(0);
     // the junctions: what flows in, mixed, is what flows out; the mixing at the cells' ends counts as flowing in and out
     for (const s of segs) {
       const c0 = s.cells[0], c1 = s.cells[s.n - 1], ge = Gend(s);
       if (s === heading) { num[s.a] += qf[0] * ch4[c0] + ge * ch4[c0]; den[s.a] += ge + Qb; continue; }
-      const qq = q[c0];
+      const qq = q[c0] + qx[s.id];
       if (qq < 0) num[s.a] += -qq * ch4[c0]; else den[s.a] += qq;
       if (qq > 0) num[s.b] += qq * ch4[c1]; else den[s.b] += -qq;
       num[s.a] += ge * ch4[c0]; den[s.a] += ge; num[s.b] += ge * ch4[c1]; den[s.b] += ge;
     }
     // the collars: air out to the sky (or in from it, clean), and mixing with the clean air above
-    for (const [n, s] of COLLARS) den[n] += Math.max(0, q[s.cells[s.n - 1]]) + Gend(s);
+    for (const [n, s] of COLLARS) den[n] += Math.max(0, q[s.cells[s.n - 1]] + qx[s.id]) + Gend(s);
     // the brattice takes its air off the intake side, before the face's air comes back into the junction (no recirculation):
     // its share at the arriving intake air's methane, and the rest of the junction mixes as usual
     const inC = intakeLast.cells[intakeLast.n - 1], arriving = q[inC] > 0;
@@ -163,7 +181,7 @@ function makeVent(L) {
     if (arriving && Qb > 0) { num[iEnd] -= Qb * cB; den[iEnd] -= Qb; }
     for (let n = 0; n < NN; n++) cN[n] = den[n] > 0 ? num[n] / den[n] : 0;
     if (!arriving) cB = cN[iEnd];
-    for (const [n, s] of COLLARS) bal.out += h * cN[n] * (Math.max(0, q[s.cells[s.n - 1]]) + Gend(s));
+    for (const [n, s] of COLLARS) bal.out += h * cN[n] * (Math.max(0, q[s.cells[s.n - 1]] + qx[s.id]) + Gend(s));
     // the cells: flux through each interface (positive a to b), upwind plus mixing
     for (const s of segs) {
       const n = s.n, cs = s.cells, ge = Gend(s), gi = Gin(s), ca = cN[s.a], cb = cN[s.b];
@@ -171,13 +189,13 @@ function makeVent(L) {
         let Fl = -qf[0] * ch4[cs[0]] + ge * (ca - ch4[cs[0]]);
         for (let k = 0; k < n; k++) {
           const i = cs[k], Fr = k === n - 1 ? 0 : -qf[k + 1] * ch4[cs[k + 1]] + gi * (ch4[i] - ch4[cs[k + 1]]);
-          const src = k >= n - nDel ? (Qb / nDel) * cB : 0;
+          const src = (k >= n - nDel ? (Qb / nDel) * cB : 0) + (emit ? emit[i] : 0);
           ch4[i] = (ch4[i] * vol[i] + h * (Fl - Fr + src)) / vol[i];
           Fl = Fr;
         }
         continue;
       }
-      const qq = q[cs[0]];
+      const qq = q[cs[0]] + qx[s.id];
       let Fl = (qq > 0 ? qq * ca : qq * ch4[cs[0]]) + ge * (ca - ch4[cs[0]]);
       for (let k = 0; k < n; k++) {
         const i = cs[k];
@@ -186,8 +204,15 @@ function makeVent(L) {
         Fl = Fr;
       }
     }
-    // the sources
-    if (emit) for (let i = 0; i < NC; i++) if (emit[i]) { ch4[i] += (h * emit[i]) / vol[i]; bal.emitted += h * emit[i]; }
+    // the other sources (the ribs, the belt): new gas displaces the same volume of the cell's mixture, which carries its share
+    // of methane off with it (counted out as "displaced"; a sliver, as these cells stay lean), so the net gain is emit (1 - c)
+    // and a cell can fill towards pure methane but never past it. The heading's sources are in its flow, above.
+    if (emit) for (const i of heading.cells) bal.emitted += h * emit[i];
+    if (emit) for (let i = 0; i < NC; i++) if (emit[i] && !inHeading[i]) {
+      const add = h * emit[i], k = Math.min(1, add / vol[i]), c = ch4[i];
+      ch4[i] = c + k * (1 - c);
+      bal.emitted += add; bal.displaced += add - k * (1 - c) * vol[i];
+    }
   }
   let hMax = 1;
   function step(dt, SW, emit) {
@@ -205,7 +230,7 @@ function makeVent(L) {
   }
   let lastSW = null;
   const resolve = () => { solve(lastSW); hMax = dtMax(); };
-  function reset() { ch4.fill(0); for (let k = 0; k < stop.length; k++) stop[k] = k < stop.length - 1; bal.emitted = 0; bal.out = 0; bal.m0 = 0; resolve(); }
+  function reset() { ch4.fill(0); for (let k = 0; k < stop.length; k++) stop[k] = k < stop.length - 1; bal.emitted = 0; bal.out = 0; bal.displaced = 0; bal.m0 = 0; resolve(); }
   const V = {
     q, ch4, vol, Q, br, get loops() { return loops; }, cuts, heading, nDel,
     solve(SW) { lastSW = SW || null; lastBrattice = SW ? SW.brattice : true; solve(SW); hMax = dtMax(); return V; },
@@ -213,7 +238,7 @@ function makeVent(L) {
     refresh: resolve,
     step(dt, SW, emit) { if (SW) lastSW = SW; return step(dt, SW, emit); },
     blowStopping, reset, mass, bal,
-    get Qb() { return Qb; }, get iters() { return iters; }, get hMax() { return hMax; },
+    get Qb() { return Qb; }, get iters() { return iters; }, get resid() { return resid; }, get converged() { return converged; }, get hMax() { return hMax; },
     qSeg, stopped: () => stop.slice(), blown: blownFlags,
     // the flow through the fan, and the air reaching the last junction
     get Qfan() { return Q[br.length - 1]; }, get Qface() { return Math.max(0, qSeg(intakeLast)); },
