@@ -2603,7 +2603,7 @@ function makeBlast(L, opt) {
     flame: new Uint8Array(NC), det: new Uint8Array(NC), pMax: new Float64Array(NC), qMax: new Float64Array(NC), tFlame: new Float64Array(NC), tP: new Float64Array(NC), tDet: new Float64Array(NC),
     onSub: null, // a function (B, dt) called after every substep: Task 5 checks what has failed there
     t: 0, active: false, stage: "out", cj: 0, doorsOpen: false, ignited: -1, ddt: null, frontV: 0, steps: 0, lagged: 0, owed: 0,
-    bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0 },
+    bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0, clipKg: 0 },
     N, map, members, bx: bX, by: bY, bz: bZ, dxc, consts: C, cjOf, qc, hr, qLean, faces: { fc1, fc2, ft, stopFace }, host,
   };
   const U = () => [U0, U1, U2].concat(Us);
@@ -2631,7 +2631,7 @@ function makeBlast(L, opt) {
     for (let f = 0; f < stopFace.length; f++) { ft[stopFace[f]] = STOP; stopOpen[f] = false; }
     if (upcastCollar >= 0) ft[upcastCollar] = DOORS;
     B.t = 0; B.active = false; B.stage = "out"; B.cj = 0; B.doorsOpen = false; B.ignited = -1; B.ddt = null; B.ddts = []; B.frontV = 0; B.tLastFlame = 0; B.doorsAt = undefined; B.steps = 0; B.lagged = 0; B.owed = 0;
-    B.bal = { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0 };
+    B.bal = { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0, clipKg: 0 };
   }
 
   // load the mine as it is: the methane per layout cell (volume share, as V.ch4) and the stone dust from the switches
@@ -2690,31 +2690,39 @@ function makeBlast(L, opt) {
       hm = rb * ub + Sb * (k - rb); hmo = rb * ub * ub + pb + Sb * (k * Ss - rb * ub); he = ub * (Eb + pb) + Sb * (es - Eb); hup = false;
     }
   }
-  // an open collar: the state at the exit plane from the gas inside (density, velocity outwards, pressure). Out: expands to
-  // the atmosphere's pressure, or chokes at Mach 1. In: drawn from the atmosphere's total pressure and temperature, and chokes.
+  // an open end: the state at the exit plane from the gas inside (density, velocity outwards, pressure), against a
+  // reservoir: at a collar the atmosphere, at a junction's side port the junction's gas. Out: the inside gas expands along
+  // its outgoing characteristic to the reservoir's static pressure pOut, or chokes at Mach 1. In: the reservoir's gas at its
+  // total pressure pT and temperature TT expands isentropically into the opening, and chokes at Mach 1.
   let br_ = 0, bu_ = 0, bp_ = 0;
-  function collar(ri, ui, pi) {
-    const ci = Math.sqrt((g * pi) / ri), Rp = ui + (2 * ci) / gm1, pa = C.p0;
+  const k1 = gm1 / (2 * g), k2 = gm1 / g;
+  // the inside gas's speed outwards at pressure q, along its outgoing characteristic, less the reservoir gas's (negative)
+  // speed in, having fallen from its total state (pT, TT) to q
+  function inGap(q, ui, ci, pi, pT, TT) { return ui + ((2 * ci) / gm1) * (1 - Math.pow(q / pi, k1)) + Math.sqrt(Math.max(0, 2 * cp * TT * (1 - Math.pow(q / pT, k2)))); }
+  function opening(ri, ui, pi, pOut, pT, TT) {
+    const ci = Math.sqrt((g * pi) / ri), Rp = ui + (2 * ci) / gm1, pa = pOut;
     if (ui >= ci) { br_ = ri; bu_ = ui; bp_ = pi; return; }
     let rb = ri * Math.pow(pa / pi, 1 / g), cb = Math.sqrt((g * pa) / rb), ub = Rp - (2 * cb) / gm1;
     if (ub >= 0) {
       if (ub > cb) { cb = (Rp * gm1) / (g + 1); ub = cb; rb = ri * Math.pow(cb / ci, 2 / gm1); br_ = rb; bu_ = ub; bp_ = pi * Math.pow(rb / ri, g); return; }
       br_ = rb; bu_ = ub; bp_ = pa; return;
     }
-    // in: the atmosphere's still air at its total pressure and temperature expands isentropically into the collar, and
-    // chokes at Mach 1. Where it meets the gas inside (a contact: the same pressure and speed on both sides, not the same
-    // temperature) the pressure p is the one at which the inside gas, reached along its outgoing characteristic, moves at
-    // the speed the outside air gains in falling from the atmosphere to p. That speed is u = ui + 2 ci / (g - 1) (1 - (p /
-    // pi)^((g - 1) / 2 g)) on the inside and -(2 cp T0 (1 - (p / pa)^((g - 1) / g)))^0.5 on the outside; the difference
-    // falls as p rises, so a bisection finds it. (Taking p as the inside face's pressure instead makes the speed swing
-    // with the square root of a tiny pressure difference, and a still column then rocks itself.)
-    const k1 = gm1 / (2 * g), k2 = gm1 / g, pStar = pa * Math.pow(2 / (g + 1), 1 / k2);
-    const fIn = (q) => ui + ((2 * ci) / gm1) * (1 - Math.pow(q / pi, k1)) + Math.sqrt(Math.max(0, 2 * cp * C.T0 * (1 - Math.pow(q / pa, k2))));
-    let lo = pStar, hi = pa;
-    if (fIn(lo) <= 0) hi = lo; // choked: the air comes in at Mach 1 whatever the inside does
-    else for (let it = 0; it < 48; it++) { const mid = 0.5 * (lo + hi); if (fIn(mid) > 0) lo = mid; else hi = mid; }
-    const pe = hi, rt = pa / (C.R * C.T0), rb2 = rt * Math.pow(pe / pa, 1 / g), Te = C.T0 * Math.pow(pe / pa, k2);
-    br_ = rb2; bp_ = pe; bu_ = -Math.sqrt(Math.max(0, 2 * cp * (C.T0 - Te)));
+    // in: where the reservoir's gas meets the gas inside (a contact: the same pressure and speed on both sides, not the
+    // same temperature) the pressure p is the one at which the inside gas, reached along its outgoing characteristic, moves
+    // at the speed the reservoir's gas gains in falling from its total pressure to p. That speed is u = ui + 2 ci / (g - 1)
+    // (1 - (p / pi)^((g - 1) / 2 g)) on the inside and -(2 cp TT (1 - (p / pT)^((g - 1) / g)))^0.5 on the outside; the
+    // difference falls as p rises, so a bisection finds it. (Taking p as the inside face's pressure instead makes the speed
+    // swing with the square root of a tiny pressure difference, and a still column then rocks itself.)
+    if (pT > pa && inGap(pT, ui, ci, pi, pT, TT) >= 0) {
+      // between the two (a junction's stagnation pressure over its static one): the inside gas stops at the opening
+      bp_ = pi * Math.pow(1 + (gm1 * ui) / (2 * ci), 1 / k1); br_ = ri * Math.pow(bp_ / pi, 1 / g); bu_ = 0; return;
+    }
+    const pStar = pT * Math.pow(2 / (g + 1), 1 / k2);
+    let lo = pStar, hi = pT;
+    if (inGap(lo, ui, ci, pi, pT, TT) <= 0) hi = lo; // choked: the gas comes in at Mach 1 whatever the inside does
+    else for (let it = 0; it < 48; it++) { const mid = 0.5 * (lo + hi); if (inGap(mid, ui, ci, pi, pT, TT) > 0) lo = mid; else hi = mid; }
+    const pe = hi, rt = pT / (C.R * TT), rb2 = rt * Math.pow(pe / pT, 1 / g), Te = TT * Math.pow(pe / pT, k2);
+    br_ = rb2; bp_ = pe; bu_ = -Math.sqrt(Math.max(0, 2 * cp * (TT - Te)));
   }
   const minmod = (a, b) => (a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b);
   // superbee for the carried fuels and the burnt share: it keeps the edge of a gas zone and of the burnt gas sharp (minmod
@@ -2815,19 +2823,26 @@ function makeBlast(L, opt) {
     for (let f = 0; f < NF; f++) {
       const t = ft[f], c1 = fc1[f], c2 = fc2[f], s1 = fs1[f], s2 = fs2[f], Af = fA[f];
       if (t === SIDE) {
-        // the side branch against the junction's gas: the two main-line cells either side of it, at rest across the port,
-        // at their pressure raised towards the main flow's stagnation pressure by C.portStag (the main flow turning into the
-        // branch: ours, checked against the one-dimensional equilibrium a branched duct settles to)
+        // the side branch's opening into the junction: the two main-line cells either side of it are the junction's gas,
+        // a reservoir at rest across the port (the main line's flow runs past it). Gas leaving the branch expands along its
+        // own characteristic to the junction's static pressure and is let go there, as a jet into a chamber; gas entering
+        // the branch comes from the junction's total state, its pressure raised towards the main flow's stagnation pressure
+        // by C.portStag (ours), matched to the branch gas along its characteristic. The same opening as a collar's, with
+        // the junction for the atmosphere. (A Riemann problem against junction gas held at rest instead stagnates the
+        // branch's own flow at the port, and reflects a shock coming out of the branch almost as a wall would.)
         const Ha = c1, Hb = fh2[f], Hm = p[Ha] >= p[Hb] ? Ha : Hb, ra = r[Hm], pa = p[Hm], um = Hm === Ha ? fsb[f] * u[Ha] : s1 * u[Hb];
         const M2 = (um * um * ra) / (g * pa), ps = pa * Math.pow(1 + 0.5 * gm1 * M2, g / gm1), pg = pa + C.portStag * (ps - pa), rg = ra * Math.pow(pg / pa, 1 / g);
         const rb = s2 > 0 ? rL[c2] : rR[c2], ub = s2 > 0 ? uL[c2] : -uR[c2], pb = s2 > 0 ? pL[c2] : pR[c2];
-        hllc(rg, 0, pg, rb, ub, pb);
-        const Fm = hm * Af, Fmo = hmo * Af, Fe = he * Af;
-        for (const H of [Ha, Hb]) { dU0[H] -= 0.5 * Fm; dU2[H] -= 0.5 * Fe; if (Fm > 0) dU1[H] -= 0.5 * Fm * u[H]; }
+        opening(rb, -ub, pb, pa, pg, pg / (rg * C.R));
+        const un = -bu_, Fm = br_ * un * Af, Fmo = (br_ * un * un + bp_) * Af, Fe = un * (bp_ / gm1 + 0.5 * br_ * un * un + bp_) * Af;
+        dU0[Ha] -= 0.5 * Fm; dU2[Ha] -= 0.5 * Fe; if (Fm > 0) dU1[Ha] -= 0.5 * Fm * u[Ha];
+        dU0[Hb] -= 0.5 * Fm; dU2[Hb] -= 0.5 * Fe; if (Fm > 0) dU1[Hb] -= 0.5 * Fm * u[Hb];
         dU0[c2] += Fm; dU1[c2] += s2 * (Fmo - p[c2] * Af); dU2[c2] += Fe;
+        // what goes through: out of the junction, each junction cell's own mix (the port is at neither end of a front
+        // there); out of the branch, its face's, fresh gas first if it is a front cell with its fresh side here
         for (let k = 0; k < NS; k++) {
-          const q = hup ? 0.5 * (ph[k][Ha] + ph[k][Hb]) : s2 > 0 ? phL[k][c2] : phR[k][c2];
-          if (hup) { edge(k, Ha, c2, 0.5 * Fm * ph[k][Ha]); edge(k, Hb, c2, 0.5 * Fm * ph[k][Hb]); } else { edge(k, Ha, c2, 0.5 * Fm * q); edge(k, Hb, c2, 0.5 * Fm * q); }
+          if (Fm >= 0) { edge(k, Ha, c2, 0.5 * Fm * ph[k][Ha]); edge(k, Hb, c2, 0.5 * Fm * ph[k][Hb]); }
+          else { const q = faceQ(k, c2, s2 < 0, Fm, dt, s2 > 0 ? phL[k][c2] : phR[k][c2]); edge(k, Ha, c2, 0.5 * Fm * q); edge(k, Hb, c2, 0.5 * Fm * q); }
         }
         continue;
       }
@@ -2855,7 +2870,7 @@ function makeBlast(L, opt) {
         continue;
       }
       // OPEN: a collar
-      collar(ra, ua, pa);
+      opening(ra, ua, pa, C.p0, C.p0, C.T0);
       const Fm = br_ * bu_ * Af, Fmo = (br_ * bu_ * bu_ + bp_) * Af, Fe = bu_ * (bp_ / gm1 + 0.5 * br_ * bu_ * bu_ + bp_) * Af;
       dU0[c1] -= Fm; dU1[c1] -= s1 * (Fmo - p[c1] * Af); dU2[c1] -= Fe;
       B.bal.out += Fm * dt; B.bal.outE += Fe * dt; B.bal.imp -= s1 * Fmo * dt;
@@ -3023,7 +3038,7 @@ function makeBlast(L, opt) {
       // lean burn or the fresh air in the cell (if that isn't a flammable mixture with a flame of its own), at a mixing
       // rate C.mix (|u| + 10 m/s) / dx (ours)
       if (Us[IFB][b] > 0 && T >= C.Tcontact) {
-        const fB = Us[IFB][b] / m, fr3 = 1 - Us[IPR][b] / m;
+        const fr3 = 1 - Us[IPR][b] / m;
         const air = fFlam || fr3 < 1e-6 ? 0 : 1 - Math.exp(-((C.mix * (Math.abs(uu) + 10)) / dxc[b]) * dt);
         if (air > 0) {
           // entrain that share of the fresh gas into the burnt gas: its fuel and oxygen join the burnt gas's pools
@@ -3040,7 +3055,6 @@ function makeBlast(L, opt) {
           const dT = (gm1 * ab) / Ab / (rho * C.R); T += dT; pp += (gm1 * ab) / Ab;
           if (ab / m / dt > C.flameW) { burnNow[b] = 1; anyFlame = true; if (btF[b] === Infinity) btF[b] = B.t; }
         }
-        void fB;
       }
       // the walls: convection by Reynolds' analogy (h = Kh k cp |u|) and radiation, never below the wall's temperature
       if (T > C.Tw) {
@@ -3058,15 +3072,16 @@ function makeBlast(L, opt) {
     if (vmax > 0) B.frontV = vmax;
     if (anyFlame) B.tLastFlame = B.t;
     // a flame that has released no real heat for half a second is out (a creeping, near-limit cell doesn't count)
-    if (!anyFlame && B.t - B.tLastFlame > 0.5 && lit.some((v) => v)) lit.fill(0);
+    if (!anyFlame && B.t - B.tLastFlame > 0.5 && anyLit()) lit.fill(0);
     if (anyDet) B.stage = "detonation";
     else if (B.stage === "ddt" && B.t - B.ddt.t > 0.01) B.stage = anyFlame ? "deflagration" : "out";
     else if (B.stage === "detonation") B.stage = anyFlame ? "deflagration" : "out";
-    else if (B.stage === "deflagration" && !anyFlame && !lit.some((v) => v)) B.stage = "out";
+    else if (B.stage === "deflagration" && !anyFlame && !anyLit()) B.stage = "out";
     else if (B.stage === "out" && anyFlame) B.stage = "deflagration"; // dust or leftover fuel still burning
     return anyFlame;
   }
   const burnSet = [], burnNext = [];
+  function anyLit() { for (let b = 0; b < N; b++) if (lit[b]) return true; return false; }
 
   // wall friction and obstacle drag: momentum to the walls, its kinetic energy to heat (implicit, so it can't reverse the flow)
   function drag(dt) {
@@ -3087,8 +3102,10 @@ function makeBlast(L, opt) {
       U0[b] += h * dU0[b]; U1[b] += h * dU1[b]; U2[b] += h * dU2[b];
       for (let k = 0; k < NS; k++) {
         Us[k][b] += h * dUs[k][b];
-        // a slope can leave a carried amount a hair below nought: it is set to nought, and the heat that adds is booked
-        if (Us[k][b] < 0) { B.bal.clip -= (k === IFM ? C.LHV : k === ISC ? qc : k === IFB || k === IPH ? 1 : k === IPS ? -1 : 0) * Us[k][b] * dxc[b]; Us[k][b] = 0; }
+        // nothing should ever go below nought (the edge limiter): if it did, it is set to nought and booked, every species by
+        // the size of what was made, never netted: in heat for the fuels, the oxygen and the pending heat and sink
+        // (B.bal.clip, J), in kg for the burnt share (B.bal.clipKg)
+        if (Us[k][b] < 0) { const w = k === IFM ? C.LHV : k === ISC ? qc : k === ISR ? hr : k === IPR ? 0 : 1; if (w) B.bal.clip -= w * Us[k][b] * dxc[b]; else B.bal.clipKg -= Us[k][b] * dxc[b]; Us[k][b] = 0; }
       }
       if (!(U0[b] > 1e-6 * A[b])) { U0[b] = 1e-6 * A[b]; B.bal.fixes++; B.bal.fixAt = b; B.bal.fixT = B.t; B.bal.fixRho = true; }
       if (Us[IPR][b] > U0[b]) Us[IPR][b] = U0[b];
@@ -3110,22 +3127,24 @@ function makeBlast(L, opt) {
     if (B.onSub) B.onSub(B, dt); // the destruction stage's hook: after every substep (a stopping fails the moment it should)
   }
 
-  // step the blast by dt seconds of its own time, in whole steps of its own size, doing at most maxWork cell updates. Returns the time it
+  // step the blast by dt seconds of its own time, in whole steps of its own size, doing at most maxWork cell updates (or
+  // work, if given) and spending at most budgetMs of wall-clock time (if given). Returns the time it
   // actually advanced (less than dt by what is still owed to the next call, or by what the cap dropped: the blast then
   // runs behind the clock).
-  B.step = function (dt, work) {
+  B.step = function (dt, work, budgetMs) {
     if (!B.active) return 0;
     // One clock for every caller: the time asked for is added to what is owed, and the solver takes whole steps of its
     // own size (cfl over the fastest signal on the 2 m grid) while the next step fits in what is owed. The steps are
     // never cut to fit a frame, so the same scenario takes the same steps whatever the frame rate, the slow motion or
     // the test's dt; the work cap only drops owed time (counted in lagged), never changes a step.
-    const cap = work === undefined ? C.maxWork : work, t0 = B.t;
+    const cap = work === undefined ? C.maxWork : work, t0 = B.t, w0 = budgetMs ? performance.now() : 0;
     let done = 0;
     B.owed += dt;
     for (;;) {
       const h = C.cfl / prims();
       if (h > B.owed) break;
-      if (done + N > cap) { B.lagged += B.owed; B.owed = 0; break; }
+      // past the work cap, or the wall-clock budget (budgetMs, if given), the rest of what is owed is dropped
+      if (done + N > cap || (budgetMs && done > 0 && performance.now() - w0 > budgetMs)) { B.lagged += B.owed; B.owed = 0; break; }
       substep(h); B.owed -= h; done += N;
       // the end, checked after every step so it too falls on the same step whatever the frames: no flame, and the air
       // nearly settled
@@ -3684,9 +3703,9 @@ const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
 const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A);
 // the explosion (blast.js): loaded from the gas and the stone dust when something lights it, then stepped instead of the
 // shift until it is over. Each frame hands it the frame's time (slowed in slow motion) and the blast takes its own fixed
-// steps against that, so a scenario gives the same numbers on any device. BLAST_WORK caps the cell updates a frame may
+// steps against that, so a scenario gives the same numbers on any device. BLAST_MS caps the wall-clock time a frame may
 // spend on it: past that the frame's leftover time is dropped and the blast runs behind the clock, with the same steps
-const B = makeBlast(L), BLAST_WORK = 12000;
+const B = makeBlast(L), BLAST_MS = 8;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought
 function settle() { const t0 = performance.now(); for (let i = 0; i < 600; i++) SH.step(1, SW, V); SH.reset(); S.settleMs = performance.now() - t0; }
@@ -4072,9 +4091,24 @@ let blastSeen = false;
 function startBlast(cell) { B.load(V.ch4, SW); B.ignite(cell); blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; }
 function stoppings() { for (const b of P.breakables) if (b.kind === "stopping" && !B.stopOpen[b.n - 1] && B.stopDp(b.n) >= b.kPa * 1000) { B.openStopping(b.n); V.blowStopping(b.n); } }
 B.onSub = stoppings; // checked after every substep, so a stopping goes the moment its 52 kPa is reached
-function stepBlast(dt, work) { B.step(dt, work); if (!B.active) endBlast(); }
+function stepBlast(dt, work, ms) { B.step(dt, work, ms); if (!B.active) endBlast(); }
 function endBlast() { B.methaneLeft(V.ch4); SH.rearm(); lastRead = -1; }
 function blastFF(sec) { let left = +sec || 0; while (left > 1e-9 && B.active) { const h = Math.min(0.05, left); stepBlast(h, Infinity); left -= h; } S.dirty = true; run(); }
+// warm the solver up at idle: a throwaway blast runs the first 0.6 s of a full-dust explosion in small pieces, so the
+// JavaScript engine has compiled it before anyone lights the mine (the first real frames would otherwise stall). It
+// stops the moment the real one starts.
+let warm = null, warmN = 0;
+function warmBlast() {
+  if (B.active || warmN > 200) { warm = null; return; }
+  if (!warm) {
+    warm = makeBlast(L); const face = L.segs.find((q) => q.kind === "heading");
+    warm.load(L.cells.map((c) => (L.segs[c.seg].kind === "heading" ? 0.095 : 0)), Object.assign({}, SW, { dustOut: 0.5, dustIn: 0.5 }));
+    warm.ignite(face.cells[face.n - 1]);
+  }
+  warm.step(0.02, Infinity, 4); warmN++;
+  if (warm.active && warm.t < 0.6) setTimeout(warmBlast, 40); else warm = null;
+}
+setTimeout(warmBlast, 1500);
 function lightAt(cell) { if (B.active) { onEvents([{ kind: "burning", cell: B.ignited }]); return; } const c = L.cells[cell]; if (!c) return; onEvents([{ kind: "ignite", cell, source: "light", ch4: V.ch4[cell], x: c.x, t: 0 }]); }
 function lightIt() { onEvents(B.active ? [{ kind: "burning", cell: B.ignited, t: 0 }] : SH.lightIt(V)); }
 // the tour's honest fast-forwards
@@ -4111,7 +4145,7 @@ function tick(t) {
   S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
-  if (B.active) { const b0 = performance.now(); stepBlast(sdt, BLAST_WORK); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
+  if (B.active) { const b0 = performance.now(); stepBlast(sdt, Infinity, BLAST_MS); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
   else onEvents(SH.step(sdt * S.speed, SW, V));
   stepMotes(sdt);
   if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(AREA_SAY[S.area]); }

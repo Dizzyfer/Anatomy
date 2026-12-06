@@ -131,15 +131,17 @@ Tuned (all ours; picked to meet the behaviour above, then checked by the tests):
 
 They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-Hancock for second order along each segment, and steps at 0.8 of the CFL limit. The area source is written face by face, so a gas at rest stays at rest over any blockage. The roadways' blast cells are 2 m (two of the layout's 1 m cells); the shafts' are 2 m already.
 
-- **One clock.** The blast keeps its own clock. Each frame (or test) hands it time, and it takes whole steps of its own size against what it is owed, never a step cut to fit a frame. So a scenario takes the same steps, and gives the same numbers, at 60 or 144 Hz, with uneven frames, in slow motion or on a slow device (tested). The page's cap of 12,000 cell updates a frame only drops time when it is hit (the blast then runs behind the clock); it never changes a step.
+- **One clock.** The blast keeps its own clock. Each frame (or test) hands it time, and it takes whole steps of its own size against what it is owed, never a step cut to fit a frame. So a scenario takes the same steps, and gives the same numbers, at 60 or 144 Hz, with uneven frames, in slow motion or on a slow device (tested). The page gives the blast at most 8 ms of each frame; past that the rest of the frame's time is dropped (the blast then runs behind the clock). That never changes a step either (tested).
 - **These are the canonical settings: CFL 0.8 on the 2 m grid. Every figure in this section is measured at them, and holds at them only.** At other settings the answers move, some a long way (the spread, below).
 - **Nothing is made from nothing.** Each carried species (methane, coal, rock, oxygen, the burnt share and what it carries) moves between cells as a flux, and no cell may send more of one in a step than it holds: its outflows are scaled down to its content, at both ends. No species ever goes below nought, so none is clipped (the tests check the clipped share is under 10⁻⁹ of the heat, in every run).
 
 - **One effective γ = 1.25** for air, the mixture and its products (ours). With methane's full heat it gives 9.5 % methane a CJ speed of 1,816 m/s and a CJ pressure of 1.81 MPa (equilibrium codes, in Zipf et al.: about 1,828 m/s and 1.76 MPa at 10.2 %). The price: sound in fresh air runs at 324 m/s instead of 343.
 - **The network:**
   - A bend (a shaft foot) is an ordinary face.
-  - A tee carries its main line straight through. The cut-through opens off the junction as a side port, shared by the main-line cells on both sides of it. The branch sees the junction's pressure, a fifth of the way up to the main flow's stagnation pressure (ours). The main-line momentum of gas leaving through the port goes to the wall.
-  - Tested at four shock strengths against two one-dimensional references, the incident shock's gas driving a shock into the branch's still air from its static pressure (none of its speed recovered at the corner) and from its stagnation pressure (all of it). A branched duct's flow settles between them (Igra et al. 1998), and they part as the shock strengthens. At 41, 117, 291 and 489 kPa the branch gets 14, 37, 92 and 194 kPa: 0.76, 0.76, 0.89 and 1.23 of the static reference, under the stagnation one (22, 66, 185 and 339 kPa) every time. The main line carries on at 0.85 to 0.92 of the incident shock.
+  - A tee carries its main line straight through, an ordinary face. The cut-through opens off the junction through a side port, shared by the main-line cells on both sides of it, which are the junction's gas. The port is an opening into a chamber, the same as a collar's opening with the junction for the atmosphere. Gas leaving the branch expands along its own characteristic to the junction's static pressure and is let go there, as a jet into a chamber; its kinetic energy becomes heat there and its momentum goes to the far wall. Gas entering the branch comes from the junction's total state, its pressure raised a fifth of the way up to the main flow's stagnation pressure (ours), matched to the branch's gas along its characteristic. The main-line momentum of gas leaving through the port goes to the wall. Mass and energy are conserved through it to round-off (tested). (Before, the port was a Riemann problem against the junction's gas held at rest. That stagnated the branch's own flow at the port and threw a shock coming out of the branch back almost as a wall would, at 1.7 to 3.1 times the incident shock.)
+  - Tested both ways against one-dimensional references, derived here (no published measurement for this geometry is used):
+    - Along the main line, at 41, 117, 291 and 487 kPa: the branch gets 22, 55, 142 and 287 kPa. That is between the incident shock's gas driving a shock into the branch's still air from its static pressure (19, 49, 104 and 157 kPa, none of its speed recovered at the corner) and from its stagnation pressure (22, 66, 185 and 338 kPa, all of it), as a branched duct's flow settles between them (Igra et al. 1998). The main line carries on at 31, 95, 229 and 395 kPa (0.76 to 0.82 of the incident shock), above a plenum's legs (below), as it keeps its momentum.
+    - Out of the branch, at 117, 291 and 487 kPa, with the branch joining either way round: each main leg gets 67, 182 and 324 kPa, between two references. One is "equal pressure" (the static pressure the same on all three legs, mass conserved: 69, 151 and 226 kPa). The other is "plenum" (a chamber at rest that takes the incoming gas as a jet at its static pressure and feeds the other legs from its total state: 71, 182 and 321 kPa). The branch beside the junction sees 1.0 to 1.2 times the incident shock, where a wall would reflect it at 2.9 to 4.9 times.
   - The coal face is a wall.
   - The collars are open ends. Out, the gas expands to the atmosphere's pressure or chokes at Mach 1. In, outside air falls from the atmosphere's total pressure and temperature to the pressure where it meets the gas inside: the one at which the inside gas, along its outgoing characteristic, moves at the speed the outside air has gained. It chokes at Mach 1. A still column of hot gas 100 Pa under the atmosphere at an open collar stays within 100 Pa and under 0.4 m/s for 2 s (tested).
   - The upcast collar is shut by explosion doors that lift at 5 kPa (ours).
@@ -183,22 +185,22 @@ They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-H
 | Check | Measured or window | Ours |
 |---|---|---|
 | NIOSH D-drift: 12 m of 10 % at a closed face, 12.8 m² ([Sapko et al. 2000](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/emald.pdf)) | about 65 m of flame, about 100 kPa; the gas-only flame at 14 m/s over the first 4 m and 103 m/s over 4 to 26 m (C-drift) | 61.5 m, 94 kPa at 30 m; 13 and 132 m/s |
-| 20 m of 9.5 % in the heading, no dust, machines cleared out, no DDT (the brief's window) | 40 to 90 m, 60 to 140 kPa 30 m out | 67 m; 88 kPa along the intake, 84 kPa across the last cut-through; no DDT. With the machines in: 47 m, 240 and 187 kPa, no DDT |
+| 20 m of 9.5 % in the heading, no dust, machines cleared out, no DDT (the brief's window) | 40 to 90 m, 60 to 140 kPa 30 m out | 65 m; 89 kPa along the intake, 121 kPa across the last cut-through; no DDT. With the machines in: 45 m, 196 and 242 kPa, no DDT |
 | The Lake Lynn coal dust series (Sapko et al. 2000) | below | below |
 | The run-up to detonation in a clear roadway (Zipf et al. 2011, after Lee: about 80 diameters in a smooth tube) | no DDT within 100 m | none in 300 m of 9.5 % |
 | At blockage 0.3 (about 20 diameters): 200 m of 9.5 %, a 30 % obstacle every 6 m over the first 123 m | DDT at 10 to 40 diameters; the detonation 1,450 to 1,950 m/s and 1.0 to 2.5 MPa | DDT at 57 m (14 diameters), the front at 908 m/s; 1,770 m/s, 1.83 to 1.97 MPa. A detonation born of DDT can be pushed by the run-up's burnt gas (overdriven) and run over CJ's 1.7 MPa; that is real |
 | A long pipe of 9.5 %, directly initiated (as the test tube's methane-oxygen charge) | CJ 1,750 to 1,900 m/s (theory); measured 1,512 to 1,863 m/s and 1.2 to 1.7 MPa ([Zipf et al. 2011](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/madea.pdf)) | CJ 1,816 m/s; the solver's 1,788 m/s (1,811 without wall losses); 1.90 to 2.02 MPa, median 1.96, against a window of 1.0 to 2.1 MPa at the canonical CFL. Over CJ's 1.71 MPa because a 2 m cell catches some of the von Neumann spike, the shock's peak before the gas reacts; at CFL 0.6 it is 1.66 to 1.88 MPa |
 | That detonation reflecting off a closed end | Zipf et al.: about 2.54 × CJ, 4.4 MPa | 4.45 MPa, 2.24 × incident |
 | A shock in air reflecting off a closed end | over 3 × incident; ideal theory | 194 to 659 kPa, 3.40 × (theory 667 kPa) |
-| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading, return and cut-through cell; up the shafts on the dust carried in, to 129 and 119 m below the collars; burnt gas at about 920 and 930 K out of the collars; roadways median 572 kPa, peak 1.18 MPa; pit bottom 1.14 MPa; the shafts up to 1.05 and 1.24 MPa; no DDT |
-| 80 % stone dust everywhere | the dust flame stops: within the methane's own flame plus 30 m | 55 m (the methane alone 47 m); never reaches pit bottom |
+| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading, return and cut-through cell; up the shafts on the dust carried in, to 131 and 125 m below the collars; burnt gas at about 890 and 950 K out of the collars; roadways median 667 kPa, peak 2.30 MPa (at the junction of the intake and cut-through 1, where three flames meet: below); pit bottom 1.54 MPa; the shafts up to 1.48 and 0.90 MPa; no DDT |
+| 80 % stone dust everywhere | the dust flame stops: within the methane's own flame plus 30 m | 51 m (the methane alone 45 m); never reaches pit bottom |
 | A closed box while it burns | mass, momentum, energy to round-off; nothing clipped | about 10⁻¹⁵; clipped 10⁻³¹ of the heat |
 | One clock | the same numbers whatever the frames | identical, step for step, at 60 and 144 Hz, uneven frames, slow motion and a work cap |
 | The pressure before the flame | every cell | every cell but the first 4 m at the ignition, where the flame is there before any pressure front has formed |
 
 **The Lake Lynn series, measured against ours** ([Sapko et al. 2000](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/emald.pdf); C-drift 11.6 m², 14 m of 9 % at the face, coal on shelves over the next 64 m, no rock dust; D-drift 12.8 m², 520 m, 12 m of 10 %, 200 g/m³ of coal over 76 m with rock dust):
 
-The three dust constants marked "ours" (Id, the coal's burnout time and the lifting length) were first set against a solver that made 5 to 14 % of the heat out of nothing at the flame front. With that fixed, they were fitted again, together, against the whole series below at the canonical settings. The fit is a minimax over a grid of the three: each residual (ours over measured) counts against 1.3 when we are high and against 1.6 when we are low, and the fit takes the set whose worst residual is least. It is Id 0.55, burnout 15 ms, lifting length 3 m (before: 0.35, 5 ms, 10 m). Its worst residual is 0.59 of the allowance (C-348's pressure, 0.77). Near it the fit is flat in the lifting length (2 to 5 m give the same worst) and sharp in Id (0.5 and 0.6 do markedly worse). C-347 has no dust, so the fit doesn't touch it.
+The three dust constants marked "ours" (Id, the coal's burnout time and the lifting length) were first set against a solver that made 5 to 14 % of the heat out of nothing at the flame front. With that fixed, they were fitted again, together, against the whole series below at the canonical settings. The fit is a minimax over a grid of the three: each residual (ours over measured) counts against 1.3 when we are high and against 1.6 when we are low, and the fit takes the set whose worst residual is least. It is Id 0.55, burnout 15 ms, lifting length 3 m (before: 0.35, 5 ms, 10 m). Its worst residual is 0.59 of the allowance: D-51's flame, 1.17 times long (C-348's pressure, 0.77 of measured, is next at 0.56). Near it the fit is flat in the lifting length (2 to 5 m give the same worst) and sharp in Id. **The fitted Id sits just above a cliff:** at Id 0.50 C-349 halves, to 307 kPa (0.51 of measured), while at 0.52 to 0.60 it is 568 to 601 kPa. So 0.55 is about 10 % from a value where the coal loading's effect collapses, and a small change elsewhere in the model could move the cliff past it. C-347 has no dust, so the fit doesn't touch it.
 
 | Test | Measured | Ours | Ours / measured | Test window |
 |---|---|---|---|---|
@@ -221,7 +223,7 @@ Its limits, as they stand:
 - C-347's peak is low, 107 against about 170 kPa (1.6 times under), and its flame is slow over 26 to 56 m, 91 against 390 m/s (4.3 times under). That test had water barrels in zone 2 whose size and number the paper doesn't give; ours are three of 20 % of the section. No dust constant touches it.
 - C-348's pressure is low, 300 against about 390 kPa.
 - The dust flames run a little slower than measured: 392 and 664 against 440 and 740 m/s.
-- The C-drift pressures move with the step: C-349 is 590 kPa at the canonical CFL but 881 at CFL 0.45 and 981 at 0.6 (up to 1.6 times over), and 503 on a 1 m grid. The fit holds at the canonical settings only.
+- The C-drift pressures move with the step, and not monotonically. C-349 at CFL 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8 (canonical), 0.85 and 0.9 gives 881, 892, 841, 981, 912, **358**, 669, 590, 533 and 485 kPa; at 0.7 it falls out of its window (400 to 900 kPa), and at 0.6 it is 1.6 times over. On a 1 m grid it is 503 kPa. The fit holds at the canonical settings only.
 - Lean detonations: ours fails at 5.3 % methane after about 80 m, where the Lake Lynn tube sustained one (Zipf et al.); ours sustains from 7 %.
 
 **The mine's own section.** The roadways here are 17.6 m², the C-drift 11.6 m². Run the same C-drift set-ups at 17.6 m²:
@@ -235,7 +237,7 @@ Part of that is physics: a bigger section has a bigger hydraulic diameter, so a 
 
 | Case | Canonical (CFL 0.8, 2 m) | CFL 0.45; 0.6 | 1 m grid |
 |---|---|---|---|
-| C-349 peak | 590 kPa | 881; 981 kPa | 503 kPa |
+| C-349 peak | 590 kPa | 358 to 981 kPa over CFL 0.45 to 0.9, not monotone (881 at 0.45; 981 at 0.6; 358 at 0.7) | 503 kPa |
 | C-348 peak | 300 kPa | 332; 309 kPa | 261 kPa |
 | C-347 peak | 107 kPa | 99; 105 kPa | 139 kPa |
 | D-83 flame; beyond the ignitor | 216 m; 113 kPa | 204 m, 145 kPa; 210 m, 138 kPa | 216 m; 127 kPa |
@@ -243,20 +245,23 @@ Part of that is physics: a bigger section has a bigger hydraulic diameter, so a 
 | D-drift gas only, 30 m | 94 kPa | 90; 93 kPa | 114 kPa |
 | Blockage 0.3: DDT | 57 m (14 diameters) | 57; 59 m | 32 m (8 diameters) |
 | Clear roadway | no DDT | no DDT | no DDT |
-| Full dust: roadways median, peak | 572 kPa, 1.18 MPa | 895 kPa, 1.84 MPa (0.45) | 393 kPa, 0.89 MPa |
-| Full dust: shafts peak; flame below the collars | 1.05 and 1.24 MPa; 129 and 119 m | 0.96 and 1.02 MPa; 83 and 109 m (0.45) | 0.94 and 1.11 MPa; 111 and 117 m |
+| Full dust: roadways median, peak | 667 kPa, 2.30 MPa | 854 kPa, 2.47 MPa (0.45) | 372 kPa, 0.80 MPa |
+| Full dust: shafts peak; flame below the collars | 1.48 and 0.90 MPa; 131 and 125 m | 0.90 and 0.92 MPa; 85 and 59 m (0.45) | 0.90 and 1.20 MPa; 125 and 115 m |
+| Page, brattice down, full dust: roadways peak; pit bottom; its dynamic pressure | 1.71 MPa; 1.64 MPa; 2.36 MPa | | 0.88 MPa; 0.61 MPa; 0.68 MPa |
+| Page, fan off an hour, full dust: the same | 2.98 MPa; 1.31 MPa; 1.84 MPa | | 0.59 MPa; 0.59 MPa; 0.27 MPa |
 | The pipe's detonation | 1.90 to 2.02 MPa | 1.64 to 1.80; 1.66 to 1.88 MPa | not run |
 
 The frame no longer moves anything (one clock, above). The step and the grid do:
-- CFL 0.45 makes the full-dust roadways about 1.6 times as hot and C-349 1.5 times;
-- on a 1 m grid, DDT at blockage 0.3 comes nearly twice as early and the full-dust roadways run at about 0.7 of the canonical pressures.
+- CFL 0.45 makes the full-dust roadways' median about 1.3 times as high, and moves C-349 anywhere over 358 to 981 kPa (above);
+- on a 1 m grid, DDT at blockage 0.3 comes nearly twice as early, and the full-dust and page cases' roadway medians run at 0.4 to 0.6 of the canonical, their peaks at 0.2 to 0.5.
 
-So the solver is not converged in the grid or the step, and its numbers are those of this grid and step, fitted there.
+So the solver is not converged in the grid or the step, and its numbers are those of this grid and step, fitted there. **What happens at pit bottom and at the junctions is the least converged of all:** pit bottom's peak is 1.3 to 1.6 MPa on the 2 m grid and 0.55 to 0.61 MPa on the 1 m; its dynamic pressure 1.8 to 2.4 MPa against 0.27 to 0.68 MPa.
 
 What the page's own sabotage gives (brattice down 20 minutes, lit at the face):
-- With full dust: no DDT (only 11 m of detonable gas). The roadways reach a median of 644 kPa and up to 1.69 MPa, the peak at pit bottom. The flame climbs the shafts on the dust swept in from the roadways to 117 and 115 m below the collars, at up to 1.45 and 1.21 MPa, and burnt gas at about 890 and 920 K vents out of the collars.
-- With the stone dust at 85 %: a methane flash, 30 of the mine's 1,105 cells burnt, up to 224 kPa near the face.
-- With the fan off an hour, the drainage off and full dust: still no DDT. The roadways reach a median of 581 kPa and up to 1.95 MPa, pit bottom 1.6 MPa, the shafts up to 1.27 MPa.
+- With full dust: no DDT (only 11 m of detonable gas). The roadways reach a median of 648 kPa and up to 1.71 MPa, in cut-through 1 beside its junction with the intake (x 76 m). There the return's faster flame, coming through the cut-through, meets the intake's coming the other way, and the junction takes the cut-through's flow as a jet into a chamber, near its stagnation pressure. Pit bottom reaches 1.64 MPa. The flame climbs the shafts on the dust swept in from the roadways to 67 and 117 m below the collars, at up to 1.44 and 1.02 MPa, and burnt gas at about 910 and 940 K vents out of the collars.
+- With the stone dust at 85 %: a methane flash, 26 of the mine's 1,105 cells burnt, up to 225 kPa near the face.
+- With the fan off an hour, the drainage off and full dust: still no DDT. The roadways reach a median of 941 kPa and up to 2.98 MPa, in the intake at x 81 m, just past the same junction; pit bottom 1.31 MPa; the shafts up to 1.12 MPa.
+- On a 1 m grid, these cases peak at 0.59 to 0.88 MPa, again at that junction, with pit bottom 0.59 to 0.61 MPa (the spread, above). The flames' meeting is real; how hard it hits is not converged.
 
 No case the page can reach detonates.
 
@@ -296,16 +301,16 @@ Tuned (each one's value, and what it was tuned to):
 - The rock dust's sink is charged against the coal's heat, never the methane's.
 
 **Speed.**
-- In Node, a full-dust blast runs to its end (14.1 s of blast time) in about 5 s: 11,487 steps over 655 blast cells, about 0.66 µs a cell a step.
-- On the page each frame does at most 12,000 cell updates; past that the frame's leftover time is dropped and the blast falls behind the clock, taking the same steps.
+- In Node, a full-dust blast runs to its end (14.0 s of blast time) in about 4.8 s: 11,431 steps over 655 blast cells, about 0.65 µs a cell a step.
+- On the page the blast gets at most 8 ms of wall-clock time a frame; past that the frame's leftover time is dropped and the blast falls behind the clock, taking the same steps. The solver allocates nothing per step. About 1.5 s after load, while the page is idle, a throwaway blast runs the first 0.6 s of a full-dust explosion in small pieces, so the JavaScript engine has compiled the solver before anyone lights the mine.
 - Measured in headless desktop Chrome with swiftshader over the first 1.5 s of a full-dust blast (90 frames):
-  - at 1280 px: page JS 11.6 ms median, 24.2 ms at the 90th percentile, 82 ms at worst; the blast's share 7.5, 18.8 and 38 ms; 0.02 s behind;
-  - at 390 px: 11.8 ms median, 21.1 ms at the 90th percentile, 66 ms at worst; the blast 6.9, 16.2 and 31 ms;
-  - so more than one frame in ten runs past a 60 Hz frame's 16.7 ms while the flame spreads; the worst are the first frames, while the JavaScript engine warms up.
+  - at 1280 px: page JS 11.8 ms median, 15.7 ms at the 90th percentile, 52 ms at worst; the blast's share 8.3, 9.1 and 14.5 ms; 0.3 s behind after 1.5 s (was 11.6, 24.2 and 82 ms, the blast 7.5, 18.8 and 38, with a cap of 12,000 cell updates a frame);
+  - at 390 px: 10.2 ms median, 14.2 ms at the 90th percentile, 33 ms at worst; the blast 6.7, 8.5 and 10.9 ms; 0.15 s behind (was 11.8, 21.1 and 66 ms, the blast 6.9, 16.2 and 31);
+  - the worst frames are the rest of the page's work (the blast's own worst is under 15 ms); the blast running behind is the price, about a fifth of the clock while the flame spreads.
 
 **Not checked.**
 - Grid convergence: the 1 m runs above move several answers a long way; the 2 m grid is what is tuned.
-- The shafts against any test: the dust the blast carries in from the roadways burns there at up to 1.0 to 1.5 MPa. With no dust of their own, the flame stops 115 to 130 m below each collar and hot burnt gas vents out of them.
+- The shafts against any test: the dust the blast carries in from the roadways burns there at up to 0.9 to 1.5 MPa. With no dust of their own, the flame stops 60 to 130 m below each collar and hot burnt gas vents out of them.
 - The afterburn and dust lifting against measurements.
 - A real phone's frame time.
 - Methane layering at the roof.

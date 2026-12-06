@@ -165,9 +165,9 @@ const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
 const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A);
 // the explosion (blast.js): loaded from the gas and the stone dust when something lights it, then stepped instead of the
 // shift until it is over. Each frame hands it the frame's time (slowed in slow motion) and the blast takes its own fixed
-// steps against that, so a scenario gives the same numbers on any device. BLAST_WORK caps the cell updates a frame may
+// steps against that, so a scenario gives the same numbers on any device. BLAST_MS caps the wall-clock time a frame may
 // spend on it: past that the frame's leftover time is dropped and the blast runs behind the clock, with the same steps
-const B = makeBlast(L), BLAST_WORK = 12000;
+const B = makeBlast(L), BLAST_MS = 8;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought
 function settle() { const t0 = performance.now(); for (let i = 0; i < 600; i++) SH.step(1, SW, V); SH.reset(); S.settleMs = performance.now() - t0; }
@@ -553,9 +553,24 @@ let blastSeen = false;
 function startBlast(cell) { B.load(V.ch4, SW); B.ignite(cell); blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; }
 function stoppings() { for (const b of P.breakables) if (b.kind === "stopping" && !B.stopOpen[b.n - 1] && B.stopDp(b.n) >= b.kPa * 1000) { B.openStopping(b.n); V.blowStopping(b.n); } }
 B.onSub = stoppings; // checked after every substep, so a stopping goes the moment its 52 kPa is reached
-function stepBlast(dt, work) { B.step(dt, work); if (!B.active) endBlast(); }
+function stepBlast(dt, work, ms) { B.step(dt, work, ms); if (!B.active) endBlast(); }
 function endBlast() { B.methaneLeft(V.ch4); SH.rearm(); lastRead = -1; }
 function blastFF(sec) { let left = +sec || 0; while (left > 1e-9 && B.active) { const h = Math.min(0.05, left); stepBlast(h, Infinity); left -= h; } S.dirty = true; run(); }
+// warm the solver up at idle: a throwaway blast runs the first 0.6 s of a full-dust explosion in small pieces, so the
+// JavaScript engine has compiled it before anyone lights the mine (the first real frames would otherwise stall). It
+// stops the moment the real one starts.
+let warm = null, warmN = 0;
+function warmBlast() {
+  if (B.active || warmN > 200) { warm = null; return; }
+  if (!warm) {
+    warm = makeBlast(L); const face = L.segs.find((q) => q.kind === "heading");
+    warm.load(L.cells.map((c) => (L.segs[c.seg].kind === "heading" ? 0.095 : 0)), Object.assign({}, SW, { dustOut: 0.5, dustIn: 0.5 }));
+    warm.ignite(face.cells[face.n - 1]);
+  }
+  warm.step(0.02, Infinity, 4); warmN++;
+  if (warm.active && warm.t < 0.6) setTimeout(warmBlast, 40); else warm = null;
+}
+setTimeout(warmBlast, 1500);
 function lightAt(cell) { if (B.active) { onEvents([{ kind: "burning", cell: B.ignited }]); return; } const c = L.cells[cell]; if (!c) return; onEvents([{ kind: "ignite", cell, source: "light", ch4: V.ch4[cell], x: c.x, t: 0 }]); }
 function lightIt() { onEvents(B.active ? [{ kind: "burning", cell: B.ignited, t: 0 }] : SH.lightIt(V)); }
 // the tour's honest fast-forwards
@@ -592,7 +607,7 @@ function tick(t) {
   S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
-  if (B.active) { const b0 = performance.now(); stepBlast(sdt, BLAST_WORK); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
+  if (B.active) { const b0 = performance.now(); stepBlast(sdt, Infinity, BLAST_MS); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
   else onEvents(SH.step(sdt * S.speed, SW, V));
   stepMotes(sdt);
   if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(AREA_SAY[S.area]); }

@@ -18,7 +18,7 @@ test("a closed box: mass, momentum and energy (heat in the gas plus the fuel's) 
   runBlast(B, 3, { dt: 0.01, stopKPa: null });
   // (nothing booked for clipping: no species may be drawn below nought, so there is nothing to clip)
   const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock + B.bal.char;
-  assert.ok(B.bal.clip / t0.chem < 1e-9, "clipped " + (B.bal.clip / t0.chem).toExponential(2) + " of the fuel's heat");
+  assert.ok(B.bal.clip / t0.chem < 1e-9 && B.bal.clipKg / t0.mass < 1e-9, "clipped " + (B.bal.clip / t0.chem).toExponential(2) + " of the fuel's heat, " + (B.bal.clipKg / t0.mass).toExponential(2) + " of the mass");
   const burnt = 1 - t1.chem / t0.chem;
   assert.ok(burnt > 0.5, "it burnt " + (burnt * 100).toFixed(0) + " % of the methane");
   assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
@@ -154,62 +154,125 @@ test("an open collar with hot gas still inside it stays quiet (inflow is outside
   console.log("# hot column at an open collar: pressure within " + pm.toFixed(0) + " Pa of ambient, speeds under " + um.toFixed(1) + " m/s");
 });
 
-test("a shock at a cut-through junction: the main line carries on, the branch gets what the junction's gas drives into it", () => {
-  // a 200 m roadway, a junction, 400 m on, and a 400 m cut-through off the junction; shocks of four strengths from a
-  // driver. The references for the branch are one-dimensional: the incident shock's gas driving a shock into the branch's
-  // still air, from its static pressure (the gas turning the corner with nothing of its speed: the lower bound) and from
-  // its stagnation pressure (all of its speed recovered: the upper bound). A branched duct's flow settles between them
-  // (Igra et al. 1998); the stronger the shock, the faster the gas behind it and the further apart the two.
-  const g = BLAST.gamma, p1 = BLAST.p0, r1 = p1 / (BLAST.R * BLAST.T0);
-  const ref = (dp2, stag) => {
-    let p2 = p1 + dp2, y = p2 / p1, r2 = (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1));
-    if (stag) {
-      // the gas behind the shock, brought to rest isentropically
-      const u2 = (p2 - p1) / Math.sqrt(r1 * ((g + 1) * p2 + (g - 1) * p1) / 2), M2 = u2 / Math.sqrt((g * p2) / r2), k = 1 + ((g - 1) / 2) * M2 * M2;
-      r2 *= Math.pow(k, 1 / (g - 1)); p2 *= Math.pow(k, g / (g - 1));
-    }
-    const fK = (pp, rk, pk) => (pp > pk ? (pp - pk) * Math.sqrt(2 / ((g + 1) * rk) / (pp + ((g - 1) / (g + 1)) * pk)) : ((2 * Math.sqrt((g * pk) / rk)) / (g - 1)) * (Math.pow(pp / pk, (g - 1) / (2 * g)) - 1));
-    let lo = p1, hi = p2; for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (fK(m, r2, p2) + fK(m, r1, p1) > 0) hi = m; else lo = m; }
-    return 0.5 * (lo + hi) - p1;
+// One-dimensional references for a shock meeting a tee (all three legs of the same section). Derived here, stated in the
+// README; no published data for this geometry is used.
+// - Along the main line into the branch: the incident shock's gas driving a shock into the branch's still air from its
+//   static pressure (none of its speed recovered at the corner: the lower bound) and from its stagnation pressure (all of
+//   it: the upper bound). A branched duct's flow settles between them (Igra et al. 1998).
+// - Any leg into the other two: "equal pressure", the static pressure the same on all three legs at the junction and the
+//   mass conserved (the lower bound for the legs it leaves by), and "plenum", the junction a chamber at rest: the incoming
+//   gas discharges into it at its static pressure (a jet whose kinetic energy is lost to heat there) and the other legs
+//   draw from its total state (the upper bound). Coming out of the branch, the two main legs should sit between them; along
+//   the main line, the straight-on leg keeps its momentum and should do at least as well as the plenum's legs.
+const JR = (() => {
+  const g = BLAST.gamma, p1 = BLAST.p0, Rg = BLAST.R, T0 = BLAST.T0, r1 = p1 / (Rg * T0), cp = (g * Rg) / (g - 1);
+  const post = (p2) => { const y = p2 / p1; return { p2, r2: (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1)), u2: (p2 - p1) / Math.sqrt((r1 * ((g + 1) * p2 + (g - 1) * p1)) / 2) }; };
+  // the incoming leg's state at pressure p, reached from the incident shock's gas by the reflected wave (a shock or a fan)
+  const incoming = (s, p) => {
+    const c2 = Math.sqrt((g * s.p2) / s.r2);
+    if (p <= s.p2) return { u: s.u2 + ((2 * c2) / (g - 1)) * (1 - Math.pow(p / s.p2, (g - 1) / (2 * g))), r: s.r2 * Math.pow(p / s.p2, 1 / g) };
+    const y = p / s.p2; return { u: s.u2 - (p - s.p2) * Math.sqrt(2 / ((g + 1) * s.r2) / (p + ((g - 1) / (g + 1)) * s.p2)), r: (s.r2 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1)) };
   };
+  const bis = (lo, hi, f) => { for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (f(m) > 0) lo = m; else hi = m; } return 0.5 * (lo + hi); };
+  return {
+    // a shock driven into still air by gas at (p2, r2) at rest: its overpressure
+    driven(dp, stag) {
+      let { p2, r2, u2 } = post(p1 + dp);
+      if (stag) { const M2 = u2 / Math.sqrt((g * p2) / r2), k = 1 + ((g - 1) / 2) * M2 * M2; r2 *= Math.pow(k, 1 / (g - 1)); p2 *= Math.pow(k, g / (g - 1)); }
+      const fK = (pp, rk, pk) => (pp > pk ? (pp - pk) * Math.sqrt(2 / ((g + 1) * rk) / (pp + ((g - 1) / (g + 1)) * pk)) : ((2 * Math.sqrt((g * pk) / rk)) / (g - 1)) * (Math.pow(pp / pk, (g - 1) / (2 * g)) - 1));
+      return bis(p1, p2, (m) => -(fK(m, r2, p2) + fK(m, r1, p1))) - p1;
+    },
+    equalP(dp) { const s = post(p1 + dp); return bis(p1 * 1.0001, s.p2 * 3, (m) => { const a = incoming(s, m), t = post(m); return a.r * a.u - 2 * t.r2 * t.u2; }) - p1; },
+    plenum(dp) {
+      const s = post(p1 + dp);
+      const leg = (pJ, Tt) => { const pt = bis(p1 * 1.000001, pJ, (m) => Math.sqrt(Math.max(0, 2 * cp * Tt * (1 - Math.pow(m / pJ, (g - 1) / g)))) - post(m).u2); return { pt, m: (pJ / (Rg * Tt)) * Math.pow(pt / pJ, 1 / g) * post(pt).u2 }; };
+      const tt = (pJ) => { const a = incoming(s, pJ); return { a, Tt: pJ / (a.r * Rg) + (a.u * a.u) / (2 * cp) }; };
+      const pJ = bis(p1 * 1.0001, s.p2 * 4, (q) => { const { a, Tt } = tt(q); return a.r * a.u - 2 * leg(q, Tt).m; });
+      return leg(pJ, tt(pJ).Tt).pt - p1;
+    },
+  };
+})();
+function teeNet(fromBranch, branchAtA) {
   const cells = [], segs = [], nodes = [];
   const node = (name, kind) => { nodes.push({ id: nodes.length, name, kind, segs: [] }); return nodes.length - 1; };
   const seg = (name, kind, a, b, x0, x1, y) => { const n = Math.abs(x1 - x0), sg = { id: segs.length, name, kind, a, b, n, dx: 1, A0: 17.6, cell0: cells.length, cells: [] }; for (let k = 0; k < n; k++) { cells.push({ x: x0 + ((x1 - x0) * (k + 0.5)) / n, y, z: 0, seg: sg.id, k, dx: 1, A0: 17.6, area: "haulage" }); sg.cells.push(cells.length - 1); } segs.push(sg); nodes[a].segs.push(sg.id); nodes[b].segs.push(sg.id); };
-  const e1 = node("e1", "end"), j = node("j", "junction"), e2 = node("e2", "collar"), e3 = node("e3", "collar");
-  seg("in", "intake", e1, j, 0, 200, 0); seg("out", "intake", j, e2, 200, 600, 0); seg("cut1", "cut", j, e3, 0, 400, 1);
+  const e1 = node("e1", fromBranch ? "collar" : "end"), j = node("j", "junction"), e2 = node("e2", "collar"), e3 = node("e3", fromBranch ? "end" : "collar");
+  seg("in", "intake", e1, j, 0, 300, 0); seg("out", "intake", j, e2, 300, 600, 0);
+  if (branchAtA) seg("cut1", "cut", j, e3, 0, 300, 1); else seg("cut1", "cut", e3, j, 0, 300, 1);
   const L = { cells, segs, nodes, dims: { roadW: 5.5, roadH: 3.2 }, blockage: () => 0 };
-  const at = (n, k) => segs.find((q) => q.name === n).cells[k], out = [];
+  // k counted from the junction along each leg
+  const at = (n, k) => { const q = segs.find((x) => x.name === n), fromA = (n === "out") || (n === "cut1" && branchAtA); return q.cells[fromA ? k : q.n - 1 - k]; };
+  return { L, at };
+}
+function teeRun(fromBranch, branchAtA, bar) {
+  const { L, at } = teeNet(fromBranch, branchAtA);
+  const B = makeBlast(L, { inert: true, inviscid: true, stoppings: 0, consts: { Kh: 0, eps: 0 } });
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
+  // the driver: the 40 m of the incoming leg furthest from the junction
+  const leg = fromBranch ? "cut1" : "in";
+  for (let k = 260; k < 300; k++) B.setCell(at(leg, k), { p: bar * BLAST.p0 });
+  // 1.2 s: the shock is through the junction and 40 m on, and nothing has come back off the legs' far ends yet
+  for (let k = 0; k < 2400; k++) B.step(0.0005, Infinity);
+  return { inc: B.pMax[at(leg, 100)], near: B.pMax[at(leg, 1)], legs: fromBranch ? [B.pMax[at("in", 40)], B.pMax[at("out", 40)]] : [B.pMax[at("out", 40)], B.pMax[at("cut1", 40)]], B };
+}
+
+test("a shock at a cut-through junction, along the main line: the main line carries on, the branch gets what the junction's gas drives into it", () => {
+  const out = [];
   for (const bar of [2, 5, 20, 60]) {
-    const B = makeBlast(L, { inert: true, inviscid: true, stoppings: 0, consts: { Kh: 0, eps: 0 } });
-    B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
-    cells.forEach((c, i) => { if (c.seg === 0 && c.x < 40) B.setCell(i, { p: bar * BLAST.p0 }); });
-    for (let k = 0; k < 1000; k++) B.step(0.001, Infinity);
-    const inc = B.pMax[at("in", 180)], main = B.pMax[at("out", 40)], side = B.pMax[at("cut1", 40)], r = ref(inc), rs = ref(inc, true);
-    assert.ok(main >= 0.8 * inc, "main " + (main / 1e3).toFixed(0) + " of " + (inc / 1e3).toFixed(0) + " kPa");
+    const { inc, legs: [main, side], B } = teeRun(false, true, bar), r = JR.driven(inc, false), rs = JR.driven(inc, true), pl = JR.plenum(inc);
+    assert.ok(main >= 0.95 * pl && main <= 1.05 * inc, "main " + (main / 1e3).toFixed(0) + " of " + (inc / 1e3).toFixed(0) + " kPa (the plenum's legs " + (pl / 1e3).toFixed(0) + ")");
     assert.ok(side >= 0.7 * r && side <= 1.1 * rs, "branch " + (side / 1e3).toFixed(0) + " kPa against the references " + (r / 1e3).toFixed(0) + " (static) and " + (rs / 1e3).toFixed(0) + " (stagnation)");
     assert.equal(B.bal.fixes, 0);
-    out.push((inc / 1e3).toFixed(0) + " kPa: main " + (main / 1e3).toFixed(0) + ", branch " + (side / 1e3).toFixed(0) + " (static " + (r / 1e3).toFixed(0) + ", stagnation " + (rs / 1e3).toFixed(0) + ", " + (side / r).toFixed(2) + " x static)");
+    out.push((inc / 1e3).toFixed(0) + " kPa: main " + (main / 1e3).toFixed(0) + " (plenum " + (pl / 1e3).toFixed(0) + "), branch " + (side / 1e3).toFixed(0) + " (static " + (r / 1e3).toFixed(0) + ", stagnation " + (rs / 1e3).toFixed(0) + ")");
   }
-  console.log("# junction: " + out.join("; "));
+  console.log("# junction, along the main line: " + out.join("; "));
+});
+
+test("a shock at a cut-through junction, out of the branch: both main legs get what the junction passes on, and the junction is no wall (either way round)", () => {
+  const out = [];
+  for (const atA of [true, false]) for (const bar of [5, 20, 60]) {
+    const { inc, near, legs: [a, b], B } = teeRun(true, atA, bar), eq = JR.equalP(inc), pl = JR.plenum(inc);
+    for (const v of [a, b]) assert.ok(v >= 0.9 * eq && v <= 1.1 * pl, "a main leg " + (v / 1e3).toFixed(0) + " kPa against " + (eq / 1e3).toFixed(0) + " (equal pressure) to " + (pl / 1e3).toFixed(0) + " (plenum)");
+    assert.ok(Math.abs(a - b) <= 0.02 * a, "the two legs alike: " + (a / 1e3).toFixed(0) + " and " + (b / 1e3).toFixed(0));
+    // a wall would reflect it at 2.9 to 4.9 times: the branch beside the junction stays near the incident shock
+    assert.ok(near <= 1.3 * inc, "the branch beside the junction " + (near / 1e3).toFixed(0) + " kPa against an incident " + (inc / 1e3).toFixed(0));
+    assert.equal(B.bal.fixes, 0);
+    if (atA) out.push((inc / 1e3).toFixed(0) + " kPa: legs " + (a / 1e3).toFixed(0) + " / " + (b / 1e3).toFixed(0) + " (equal pressure " + (eq / 1e3).toFixed(0) + ", plenum " + (pl / 1e3).toFixed(0) + "), the branch beside the junction " + (near / inc).toFixed(2) + " x incident");
+  }
+  console.log("# junction, out of the branch: " + out.join("; "));
+});
+
+test("a tee conserves mass and energy to round-off while a shock goes through it", () => {
+  const { L, at } = teeNet(true, false);
+  {
+    const B = makeBlast(L, { inert: true, inviscid: true, stoppings: 0, consts: { Kh: 0, eps: 0 } });
+    B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
+    for (let k = 260; k < 300; k++) B.setCell(at("cut1", k), { p: 20 * BLAST.p0 });
+    const t0 = B.totals();
+    for (let k = 0; k < 600; k++) B.step(0.0005, Infinity); // before anything reaches the collars
+    const t1 = B.totals();
+    assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
+    assert.ok(Math.abs(t1.en - t0.en) / t0.en < 1e-12, "energy " + (t1.en - t0.en) / t0.en);
+  }
 });
 
 test("one clock: the same blast takes the same steps whatever the frames, the slow motion or the work cap (Ruling 15)", () => {
-  const run = (frame, cap) => {
+  const run = (frame, cap, ms) => {
     const L = tube(120, { endA: "end", endB: "collar" });
     const B = makeBlast(L, {});
     B.load(fill(L, (c) => (c.x < 20 ? 0.095 : 0)), null, { coal: 0 });
     B.ignite(0);
-    let k = 0; while (B.active && k < 1e6) B.step(frame(k++), cap);
+    let k = 0; while (B.active && k < 1e6) B.step(frame(k++), cap, ms);
     assert.ok(!B.active, "it ended by itself");
     return B;
   };
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const ref = run(() => 1 / 60, Infinity);
-  for (const [name, frame, cap] of [["144 Hz", () => 1 / 144, Infinity], ["uneven frames", () => 0.004 + 0.04 * rnd(), Infinity], ["slow motion", () => 1 / 600, Infinity], ["work cap", () => 1 / 30, 400]]) {
-    const B = run(frame, cap);
+  for (const [name, frame, cap, ms] of [["144 Hz", () => 1 / 144, Infinity], ["uneven frames", () => 0.004 + 0.04 * rnd(), Infinity], ["slow motion", () => 1 / 600, Infinity], ["work cap", () => 1 / 30, 400], ["wall-clock budget", () => 1 / 30, Infinity, 0.05]]) {
+    const B = run(frame, cap, ms);
     assert.equal(B.steps, ref.steps, name + ": steps");
     assert.ok(B.pMax.every((v, i) => v === ref.pMax[i]) && B.tFlame.every((v, i) => v === ref.tFlame[i]) && B.p.every((v, i) => v === ref.p[i]), name + ": the same numbers");
-    if (name === "work cap") assert.ok(B.lagged > 0, "the cap dropped time");
+    if (name === "work cap" || name === "wall-clock budget") assert.ok(B.lagged > 0, "the cap dropped time");
   }
-  console.log("# one clock: " + ref.steps + " steps to " + ref.t.toFixed(2) + " s, identical at 60 and 144 Hz, uneven frames, slow motion and a work cap");
+  console.log("# one clock: " + ref.steps + " steps to " + ref.t.toFixed(2) + " s, identical at 60 and 144 Hz, uneven frames, slow motion, a work cap and a wall-clock budget");
 });
