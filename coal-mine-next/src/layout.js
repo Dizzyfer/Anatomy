@@ -55,7 +55,7 @@ function makeLayout() {
   // areas: which camera a cell belongs to
   const AREA = {
     surface: { label: "Surface", camera: { target: [-10, -4, 7], dist: 118, yaw: 40, pitch: 26 } },
-    shaft: { label: "Shaft", camera: { target: [SX, -4, -95], dist: 38, yaw: 30, pitch: 18 } },
+    shaft: { label: "Shaft", camera: { target: [SX + 2, -1, -95], dist: 44, yaw: 72, pitch: 14 } },
     pitbottom: { label: "Pit bottom", camera: { target: [11, -1.5, F - 1.5], dist: 40, yaw: 62, pitch: 32, phone: 1.05 } }, // phone: its own zoom factor there (default 1.4)
     haulage: { label: "Haulage", camera: { target: [222, -2.5, F + 0.5], dist: 30, yaw: 58, pitch: 34, phone: 1.2 } },
     face: { label: "Face", camera: { target: [381, -6, F + 1], dist: 48, yaw: 128, pitch: 36, phone: 1.25 } },

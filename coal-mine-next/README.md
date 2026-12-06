@@ -17,13 +17,15 @@ The rock is cut away at roof level, so you look down into the roadways. The shaf
 
 Before anything goes wrong the mine is busy, area by area:
 
-- **Face:** the continuous miner sumps into the coal at the roof and shears down, its drum turning and dust coming off it; it loads a shuttle car behind it. Two shuttle cars take turns: one loads while the other runs back to the feeder-breaker and dumps, then waits in the last cut-through for the loaded one to pass. The roof bolter works in the cut-through, its drill steel going up into the roof. A brattice line carries fresh air to the face, and a methane monitor hangs on the rib.
-- **Haulage:** the belt carries coal out at 3.5 m/s on troughing rollers, under lights, cables and vent tubing hung on the rib over weld mesh. Stoppings close the cut-throughs to the return. A supply vehicle is parked in the travelling road, its beacon turning.
+- **Face:** the feeder-breaker stands at the inbye end of the belt, 42 m from the face, so the shuttle cars only run that last stretch and the belt carries the coal the rest of the way out. The continuous miner sumps into the coal at the roof and shears down, its drum turning and dust coming off it; it loads a shuttle car behind it. Two shuttle cars take turns: one loads while the other runs back to the feeder-breaker and dumps, then waits in the last cut-through for the loaded one to pass. The roof bolter works in the cut-through, its drill steel going up into the roof. A brattice line carries fresh air to the face, and a methane monitor hangs on the rib.
+- **Haulage:** the belt carries coal out at 3.5 m/s on troughing rollers, under lights, cables and vent tubing hung on the rib over weld mesh. Stoppings close the cut-throughs to the return. A supply vehicle sits in the travelling road with its beacon turning, and every minute or so runs 25 m up the road and backs down again. Otherwise the belt road is quiet: no shuttle cars come this far out (they stop at the feeder).
 - **Pit bottom:** the belt tips into the pocket under the floor, which fills a skip waiting in the shaft sump through a measuring flask and a chute that slides out over the skip and back again. Steel sets hold the roof. The cage stands at the landing; the refuge chamber is in its niche. Gertie is by the loading point.
-- **Shaft:** two skips run in balance on steel guides between the buntons, one up as the other comes down, passing at mid-depth. A depth scale is marked on the rock beside the shaft.
+- **Shaft:** two skips run side by side in balance on steel guides between the buntons, one up as the other comes down, passing at mid-depth (the view is timed so they pass a few seconds after you arrive). Marks on the ropes show them running. The shaft goes down through bands of strata with thin coal seams, and a depth scale is marked on the rock beside it.
 - **Surface:** the head sheaves turn as the skips wind; the skips tip into the bin in the headframe, and a conveyor runs to the stockpile. The ropes go back to the winder house. The fan turns in its casing on the upcast, with explosion doors on the collar and the evasé on the fan.
 
 Nobody is drawn: the machines run with their cabs lit.
+
+The stage is dark in both themes (a mine is), so on the light page the picture, its story line and its tools keep the dark look.
 
 ## What you can do
 
@@ -45,14 +47,15 @@ Real: the shape of a bord and pillar mine (two shafts, intake and return side by
 
 Gertie: 680 kg and 1.47 m at the shoulder, a mature Holstein (Oklahoma State University, Breeds of Livestock), as in the earlier figures.
 
-Made up: this mine. Its depth (200 m), its lengths (400 m to the face, cut-throughs every 76 m, 25 m pillars) and where everything is. Also ours: the machines' heights and shapes (drawn to look right, not from drawings), the supply vehicle (11 t), the feeder-breaker (38 t, 10.5 by 3.3 m), the skips (12 t, carrying 15 t), the cage (9 t), and each item's frontal blocked area (below).
+Made up: this mine. Its depth (200 m), the strata and coal seams the shafts go through, its lengths (400 m to the face, cut-throughs every 76 m, 25 m pillars) and where everything is. Also ours: the machines' heights and shapes (drawn to look right, not from drawings), the supply vehicle (11 t), the feeder-breaker (38 t, 10.5 by 3.3 m), the skips (12 t, carrying 15 t), the cage (9 t), and each item's frontal blocked area (below).
 
 Not checked yet: everything still to come (ventilation, gas, the explosion, the damage). We did not check the machines' heights, or that the bolter's 27 t (a maker's average) is typical of the smaller bolters often quoted at about 20 t.
 
 Tuned (all ours, set to look like a working section, then held to by the coal flow):
 
 - Frontal blocked area, the share of the 17.6 m² roadway each item takes out of the flow: miner 6.3 m², shuttle car 4.9 m², bolter 5.4 m², supply vehicle 3.8 m², feeder-breaker 4.6 m², 3 m of belt structure with its belt and coal 0.7 m², Gertie 0.75 m². In the shaft (28.3 m²) the plan area: skip 2.6 m², cage 5.8 m². Where items overlap their areas add; nothing in the mine takes more than 0.64 of a cell.
-- The duty cycle: the miner sumps 0.7 m in 4 s, shears down in 7 s, backs off in 3 s and raises its boom in 4 s; the drum turns at 0.9 turns a second. A shuttle car loads for 20 s, runs to the feeder in 8 s, dumps in 12 s, runs to the cut-through in 8 s, waits 12 s and runs back to the miner in 6 s; the two cars are half a cycle apart. The bolter drills for 5 s, sets the bolt in 1.5 s, lowers in 3 s and trams 1 m in 2.5 s, four rows then back. The feeder meters 430 kg/s onto a belt running at 3.5 m/s. The skips wind 232 m at up to 12 m/s with 1.2 m/s² at each end (29 s), and stand 8 s at each end to load and dump. The fan is drawn turning at 1.6 turns a second, slower than a real one so the blades don't strobe.
+- The miner stands so that sumped in and sheared to the floor its picks stop 5 cm short of the coal; the face itself never advances.
+- The duty cycle: the miner sumps 0.7 m in 4 s, shears down in 7 s, backs off in 3 s and raises its boom in 4 s; the drum turns at 0.9 turns a second. A shuttle car loads for 20 s, runs to the feeder in 8 s, dumps in 12 s, runs to the cut-through in 8 s, waits 12 s and runs back to the miner in 6 s; the two cars are half a cycle apart. The bolter drills for 5 s, sets the bolt in 1.5 s, lowers in 3 s and trams 1 m in 2.5 s, four rows then back. The feeder meters 430 kg/s onto a belt running at 3.5 m/s. The skips wind 232 m at up to 12 m/s with 1.2 m/s² at each end (29 s), and stand 8 s at each end to load and dump. The supply vehicle parks for 40 s, runs 25 m in 12 s, stops 15 s and backs down in 12 s. The fan is drawn turning at 1.6 turns a second, slower than a real one so the blades don't strobe.
 - The cameras (per area: target, span in metres, yaw, pitch, and a zoom factor for phones) are in `src/layout.js`.
 
 ## The model

@@ -52,8 +52,8 @@ const AREA_SAY = {
 const COL = { dust: "#b3aea5", floor: "#8b857b", coal: "#232226", coalCut: "#2f2e33", rock: "#6d655c", rockCut: "#5d564f", liner: "#aaa69e", ground: "#857861", grass: "#7a7c5a", steel: "#7f878e", red: "#9c4130", shed: "#c6bfb2", roof: "#56616b", tick: "#e8e2d4" };
 const STRATA = ["#8e7a5e", "#69615a", "#7e7365", "#5b5550", "#93836a", "#71685e", "#857762", "#625b55"];
 const PIECES = [];
-// a piece of the rock: its bounding box, the part, and which cameras see it. vis.hide names an area whose camera cuts it
-// away (it stands in front there); vis.only names the one area it is drawn for (the same thing cut the other way).
+// a piece of the rock: its bounding box, the part, and which cameras see it. vis.hide names the areas whose cameras cut it
+// away (it stands in front there); vis.only names the areas it is drawn for (the same thing cut the other way).
 function piece(bb, part, vis) { PIECES.push({ bb, part, hide: (vis && vis.hide) || "", only: (vis && vis.only) || "" }); }
 function rbox(x0, x1, y0, y1, z0, z1, col, o, vis, split) {
   const n = split ? Math.max(1, Math.ceil((x1 - x0) / split)) : 1;
@@ -115,28 +115,35 @@ function buildMine() {
   rbox(0, 20, YR - HW, YR + HW, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
   // the shafts: cut in half on the plane through both axes, in strata, from the sump to under the ground slab
   // layers: rock under the floor, the coal seam the roadways are driven in, then bands of strata up to the ground slab
-  const SB = F - DM.sump, zs = [SB, F, TOP, PBTOP];
-  while (zs[zs.length - 1] < -8) zs.push(Math.min(-8, zs[zs.length - 1] + 20));
+  // bands of strata from pit bottom's cut up to the ground slab, with thin coal seams among them (made up, but the kind of
+  // sequence a coal measures shaft goes through); the seam the roadways are driven in is the thick one at the bottom
+  const SB = F - DM.sump, BANDS = [-176, -163, -150, [-148.6], -139, -127, -116, -103, [-101.4], -95, -86.5, [-85.5], -74, -61, -48, [-46.8], -35, -22, -8];
+  const zs = [SB, F, TOP, PBTOP], coalBand = new Set([1]);
+  for (const t of BANDS) { if (Array.isArray(t)) coalBand.add(zs.length - 1); zs.push(Array.isArray(t) ? t[0] : t); }
+  const SH = { hide: "pitbottom shaft" };
   for (let k = 0; k < zs.length - 1; k++) {
-    const z = zs[k], z1 = zs[k + 1], col = k === 0 ? COL.rock : k === 1 ? COL.coal : STRATA[k % STRATA.length], o = { cap: COL.rockCut, mat: "matte", bevel: 0 };
+    const z = zs[k], z1 = zs[k + 1], coal = coalBand.has(k), col = k === 0 ? COL.rock : coal ? COL.coal : STRATA[k % STRATA.length], o = { cap: coal ? COL.coalCut : COL.rockCut, mat: coal ? "satin" : "matte", bevel: 0 };
     const high = z >= PBTOP - 0.01, vis = high ? PB : null; // above pit bottom's cut: not drawn for its camera
     rbox(-20, SX, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o, vis); // between the shafts
-    rbox(-20, SX - SR - 0.4, YI - SR - 0.4, YI + SR + 0.4, z, z1, col, o, vis); rbox(-20, SX - SR - 0.4, YR - SR - 0.4, YR + SR + 0.4, z, z1, col, o, vis);
+    rbox(-20, SX - SR - 0.4, YI - SR - 0.4, YI + SR + 0.4, z, z1, col, o, high ? SH : vis); rbox(-20, SX - SR - 0.4, YR - SR - 0.4, YR + SR + 0.4, z, z1, col, o, vis);
     rbox(-20, SX, back, YR - SR - 0.4, z, z1, col, o, vis);
-    if (z1 > F + 0.25) rbox(-20, SX, YI + SR + 0.4, near + 6, Math.max(z, F + 0.25), z1, col, o, PB); // the near side: in front of pit bottom, so cut away there
+    if (z1 > F + 0.25) rbox(-20, SX, YI + SR + 0.4, near + 6, Math.max(z, F + 0.25), z1, col, o, SH); // the near side: in front of pit bottom and the shaft camera, so cut away there
+    // the shaft camera, like pit bottom's, looks at the winding shaft cut on the plane y = 0 (so the two skip compartments sit
+    // side by side), with the rock round it cut on that plane too: in strata to the left, to the right and behind
+    if (high) { const SO = { only: "shaft" }; rbox(-34, SX - SR - 0.4, YI - SR - 0.4, YI, z, z1, col, o, SO); rbox(SX + SR + 0.4, 30, YI - SR - 0.4, YI, z, z1, col, o, SO); rbox(SX, 30, YI - 14, YI - SR - 0.4, z, z1, col, o, SO); rbox(-34, -20, YI - 14, YI - SR - 0.4, z, z1, col, o, SO); }
     for (const cy of [YI, YR]) {
-      // pit bottom looks at the winding shaft from the side of the roadway, so there it's cut on the plane y = YI instead
-      // (down into the sump, where the skip is loaded), and left unlined where the roadway comes in
+      // pit bottom and the shaft camera look at the winding shaft cut on the plane y = YI instead (pit bottom down into the
+      // sump, where the skip is loaded), left unlined where the roadway comes in
       const alt = cy === YI;
-      shaftCut(cy, z, z1, col, Math.PI, alt ? PB : vis, true);
+      shaftCut(cy, z, z1, col, Math.PI, alt ? SH : vis, true);
       if ((k === 0 && !alt) || z1 > -30) liner(cy, z, z1, 0, { hide: "shaft" });
-      if (alt && !high) shaftCut(cy, z, z1, col, -Math.PI / 2, PO, k !== 1);
+      if (alt) shaftCut(cy, z, z1, col, -Math.PI / 2, { only: high ? "shaft" : "pitbottom shaft" }, k !== 1);
     }
     if (k > 1 && !high) rbox(SX, SX + SR + 0.4, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o, PO); // the shaft's right-hand wall, seen from pit bottom
   }
   for (const cy of [YI, YR]) piece([SX - SR, cy - SR, SB - 1, SX + SR, cy + SR, SB], cyl(SX, cy, SR + 0.2, SB - 1, SB, COL.rock, 28, { mat: "matte" }));
   // a depth scale on the cut face beside the winding shaft, for the shaft camera: a tick every 10 m, longer every 50 m
-  for (let d = 5; d < 200; d += 5) { const z = -d, long = d % 50 === 0, mid = d % 10 === 0; piece([SX - 0.1, -SR - 2.6, z - 0.15, SX, -SR - 0.4, z + 0.15], box(SX - 0.02, SX + 0.04, -SR - (long ? 2.6 : mid ? 1.5 : 1.0), -SR - 0.45, z - (long ? 0.16 : 0.1), z + (long ? 0.16 : 0.1), COL.tick, { mat: "paint", bevel: 0 }), { only: "shaft" }); }
+  for (let d = 5; d < 200; d += 5) { const z = -d, long = d % 50 === 0, mid = d % 10 === 0; piece([SX + SR + 0.4, -0.1, z - 0.16, SX + SR + 2.7, 0.05, z + 0.16], box(SX + SR + 0.45, SX + SR + (long ? 2.6 : mid ? 1.5 : 1.0), YI - 0.02, YI + 0.04, z - (long ? 0.16 : 0.1), z + (long ? 0.16 : 0.1), COL.tick, { mat: "paint", bevel: 0 }), { only: "shaft" }); }
   // the surface: ground with the two collars
   const g = [-90, SX - 5, SX + 5, 50], gy = [-75, YR - 5, YR + 5, YI - 5, YI + 5, 45];
   for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { if (i === 1 && (j === 1 || j === 3)) continue; rbox(g[i], g[i + 1], gy[j], gy[j + 1], -8, 0, COL.ground, { cap: COL.grass, mat: "matte", bevel: 0 }); }
@@ -237,11 +244,15 @@ function live(objs) {
   }
   // the winding: the skips, their ropes up to the head sheaves, the sheaves turning; the cage and its rope; the loading chute
   const W = st.winder;
-  for (const [id, z, k] of [["skipA", W.zA, 0], ["skipB", W.zB, 1]]) {
-    const x = P.skipX[k], sv = P.sheaves[k], top = z + MINE_SPEC.skip.H;
-    add("m-skip", xT(x, P.skipY, z), MDL.skip, [x, P.skipY, z + 4.5], 6);
+  // (drawn from each skip's own transform, so a later stage can take a skip over; a released skip has lost its rope)
+  for (const [id, k] of [["skipA", 0], ["skipB", 1]]) {
+    const it = P.byId[id], m = it.m, x = m[9], y = m[10], z = m[11], sv = P.sheaves[k], top = z + MINE_SPEC.skip.H;
+    add("m-skip", m, MDL.skip, [x, y, z + 4.5], 6);
+    if (it.free) continue;
     const len = sv.z - top;
-    if (len > 0) objs.push({ cache: "rope", rev: 0, m: xMul(xT(x, P.skipY, top), xS(1, 1, len)), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
+    if (len > 0) objs.push({ cache: "rope", rev: 0, m: xMul(xT(x, y, top), xS(1, 1, len)), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
+    // pale marks on the rope every 3 m: the rope runs with its skip, so they show the rope moving even when the skip is out of sight
+    for (let zz = top + 1.5; zz < sv.z - 0.5; zz += 3) if (inView([x, y, zz], 0.5)) objs.push({ cache: "ropemark", rev: 0, m: xT(x, y, zz), parts: () => [box(-0.07, 0.07, -0.07, 0.07, 0, 0.22, "#e9e2cf", { mat: "paint", bevel: 0 })] });
   }
   P.sheaves.forEach((sv, k) => add("m-sheave", xMul(xT(sv.x, sv.y, sv.z), xRy(k === 0 ? W.sheave : k === 1 ? -W.sheave : 0)), () => MDL.sheave(sv.r), [sv.x, sv.y, sv.z], 4));
   const Mg = P.byId.cage.m;
@@ -271,7 +282,7 @@ function sprites() {
 function depthLabels() {
   if (S.area !== "shaft" || E.xray > 0.5) return "";
   let out = "";
-  for (let d = 10; d < 200; d += 10) { const q = E.project([SX, -SR - (d % 50 === 0 ? 2.8 : 1.7), -d]); if (q[1] < 30 || q[1] > D.H - 70 || q[0] < 10 || q[0] > D.W - 10) continue; out += '<text class="cm-depth" x="' + (q[0] + 4).toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '"' + (d % 50 === 0 ? ' font-weight="700"' : "") + ">" + d + " m</text>"; }
+  for (let d = 10; d < 200; d += 10) { const q = E.project([SX + SR + (d % 50 === 0 ? 2.8 : 1.7), YI, -d]); if (q[1] < 30 || q[1] > D.H - 70 || q[0] < 10 || q[0] > D.W - 10) continue; out += '<text class="cm-depth" x="' + (q[0] + 4).toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '"' + (d % 50 === 0 ? ' font-weight="700"' : "") + ">" + d + " m</text>"; }
   return out;
 }
 
@@ -282,6 +293,7 @@ function look(a) {
   const c = ar.camera, g = E.goal;
   S.area = a;
   g.az = c.yaw + 360 * Math.round((E.view.az - c.yaw) / 360);
+  if (a === "shaft") A.cue("winder", "wind", A.tWind / 2 - 3.5); // the skips pass in front of you 3.5 s after you arrive
   g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? c.phone || 1.4 : 1); g.off = c.target.slice(); g.offK = 0.14;
   S.dirty = true; syncUi(); run();
 }
@@ -302,10 +314,11 @@ const CALLOUTS = {
   haulage: [{ p: [214, P.beltY, F + 1.1], text: "Belt conveyor", sub: "3.5 m/s to pit bottom" }, { p: mpos("supply", 1.9), text: "Supply vehicle" }, { p: [DM.cuts[2], (YI + YR) / 2, F + 2.6], text: "Stopping", sub: "keeps the air on its way" }, { p: [230, -2.3, F + 2.85], text: "Vent tubing" }],
   face: [{ p: mpos("miner", 2.2), text: "Continuous miner", sub: "61 t, cutting 3.3 m wide" }, { p: mpos("car1", 1.6), text: "Shuttle car" }, { p: mpos("bolter", 2.4), text: "Roof bolter" }, { p: mpos("feeder", 1.8), text: "Feeder-breaker", sub: "the belt starts here" }, { p: [390, -2.1, F + 2.8], text: "Brattice" }, { p: [397, -2.6, F + 2.8], text: "Methane monitor" }],
 };
+const inList = (list, a) => !!list && (" " + list + " ").indexOf(" " + a + " ") >= 0; // hide and only name one area or several, space separated
 function draw() {
   if (!window.__mk2skip) E.render([]); // opens the frame, which steps the camera, so what's on screen is judged with this frame's view
   const objs = [];
-  for (const c of CHUNKS) { if (c.hide === S.area || (c.only && c.only !== S.area)) continue; if (!onScreen(c.bb)) continue; objs.push({ cache: c.key, rev: (lightTheme ? "l" : "d") + c.rev, parts: c.parts }); }
+  for (const c of CHUNKS) { if (inList(c.hide, S.area) || (c.only && !inList(c.only, S.area))) continue; if (!onScreen(c.bb)) continue; objs.push({ cache: c.key, rev: (lightTheme ? "l" : "d") + c.rev, parts: c.parts }); }
   const nStatic = objs.length;
   live(objs);
   const o = E.view.off || E.goal.off || [0, 0, 0], R = (D.REF / E.view.zoom) * 1.2;
@@ -340,7 +353,7 @@ function syncUi() {
 }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
-const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => { look(a); if (a === "shaft") A.cue("winder", "wind", A.tWind / 2 - 3.5); }], [7, null]] }));
+const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
 let tourStep = -1, tourClock = 0, actions = [];
 function tourTick() {
   if (tourStep < 0 || !actions.length) { tourStep = (tourStep + 1) % TOUR.length; actions = TOUR[tourStep].acts.map(([w, fn]) => [tourClock + w, fn]); }
@@ -417,7 +430,7 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
   <div class="ctl-row wide" data-sec="run"><span class="ctl-label">Run</span><button type="button" id="reset">Reset</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
 </div>`;
 
-const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}`;
+const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}[data-theme="light"] .mk-stage{--mk-stage-a:#2a2c31;--mk-stage-b:#121316;--mk-line:#ffffff24;--mk-panel-hi:#16171bcc;--mk-accent:#58b8ff;--mk-accent-ink:#06121c;--anatomy-strong:#f3efe6;--anatomy-text:#ddd8ce;--anatomy-muted:#a9a49a;--anatomy-mid:#8a867e}[data-theme="light"] .mk-story{text-shadow:0 1px 2px #000,0 0 10px #000c}`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",

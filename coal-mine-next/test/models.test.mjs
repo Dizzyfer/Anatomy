@@ -118,3 +118,64 @@ test("the mesh builders run and give parts for every model and the whole dressin
   assert.ok(d.length > 2000 && d.every((p) => p.chunk && p.bb.every(Number.isFinite)));
   assert.ok(surfacePlant(K, L, P).length > 50);
 });
+
+test("release: after A.release a car and a skip stay wherever P.place puts them; reclaim hands them back", () => {
+  const { L, P, A } = fresh();
+  for (const id of ["car1", "skipA"]) assert.equal(A.release(id), true, id);
+  const car = P.byId.car1, skip = P.byId.skipA;
+  P.place(car, [1, 0, 0, 0, 1, 0, 0, 0, 1, 300, 0, L.dims.floor]);
+  P.place(skip, [1, 0, 0, 0, 1, 0, 0, 0, 1, P.skipX[0], P.skipY, -120]);
+  A.setPhase("car1", "load");
+  for (let k = 0; k < 300; k++) A.step(1 / 30);
+  assert.equal(car.m[9], 300, "the car stays at x = 300");
+  assert.equal(skip.m[11], -120, "the skip stays at z = -120");
+  // and the blockage table follows the released car to where it was put (and has left its old cells)
+  for (const i of car.cells) assert.ok(Math.abs(L.cells[i].x - 300) < 5);
+  assert.ok(car.cells.length >= 8);
+  for (const i of car.cells) assert.ok(Math.abs(L.blockage(i) - expected(L, P, i)) < 1e-9);
+  assert.ok(skip.cells.every((i) => Math.abs(L.cells[i].z + 115.5) < 5));
+  A.reclaim("car1"); A.free("car1");
+  for (let k = 0; k < 60; k++) A.step(1 / 30);
+  assert.ok(car.m[9] > 360, "back in the duty cycle");
+});
+
+test("a broken breakable stops blocking, and applyBlock doesn't bring it back", () => {
+  const { L, P } = fresh();
+  const bay = P.breakables.find((b) => b.kind === "beltBay" && b.pos[0] > 100 && b.pos[0] < 150), cells = bay.cells.slice();
+  assert.ok(cells.length === 3 && cells.every((i) => L.blockage(i) > 0));
+  P.breakItem(bay);
+  assert.equal(bay.broken, true);
+  for (const i of cells) assert.equal(L.blockage(i), 0);
+  P.applyBlock();
+  for (const i of cells) assert.equal(L.blockage(i), 0);
+  P.place(bay, bay.m); // moving a broken thing doesn't put it back in the table either
+  for (const i of cells) assert.equal(L.blockage(i), 0);
+});
+
+test("the miner's blocked cells follow its hull, back of the tail boom to the front of the apron", () => {
+  const { L, P } = fresh();
+  const mn = P.byId.miner, x = mn.m[9], xs = mn.cells.map((i) => L.cells[i].x);
+  assert.ok(Math.min(...xs) >= x - 6.8 - 1e-9 && Math.min(...xs) < x - 6.8 + 1, "back " + Math.min(...xs) + " vs " + (x - 6.8));
+  assert.ok(Math.max(...xs) < x + 5.3 && Math.max(...xs) > x + 5.3 - 1, "front " + Math.max(...xs) + " vs " + (x + 5.3));
+});
+
+test("cue takes the same machine names as setPhase, and leaves a driven machine alone; hoisted counts what was loaded", () => {
+  const { A } = fresh(), st = A.st;
+  for (const n of ["miner", "car1", "car2", "bolter", "winder", "supply"]) assert.equal(A.cue(n, A.machine(n).cyc[1][0], 0.5), true, n);
+  assert.equal(A.phase(st.cars[0]), "out");
+  A.setPhase("winder", "wind");
+  assert.equal(A.cue("winder", "load", 0), false, "driven: left alone");
+  A.free("winder");
+  // an empty pocket: the skips go up with nothing in them, and the count doesn't move
+  const { A: A2 } = fresh();
+  A2.st.pocket = 0; A2.st.belt.running = false;
+  for (let k = 0; k < 120 * 30; k++) A2.step(1 / 30);
+  assert.equal(A2.st.hoisted, 0);
+});
+
+test("the supply vehicle runs up the belt road and back now and then", () => {
+  const { P, A } = fresh();
+  let lo = 1e9, hi = -1e9;
+  for (let k = 0; k < 90 * 30; k++) { A.step(1 / 30); const x = P.byId.supply.m[9]; lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  assert.ok(hi - lo > 20, "it moved " + (hi - lo).toFixed(1) + " m");
+});

@@ -45,7 +45,8 @@ const ease = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u
 const hashN = (i, j) => { let h = ((i * 374761393) ^ (j * 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // the miner's own geometry, shared by the model and the duty cycle
-const MINER_G = { tail: -6.8, pivot: [2.6, 0, 1.25], boom: 2.05, drumR: 0.56, pickR: 0.68, drumW: 3.3, aTop: 0.733, aLow: -0.33, x0: 395.25, sump: 0.7 };
+const MINER_G = { tail: -6.8, pivot: [2.6, 0, 1.25], boom: 2.05, drumR: 0.56, pickR: 0.68, drumW: 3.3, aTop: 0.733, aLow: -0.33, x0: 394.03, sump: 0.7, front: 5.3 };
+// (x0: the miner stands so that, sumped in and sheared to the floor, its picks stop 5 cm short of the coal; the face never moves)
 // where the shuttle cars stop: loading under the miner's tail, dumping into the feeder, waiting in the last cut-through
 const CAR_G = { load: [386.1, 0], feed: [369.6, 0], bay: [380, -10.5] };
 
@@ -59,24 +60,33 @@ function makeParts(L) {
     L.setBlock(i, a / L.cells[i].A0);
   }
   // the cells an item stands in: sample along its length (roadway items) or its height (shaft items)
-  // (a cell counts when its centre lies within the item's length, from -L/2 up to but not including +L/2, so two items
-  // end to end, like belt bays, never both claim the cell on their boundary)
+  // (a cell counts when its centre lies within the item's hull along its length, from the back end up to but not including
+  // the front, so two items end to end, like belt bays, never both claim the cell on their boundary. it.hull = [back, front]
+  // in the item's own frame when the hull isn't centred on its origin, as the miner's isn't; otherwise -L/2 to +L/2)
   function cellsOf(it) {
-    const out = new Set(), m = it.m, d = it.dims, ax = it.axis === "z" ? [m[2], m[5], m[8]] : [m[0], m[3], m[6]], half = it.axis === "z" ? d[2] / 2 : d[0] / 2;
-    const o = it.axis === "z" ? xApply(m, [0, 0, half]) : [m[9], m[10], ZC];
-    for (let u = -half - 0.5; u <= half + 0.5; u += 0.25) {
+    const out = new Set(), m = it.m, d = it.dims, ax = it.axis === "z" ? [m[2], m[5], m[8]] : [m[0], m[3], m[6]];
+    const lo = it.axis === "z" ? 0 : it.hull ? it.hull[0] : -d[0] / 2, hi = it.axis === "z" ? d[2] : it.hull ? it.hull[1] : d[0] / 2;
+    const o = it.axis === "z" ? [m[9], m[10], m[11]] : [m[9], m[10], ZC];
+    for (let u = lo - 0.5; u <= hi + 0.5; u += 0.25) {
       const p = [o[0] + ax[0] * u, o[1] + ax[1] * u, o[2] + ax[2] * u], c = L.cellAt(p[0], p[1], p[2]);
       if (c < 0 || out.has(c)) continue;
       const q = L.cells[c], du = (q.x - o[0]) * ax[0] + (q.y - o[1]) * ax[1] + (q.z - o[2]) * ax[2];
-      if (du >= -half - 1e-9 && du < half - 1e-9) out.add(c);
+      if (du >= lo - 1e-9 && du < hi - 1e-9) out.add(c);
     }
     return [...out];
   }
+  // take an item out of the blockage table (it has broken, or been blown away): the cells it stood in are refreshed
+  function unblock(it) {
+    for (const c of it.cells || []) { const s = cellUsers.get(c); if (s) s.delete(it); refresh(c); }
+    it.cells = []; it.cellKey = ""; it.lastP = null;
+  }
+  // a breakable (or any item) breaks: it no longer blocks anything, and the dressing leaves it out when its chunk is rebuilt
+  function breakItem(it) { it.broken = true; unblock(it); }
   // move an item: new transform, and if the cells it covers changed, the blockage table follows (only then: cheap)
   function place(it, m) {
     it.m = m;
     it.cell = cellAtItem(it);
-    if (!it.blockA) return;
+    if (!it.blockA || it.broken) return;
     const lp = it.lastP; // only look for new cells when the item has moved a fair way (cheap: most frames it hasn't)
     if (lp && Math.hypot(m[9] - lp[0], m[10] - lp[1], m[11] - lp[2]) < 0.4 && Math.abs(m[0] - lp[3]) < 0.05) return;
     it.lastP = [m[9], m[10], m[11], m[0]];
@@ -99,14 +109,14 @@ function makeParts(L) {
   const veh = (id, kind, spec, m, extra) => add(Object.assign({ id, kind, mass: spec.mass, blockA: spec.blockA, dims: [spec.L, spec.W, spec.H], m, vehicle: true }, extra || {}));
 
   // the face: the miner cutting, two shuttle cars, the bolter in the last cut-through
-  veh("miner", "miner", S.miner, xPose(MINER_G.x0, 0, F, 0), { moving: true, area: "face" });
+  veh("miner", "miner", S.miner, xPose(MINER_G.x0, 0, F, 0), { moving: true, area: "face", hull: [MINER_G.tail, MINER_G.front] });
   veh("car1", "shuttle", S.shuttle, xPose(CAR_G.load[0], CAR_G.load[1], F, 0), { moving: true, area: "face" });
   veh("car2", "shuttle", S.shuttle, xPose(CAR_G.feed[0], CAR_G.feed[1], F, Math.PI), { moving: true, area: "face" });
   veh("bolter", "bolter", S.bolter, xPose(D.cuts[4], -18, F, -Math.PI / 2), { moving: true, area: "face" });
   // the feeder-breaker at the inbye end of the belt (it is fixed, but it blocks the roadway like a machine)
   add({ id: "feeder", kind: "feeder", mass: S.feeder.mass, blockA: S.feeder.blockA, dims: [S.feeder.L, S.feeder.W, S.feeder.H], m: xPose(L.points.feeder[0] + 3.2, -0.6, F, 0), area: "face" });
   // the haulage: a supply vehicle parked in the travelling road beside the belt
-  veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { area: "haulage" });
+  veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { moving: true, area: "haulage" });
   // the winding shaft: two skips in balance, and the cage parked at pit bottom
   const SX = D.shaftX, skipX = [SX - 1.05, SX + 1.05], skipY = -1.45;
   const zLoad = F - 14.8, zDump = 17;
@@ -168,7 +178,7 @@ function makeParts(L) {
   // everything's world position and blockage, for the solver and the later stages
   function applyBlock() { L.clearBlock(); for (const [c] of cellUsers) refresh(c); }
   const vehicles = items.filter((it) => it.vehicle);
-  return { items, byId, vehicles, breakables, fixtures, place, applyBlock, cellsOf, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
+  return { items, byId, vehicles, breakables, fixtures, place, unblock, breakItem, applyBlock, cellsOf, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
 }
 
 // ---------------- 2. the alive mine: the local duty cycle ----------------
@@ -182,6 +192,7 @@ function makeAlive(L, P) {
     car: [["load", 20], ["out", 8], ["dump", 12], ["in", 8], ["wait", 12], ["go", 6]],
     bolter: [["drill", 5], ["bolt", 1.5], ["lower", 3], ["tram", 2.5]],
     winder: [["load", R.windDwell], ["wind", 0], ["load2", R.windDwell], ["wind2", 0]],
+    supply: [["park", 40], ["out", 12], ["stop", 15], ["back", 12]],
   };
   // the wind: trapezoidal speed, vmax and acceleration from MINE_RUN, over the skip's whole travel
   const travel = P.zDump - P.zLoad, tAcc = R.skipVmax / R.skipAcc, dAcc = 0.5 * R.skipAcc * tAcc * tAcc;
@@ -198,6 +209,7 @@ function makeAlive(L, P) {
     winder: Object.assign(mk(CYC.winder, 0), { d: 0, v: 0, sheave: 0, zA: P.zLoad, zB: P.zDump }),
     feeder: { store: 9000, drum: 0, on: true, chain: 0 },
     belt: { speed: R.beltSpeed, off: 0, running: true },
+    supply: Object.assign(mk(CYC.supply, 0, 20), { x0: 214.5, run: 25 }),
     fan: { rev: R.fanRev, ang: 0 },
     pocket: 20000, hoisted: 0, lit: true, beacon: 0,
   };
@@ -231,14 +243,21 @@ function makeAlive(L, P) {
     return false;
   }
   const phase = (m) => m.cyc[m.k][0], prog = (m) => Math.min(1, m.t / m.cyc[m.k][1]);
+  // the machines by name: miner, car1, car2, bolter, winder, supply
+  const machine = (name) => { const m = name === "car1" ? st.cars[0] : name === "car2" ? st.cars[1] : st[name]; return m && m.cyc ? m : null; };
   function setPhase(name, ph) {
-    const m = name === "car1" ? st.cars[0] : name === "car2" ? st.cars[1] : st[name];
-    if (!m || !m.cyc) return false;
+    const m = machine(name); if (!m) return false;
     const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false;
     m.k = k; m.t = 0; m.driven = true; return true;
   }
-  function cue(name, ph, t) { const m = st[name]; if (!m || !m.cyc) return false; const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false; m.k = k; m.t = t || 0; return true; }
-  function free(name) { const m = name === "car1" ? st.cars[0] : name === "car2" ? st.cars[1] : st[name]; if (m) { m.driven = false; m.t = Math.min(m.t, m.cyc[m.k][1]); } }
+  // cue: move a machine's clock without taking it over (the demo uses it to time a shot); a driven machine is left alone
+  function cue(name, ph, t) { const m = machine(name); if (!m || m.driven) return false; const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false; m.k = k; m.t = t || 0; return true; }
+  function free(name) { const m = machine(name); if (m) { m.driven = false; m.t = Math.min(m.t, m.cyc[m.k][1]); } }
+  // release: a later stage takes over an item's transform (a vehicle thrown by the blast). The duty cycle stops placing it, so
+  // it stays wherever P.place puts it; reclaim gives it back. Ids as in P.byId: miner, car1, car2, bolter, supply, skipA, skipB
+  function release(id) { const it = P.byId[id]; if (!it) return false; it.free = true; return true; }
+  function reclaim(id) { const it = P.byId[id]; if (!it) return false; it.free = false; return true; }
+  const put = (id, m) => { const it = P.byId[id]; if (!it.free) P.place(it, m); };
 
   function step(dt) {
     st.t += dt;
@@ -251,7 +270,7 @@ function makeAlive(L, P) {
     else { M.sump = 0; M.a = G2.aLow + (G2.aTop - G2.aLow) * u; }
     M.cutting = ph === "sump" || ph === "shear" ? 1 : 0.25;
     M.drum += dt * 2 * Math.PI * 0.9 * (st.lit ? 1 : 0); M.gather += dt * 2 * Math.PI * 0.5; M.conv += dt * 2.2 * M.cutting;
-    P.place(P.byId.miner, xPose(G2.x0 + M.sump, 0, F, 0));
+    put("miner", xPose(G2.x0 + M.sump, 0, F, 0));
     // ---- the shuttle cars ----
     for (const C of st.cars) {
       tick(C, dt);
@@ -267,7 +286,7 @@ function makeAlive(L, P) {
       if (moving) { let h = pose[2]; const d = (a) => Math.abs(Math.atan2(Math.sin(a - C.h), Math.cos(a - C.h))); if (d(h + Math.PI) < d(h)) h += Math.PI; pose[2] = h; C.h = h; }
       if (moving) { const sp = (cp === "out" ? PATH.out.len : cp === "in" ? PATH.in.len : PATH.go.len) / C.cyc[C.k][1]; C.wheel += dt * sp * 1.5 / 0.6; C.reel += dt * sp * 0.5; }
       C.pose = pose;
-      P.place(P.byId[C.id], xPose(pose[0], pose[1], F, pose[2]));
+      put(C.id, xPose(pose[0], pose[1], F, pose[2]));
     }
     // ---- the bolter: drill, set the bolt, lower, tram a metre, four rows then back ----
     const B = st.bolter;
@@ -276,7 +295,11 @@ function makeAlive(L, P) {
     B.mast = bp === "drill" ? ease(bu) : bp === "bolt" ? 1 : bp === "lower" ? 1 - ease(bu) : 0;
     B.head += dt * (bp === "drill" ? 2 * Math.PI * 3 : 0);
     const by = B.y0 - B.step - (bp === "tram" ? (B.step === 3 ? -3 * ease(bu) : ease(bu)) : 0);
-    P.place(P.byId.bolter, xPose(D.cuts[4], by, F, -Math.PI / 2));
+    put("bolter", xPose(D.cuts[4], by, F, -Math.PI / 2));
+    // ---- the supply vehicle: parked, then runs 25 m inbye, stops, and backs down to its spot again ----
+    const Sv = st.supply; tick(Sv, dt);
+    const sp2 = phase(Sv), su = ease(prog(Sv)), sx = Sv.x0 + Sv.run * (sp2 === "out" ? su : sp2 === "stop" ? 1 : sp2 === "back" ? 1 - su : 0);
+    put("supply", xPose(sx, 1.05, F, 0));
     // ---- the feeder meters coal onto the belt; the belt carries it to pit bottom ----
     const Fd = st.feeder, Bt = st.belt;
     const rate = Bt.running && Fd.store > 0 ? R.feederRate : 0; // kg/s
@@ -296,18 +319,18 @@ function makeAlive(L, P) {
     }
     // ---- the winder: two skips in balance; the one at the bottom is filled from the pocket, the one at the top dumps ----
     const W = st.winder; const rolled = tick(W, dt), wp = phase(W);
-    if (rolled && (wp === "load" || wp === "load2")) { const take = Math.min(MINE_SPEC.skip.payload, st.pocket); st.pocket -= take; st.hoisted += MINE_SPEC.skip.payload; }
+    if (rolled && (wp === "load" || wp === "load2")) { const take = Math.min(MINE_SPEC.skip.payload, st.pocket); st.pocket -= take; st.hoisted += take; }
     const up = wp === "wind" ? windDist(W.t) : wp === "load2" ? travel : wp === "wind2" ? travel - windDist(W.t) : 0;
     W.v = wp === "wind" ? windSpeed(W.t) : wp === "wind2" ? -windSpeed(W.t) : 0;
     W.sheave += (W.v * dt) / 2.4; W.d = up;
     W.zA = P.zLoad + up; W.zB = P.zDump - up;
-    P.place(P.byId.skipA, xT(P.skipX[0], P.skipY, W.zA)); P.place(P.byId.skipB, xT(P.skipX[1], P.skipY, W.zB));
+    put("skipA", xT(P.skipX[0], P.skipY, W.zA)); put("skipB", xT(P.skipX[1], P.skipY, W.zB));
     // ---- the fan and the beacons ----
     st.fan.ang += dt * 2 * Math.PI * st.fan.rev;
     st.beacon += dt * 2 * Math.PI * 1.2;
   }
   step(0);
-  return { st, step, setPhase, free, cue, phase, prog, CYC, PATH, tWind, travel };
+  return { st, step, setPhase, free, cue, release, reclaim, machine, phase, prog, CYC, PATH, tWind, travel };
 }
 
 // ---------------- 3. the meshes ----------------
