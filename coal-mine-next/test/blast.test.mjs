@@ -16,7 +16,9 @@ test("a closed box: mass, momentum and energy (heat in the gas plus the fuel's) 
   B.ignite(0);
   const t0 = B.totals();
   runBlast(B, 3, { dt: 0.01, stopKPa: null });
-  const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock + B.bal.char - B.bal.clip;
+  // (nothing booked for clipping: no species may be drawn below nought, so there is nothing to clip)
+  const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock + B.bal.char;
+  assert.ok(B.bal.clip / t0.chem < 1e-9, "clipped " + (B.bal.clip / t0.chem).toExponential(2) + " of the fuel's heat");
   const burnt = 1 - t1.chem / t0.chem;
   assert.ok(burnt > 0.5, "it burnt " + (burnt * 100).toFixed(0) + " % of the methane");
   assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
@@ -24,15 +26,17 @@ test("a closed box: mass, momentum and energy (heat in the gas plus the fuel's) 
   // momentum: what the gas has equals what the end walls gave it
   assert.ok(Math.abs(t1.mom - t0.mom - B.bal.imp) < 1e-9 * Math.abs(B.bal.imp) + 1e-6, "momentum " + (t1.mom - t0.mom - B.bal.imp) + " against the walls' " + B.bal.imp);
   assert.equal(B.bal.fixes, 0, "no pressure or density floors used");
-  console.log("# box: burnt " + (burnt * 100).toFixed(1) + " %, mass " + ((t1.mass - t0.mass) / t0.mass).toExponential(1) + ", energy " + ((E1 - E0) / E0).toExponential(1) + ", momentum " + (t1.mom - t0.mom - B.bal.imp).toExponential(1) + " kg m/s against " + B.bal.imp.toFixed(0));
+  console.log("# box: burnt " + (burnt * 100).toFixed(1) + " %, mass " + ((t1.mass - t0.mass) / t0.mass).toExponential(1) + ", energy " + ((E1 - E0) / E0).toExponential(1) + ", momentum " + (t1.mom - t0.mom - B.bal.imp).toExponential(1) + " kg m/s against " + B.bal.imp.toFixed(0) + ", clipped " + (B.bal.clip / t0.chem).toExponential(1));
 });
 
 test("a gas at rest stays at rest over any blockage (the area source is balanced face by face)", () => {
   const L = tube(80, { endA: "end", endB: "collar" });
   for (let i = 0; i < 80; i++) L.setBlock(i, (Math.sin(i * 1.7) * 0.5 + 0.5) * 0.7);
   const B = makeBlast(L, { inert: true });
-  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
-  for (let k = 0; k < 50; k++) B.step(0.02, Infinity);
+  // hold: keep stepping (a quiet gas would otherwise end the blast after its first step, and the test would see nothing)
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
+  for (let k = 0; k < 100; k++) B.step(0.02, Infinity);
+  assert.ok(B.t > 1.9, "it ran " + B.t.toFixed(2) + " s");
   const umax = Math.max(...B.u.map(Math.abs)), dp = Math.max(...B.p.map((p) => Math.abs(p - BLAST.p0)));
   assert.ok(umax < 1e-9 && dp < 1e-6, "u " + umax + " m/s, p off by " + dp + " Pa");
 });
@@ -41,7 +45,7 @@ test("a shock in air reflects off a closed end at over three times its incident 
   // a shock tube: 10 bar of air in the first 30 m drives a shock down 70 m of still air to a wall
   const L = tube(100, { endA: "end", endB: "end" });
   const B = makeBlast(L, { inviscid: true, inert: true });
-  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
   L.cells.forEach((c, i) => { if (c.x < 30) B.setCell(i, { p: 10 * BLAST.p0 }); });
   const probe = L.cells.findIndex((c) => c.x >= 90), end = L.cells.length - 1;
   let inc = 0;
@@ -138,22 +142,31 @@ test("an open collar with hot gas still inside it stays quiet (inflow is outside
   // a still column at 900 K and 100 Pa under ambient beside an open end: what comes in is outside air, and gently
   const L = tube(40, { endA: "end", endB: "collar" });
   const B = makeBlast(L, { inert: true });
-  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
   L.cells.forEach((c, i) => B.setCell(i, { p: BLAST.p0 - 100, T: 900 }));
   let pm = 0, um = 0;
-  for (let k = 0; k < 200; k++) { B.step(0.005, Infinity); pm = Math.max(pm, ...B.p.map((v) => Math.abs(v - BLAST.p0))); um = Math.max(um, ...B.u.map(Math.abs)); }
-  assert.ok(pm < 1000 && um < 10, "pressure off by up to " + pm.toFixed(0) + " Pa, speeds up to " + um.toFixed(1) + " m/s");
+  for (let k = 0; k < 400; k++) { B.step(0.005, Infinity); pm = Math.max(pm, ...B.p.map((v) => Math.abs(v - BLAST.p0))); um = Math.max(um, ...B.u.map(Math.abs)); }
+  assert.ok(B.t > 1.9, "it ran " + B.t.toFixed(2) + " s");
+  // the column starts 100 Pa under: nothing should ever stray further than that, or move faster than a few m/s
+  assert.ok(pm < 200 && um < 2, "pressure off by up to " + pm.toFixed(0) + " Pa, speeds up to " + um.toFixed(1) + " m/s");
   assert.equal(B.bal.fixes, 0);
   console.log("# hot column at an open collar: pressure within " + pm.toFixed(0) + " Pa of ambient, speeds under " + um.toFixed(1) + " m/s");
 });
 
 test("a shock at a cut-through junction: the main line carries on, the branch gets what the junction's gas drives into it", () => {
-  // a 200 m roadway, a junction, 400 m on, and a 400 m cut-through off the junction; shocks of three strengths from a
-  // driver. The reference for the branch is one-dimensional: the incident shock's gas, at rest at the junction, driving a
-  // shock into the branch's still air (a branched duct's flow settles to one-dimensional equilibrium: Igra et al. 1998).
+  // a 200 m roadway, a junction, 400 m on, and a 400 m cut-through off the junction; shocks of four strengths from a
+  // driver. The references for the branch are one-dimensional: the incident shock's gas driving a shock into the branch's
+  // still air, from its static pressure (the gas turning the corner with nothing of its speed: the lower bound) and from
+  // its stagnation pressure (all of its speed recovered: the upper bound). A branched duct's flow settles between them
+  // (Igra et al. 1998); the stronger the shock, the faster the gas behind it and the further apart the two.
   const g = BLAST.gamma, p1 = BLAST.p0, r1 = p1 / (BLAST.R * BLAST.T0);
-  const ref = (dp2) => {
-    const p2 = p1 + dp2, y = p2 / p1, r2 = (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1));
+  const ref = (dp2, stag) => {
+    let p2 = p1 + dp2, y = p2 / p1, r2 = (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1));
+    if (stag) {
+      // the gas behind the shock, brought to rest isentropically
+      const u2 = (p2 - p1) / Math.sqrt(r1 * ((g + 1) * p2 + (g - 1) * p1) / 2), M2 = u2 / Math.sqrt((g * p2) / r2), k = 1 + ((g - 1) / 2) * M2 * M2;
+      r2 *= Math.pow(k, 1 / (g - 1)); p2 *= Math.pow(k, g / (g - 1));
+    }
     const fK = (pp, rk, pk) => (pp > pk ? (pp - pk) * Math.sqrt(2 / ((g + 1) * rk) / (pp + ((g - 1) / (g + 1)) * pk)) : ((2 * Math.sqrt((g * pk) / rk)) / (g - 1)) * (Math.pow(pp / pk, (g - 1) / (2 * g)) - 1));
     let lo = p1, hi = p2; for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (fK(m, r2, p2) + fK(m, r1, p1) > 0) hi = m; else lo = m; }
     return 0.5 * (lo + hi) - p1;
@@ -165,16 +178,37 @@ test("a shock at a cut-through junction: the main line carries on, the branch ge
   seg("in", "intake", e1, j, 0, 200, 0); seg("out", "intake", j, e2, 200, 600, 0); seg("cut1", "cut", j, e3, 0, 400, 1);
   const L = { cells, segs, nodes, dims: { roadW: 5.5, roadH: 3.2 }, blockage: () => 0 };
   const at = (n, k) => segs.find((q) => q.name === n).cells[k], out = [];
-  for (const bar of [2, 5, 20]) {
+  for (const bar of [2, 5, 20, 60]) {
     const B = makeBlast(L, { inert: true, inviscid: true, stoppings: 0, consts: { Kh: 0, eps: 0 } });
-    B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+    B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
     cells.forEach((c, i) => { if (c.seg === 0 && c.x < 40) B.setCell(i, { p: bar * BLAST.p0 }); });
     for (let k = 0; k < 1000; k++) B.step(0.001, Infinity);
-    const inc = B.pMax[at("in", 180)], main = B.pMax[at("out", 40)], side = B.pMax[at("cut1", 40)], r = ref(inc);
+    const inc = B.pMax[at("in", 180)], main = B.pMax[at("out", 40)], side = B.pMax[at("cut1", 40)], r = ref(inc), rs = ref(inc, true);
     assert.ok(main >= 0.8 * inc, "main " + (main / 1e3).toFixed(0) + " of " + (inc / 1e3).toFixed(0) + " kPa");
-    assert.ok(side >= 0.7 * r && side <= 1.1 * r, "branch " + (side / 1e3).toFixed(0) + " kPa against the reference " + (r / 1e3).toFixed(0));
+    assert.ok(side >= 0.7 * r && side <= 1.1 * rs, "branch " + (side / 1e3).toFixed(0) + " kPa against the references " + (r / 1e3).toFixed(0) + " (static) and " + (rs / 1e3).toFixed(0) + " (stagnation)");
     assert.equal(B.bal.fixes, 0);
-    out.push((inc / 1e3).toFixed(0) + " kPa: main " + (main / 1e3).toFixed(0) + ", branch " + (side / 1e3).toFixed(0) + " (reference " + (r / 1e3).toFixed(0) + ")");
+    out.push((inc / 1e3).toFixed(0) + " kPa: main " + (main / 1e3).toFixed(0) + ", branch " + (side / 1e3).toFixed(0) + " (static " + (r / 1e3).toFixed(0) + ", stagnation " + (rs / 1e3).toFixed(0) + ", " + (side / r).toFixed(2) + " x static)");
   }
   console.log("# junction: " + out.join("; "));
+});
+
+test("one clock: the same blast takes the same steps whatever the frames, the slow motion or the work cap (Ruling 15)", () => {
+  const run = (frame, cap) => {
+    const L = tube(120, { endA: "end", endB: "collar" });
+    const B = makeBlast(L, {});
+    B.load(fill(L, (c) => (c.x < 20 ? 0.095 : 0)), null, { coal: 0 });
+    B.ignite(0);
+    let k = 0; while (B.active && k < 1e6) B.step(frame(k++), cap);
+    assert.ok(!B.active, "it ended by itself");
+    return B;
+  };
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ref = run(() => 1 / 60, Infinity);
+  for (const [name, frame, cap] of [["144 Hz", () => 1 / 144, Infinity], ["uneven frames", () => 0.004 + 0.04 * rnd(), Infinity], ["slow motion", () => 1 / 600, Infinity], ["work cap", () => 1 / 30, 400]]) {
+    const B = run(frame, cap);
+    assert.equal(B.steps, ref.steps, name + ": steps");
+    assert.ok(B.pMax.every((v, i) => v === ref.pMax[i]) && B.tFlame.every((v, i) => v === ref.tFlame[i]) && B.p.every((v, i) => v === ref.p[i]), name + ": the same numbers");
+    if (name === "work cap") assert.ok(B.lagged > 0, "the cap dropped time");
+  }
+  console.log("# one clock: " + ref.steps + " steps to " + ref.t.toFixed(2) + " s, identical at 60 and 144 Hz, uneven frames, slow motion and a work cap");
 });

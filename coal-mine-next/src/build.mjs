@@ -164,7 +164,9 @@ const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
 // the shift drives the working mine: the air and the gas (vent.js), the machines, the coal and the sabotage (shift.js)
 const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A);
 // the explosion (blast.js): loaded from the gas and the stone dust when something lights it, then stepped instead of the
-// shift until it is over. BLAST_WORK caps the cell updates a frame may spend on it (past that the blast runs behind the clock)
+// shift until it is over. Each frame hands it the frame's time (slowed in slow motion) and the blast takes its own fixed
+// steps against that, so a scenario gives the same numbers on any device. BLAST_WORK caps the cell updates a frame may
+// spend on it: past that the frame's leftover time is dropped and the blast runs behind the clock, with the same steps
 const B = makeBlast(L), BLAST_WORK = 12000;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought

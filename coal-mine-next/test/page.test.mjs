@@ -395,9 +395,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       const js = [], bl = [], tris = [];
       for (let i = 0; i < 90; i++) { F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs); tris.push(F.E.triCount); }
       const s = (a) => a.slice().sort((x, y) => x - y);
-      return { med: s(js)[45], max: s(js)[89], bmed: s(bl)[45], bmax: s(bl)[89], t: F.B.t, lag: F.B.lagged, stage: F.B.stage, tris: Math.max(...tris) };
+      return { med: s(js)[45], p90: s(js)[80], max: s(js)[89], bmed: s(bl)[45], bp90: s(bl)[80], bmax: s(bl)[89], t: F.B.t, lag: F.B.lagged, stage: F.B.stage, tris: Math.max(...tris) };
     });
-    console.log("# full-dust blast at " + viewport.width + " px, first 1.5 s: page JS " + r.med.toFixed(1) + " ms median / " + r.max.toFixed(1) + " max; the blast " + r.bmed.toFixed(1) + " / " + r.bmax.toFixed(1) + " ms; blast clock " + r.t.toFixed(2) + " s (behind by " + r.lag.toFixed(2) + " s), " + r.stage + "; " + Math.round(r.tris) + " tris");
+    console.log("# full-dust blast at " + viewport.width + " px, first 1.5 s: page JS " + r.med.toFixed(1) + " ms median / " + r.p90.toFixed(1) + " p90 / " + r.max.toFixed(1) + " max; the blast " + r.bmed.toFixed(1) + " / " + r.bp90.toFixed(1) + " / " + r.bmax.toFixed(1) + " ms; blast clock " + r.t.toFixed(2) + " s (behind by " + r.lag.toFixed(2) + " s), " + r.stage + "; " + Math.round(r.tris) + " tris");
     assert.ok(r.t > 0.2, "the blast moves");
     assert.deepEqual(errors, []);
     await page.close();

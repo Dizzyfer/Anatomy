@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 // Helpers for the explosion tests: a straight roadway shaped like a layout (for the calibration tubes), the distance along
 // the network from a cell, a least-squares detonation speed, and a run loop.
 
@@ -42,10 +43,14 @@ export function runBlast(B, tmax, o = {}) {
   const dt = o.dt || 1 / 60, kPa = o.stopKPa === undefined ? 52 : o.stopKPa;
   // the stoppings go after the substep that takes them past their figure, as the page has it (B.onSub)
   B.onSub = kPa === null ? null : (b) => { for (let n = 1; n <= b.stopOpen.length; n++) if (!b.stopOpen[n - 1] && b.stopDp(n) >= kPa * 1000) b.openStopping(n); };
+  // the heat the run started with, in the gas and in the dust on the floor (for the clip check below)
+  if (B.t === 0) { let dep = 0; for (let b = 0; b < B.N; b++) dep += B.cells.depC[b] * B.dxc[b]; B._chem0 = B.totals().chem + dep * B.qc; }
   while (B.active && B.t < tmax) {
     B.step(dt, Infinity);
     if (o.each) o.each(B);
   }
+  // no species drawn below nought anywhere (the solver would clip it back to nought, making fuel or oxygen out of nothing)
+  if (B._chem0 > 0) assert.ok(B.bal.clip / B._chem0 < 1e-9, "species clipped: " + (B.bal.clip / B._chem0).toExponential(2) + " of the heat");
   return B;
 }
 
