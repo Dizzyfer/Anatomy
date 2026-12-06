@@ -42,7 +42,13 @@ export function detSpeed(B, L, xa, xb) {
 export function runBlast(B, tmax, o = {}) {
   const dt = o.dt || 1 / 60, kPa = o.stopKPa === undefined ? 52 : o.stopKPa;
   // the stoppings go after the substep that takes them past their figure, as the page has it (B.onSub)
-  B.onSub = kPa === null ? null : (b) => { for (let n = 1; n <= b.stopOpen.length; n++) if (!b.stopOpen[n - 1] && b.stopDp(n) >= kPa * 1000) b.openStopping(n); };
+  // and a seal goes the moment the pressure across it reaches its rating (o.sealKPa overrides it; null: it never goes)
+  const sk = o.sealKPa;
+  B.onSub = kPa === null && !(B.seals || []).length && !o.sub ? null : (b) => {
+    if (kPa !== null) for (let n = 1; n <= b.stopOpen.length; n++) if (!b.stopOpen[n - 1] && b.stopDp(n) >= kPa * 1000) b.openStopping(n);
+    if (sk !== null) for (let k = 0; k < b.seals.length; k++) if (!b.sealOpen[k] && b.sealDp(k + 1) >= (sk === undefined ? b.seals[k].rating : sk) * 1000) b.openSeal(k + 1);
+    if (o.sub) o.sub(b);
+  };
   // the heat the run started with, in the gas and in the dust on the floor (for the clip check below)
   if (B.t === 0) { let dep = 0; for (let b = 0; b < B.N; b++) dep += B.cells.depC[b] * B.dxc[b]; const t = B.totals(); B._chem0 = t.chem + dep * B.qc; B._mass0 = t.mass; }
   while (B.active && B.t < tmax) {

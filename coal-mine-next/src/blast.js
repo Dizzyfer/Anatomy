@@ -107,6 +107,11 @@ const BLAST = {
   Kh: 0.1,           // convective heat loss as a multiple of Reynolds' analogy, h = Kh k cp |u| (ours; tuned, README)
   eps: 0.1,          // wall radiation: emissivity of the hot gas and soot against the rock (ours)
   doorsKPa: 5,       // the upcast collar's explosion doors lift at this overpressure, kPa (ours)
+  sealCH4: 0.095,    // the sealed area's methane, a volume share (ours): most sealed areas enter the explosive range at some time
+                     // after sealing, and NIOSH's seal design criteria take a stoichiometric mixture (about 9.5 to 10 %) for a
+                     // detonation in a sealed area (Zipf, Sapko and Brune 2007, IC 9500); 9.5 % is that mixture, not a measured one
+  sealTic: 0,        // the sealed area's stone dust: none (ours: old workings are not stone-dusted once they are sealed off; the
+                     // coal dust lying there is the roadways' C.coal)
   dx: 2,             // m: the blast grid's cell in the roadways (2 layout cells); the shafts' cells are already 2 m
   cfl: 0.8,          // MUSCL-Hancock is stable to 1 in one dimension. 0.8 on the 2 m grid is the canonical setting: every
                      // figure in the README is measured at it; at 0.45 or on a 1 m grid the answers move (README, the spread)
@@ -166,7 +171,7 @@ function makeBlast(L, opt) {
   for (let b = 0; b < N; b++) { if (bK[b] > 0) prevS[b] = b - 1; if (bK[b] < segNb[bSeg[b]] - 1) nextS[b] = b + 1; }
 
   // ---- faces ----
-  const LINK = 0, WALL = 1, OPEN = 2, DOORS = 3, STOP = 4, SIDE = 5;
+  const LINK = 0, WALL = 1, OPEN = 2, DOORS = 3, STOP = 4, SIDE = 5, SEAL = 6;
   const F1 = [], F2 = [], S1 = [], S2 = [], FT = [], H2 = [], SB = [];
   const face = (c1, s1, c2, s2, t) => { F1.push(c1); S1.push(s1); F2.push(c2); S2.push(s2); FT.push(t); return F1.length - 1; };
   for (const s of segs) for (let kb = 0; kb < segNb[s.id] - 1; kb++) face(segB0[s.id] + kb, 1, segB0[s.id] + kb + 1, 1, LINK);
@@ -179,7 +184,9 @@ function makeBlast(L, opt) {
     if (n.kind === "end" || ends.length === 1) { face(ends[0].c, ends[0].atA ? -1 : 1, -1, 0, WALL); continue; }
     if (ends.length === 2) { face(ends[0].c, ends[0].atA ? -1 : 1, ends[1].c, ends[1].atA ? 1 : -1, LINK); continue; }
     if (ends.length === 3) {
-      let side = ends.findIndex((e) => e.s.kind === "cut");
+      // the side branch: a segment marked as a port (the old workings' mouth), else the cut-through, else the third
+      let side = ends.findIndex((e) => e.s.port);
+      if (side < 0) side = ends.findIndex((e) => e.s.kind === "cut");
       if (side < 0) side = 2;
       const main = ends.filter((e, k) => k !== side), inE = main.find((e) => !e.atA) || main[0], outE = main.find((e) => e !== inE);
       face(inE.c, inE.atA ? -1 : 1, outE.c, outE.atA ? 1 : -1, LINK);
@@ -199,6 +206,16 @@ function makeBlast(L, opt) {
     const f = F1.findIndex((c, j) => c === b && F2[j] === b + 1 && FT[j] === LINK);
     FT[f] = STOP; stopFace.push(f); stopOpen.push(false);
   });
+  // seals: a closed side port where a sealed area opens off the mine (a wall on the sealed side; the junction's gas runs
+  // past it as if it were not there) until openSeal(), when it becomes the open side port
+  const sealList = (L.seals || []).map((sl) => {
+    const s = segs[sl.seg], c = sl.face === "b" ? segB0[s.id] + segNb[s.id] - 1 : segB0[s.id];
+    const f = FT.findIndex((t, j) => t === SIDE && F2[j] === c);
+    if (f < 0) throw new Error("blast: seal " + sl.id + " is not at a side port");
+    FT[f] = SEAL; return { id: sl.id, f, rating: sl.rating, seg: s.id };
+  });
+  const sealOpen = sealList.map(() => false), sealAt = sealList.map(() => Infinity);
+  const sealedB = new Uint8Array(bSeg.length); for (let b = 0; b < bSeg.length; b++) sealedB[b] = segs[bSeg[b]].sealed ? 1 : 0;
   const NF = F1.length;
   const fh2 = Int32Array.from(F1.map((c, f) => (H2[f] === undefined ? -1 : H2[f]))), fsb = Float64Array.from(F1.map((c, f) => SB[f] || 0));
   const fc1 = Int32Array.from(F1), fc2 = Int32Array.from(F2), fs1 = Float64Array.from(S1), fs2 = Float64Array.from(S2), ft = Uint8Array.from(FT), fA = new Float64Array(NF);
@@ -206,7 +223,8 @@ function makeBlast(L, opt) {
   const adjL = Array.from({ length: N }, () => []);
   for (let f = 0; f < NF; f++) if (fc2[f] >= 0) { adjL[fc1[f]].push([fc2[f], f]); adjL[fc2[f]].push([fc1[f], f]); if (fh2[f] >= 0) { adjL[fh2[f]].push([fc2[f], f]); adjL[fc2[f]].push([fh2[f], f]); } }
   // the same, flat: cell b's neighbours are aN[a0[b] .. a0[b + 1]), across the faces aF[...]
-  const a0 = new Int32Array(N + 1), aN = new Int32Array(2 * NF), aF = new Int32Array(2 * NF);
+  // (sized from the lists: a side port gives four entries, so 2 NF is not enough; a typed array would drop the rest unseen)
+  const nAdj = adjL.reduce((t, l) => t + l.length, 0), a0 = new Int32Array(N + 1), aN = new Int32Array(nAdj), aF = new Int32Array(nAdj);
   for (let b = 0, k = 0; b < N; b++) { a0[b] = k; for (const [o, f] of adjL[b]) { aN[k] = o; aF[k] = f; k++; } a0[b + 1] = k; }
   const adj = adjL;
 
@@ -258,6 +276,7 @@ function makeBlast(L, opt) {
     tuA.fill(0); ind.fill(0); plag.fill(C.p0); t1.fill(Infinity); vf.fill(0); alpha.fill(0); lit.fill(0); detm.fill(0); burnNow.fill(0); detNow.fill(0); Fc.fill(0); BRrun.fill(0); tl.fill(Infinity); par.fill(-1); hop.fill(0);
     bpMax.fill(0); bqMax.fill(0); btP.fill(Infinity); btF.fill(Infinity); btD.fill(Infinity);
     for (let f = 0; f < stopFace.length; f++) { ft[stopFace[f]] = STOP; stopOpen[f] = false; }
+    for (let k = 0; k < sealList.length; k++) { ft[sealList[k].f] = SEAL; sealOpen[k] = false; sealAt[k] = Infinity; }
     if (upcastCollar >= 0) ft[upcastCollar] = DOORS;
     B.t = 0; B.active = false; B.stage = "out"; B.cj = 0; B.doorsOpen = false; B.ignited = -1; B.ddt = null; B.ddts = []; B.frontV = 0; B.tLastFlame = 0; B.doorsAt = undefined; B.steps = 0; B.lagged = 0; B.owed = 0;
     B.bal = { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0, clipKg: 0 };
@@ -266,14 +285,21 @@ function makeBlast(L, opt) {
   // load the mine as it is: the methane per layout cell (volume share, as V.ch4) and the stone dust from the switches
   // (dustIn in the face area, dustOut everywhere else, as dustAt in shift.js). o.coal overrides the coal deposit (kg/m3; 0 for
   // none). Everything else is still air at p0 and T0 (the ventilation's 2 m/s is ignored).
+  // The sealed area (cells of sealed segments) is not in ch4 (the ventilation leaves it out): it holds C.sealCH4 methane
+  // (o.sealCH4 overrides) and its own stone dust, C.sealTic; o.sealGone: a seal that failed in an earlier blast stays open
+  // and the area holds air.
   B.load = function (ch4, SW, o) {
     o = o || {};
     clearRecords(); ambient();
     const coal = o.coal !== undefined ? o.coal : C.coal, sw = SW || { dustOut: 0.85, dustIn: 0.85 };
+    const sX = o.sealGone ? 0 : o.sealCH4 !== undefined ? o.sealCH4 : C.sealCH4;
+    if (o.sealGone) for (let k = 0; k < sealList.length; k++) B.openSeal(k + 1);
     for (let b = 0; b < N; b++) {
       let X = 0, t = 0;
-      for (const i of members[b]) { X += ch4 ? Math.min(1, Math.max(0, ch4[i] || 0)) : 0; t += L.cells[i].area === "face" ? sw.dustIn : sw.dustOut; }
-      X /= members[b].length; t = Math.min(0.98, Math.max(0, t / members[b].length));
+      if (sealedB[b]) { X = sX; t = C.sealTic; }
+      else for (const i of members[b]) { X += ch4 ? Math.min(1, Math.max(0, ch4[i] || 0)) : 0; t += L.cells[i].area === "face" ? sw.dustIn : sw.dustOut; }
+      if (!sealedB[b]) X /= members[b].length, t /= members[b].length;
+      t = Math.min(0.98, Math.max(0, t));
       X0[b] = X; tic[b] = t;
       const Y = yOf(X), m = U0[b];
       Us[IFM][b] = m * Y; Us[IOX][b] = m * oxAir(Y);
@@ -480,6 +506,13 @@ function makeBlast(L, opt) {
         dU0[c1] -= Fm; dU1[c1] -= s1 * (Fmo - p[c1] * Af); dU2[c1] -= Fe;
         dU0[c2] += Fm; dU1[c2] += s2 * (Fmo - p[c2] * Af); dU2[c2] += Fe;
         for (let k = 0; k < NS; k++) { const q = Fm >= 0 ? faceQ(k, c1, s1 > 0, Fm, dt, s1 > 0 ? phR[k][c1] : phL[k][c1]) : faceQ(k, c2, s2 < 0, Fm, dt, s2 > 0 ? phL[k][c2] : phR[k][c2]); edge(k, c1, c2, Fm * q); }
+        continue;
+      }
+      if (t === SEAL) {
+        // a closed seal: a wall on the sealed side; on the mine's side the junction's gas runs past it (the main line's
+        // own face carries it), so nothing is added there
+        const rb = s2 > 0 ? rL[c2] : rR[c2], ub = s2 > 0 ? -uL[c2] : uR[c2], pb = s2 > 0 ? pL[c2] : pR[c2];
+        hllc(rb, ub, pb, rb, -ub, pb); dU1[c2] += s2 * (hmo * Af - p[c2] * Af);
         continue;
       }
       if (t === STOP) {
@@ -806,6 +839,13 @@ function makeBlast(L, opt) {
   B.stopDp = function (id) { const k = stopIdx(id); if (k < 0) return 0; const f = stopFace[k]; return Math.abs(pNow(fc1[f]) - pNow(fc2[f])); };
   B.openStopping = function (id) { const k = stopIdx(id); if (k < 0 || stopOpen[k]) return false; stopOpen[k] = true; ft[stopFace[k]] = LINK; return true; };
   B.stopOpen = stopOpen;
+  // the seals: "seal1", a number from 1, or anything with .id; the pressure across one (Pa, its magnitude): the junction's
+  // gas (the higher of the two main-line cells either side of the port, as the port itself is driven) against the sealed
+  // side's first cell
+  const sealIdx = (id) => { const k = typeof id === "number" ? id - 1 : sealList.findIndex((q) => q.id === (typeof id === "string" ? id : id && id.id)); return k >= 0 && k < sealList.length ? k : -1; };
+  B.sealDp = function (id) { const k = sealIdx(id); if (k < 0) return 0; const f = sealList[k].f; return Math.abs(Math.max(pNow(fc1[f]), pNow(fh2[f])) - pNow(fc2[f])); };
+  B.openSeal = function (id) { const k = sealIdx(id); if (k < 0 || sealOpen[k]) return false; sealOpen[k] = true; sealAt[k] = B.t; ft[sealList[k].f] = SIDE; return true; };
+  B.sealOpen = sealOpen; B.sealAt = sealAt; B.seals = sealList.map((q) => ({ id: q.id, rating: q.rating, cell: members[fc2[q.f]][0], host: [members[fc1[q.f]][0], members[fh2[q.f]][0]] }));
   // set a cell's gas (for tests: a shock tube's driver): pressure, temperature, velocity along its segment
   B.setCell = function (cell, o) {
     const b = map[cell], rho = o.p / (C.R * (o.T || C.T0)), uu = o.u || 0, m = rho * A[b];
@@ -815,7 +855,8 @@ function makeBlast(L, opt) {
   // the methane left unburnt, as a volume share per layout cell (as V.ch4), for the ventilation to carry on with afterwards
   B.methaneLeft = function (out) {
     out = out || new Float64Array(NC);
-    for (let b = 0; b < N; b++) { const X = xOf(Math.min(1, Us[IFM][b] / U0[b])); for (const i of members[b]) out[i] = X; }
+    // (not the sealed area: the ventilation leaves it out)
+    for (let b = 0; b < N; b++) { if (sealedB[b]) continue; const X = xOf(Math.min(1, Us[IFM][b] / U0[b])); for (const i of members[b]) out[i] = X; }
     return out;
   };
   // the blockage changed (a machine thrown, a stopping gone): new flow areas, the gas's state kept
@@ -838,12 +879,17 @@ function makeBlast(L, opt) {
     for (const k of ["t", "active", "stage", "cj", "doorsOpen", "doorsAt", "ignited", "frontV", "steps", "lagged", "owed", "tLastFlame"]) K[k] = B[k];
     K.ddt = B.ddt && Object.assign({}, B.ddt); K.ddts = B.ddts.map((e) => Object.assign({}, e)); K.bal = Object.assign({}, B.bal);
     stopOpen.forEach((v, k) => (K.stopOpen[k] = v));
+    sealOpen.forEach((v, k) => { K.sealOpen[k] = v; K.sealAt[k] = sealAt[k]; });
     K._sync();
     return K;
   };
   B._state = STATE; B._ft = ft; B._sync = sync; B._L = L;
+  // the faces' second host (a side port's other main-line cell, -1 elsewhere) and each cell's neighbours as the burning
+  // sees them (the flat lists), for the tests
+  B.faces.fh2 = fh2; B.faces.SIDE = SIDE; B.faces.SEAL = SEAL;
+  B.neighbours = (b) => { const o = []; for (let k = a0[b]; k < a0[b + 1]; k++) o.push([aN[k], aF[k]]); return o; };
   // debug: the blast cells' own arrays
-  B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax };
+  B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB };
   ambient(); clearRecords(); sync();
   return B;
 }

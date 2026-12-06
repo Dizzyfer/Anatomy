@@ -1,6 +1,6 @@
 # Coal mine
 
-A coal mine 200 m down, cut open one area at a time: the surface, the shafts, pit bottom, the belt road and the face.
+A coal mine 200 m down, cut open one area at a time: the surface, the shafts, pit bottom, the belt road, the face, and the old workings sealed off past the end of the return.
 
 Staged at `coal-mine-next/` while it is built; it replaces `coal-mine/` (Fig 38) when it is done.
 
@@ -10,6 +10,7 @@ Staged at `coal-mine-next/` while it is built; it replaces `coal-mine/` (Fig 38)
 2. **Two roadways.** The intake carries the fresh air 400 m in to the face and is also the belt road. The return runs beside it, behind 25 m coal pillars, back to the fan shaft.
 3. **Cut-throughs** join them every 76 m. Stoppings close all but the last one, so the air has to go all the way to the face before it can cross to the return.
 4. **The face** is at the end of a short heading past the last cut-through, ventilated by a brattice line.
+5. **The old workings.** Past the inbye end of the return lies a worked-out panel, sealed off: two old entries joined at their far end, 344 m of roadway with the roof fallen in places. No air goes through it, and methane has built up behind the seal into its explosive range.
 
 The rock is cut away at roof level, so you look down into the roadways. The shafts are cut in half. At pit bottom the rock under the front of the roadway is cut away too, to show the skip loading pocket and the shaft sump, and the walls stop 12 m above the floor.
 
@@ -21,6 +22,7 @@ Before anything goes wrong the mine is busy, area by area:
 - **Haulage:** the belt carries coal out at 3.5 m/s on troughing rollers, under lights, cables and vent tubing hung on the rib over weld mesh. Stoppings close the cut-throughs to the return. A supply vehicle sits in the travelling road with its beacon turning, and every minute or so runs 25 m up the road and backs down again. Otherwise the belt road is quiet: no shuttle cars come this far out (they stop at the feeder).
 - **Pit bottom:** the belt tips into the pocket under the floor, which fills a skip waiting in the shaft sump through a measuring flask and a chute that slides out over the skip and back again. Steel sets hold the roof. The cage stands at the landing; the refuge chamber is in its niche. Gertie is by the loading point.
 - **Shaft:** two skips run side by side in balance on steel guides between the buntons, one up as the other comes down, passing at mid-depth (the view is timed so they pass a few seconds after you arrive). Marks on the ropes show them running. The shaft goes down through bands of strata with thin coal seams, and a depth scale is marked on the rock beside it.
+- **Old workings:** black coal ribs that were never stone-dusted, a dark floor, rubble where the roof has come in, old timber props along the ribs with some of them broken, and no lights. A concrete seal closes the mouth, with a sampling pipe and a water trap through it.
 - **Surface:** the head sheaves turn as the skips wind; the skips tip into the bin in the headframe, and a conveyor runs to the stockpile. The ropes go back to the winder house. The fan turns in its casing on the upcast, with explosion doors on the collar and the evasé on the fan.
 
 Nobody is drawn: the machines run with their cabs lit.
@@ -29,7 +31,7 @@ The stage is dark in both themes (a mine is), so on the light page the picture, 
 
 ## What you can do
 
-- **View:** Surface, Shaft, Pit bottom, Haulage, Face. Each one has its own camera, close enough that a 10 m machine fills a good part of the picture.
+- **View:** Surface, Shaft, Pit bottom, Haulage, Face, Old workings. Each one has its own camera, close enough that a 10 m machine fills a good part of the picture. The demo tour visits the first five.
 - **Run:** Reset (the mine and the view), Slow-mo, Demo tour (on by default; any button but Slow-mo stops it; off if you prefer reduced motion).
 - **Switches** (the sabotage; every one of them stops the demo tour):
   - **Air:** the fan, the brattice to the face, gas drainage.
@@ -37,12 +39,13 @@ The stage is dark in both themes (a mine is), so on the light page the picture, 
   - **Dust out / Dust in:** the stone dust share of the roadway dust, outbye and at the face (inbye is the face area, the last 70 m), 0 to 100 %, 85 % to start, 80 % marked.
   - **Explosive:** permitted (P5), with the shotfirer's gas test before every shot, or quarry, the cowboy shotfirer with no gas test.
   - **Hazards:** a gas pocket at the face, sandstone in the cut, a damaged enclosure on the miner.
+  - **Seal: 50 psi, inerting lapsed.** By default the old workings sit behind a 120 psi (827 kPa) seal, the rating the US rule asks for where a sealed area is not monitored and kept inert ([30 CFR 75.335(a)(2)](https://www.ecfr.gov/current/title-30/chapter-I/subchapter-O/part-75/subpart-D/section-75.335)). The switch puts a 50 psi (345 kPa) seal there instead, which the rule allows only where the sealed area is monitored and kept inert (75.335(a)(1)(i)), with that inerting and monitoring lapsed: an explosive atmosphere behind a seal rated for an inert one. **The default seal holds in every case the page can reach.**
   - **Time:** x1, x10, x100 (the mine runs on the real clock: an hour of the shift at x100 takes 36 s). **Light it:** puts a flame to the gas, if there is any in the flammable range anywhere ("Already burning" if it is alight).
-  - Readouts: the methane at the miner's monitor head on a 0 to 10 % meter (the 1 % warning, the 2 % trip and 4.4 % marked), the monitor's state, what the miner is doing, and the tonnes hoisted.
+  - Readouts: the methane at the miner's monitor head on a 0 to 10 % meter (the 1 % warning, the 2 % trip and 4.4 % marked), the monitor's state, what the miner is doing, and the tonnes hoisted. The seal: intact or failed, the pressure across it now and its rating. The story line says when the seal fails, when the old workings detonate, and, when a blast ends with the seal standing, how much it held.
 - The gas is drawn cell by cell as a soft haze under the roof: green while too lean to burn, orange in the flammable range, purple when too rich, fading with the concentration. A safe mine shows only a faint green at the face.
-- An ignition starts the explosion (below). The shift stands still while it runs. For now it is drawn only as a flash where it lit and a strip chart across the top of the stage: the overpressure along both ways out (collar, down the shaft, along the roadway to the face; log scale), its peak so far, and under it where it is burning (orange), detonating (white) or burnt (dark red). The blast's own drawing, and what it breaks, come in later stages. When it is over, the methane it didn't burn goes back to the air, and the mine can be lit again.
+- An ignition starts the explosion (below). The shift stands still while it runs. For now it is drawn only as a flash where it lit and a strip chart across the top of the stage: the overpressure along both ways out (collar, down the shaft, along the roadway to the face; log scale) and, in a third row, through the old workings from the seal to their dead end; its peak so far, and under it where it is burning (orange), detonating (white) or burnt (dark red). The blast's own drawing, and what it breaks, come in later stages. When it is over, the methane it didn't burn goes back to the air, and the mine can be lit again.
 
-Keyboard: 1 to 5 pick the area, X = x-ray, R = reset the mine and the view (the home button and a double click reset only the view), S = slow-mo, T = demo tour.
+Keyboard: 1 to 6 pick the area, X = x-ray, R = reset the mine and the view (the home button and a double click reset only the view), S = slow-mo, T = demo tour.
 
 ## The numbers
 
@@ -146,6 +149,8 @@ They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-H
   - The collars are open ends. Out, the gas expands to the atmosphere's pressure or chokes at Mach 1. In, outside air falls from the atmosphere's total pressure and temperature to the pressure where it meets the gas inside: the one at which the inside gas, along its outgoing characteristic, moves at the speed the outside air has gained. It chokes at Mach 1. A still column of hot gas 100 Pa under the atmosphere at an open collar stays within 100 Pa and under 0.4 m/s for 2 s (tested).
   - The upcast collar is shut by explosion doors that lift at 5 kPa (ours).
   - A closed stopping is a wall on each side: `stopDp(n)` gives the pressure across it and `openStopping(n)` takes it out. `B.onSub` is called after every substep for the destruction stage to decide; until then the page blows a stopping there at its 52 kPa.
+  - A seal (the old workings', below) is a closed side port: a wall on the sealed side, while the junction's gas runs past it as if it weren't there. `sealDp(id)` gives the pressure across it, `openSeal(id)` makes it the open port. The page opens it through `B.onSub` the moment the pressure reaches its rating.
+  - **A bug, fixed in Task 4b.** Each cell's list of neighbours (what the flame, the DDT brush and the detonation trigger look at) was kept in typed arrays sized at two entries a face, but a side port needs four. The last 12 entries were dropped without a sound: the last 12 m of cut-through 5, beside r5, had no neighbours, so the flame could never light them (they burnt only through the afterburn). Sized from the lists now, and tested. **This moved the mine's numbers below** (the page cases, the full dust run and the spread); the test tubes and the Lake Lynn runs have no tees and are unchanged.
 - **Losses:**
   - Wall friction uses the ventilation's own Atkinson factors: shear = k u|u|.
   - Obstacle drag is 0.5 ρ u|u| Cd on the blocked area (Cd 1, ours).
@@ -192,7 +197,7 @@ They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-H
 | A long pipe of 9.5 %, directly initiated (as the test tube's methane-oxygen charge) | CJ 1,750 to 1,900 m/s (theory); measured 1,512 to 1,863 m/s and 1.2 to 1.7 MPa ([Zipf et al. 2011](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/madea.pdf)) | CJ 1,816 m/s; the solver's 1,788 m/s (1,811 without wall losses); 1.90 to 2.02 MPa, median 1.96, against a window of 1.0 to 2.1 MPa at the canonical CFL. Over CJ's 1.71 MPa because a 2 m cell catches some of the von Neumann spike, the shock's peak before the gas reacts; at CFL 0.6 it is 1.66 to 1.88 MPa |
 | That detonation reflecting off a closed end | Zipf et al.: about 2.54 × CJ, 4.4 MPa | 4.45 MPa, 2.24 × incident |
 | A shock in air reflecting off a closed end | over 3 × incident; ideal theory | 194 to 659 kPa, 3.40 × (theory 667 kPa) |
-| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading, return and cut-through cell; up the shafts on the dust carried in, to 131 and 125 m below the collars; burnt gas at about 890 and 950 K out of the collars; roadways median 667 kPa, peak 2.30 MPa (at the junction of the intake and cut-through 1, where three flames meet: below); pit bottom 1.54 MPa; the shafts up to 1.48 and 0.90 MPa; no DDT |
+| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading, return and cut-through cell; up the shafts on the dust carried in, to 107 and 95 m below the collars; burnt gas at about 900 and 950 K out of the collars; roadways median 647 kPa, peak 2.25 MPa (in cut-through 1 beside its junction with the intake, where three flames meet: below); pit bottom 1.25 MPa; the shafts up to 1.17 and 0.94 MPa; no DDT (before the neighbour fix: median 667 kPa, peak 2.30 MPa, pit bottom 1.54 MPa, shafts 1.48 and 0.90 MPa) |
 | 80 % stone dust everywhere | the dust flame stops: within the methane's own flame plus 30 m | 51 m (the methane alone 45 m); never reaches pit bottom |
 | A closed box while it burns | mass, momentum, energy to round-off; nothing clipped | about 10⁻¹⁵; clipped 10⁻³¹ of the heat |
 | One clock | the same numbers whatever the frames | identical, step for step, at 60 and 144 Hz, uneven frames, slow motion and a work cap |
@@ -245,25 +250,61 @@ Part of that is physics: a bigger section has a bigger hydraulic diameter, so a 
 | D-drift gas only, 30 m | 94 kPa | 90; 93 kPa | 114 kPa |
 | Blockage 0.3: DDT | 57 m (14 diameters) | 57; 59 m | 32 m (8 diameters) |
 | Clear roadway | no DDT | no DDT | no DDT |
-| Full dust: roadways median, peak | 667 kPa, 2.30 MPa | 854 kPa, 2.47 MPa (0.45) | 372 kPa, 0.80 MPa |
-| Full dust: shafts peak; flame below the collars | 1.48 and 0.90 MPa; 131 and 125 m | 0.90 and 0.92 MPa; 85 and 59 m (0.45) | 0.90 and 1.20 MPa; 125 and 115 m |
-| Page, brattice down, full dust: roadways peak; pit bottom; its dynamic pressure | 1.71 MPa; 1.64 MPa; 2.36 MPa | | 0.88 MPa; 0.61 MPa; 0.68 MPa |
-| Page, fan off an hour, full dust: the same | 2.98 MPa; 1.31 MPa; 1.84 MPa | | 0.59 MPa; 0.59 MPa; 0.27 MPa |
+| Full dust: roadways median, peak | 647 kPa, 2.25 MPa | 921 kPa, 2.24 MPa (0.45) | 417 kPa, 0.86 MPa |
+| Full dust: shafts peak; flame below the collars | 1.17 and 0.94 MPa; 107 and 95 m | 1.07 and 0.86 MPa; 103 and 73 m (0.45) | 0.87 and 0.93 MPa; 97 and 113 m |
+| Page, brattice down, full dust: roadways peak; pit bottom; its dynamic pressure | 2.39 MPa; 1.28 MPa; 1.72 MPa | | 0.69 MPa; 0.39 MPa; 0.27 MPa |
+| Page, fan off an hour, full dust: the same | 2.52 MPa; 1.35 MPa; 1.82 MPa | | 1.03 MPa; 0.45 MPa; 0.35 MPa |
 | The pipe's detonation | 1.90 to 2.02 MPa | 1.64 to 1.80; 1.66 to 1.88 MPa | not run |
 
 The frame no longer moves anything (one clock, above). The step and the grid do:
 - CFL 0.45 makes the full-dust roadways' median about 1.3 times as high, and moves C-349 anywhere over 358 to 981 kPa (above);
 - on a 1 m grid, DDT at blockage 0.3 comes nearly twice as early, and the full-dust and page cases' roadway medians run at 0.4 to 0.6 of the canonical, their peaks at 0.2 to 0.5.
 
-So the solver is not converged in the grid or the step, and its numbers are those of this grid and step, fitted there. **What happens at pit bottom and at the junctions is the least converged of all:** pit bottom's peak is 1.3 to 1.6 MPa on the 2 m grid and 0.55 to 0.61 MPa on the 1 m; its dynamic pressure 1.8 to 2.4 MPa against 0.27 to 0.68 MPa.
+So the solver is not converged in the grid or the step, and its numbers are those of this grid and step, fitted there. **What happens at pit bottom and at the junctions is the least converged of all:** pit bottom's peak is 1.25 to 1.35 MPa on the 2 m grid and 0.39 to 0.46 MPa on the 1 m; its dynamic pressure 1.6 to 1.8 MPa against 0.27 to 0.50 MPa. (All with the neighbour fix; the table's mine rows moved with it.)
 
-What the page's own sabotage gives (brattice down 20 minutes, lit at the face):
-- With full dust: no DDT (only 11 m of detonable gas). The roadways reach a median of 648 kPa and up to 1.71 MPa, in cut-through 1 beside its junction with the intake (x 76 m). There the return's faster flame, coming through the cut-through, meets the intake's coming the other way, and the junction takes the cut-through's flow as a jet into a chamber, near its stagnation pressure. Pit bottom reaches 1.64 MPa. The flame climbs the shafts on the dust swept in from the roadways to 67 and 117 m below the collars, at up to 1.44 and 1.02 MPa, and burnt gas at about 910 and 940 K vents out of the collars.
-- With the stone dust at 85 %: a methane flash, 26 of the mine's 1,105 cells burnt, up to 225 kPa near the face.
-- With the fan off an hour, the drainage off and full dust: still no DDT. The roadways reach a median of 941 kPa and up to 2.98 MPa, in the intake at x 81 m, just past the same junction; pit bottom 1.31 MPa; the shafts up to 1.12 MPa.
-- On a 1 m grid, these cases peak at about 0.6 to 1.0 MPa, at or near that junction, with pit bottom 0.59 to 0.61 MPa (the spread, above). The flames' meeting is real; how hard it hits is not converged.
+What the page's own sabotage gives (brattice down 20 minutes, lit at the face; the old workings behind the default 120 psi seal, which holds in all of these). These figures moved with the neighbour fix (above); the old ones are in brackets:
+- With full dust: no DDT (only 11 m of detonable gas). The roadways reach a median of 614 kPa (648) and up to 2.39 MPa (1.71), in cut-through 1 beside its junction with the intake (x 76 m). There the return's faster flame, coming through the cut-through, meets the intake's coming the other way, and the junction takes the cut-through's flow as a jet into a chamber, near its stagnation pressure. Pit bottom reaches 1.28 MPa (1.64). The flame climbs the shafts on the dust swept in from the roadways to 91 and 109 m below the collars, at up to 1.18 and 1.02 MPa, and burnt gas at about 900 and 940 K vents out of the collars.
+- With the stone dust at 85 %: a methane flash, 26 of the mine's 1,105 cells burnt, up to 225 kPa near the face (unchanged).
+- With the fan off an hour, the drainage off and full dust: still no DDT. The roadways reach a median of 772 kPa (941) and up to 2.52 MPa (2.98), at the same junction; pit bottom 1.35 MPa (1.31); the shafts up to 1.14 MPa.
+- On a 1 m grid, these cases peak at about 0.7 to 1.0 MPa along the intake (x 153 m), with pit bottom 0.39 to 0.45 MPa (the spread, above). The flames' meeting is real; how hard it hits is not converged.
 
-No case the page can reach detonates.
+Nothing in the working mine detonates in any case the page can reach. The one detonation the page can give is in the old workings, with their seal sabotaged (next).
+
+**The old workings and their seal** (`test/sealed.test.mjs`). The honest route to a detonation: a sealed area holding an explosive atmosphere.
+- **Where (ours):** two old entries off the inbye end of the return at r5, 160 m each, joined by a 24 m cross-cut at the far end. That is 344 m of 17.6 m² roadway, 172 blast cells of 2 m. The first entry is the side port at r5; the return and the last cut-through run straight through there. The ventilation leaves the old workings out: no air through them, and none of its gas gets in (tested).
+- **Roof falls (ours):** 2 m of rubble every 12 m, alternately taking 30 % and 60 % of the section, in the 0.3 to 0.6 range we were given; not from a survey of old workings.
+- **The atmosphere (ours):** 9.5 % methane, the same all through. "Most sealed areas will eventually enter this explosive range at some point in time after sealing", for a day or two in some mines and weeks to months in others; NIOSH's seal design criteria take a stoichiometric mixture, about 9.5 to 10 %, for a detonation in a sealed area ([Zipf, Sapko and Brune 2007, NIOSH IC 9500](https://www.cdc.gov/niosh/publications/numbered/2007-144.html)). Ours, 9.5 % (the stoichiometric mixture, the most reactive), is a choice of that mixture, not a measured one.
+- **Dust (ours):** the roadways' 0.2 kg/m³ of coal, with no stone dust: old workings aren't stone-dusted once they are sealed off.
+- **The seal:** a cast concrete plug across the mouth of the first entry.
+  - Until it fails it changes nothing: the mine runs bit-identically to one without the old workings (tested, stoppings included).
+  - The pressure across it is the junction's static pressure (the higher of the two main-line cells beside the port) against the old entry's first cell. At r5 that rises over about half a second, not as a sharp shock, so a seal set a few metres back would see about the same; the dynamic part there is under 3 kPa.
+  - It fails all at once when that reaches its rating (ours: a real seal may crack, leak or go in pieces).
+- **Its rating.** By default 120 psi (827 kPa): 30 CFR 75.335(a)(2), for a sealed area that is not monitored and kept inert, which an explosive atmosphere behind it means. (The rule asks for more than 120 psi where the sealed area is likely to hold a homogeneous 4.5 to 17 % mixture, or a detonation is likely, 75.335(a)(3); ours is the 120 psi minimum.) With the switch, 50 psi (345 kPa): 75.335(a)(1)(i) allows that only where the sealed area is monitored and kept inert, and here that has lapsed.
+
+| Case | Most across the seal while it stands: 2 m / 1 m grid | 120 psi (827 kPa), the default | 50 psi (345 kPa), inerting lapsed |
+|---|---|---|---|
+| Brattice down 20 min, full dust | 468 / 341 kPa | holds / holds | fails at 0.75 s / holds (1 % short): **canonical-only** (Ruling 20) |
+| Fan off 1 h, drainage off, full dust | 513 / 412 kPa | holds / holds | fails at 0.70 s / fails at 0.25 s |
+| Brattice down, 85 % stone dust (a methane flash) | 42 kPa (2 m) | holds | holds |
+| Fan off 1 h, 85 % stone dust | 104 kPa (2 m) | holds | holds |
+
+**The default seal holds in every case, on both grids, by 1.6 to 2.4 times.** Only the sabotaged seal breaks, and only behind a full-dust explosion. The fan-off case breaks it on both grids, so it is the one the demo's detonation comes from. Brattice down breaks it on the canonical grid only.
+
+When it breaks, it goes like this (from the tests):
+
+| Run (50 psi, lapsed) | The seal fails | DDT, inside | The detonation | Behind its shock: least, median, most | At the dead end (reflected) | Detonated outside the seal |
+|---|---|---|---|---|---|---|
+| Fan off, 2 m (canonical) | 0.695 s | 0.725 s, 23 m in (the front at 977 m/s, half CJ 927) | 23 m to the dead end, 1,486 m/s | 1.09, 1.41, 2.29 MPa | 2.93 MPa | none |
+| Fan off, 1 m | 0.254 s | 0.269 s, 14 m in | 14 m to the end, 1,598 m/s | 1.19, 1.60, 2.81 MPa | 3.49 MPa | none |
+| Brattice down, 2 m (canonical only) | 0.753 s | 0.781 s, 25 m in | 25 m to the end, 1,486 m/s | 1.11, 1.41, 2.34 MPa | 2.90 MPa | none |
+
+- The r5 corner is already burning when the seal goes, so the flame goes in at once. The gas at the mouth flows in for a few milliseconds and then back out; the flame drives its own precursor up the dead-end entry, at 450 to 1,120 kPa with the gas ahead of it at 250 to 600 m/s. Task 4's DDT criterion, unchanged, then trips: a confined fast flame in compressed detonable gas.
+- **That run-up, 14 to 33 m, comes from the existing DDT criterion, which is not validated for a flame entering through a breach.** It is much shorter than the run-up from rest at blockage 0.3 (57 m) because the flame arrives hot and turbulent into a closed dead end. It happens even with no roof falls at all (33 m).
+- **The shock alone doesn't start it.** Before the flame gets there, the breach shock takes the fresh gas's ignition integral (Seery and Bowman) to 0.003 of what would light it. No direct initiation.
+- **D = 1,486 m/s is at the edge of the 1,450 to 1,950 m/s window.** It is the roof falls and the mixture that set it, not whether it detonates. Heavier falls or leaner gas take it under 1,450: with every fall at 0.6, 1,349 m/s; at 7 % methane, 1,318 m/s; at 6 %, 1,240 m/s. With falls only of 0.3 it is 1,619 m/s, and with none 1,788 m/s.
+- Behind the shock it stays in Ruling 13's window (1.0 to 2.5 MPa, a detonation overdriven by its run-up) on the canonical grid. On the 1 m grid the partial reflections just ahead of the 60 % falls and at the bend reach about 3 MPa (the spread). The dead end reflects it to 2.9 to 3.5 MPa.
+- **The detonation stays in the old workings.** The air and coal dust outside the seal can't detonate, and no cell outside ever does. **A detonation-strength blast wave and a violent dust flame come back out.** Burnt gas at about 2,500 K comes out at r5. On the canonical grid the mine is burning already by then, so this adds little: within 30 m of the seal the peak goes from 475 to 598 kPa (brattice) and 520 to 617 kPa (fan off), and elsewhere the medians move by under 7 %. On the 1 m grid the seal goes much earlier (0.25 s), and the old workings' detonation drives about a third more pressure through the whole mine: 423 to 649 kPa within 30 m, 1.03 to 1.38 MPa at 100 to 250 m.
+- With the old workings full of air instead of methane, the same breach still drives a coal dust flame through them (1.6 MPa at the dead end): there is no stone dust in them.
 
 Tuned (each one's value, and what it was tuned to):
 
@@ -290,6 +331,8 @@ Tuned (each one's value, and what it was tuned to):
 | Junction port | a fifth of the way to stagnation pressure | the one-dimensional reference |
 | Afterburn mixing | 0.2 × (\|u\| + 10 m/s) per cell length | ours, not tuned |
 | Explosion doors | 5 kPa | ours |
+| The old workings: size; roof falls; methane; stone dust | 344 m; 2 m every 12 m at 0.3 and 0.6; 9.5 %; none | ours, not tuned (above) |
+| The seal's rating | 827 kPa (120 psi); 345 kPa (50 psi) with the switch | 30 CFR 75.335(a)(2) and (a)(1)(i), cited |
 
 **Our calls.**
 - No gravity or buoyancy.
@@ -297,16 +340,19 @@ Tuned (each one's value, and what it was tuned to):
 - Ambient everywhere: 101.3 kPa and 293 K.
 - T is worked out from air's gas constant.
 - The dust has no inertia.
-- Stoppings are walls until they fail.
+- Stoppings and the seal are walls until they fail, and fail all at once.
+- The seal's load is the static pressure difference across it.
 - The rock dust's sink is charged against the coal's heat, never the methane's.
 
 **Speed.**
-- In Node, a full-dust blast runs to its end (14.0 s of blast time) in about 4.8 s: 11,431 steps over 655 blast cells, about 0.65 µs a cell a step.
+- In Node, a full-dust blast runs to its end (14.0 s of blast time) in about 6 s: 11,381 steps over 827 blast cells (655 in the working mine, 172 in the old workings), about 0.65 µs a cell a step. The old workings add 26 % to every step, held seal or not.
 - On the page the blast gets at most 8 ms of wall-clock time a frame; past that the frame's leftover time is dropped and the blast falls behind the clock, taking the same steps. The solver allocates nothing per step. About 1.5 s after load, while the page is idle, a throwaway blast runs the first 0.6 s of a full-dust explosion in small pieces, so the JavaScript engine has compiled the solver before anyone lights the mine.
 - Measured in headless desktop Chrome with swiftshader over the first 1.5 s of a full-dust blast (90 frames):
   - at 1280 px: page JS 11.8 ms median, 15.7 ms at the 90th percentile, 52 ms at worst; the blast's share 8.3, 9.1 and 14.5 ms; 0.3 s behind after 1.5 s (was 11.6, 24.2 and 82 ms, the blast 7.5, 18.8 and 38, with a cap of 12,000 cell updates a frame);
   - at 390 px: 10.2 ms median, 14.2 ms at the 90th percentile, 33 ms at worst; the blast 6.7, 8.5 and 10.9 ms; 0.15 s behind (was 11.8, 21.1 and 66 ms, the blast 6.9, 16.2 and 31);
   - the worst frames are the rest of the page's work (the blast's own worst is under 15 ms); the blast running behind is the price, about a fifth of the clock while the flame spreads.
+  - With the old workings in (Task 4b), the same run: at 1280 px page JS 13.0 ms median, 17.0 ms p90, 42 ms at worst, the blast 8.5, 10.4 and 25 ms, 0.43 s behind after 1.5 s (just before: 12.2, 16.6 and 49 ms, the blast 8.4, 10.4 and 16 ms, 0.39 s behind); at 390 px 12.7, 16.2 and 39 ms, the blast 8.3, 9.8 and 12 ms, 0.34 s behind (before: 11.3, 13.9 and 32 ms, the blast 7.6, 9.1 and 12 ms, 0.16 s behind). The 8 ms budget holds the blast's share where it was; the extra cells show as the blast falling further behind the clock.
+  - Through the seal's failure and the detonation (fan off, 50 psi lapsed, the old workings' camera, 150 frames): page JS 14.5 to 14.8 ms median, 20.5 to 21.0 ms p90, the blast 8.5 ms median, and 0.9 s behind after 1.6 s of blast. The frame the seal fails in also rebuilds the dressing's chunks without it.
 
 **Not checked.**
 - Grid convergence: the 1 m runs above move several answers a long way; the 2 m grid is what is tuned.
@@ -314,12 +360,13 @@ Tuned (each one's value, and what it was tuned to):
 - The afterburn and dust lifting against measurements.
 - A real phone's frame time.
 - Methane layering at the roof.
+- The seal against a real seal's loading and failure; the old workings' DDT run-up against any test of a flame entering through a breach; sealed-area atmospheres that are not the same all through.
 
 ## The model
 
-`src/vent.js`, `src/shift.js` and `src/blast.js` are above. `src/models.js` holds the working mine: every named item (the machines, the feeder, the skips and cage, Gertie) with its mass, its frontal blocked area and the cells it stands in, which it writes into the layout's blockage table as it moves; the breakable things (stoppings, belt bays, roller sets, lights, cables, vent tubing, mesh panels, roof supports), each with its place; the duty cycle; and the meshes. `src/gertie.js` is Gertie, the same model as in the earlier figures.
+`src/vent.js`, `src/shift.js` and `src/blast.js` are above. `src/models.js` holds the working mine: every named item (the machines, the feeder, the skips and cage, Gertie) with its mass, its frontal blocked area and the cells it stands in, which it writes into the layout's blockage table as it moves; the breakable things (stoppings, the seal, belt bays, roller sets, lights, cables, vent tubing, mesh panels, roof supports), each with its place; the duty cycle; and the meshes. `src/gertie.js` is Gertie, the same model as in the earlier figures.
 
-`src/layout.js` lays the mine out as a network for the gas dynamics: nodes (collars, junctions, the face), segments (two shafts, the intake in five lengths plus the heading, the return in five lengths, five cut-throughs) and cells (1 m in the roadways, 2 m in the shafts). Each cell has its gross area A0 (17.6 m² in a roadway, 28.3 m² in a shaft) and a blockage share for whatever stands in it. Every cell belongs to one of the five areas.
+`src/layout.js` lays the mine out as a network for the gas dynamics: nodes (collars, junctions, the face), segments (two shafts, the intake in five lengths plus the heading, the return in five lengths, five cut-throughs, and the old workings' two entries and cross-cut) and cells (1 m in the roadways, 2 m in the shafts). Each cell has its gross area A0 (17.6 m² in a roadway, 28.3 m² in a shaft) and a blockage share for whatever stands in it, on top of the old workings' roof falls. Every cell belongs to one of the six areas. `L.seals` holds the seal (its place and rating); `makeLayout({ sealed: false })` leaves the old workings out.
 
 ## How it's built
 

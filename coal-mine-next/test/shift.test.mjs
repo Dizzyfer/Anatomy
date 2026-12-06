@@ -18,7 +18,7 @@ const count = (evs, k) => evs.filter((e) => e.kind === k).length;
 const pct = (v) => (100 * v).toFixed(2) + " %";
 
 test("defaultSwitches", () => {
-  assert.deepEqual(M.defaultSwitches(), { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false });
+  assert.deepEqual(M.defaultSwitches(), { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false, seal50: false });
 });
 
 test("a safe mine stays safe: 6 sim hours at x100, no ignition, no trip, under 1 % at the face, gas balanced within 0.1 %", () => {

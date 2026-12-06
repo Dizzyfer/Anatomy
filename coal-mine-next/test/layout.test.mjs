@@ -41,8 +41,9 @@ test("cut-throughs join the intake and return every 60 to 100 m", () => {
   for (const s of L.segs.filter((s) => s.kind === "cut")) assert.deepEqual([L.nodes[s.a].name[0], L.nodes[s.b].name[0]], ["i", "r"]);
 });
 
-test("every cell is in exactly one area, and the areas are the five cameras", () => {
-  assert.deepEqual(Object.keys(L.areas).sort(), ["face", "haulage", "pitbottom", "shaft", "surface"]);
+test("every cell is in exactly one area, and the areas are the six cameras (the tour visits the first five)", () => {
+  assert.deepEqual(Object.keys(L.areas).sort(), ["face", "haulage", "pitbottom", "sealed", "shaft", "surface"]);
+  assert.deepEqual(L.order, ["surface", "shaft", "pitbottom", "haulage", "face"]);
   const seen = new Array(L.cells.length).fill(0);
   for (const [name, a] of Object.entries(L.areas)) {
     assert.ok(a.cells.length > 0, name + " has cells");
@@ -79,11 +80,34 @@ test("named points, all inside the mine where they should be", () => {
   assert.equal(L.cells[at("collarW", -1)].area, "surface");
 });
 
-test("blockage starts clear, takes a share of A0 and is held below 1", () => {
-  assert.ok(L.cells.every((c, i) => L.blockage(i) === 0));
+test("blockage starts clear (but for the old workings' roof falls), takes a share of A0 and is held below 1", () => {
+  assert.ok(L.cells.every((c, i) => L.blockage(i) === (c.area === "sealed" ? L.fallBase[i] : 0)));
   L.setBlock(10, 0.4); assert.equal(L.blockage(10), 0.4);
   L.setBlock(11, 1.5); assert.ok(L.blockage(11) < 1);
   L.setBlock(12, -1); assert.equal(L.blockage(12), 0);
   for (const bad of [NaN, Infinity, -Infinity, undefined, "x"]) { L.setBlock(13, bad); assert.equal(L.blockage(13), 0, "setBlock(" + String(bad) + ")"); }
   L.clearBlock(); assert.equal(L.blockage(10), 0);
+  assert.ok(L.cells.every((c, i) => L.blockage(i) === L.fallBase[i]), "clearBlock goes back to the roof falls");
+});
+
+test("the old workings: a U of old entries off the inbye end of the return, 300-500 m, behind one seal at r5", () => {
+  const old = L.segs.filter((s) => s.kind === "sealed"), len = old.reduce((t, s) => t + s.len, 0);
+  assert.deepEqual(old.map((s) => s.name), ["oldA", "oldX", "oldB"]);
+  assert.ok(len >= 300 && len <= 500, "length " + len);
+  // every one a whole number of 2 m blast cells, so none sets a shorter time step
+  for (const s of old) { assert.equal(s.len % 2, 0, s.name + " " + s.len); assert.ok(s.sealed); assert.ok(s.cells.every((i) => L.cells[i].area === "sealed")); }
+  // they come after every other segment and cell (the rest of the mine keeps its numbering)
+  assert.ok(old.every((s) => s.id >= L.segs.length - 3) && old[0].cell0 === 1105);
+  // one seal, at r5, across the mouth of entry A, which is the side port there (the return and cut 5 run straight through)
+  assert.equal(L.seals.length, 1);
+  const sl = L.seals[0], r5 = L.nodes[sl.node];
+  assert.equal(r5.name, "r5"); assert.equal(sl.rating, 827); assert.equal(L.segs[sl.seg].name, "oldA"); assert.ok(L.segs[sl.seg].port);
+  assert.deepEqual(r5.segs.map((i) => L.segs[i].name), ["return5", "cut5", "oldA"]);
+  // roof falls: in the old workings only, 0.3 to 0.6 of the section, 2 m long every 12 m
+  const falls = L.cells.map((c, i) => i).filter((i) => L.fallBase[i] > 0);
+  assert.ok(falls.length >= 40 && falls.every((i) => L.cells[i].area === "sealed" && L.fallBase[i] >= 0.3 && L.fallBase[i] <= 0.6), falls.length + " fall cells");
+  // and without them the rest of the mine is the same, cell for cell
+  const L0 = makeLayout({ sealed: false });
+  assert.equal(L0.cells.length, 1105); assert.equal(L0.seals.length, 0); assert.ok(!L0.areas.sealed);
+  L0.cells.forEach((c, i) => assert.deepEqual(c, L.cells[i]));
 });

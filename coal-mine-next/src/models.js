@@ -66,7 +66,7 @@ function makeParts(L) {
   function refresh(i) {
     const set = cellUsers.get(i); let a = 0;
     if (set) for (const it of set) a += it.blockA;
-    L.setBlock(i, a / L.cells[i].A0);
+    L.setBlock(i, (L.fallBase ? L.fallBase[i] : 0) + a / L.cells[i].A0); // on top of the old workings' roof falls, if any
   }
   // the cells an item stands in: sample along its length (roadway items) or its height (shaft items)
   // (a cell counts when its centre lies within the item's hull along its length, from the back end up to but not including
@@ -173,6 +173,11 @@ function makeParts(L) {
   for (let x = 1.2; x < 40; x += 2) if (!(x > 23 && x < 33)) brk("support", [x, 0, F + 1.6], [0.2, D.roadW, D.roadH]);
   // stoppings: block walls closing the first four cut-throughs, halfway between intake and return, each with a man door
   D.cuts.slice(0, 4).forEach((x, k) => brk("stopping", [x, (D.yIntake + D.yReturn) / 2, F + D.roadH / 2], [D.roadW, 0.45, D.roadH], { kPa: 52, n: k + 1 }));
+  // the seal across the mouth of the old workings: a solid concrete plug with a sampling pipe and a water trap through it.
+  // kPa: its rating, 120 psi (827 kPa) for a sealed area not monitored and kept inert (30 CFR 75.335(a)(2)); lapsedKPa:
+  // the 50 psi (345 kPa) seal allowed only where the area is monitored and kept inert (75.335(a)(1)(i)), used when that has
+  // lapsed (the sabotage switch). It is a face, not a blockage: the solver holds it as a wall until it fails.
+  for (const sl of L.seals || []) { const b = brk("seal", [sl.pos[0] + 0.8, sl.pos[1], F + D.roadH / 2], [1.2, D.roadW, D.roadH], { kPa: sl.rating, lapsedKPa: 345, sealId: sl.id }); b.area = "sealed"; b.chunk = "dsealed:seal"; }
 
   // fixtures: fixed things that are not parts or breakables, named so the views can be checked and labelled
   const fixtures = [];
@@ -679,6 +684,17 @@ function mineDressing(K, L, P) {
       const x = b.pos[0], o = [], c = "#5d6d78";
       for (const s of [-1, 1]) o.push(box(x - 0.09, x + 0.09, s * HW - (s > 0 ? 0.2 : 0), s * HW + (s > 0 ? 0 : 0.2), F, TOP - 0.05, c, { mat: "paint", bevel: 0 }));
       o.push(box(x - 0.1, x + 0.1, -HW, HW, TOP - 0.26, TOP - 0.04, c, { mat: "paint", bevel: 0 }));
+      return o;
+    },
+    seal(b) { // a cast concrete plug across the old entry, with a sampling pipe and a water trap through it, valves on this side
+      const [x, y] = b.pos, o = [], t = b.size[0] / 2, c = "#9c968a";
+      o.push(box(x - t, x + t, y - HW, y + HW, F, TOP, c, { mat: "concrete", bevel: 0.04, cap: "#87827a" }));
+      // the form's tie lines on the face
+      for (let z = F + 0.6; z < TOP; z += 0.8) o.push(box(x - t - 0.02, x - t, y - HW + 0.1, y + HW - 0.1, z - 0.02, z + 0.02, "#7d786f", B0));
+      o.push(prism(circle(y - 1.6, F + 0.35, 0.09, 10), "x", x - t - 0.5, x + t + 0.1, "#5b6166", ST)); // the water trap, low down
+      o.push(prism(circle(y + 1.4, TOP - 0.6, 0.05, 8), "x", x - t - 0.45, x + t + 0.1, "#5b6166", ST)); // the sampling pipe, high up
+      o.push(box(x - t - 0.5, x - t - 0.36, y + 1.32, y + 1.48, TOP - 0.72, TOP - 0.48, "#c33a24", { mat: "paint", bevel: 0 }));
+      o.push(box(x - t - 0.56, x - t - 0.4, y - 1.7, y - 1.5, F + 0.24, F + 0.46, "#c33a24", { mat: "paint", bevel: 0 }));
       return o;
     },
     stopping(b) { // a dry-stacked block wall across the cut-through, with a steel man door and its frame

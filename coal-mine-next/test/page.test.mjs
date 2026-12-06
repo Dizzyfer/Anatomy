@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG, KIT } from "./build-pages.mjs";
 
-const AREAS = ["surface", "shaft", "pitbottom", "haulage", "face"];
+const AREAS = ["surface", "shaft", "pitbottom", "haulage", "face", "sealed"], TOUR_AREAS = AREAS.slice(0, 5); // the tour visits the first five
 const scriptOf = (html) => {
   const a = html.indexOf('<script type="module">'), b = html.lastIndexOf("</script>");
   assert.ok(a > 0 && b > a, "page has a module script");
@@ -128,7 +128,7 @@ test("the tour visits the areas on its own, and pressing an area button stops it
   const { page, errors } = await open("index.html");
   await page.evaluate(() => { window.__mk2skip = true; }); // the tour's clock and the camera run, the drawing is skipped
   const seen = await page.evaluate(async () => { const out = new Set(); for (let i = 0; i < 40; i++) { await window.__frames(30, 1000 / 30); out.add(window.__fig.S.area); } return [...out]; });
-  assert.deepEqual(seen.sort(), [...AREAS].sort(), "40 s of tour shows every area");
+  assert.deepEqual(seen.sort(), [...TOUR_AREAS].sort(), "40 s of tour shows every area on the tour");
   await page.click('[data-area="haulage"]');
   await page.evaluate(() => window.__frames(5));
   assert.equal(await page.getAttribute("#tour", "aria-pressed"), "false");
@@ -241,11 +241,12 @@ test("the switches panel: every switch, the time and Light it stop the tour and 
   const api = await page.evaluate(() => ["setSw", "ff", "lightIt"].every((k) => typeof window.__fig[k] === "function") && !!window.__fig.SW && !!window.__fig.V && !!window.__fig.shift);
   assert.ok(api, "__fig has SW, V, shift, setSw, ff");
   const sw0 = await page.evaluate(() => Object.assign({}, window.__fig.SW));
-  assert.deepEqual(sw0, { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false });
+  assert.deepEqual(sw0, { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false, seal50: false });
   const CASES = [
     ['[data-sw="fan"]', "fan", 0], ['[data-sw="brattice"]', "brattice", false], ['[data-sw="drainage"]', "drainage", false],
     ['[data-sw="monitor"][data-v="covered"]', "monitor", "covered"], ['[data-sw="monitor"][data-v="bypassed"]', "monitor", "bypassed"], ['[data-sw="monitor"][data-v="ok"]', "monitor", "ok"],
     ['[data-sw="explosive"][data-v="quarry"]', "explosive", "quarry"], ['[data-sw="pocket"]', "pocket", true], ['[data-sw="sandstone"]', "sandstone", true], ['[data-sw="enclosure"]', "enclosure", true],
+    ['[data-sw="seal50"]', "seal50", true],
   ];
   for (const [sel, k, v] of CASES) {
     await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
@@ -273,7 +274,7 @@ test("the switches panel: every switch, the time and Light it stop the tour and 
     assert.equal(await page.evaluate(() => window.__fig.S.speed), n);
   }
   // Reset puts every switch back (and stops the tour)
-  await page.evaluate(async () => { window.__fig.setSw("brattice", false); window.__fig.setSw("monitor", "bypassed"); window.__fig.tour(true); await window.__frames(2); });
+  await page.evaluate(async () => { window.__fig.setSw("brattice", false); window.__fig.setSw("monitor", "bypassed"); window.__fig.setSw("seal50", true); window.__fig.tour(true); await window.__frames(2); });
   await page.click("#reset");
   assert.equal(await page.evaluate(() => window.__fig.S.touring), false, "Reset stops the tour");
   assert.deepEqual(await page.evaluate(() => Object.assign({}, window.__fig.SW)), sw0, "Reset: the switches back to their defaults");
@@ -382,6 +383,44 @@ test("the blast on the page: one ignition starts it, the shift stands while it r
   assert.equal(r.mid.again, "burning");
   assert.ok(!r.end.active && r.end.lit === null && r.end.stage === "out", JSON.stringify(r.end));
   assert.ok(r.end.ch4 < 0.01, "the methane burnt at the face: " + r.end.ch4);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the seal on the page: 50 psi with its inerting lapsed, fan off an hour, full dust: it fails, says so, the old workings detonate; Reset restores it; the frame cost through the breach", async () => {
+  const { page, errors } = await open("index.html", { width: 1280, height: 900 });
+  const r = await page.evaluate(async () => {
+    const F = window.__fig, seal = F.parts.breakables.find((b) => b.kind === "seal"); F.tour(false); F.set({ area: "sealed", snap: true });
+    const before = document.querySelector("#seal-out").textContent;
+    F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600);
+    await window.__frames(1); // (the readouts refresh on a frame)
+    const lapsed = document.querySelector("#seal-out").textContent;
+    F.lightIt();
+    const said = new Set(), js = [], bl = [];
+    let failedAt = -1;
+    for (let i = 0; i < 150 && F.B.active; i++) {
+      F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs);
+      said.add(document.querySelector("#shot").textContent);
+      if (failedAt < 0 && F.B.sealOpen[0]) failedAt = i;
+    }
+    const s = (a) => a.slice().sort((x, y) => x - y), n = js.length;
+    const mid = { t: F.B.t, lag: F.B.lagged, open: F.B.sealOpen[0], broken: seal.broken, readout: document.querySelector("#seal-out").textContent, ddt: F.B.ddt && F.layout.cells[F.B.ddt.cell].area, svg: document.querySelector('[data-part="scene"]').innerHTML.indexOf("seal failed") >= 0 };
+    F.blastFF(90);
+    const end = { active: F.B.active, open: F.B.sealOpen[0], readout: document.querySelector("#seal-out").textContent, detOutside: F.layout.cells.some((c, i) => F.B.tDet[i] < Infinity && c.area !== "sealed") };
+    document.querySelector("#reset").click();
+    await window.__frames(2);
+    const reset = { open: F.B.sealOpen[0], broken: seal.broken, seal50: F.SW.seal50, readout: document.querySelector("#seal-out").textContent };
+    return { before, lapsed, said: [...said], failedAt, mid, end, reset, cost: { med: s(js)[n >> 1], p90: s(js)[Math.floor(n * 0.9)], max: s(js)[n - 1], bmed: s(bl)[n >> 1], bp90: s(bl)[Math.floor(n * 0.9)], n } };
+  });
+  assert.match(r.before, /Intact/); assert.match(r.before, /rated 827 kPa \(120 psi\)/);
+  assert.match(r.lapsed, /rated 345 kPa \(50 psi\)/); assert.match(r.lapsed, /not kept inert/);
+  assert.ok(r.mid.open && r.mid.broken && r.mid.ddt === "sealed" && r.mid.svg, JSON.stringify(r.mid));
+  assert.match(r.mid.readout, /Failed at \d+ kPa across it/);
+  assert.ok(r.said.some((t) => /seal on the old workings has failed/.test(t)), "the story line says the seal failed");
+  assert.ok(r.said.some((t) => /Detonation in the old workings/.test(t) && /come back out/.test(t)), "and that the old workings detonated");
+  assert.ok(!r.end.active && r.end.open && !r.end.detOutside, JSON.stringify(r.end));
+  assert.ok(!r.reset.open && !r.reset.broken && r.reset.seal50 === false && /Intact/.test(r.reset.readout), JSON.stringify(r.reset));
+  console.log("# the seal on the page: failed on frame " + r.failedAt + ", blast clock " + r.mid.t.toFixed(2) + " s after " + r.cost.n + " frames (behind by " + r.mid.lag.toFixed(2) + " s); page JS " + r.cost.med.toFixed(1) + " ms median / " + r.cost.p90.toFixed(1) + " p90 / " + r.cost.max.toFixed(1) + " max, the blast " + r.cost.bmed.toFixed(1) + " / " + r.cost.bp90.toFixed(1) + " ms (1280 px, old workings camera)");
   assert.deepEqual(errors, []);
   await page.close();
 });

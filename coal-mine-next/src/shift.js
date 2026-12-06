@@ -26,7 +26,9 @@ const GAS = {
   LEL: 0.044, UEL: 0.17,
 };
 function defaultSwitches() {
-  return { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false };
+  // seal50: the old workings' seal is a 50 psi one whose sealed area is no longer monitored and kept inert (the sabotage);
+  // otherwise it is the 120 psi seal the rule asks for an area that is not kept inert (30 CFR 75.335(a)(1) and (a)(2))
+  return { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false, seal50: false };
 }
 // the stone dust share at a cell: inbye is the face area, outbye everything else (for the explosion stage)
 function dustAt(L, SW, i) { return L.cells[i].area === "face" ? SW.dustIn : SW.dustOut; }
@@ -37,7 +39,7 @@ function makeShift(L, P, A) {
   const hx = (x) => heading.cells[Math.min(heading.n - 1, Math.max(0, Math.floor((x - heading.p0[0]) / heading.dx)))]; // the heading cell at x
   // the ribs give off gas along every roadway (the shafts are lined)
   const ribs = new Float64Array(NC);
-  L.cells.forEach((c, i) => { if (L.segs[c.seg].kind !== "shaft") ribs[i] = G.rib * c.dx; });
+  L.cells.forEach((c, i) => { if (L.segs[c.seg].kind !== "shaft" && !L.segs[c.seg].sealed) ribs[i] = G.rib * c.dx; }); // (not the sealed old workings: the ventilation leaves them out)
   const emit = new Float64Array(NC);
   const FZ = heading.cells.slice(heading.n - VENT.bratticeEnd); // the face zone: the last 4 m, beyond the end of the brattice
   const S = { t: 0, tonnes: 0, tripped: false, warned: false, power: true, lit: null, shotAt: G.shotFirst, shooting: 0, inSkip: [0, 0], reading: 0, cutting: false, lastK: 0, lastHoisted: 0 };

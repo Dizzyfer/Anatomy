@@ -16,7 +16,12 @@ test("Hardy Cross: continuity at every junction and zero pressure round every lo
     const net = new Float64Array(L.nodes.length);
     V.br.forEach((b, j) => { net[b.a] -= V.Q[j]; net[b.b] += V.Q[j]; });
     for (let n = 0; n < net.length; n++) assert.ok(Math.abs(net[n]) < 1e-9, L.nodes[n].name + " imbalance " + net[n]);
-    assert.equal(V.loops.length, V.br.length - (L.nodes.length - 2), "one loop per chord (the face node is off the network)");
+    // one loop per chord: the face node and the sealed old workings' nodes are off the network
+    const onNet = new Set(V.br.flatMap((b) => [b.a, b.b]));
+    assert.equal(onNet.size, L.nodes.length - 1 - L.nodes.filter((n) => n.name.startsWith("old")).length);
+    assert.equal(V.loops.length, V.br.length - (onNet.size - 1), "one loop per chord");
+    // no air through the old workings: they are not in the network at all
+    assert.ok(V.br.every((b) => !b.seg || !b.seg.sealed));
     for (const lp of V.loops) {
       let p = 0;
       for (const [j, s] of lp) { const b = V.br[j], Q = V.Q[j]; p += s * ((b.R + (b.fan ? VENT.fanA : 0)) * Q * Math.abs(Q) - (b.fan ? VENT.fanP0 : 0)); }

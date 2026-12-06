@@ -26,7 +26,7 @@ const VENT = {
 };
 
 function makeVent(L) {
-  const cells = L.cells, segs = L.segs, nodes = L.nodes, NC = cells.length, C = VENT, D = L.dims;
+  const cells = L.cells, segs = L.segs.filter((s) => !s.sealed), nodes = L.nodes, NC = cells.length, C = VENT, D = L.dims;
   const ch4 = new Float64Array(NC), q = new Float64Array(NC), vol = new Float64Array(NC);
   for (let i = 0; i < NC; i++) vol[i] = cells[i].A0 * cells[i].dx; // storage: the gross volume (machines don't change it)
   const per = (s) => (s.kind === "shaft" ? Math.PI * D.shaftD : 2 * (D.roadW + D.roadH));

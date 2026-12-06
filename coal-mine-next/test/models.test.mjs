@@ -7,7 +7,8 @@ import { load } from "./load.mjs";
 const { makeLayout, makeParts, makeAlive, MINE_SPEC, MINE_RUN, mineModels, mineDressing, surfacePlant } = load(["layout.js", "models.js"], ["makeLayout", "makeParts", "makeAlive", "MINE_SPEC", "MINE_RUN", "mineModels", "mineDressing", "surfacePlant"]);
 const fresh = () => { const L = makeLayout(), P = makeParts(L), A = makeAlive(L, P); return { L, P, A }; };
 // blockage the table should hold at cell i: every item standing in it, by its frontal area, over the cell's A0
-const expected = (L, P, i) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i)) a += it.blockA; return a / L.cells[i].A0; };
+// (on top of the old workings' roof falls, which are part of the rock)
+const expected = (L, P, i) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i)) a += it.blockA; return L.fallBase[i] + a / L.cells[i].A0; };
 
 test("every vehicle has a mass, a cell, a world transform and a frontal area under 0.8 A0", () => {
   const { L, P } = fresh();
@@ -58,10 +59,14 @@ test("the belt structure blocks its share too, and applyBlock rebuilds the same 
 });
 
 test("the breakables: every kind, each with a place, a cell or an area, and a chunk", () => {
-  const { P } = fresh();
+  const { L, P } = fresh();
   const kinds = new Set(P.breakables.map((b) => b.kind));
-  for (const k of ["stopping", "beltBay", "rollers", "light", "cable", "ventTube", "mesh", "support"]) assert.ok(kinds.has(k), k);
+  for (const k of ["stopping", "beltBay", "rollers", "light", "cable", "ventTube", "mesh", "support", "seal"]) assert.ok(kinds.has(k), k);
   assert.equal(P.breakables.filter((b) => b.kind === "stopping").length, 4);
+  // the seal: one, at the mouth of the old workings, rated 120 psi (827 kPa), 50 psi (345 kPa) when its inerting has lapsed
+  const seals = P.breakables.filter((b) => b.kind === "seal");
+  assert.equal(seals.length, 1); assert.equal(seals[0].kPa, 827); assert.equal(seals[0].lapsedKPa, 345); assert.equal(seals[0].sealId, L.seals[0].id);
+  assert.equal(L.segs[L.cells[seals[0].cell].seg].name, "oldA");
   for (const b of P.breakables) { assert.ok(b.pos.every(Number.isFinite), b.id); assert.ok(b.area, b.id); assert.ok(b.chunk, b.id); assert.equal(b.broken, false); }
 });
 

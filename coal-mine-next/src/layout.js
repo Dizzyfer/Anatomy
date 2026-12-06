@@ -10,7 +10,14 @@
 // Each segment is cut into cells for the gas dynamics: 1 m in the roadways, 2 m in the shafts. A cell knows its segment,
 // its area (for the camera) and its gross area A0. The blockage table holds how much of A0 a machine, a stopping or the
 // belt structure takes up; the flow area is A0 (1 - blockage).
-function makeLayout() {
+//
+// The old workings (o.sealed === false leaves them out): a worked-out panel beyond the inbye end of the return, sealed off.
+// Two old entries joined at their far end (a U, 344 m of roadway), roof falls along them, and one seal across the mouth of
+// the first entry where it opens off the return at r5. Its segments are kind "sealed"; the mouth segment carries port: true,
+// so at r5 the return and the last cut-through stay the straight-through line and the old entry is the side port. The
+// ventilation leaves them out (no air goes through a sealed area); the explosion sees them behind the seal.
+function makeLayout(o) {
+  o = o || {};
   const F = -200, RH = 3.2, RW = 5.5, ZC = F + RH / 2; // pit bottom floor level, roadway height and width, centreline height
   const SD = 6, SR = SD / 2, SX = -3, SUMP = 15; // shaft diameter, its radius, shaft axis x (the roadways start at its wall), sump depth
   const YI = 0, YR = -30.5; // intake and return centrelines: 25 m pillars between 5.5 m roadways
@@ -51,6 +58,20 @@ function makeLayout() {
   prev = footF; x0 = 0;
   CT.forEach((x, k) => { seg("return" + (k + 1), "return", prev, rN[k], [x0, YR, ZC], [x, YR, ZC], DXR, A0R); prev = rN[k]; x0 = x; });
   CT.forEach((x, k) => seg("cut" + (k + 1), "cut", iN[k], rN[k], [x, YI - RW / 2, ZC], [x, YR + RW / 2, ZC], DXR, A0R));
+  // the old workings: entry A from the seal at r5 inbye along the return's line, a cross-cut at the far end, entry B back
+  // outbye to a dead end beside the seal (every length a whole number of 2 m blast cells, so no short cell sets the step)
+  const OW = { x0: 382, x1: 542, yB: 2 * YR, len: 0 }, seals = [], sealedSegs = [];
+  if (o.sealed !== false) {
+    const pA = node("old1", OW.x1, YR, ZC, "junction"), pB = node("old2", OW.x1, OW.yB, ZC, "junction"), pEnd = node("oldEnd", OW.x0, OW.yB, ZC, "end");
+    const sA = seg("oldA", "sealed", rN[CT.length - 1], pA, [OW.x0, YR, ZC], [OW.x1, YR, ZC], DXR, A0R);
+    const sX = seg("oldX", "sealed", pA, pB, [OW.x1, YR - 3, ZC], [OW.x1, OW.yB + 3.5, ZC], DXR, A0R);
+    const sB = seg("oldB", "sealed", pB, pEnd, [OW.x1, OW.yB, ZC], [OW.x0, OW.yB, ZC], DXR, A0R);
+    for (const id of [sA, sX, sB]) { segs[id].sealed = true; sealedSegs.push(id); OW.len += segs[id].len; }
+    segs[sA].port = true; // the side port at r5 (the return and cut 5 run straight through there)
+    // the seal: across the mouth of entry A, where it opens off the return. Its rating (kPa) is the US rule for a seal whose
+    // sealed atmosphere is not monitored and kept inert: 120 psi, 827 kPa (30 CFR 75.335(a)(2)); README
+    seals.push({ id: "seal1", node: rN[CT.length - 1], seg: sA, face: "a", rating: o.sealKPa || 827, pos: [OW.x0, YR, F + RH / 2] });
+  }
 
   // areas: which camera a cell belongs to
   const AREA = {
@@ -61,10 +82,11 @@ function makeLayout() {
     face: { label: "Face", camera: { target: [381, -6, F + 1], dist: 48, yaw: 128, pitch: 36, phone: 1.25 } },
   };
   const order = ["surface", "shaft", "pitbottom", "haulage", "face"];
-  for (const a of order) { AREA[a].name = a; AREA[a].cells = []; }
+  if (seals.length) AREA.sealed = { label: "Old workings", camera: { target: [OW.x0 + 12, YR - 9, F + 0.5], dist: 46, yaw: 128, pitch: 38, phone: 1.2 } };
+  for (const a of Object.keys(AREA)) { AREA[a].name = a; AREA[a].cells = []; }
   cells.forEach((c, i) => {
     const kind = segs[c.seg].kind;
-    c.area = kind === "shaft" ? (c.z >= -COLLAR ? "surface" : c.z < F + FOOT ? "pitbottom" : "shaft") : c.x < PB ? "pitbottom" : c.x >= FZ ? "face" : "haulage";
+    c.area = kind === "sealed" ? "sealed" : kind === "shaft" ? (c.z >= -COLLAR ? "surface" : c.z < F + FOOT ? "pitbottom" : "shaft") : c.x < PB ? "pitbottom" : c.x >= FZ ? "face" : "haulage";
     AREA[c.area].cells.push(i);
   });
 
@@ -79,10 +101,20 @@ function makeLayout() {
   };
 
   // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
-  const block = new Float64Array(cells.length);
+  // The old workings' roof falls are the floor of it (base): clearBlock goes back to them, not to nought.
+  const block = new Float64Array(cells.length), base = new Float64Array(cells.length);
+  // roof falls in the old workings: rubble a blast cell (2 m) long every FALL.every metres, alternately taking FALL.br[0]
+  // and FALL.br[1] of the section (ours: old workings are left unsupported and the roof comes in, in the 0.3 to 0.6 range
+  // the brief gives; spacing and sizes are not from a survey)
+  const FALL = { every: o.fallEvery || 12, br: o.fallBR || [0.3, 0.6] };
+  for (const id of sealedSegs) {
+    const s = segs[id]; let k = 0;
+    for (let x = FALL.every / 2; x + 2 <= s.len; x += FALL.every, k++) { const c0 = s.cell0 + Math.floor(x / s.dx); for (let j = 0; j < 2; j++) base[c0 + j] = FALL.br[k % FALL.br.length]; }
+  }
+  block.set(base);
   const blockage = (i) => block[i];
   const setBlock = (i, frac) => { block[i] = Number.isFinite(frac) ? Math.min(0.99, Math.max(0, frac)) : 0; };
-  const clearBlock = () => block.fill(0);
+  const clearBlock = () => block.set(base);
 
   // the cell a world point is in, or -1 if it isn't inside a roadway or shaft (with half a metre to spare at the walls)
   function cellAt(x, y, z) {
@@ -105,5 +137,6 @@ function makeLayout() {
   }
 
   const dims = { floor: F, roadH: RH, roadW: RW, zc: ZC, shaftD: SD, shaftR: SR, shaftX: SX, shaftDepth: -F, sump: SUMP, yIntake: YI, yReturn: YR, cuts: CT, faceX: FACE, pbEnd: PB, faceStart: FZ, A0road: A0R, A0shaft: A0S };
-  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, cellAt };
+  if (seals.length) { points.seal = seals[0].pos; dims.old = { x0: OW.x0, x1: OW.x1, yA: YR, yB: OW.yB, len: OW.len, falls: FALL }; }
+  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, cellAt, seals, fallBase: base };
 }
