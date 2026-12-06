@@ -16,7 +16,7 @@ test("a closed box: mass, momentum and energy (heat in the gas plus the fuel's) 
   B.ignite(0);
   const t0 = B.totals();
   runBlast(B, 3, { dt: 0.01, stopKPa: null });
-  const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock - B.bal.clip;
+  const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock + B.bal.char - B.bal.clip;
   const burnt = 1 - t1.chem / t0.chem;
   assert.ok(burnt > 0.5, "it burnt " + (burnt * 100).toFixed(0) + " % of the methane");
   assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
@@ -67,15 +67,15 @@ test("a long pipe of 9.5 %: the CJ speed (theory, 1,750-1,900 m/s), the solver's
   // the incident wave, before anything comes back off the end: its peak along the pipe, and the peak 10 to 30 m short of the end
   let inc = 0; const pInc = new Float64Array(L.cells.length);
   runBlast(B, 0.4, { dt: 0.0005, stopKPa: null, each: (b) => { if (b.tP[end] === Infinity) for (let i = 0; i < end; i++) { const op = b.p[i] - BLAST.p0; if (op > pInc[i]) pInc[i] = op; if (i >= end - 30 && i < end - 10) inc = Math.max(inc, op); } } });
-  // inside the detonation the pressure and the flame arrive together, within a cell's transit (2 m at about 1,750 m/s)
+  // inside the detonation the pressure and the flame arrive together, within two cells' transit (2 m at about 1,500 m/s each)
   const gap = Math.max(...L.cells.map((c, i) => (c.x > 10 && B.tDet[i] < Infinity ? Math.abs(B.tFlame[i] - B.tP[i]) : 0)));
-  assert.ok(gap < 2 / 1500, "pressure and flame " + (gap * 1000).toFixed(2) + " ms apart");
+  assert.ok(gap < (2 * 2) / 1500, "pressure and flame " + (gap * 1000).toFixed(2) + " ms apart (two cells' transit is 2.7 ms)");
   const f = detSpeed(B, L, 40, 280);
   f.p = L.cells.map((c, i) => [c.x, pInc[i]]).filter((a) => a[0] >= 40 && a[0] <= 280).map((a) => a[1]);
   const pm = med(f.p);
   assert.ok(f.D >= 1512 && f.D <= 1863 && f.D >= 0.9 * cj.D, "detonation " + f.D.toFixed(0) + " m/s against CJ " + cj.D.toFixed(0));
-  // CJ is 1.71 MPa over ambient; the 2 m cells catch the start of the von Neumann spike above it, so up to 2.2 MPa here
-  assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.2e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
+  // CJ is 1.71 MPa over ambient (Zipf et al. measured 1.2 to 1.7 MPa)
+  assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.0e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
   // the reflection: theory for a CJ detonation off a rigid wall is about 2.5 x p_CJ; Zipf et al. give about 2.54 x, 4.4 MPa
   const refl = B.pMax[end], k = refl / inc;
   assert.ok(k >= 2.2 && k <= 3.0 && refl > 3.5e6 && refl < 6e6, "reflected " + (refl / 1e6).toFixed(2) + " MPa, " + k.toFixed(2) + " x incident " + (inc / 1e6).toFixed(2));
@@ -103,8 +103,9 @@ const finite = (B) => ["p", "u", "rho", "T", "Y", "dust", "pMax", "qMax"].every(
 test("the mine: stoppings hold as walls until opened, the upcast's doors lift at 5 kPa, and nothing goes NaN", () => {
   const { B } = mineBlast();
   let dpMax = 0, doorsAt = -1;
-  runBlast(B, 1.2, { stopKPa: null, each: (b) => { dpMax = Math.max(dpMax, b.stopDp(2)); if (b.doorsOpen && doorsAt < 0) doorsAt = b.t; } });
+  runBlast(B, 2.5, { stopKPa: null, each: (b) => { dpMax = Math.max(dpMax, b.stopDp(2)); if (b.doorsOpen && doorsAt < 0) doorsAt = b.t; } });
   assert.ok(finite(B), "all finite");
+  assert.equal(B.bal.fixes, 0, "no pressure or density floors used");
   assert.ok(dpMax > 52e3, "stopping 2 sees " + (dpMax / 1e3).toFixed(0) + " kPa across it while it stands");
   assert.ok(!B.stopOpen.some((v) => v), "none opened by themselves");
   assert.ok(B.doorsOpen && doorsAt > 0, "the doors lifted at " + doorsAt.toFixed(2) + " s");
@@ -130,4 +131,50 @@ test("reset() mid-burn gives a clean state, and the blast runs the same again; c
   const F = mineBlast().B; runBlast(F, 0.5);
   assert.ok(B.p.every((v, i) => v === F.p[i]), "the same as a fresh one");
   assert.ok(finite(B));
+  assert.equal(B.bal.fixes + C.bal.fixes, 0, "no pressure or density floors used");
+});
+
+test("an open collar with hot gas still inside it stays quiet (inflow is outside air at the atmosphere's total pressure)", () => {
+  // a still column at 900 K and 100 Pa under ambient beside an open end: what comes in is outside air, and gently
+  const L = tube(40, { endA: "end", endB: "collar" });
+  const B = makeBlast(L, { inert: true });
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+  L.cells.forEach((c, i) => B.setCell(i, { p: BLAST.p0 - 100, T: 900 }));
+  let pm = 0, um = 0;
+  for (let k = 0; k < 200; k++) { B.step(0.005, Infinity); pm = Math.max(pm, ...B.p.map((v) => Math.abs(v - BLAST.p0))); um = Math.max(um, ...B.u.map(Math.abs)); }
+  assert.ok(pm < 1000 && um < 10, "pressure off by up to " + pm.toFixed(0) + " Pa, speeds up to " + um.toFixed(1) + " m/s");
+  assert.equal(B.bal.fixes, 0);
+  console.log("# hot column at an open collar: pressure within " + pm.toFixed(0) + " Pa of ambient, speeds under " + um.toFixed(1) + " m/s");
+});
+
+test("a shock at a cut-through junction: the main line carries on, the branch gets what the junction's gas drives into it", () => {
+  // a 200 m roadway, a junction, 400 m on, and a 400 m cut-through off the junction; shocks of three strengths from a
+  // driver. The reference for the branch is one-dimensional: the incident shock's gas, at rest at the junction, driving a
+  // shock into the branch's still air (a branched duct's flow settles to one-dimensional equilibrium: Igra et al. 1998).
+  const g = BLAST.gamma, p1 = BLAST.p0, r1 = p1 / (BLAST.R * BLAST.T0);
+  const ref = (dp2) => {
+    const p2 = p1 + dp2, y = p2 / p1, r2 = (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1));
+    const fK = (pp, rk, pk) => (pp > pk ? (pp - pk) * Math.sqrt(2 / ((g + 1) * rk) / (pp + ((g - 1) / (g + 1)) * pk)) : ((2 * Math.sqrt((g * pk) / rk)) / (g - 1)) * (Math.pow(pp / pk, (g - 1) / (2 * g)) - 1));
+    let lo = p1, hi = p2; for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (fK(m, r2, p2) + fK(m, r1, p1) > 0) hi = m; else lo = m; }
+    return 0.5 * (lo + hi) - p1;
+  };
+  const cells = [], segs = [], nodes = [];
+  const node = (name, kind) => { nodes.push({ id: nodes.length, name, kind, segs: [] }); return nodes.length - 1; };
+  const seg = (name, kind, a, b, x0, x1, y) => { const n = Math.abs(x1 - x0), sg = { id: segs.length, name, kind, a, b, n, dx: 1, A0: 17.6, cell0: cells.length, cells: [] }; for (let k = 0; k < n; k++) { cells.push({ x: x0 + ((x1 - x0) * (k + 0.5)) / n, y, z: 0, seg: sg.id, k, dx: 1, A0: 17.6, area: "haulage" }); sg.cells.push(cells.length - 1); } segs.push(sg); nodes[a].segs.push(sg.id); nodes[b].segs.push(sg.id); };
+  const e1 = node("e1", "end"), j = node("j", "junction"), e2 = node("e2", "collar"), e3 = node("e3", "collar");
+  seg("in", "intake", e1, j, 0, 200, 0); seg("out", "intake", j, e2, 200, 600, 0); seg("cut1", "cut", j, e3, 0, 400, 1);
+  const L = { cells, segs, nodes, dims: { roadW: 5.5, roadH: 3.2 }, blockage: () => 0 };
+  const at = (n, k) => segs.find((q) => q.name === n).cells[k], out = [];
+  for (const bar of [2, 5, 20]) {
+    const B = makeBlast(L, { inert: true, inviscid: true, stoppings: 0, consts: { Kh: 0, eps: 0 } });
+    B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+    cells.forEach((c, i) => { if (c.seg === 0 && c.x < 40) B.setCell(i, { p: bar * BLAST.p0 }); });
+    for (let k = 0; k < 1000; k++) B.step(0.001, Infinity);
+    const inc = B.pMax[at("in", 180)], main = B.pMax[at("out", 40)], side = B.pMax[at("cut1", 40)], r = ref(inc);
+    assert.ok(main >= 0.8 * inc, "main " + (main / 1e3).toFixed(0) + " of " + (inc / 1e3).toFixed(0) + " kPa");
+    assert.ok(side >= 0.7 * r && side <= 1.1 * r, "branch " + (side / 1e3).toFixed(0) + " kPa against the reference " + (r / 1e3).toFixed(0));
+    assert.equal(B.bal.fixes, 0);
+    out.push((inc / 1e3).toFixed(0) + " kPa: main " + (main / 1e3).toFixed(0) + ", branch " + (side / 1e3).toFixed(0) + " (reference " + (r / 1e3).toFixed(0) + ")");
+  }
+  console.log("# junction: " + out.join("; "));
 });

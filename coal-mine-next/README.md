@@ -121,7 +121,7 @@ Tuned (all ours; picked to meet the behaviour above, then checked by the tests):
 
 ## The explosion
 
-`src/blast.js` (`makeBlast(L)`) is the explosion: gas dynamics along every roadway and shaft, with the burning, the coal dust and the detonation in it. Nothing in it is shaped for the show. Where the honest answer is a methane flash that dies at the face, that is what you get.
+`src/blast.js` (`makeBlast(L)`) is the explosion: gas dynamics along every roadway and shaft, with the burning, the coal dust and the detonation in it, checked against full-scale tests. Nothing in it is shaped for the show. Where the honest answer is a methane flash that dies at the face, that is what you get; the full-dust explosion comes out at a few hundred kPa along the roadways, as the full-scale dust tests say it should.
 
 **The gas dynamics.** The quasi-1D Euler equations along each roadway and shaft, with the flow area A = A0 (1 - blockage) cell by cell:
 
@@ -129,116 +129,134 @@ Tuned (all ours; picked to meet the behaviour above, then checked by the tests):
 - d(ρuA)/dt + d((ρu² + p)A)/dx = p dA/dx - wall friction - obstacle drag
 - d(EA)/dt + d(u(E + p)A)/dx = heat released - heat lost to the walls
 
-They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-Hancock for second order along each segment, and CFL substeps (0.8; 0.45 gives the same answers). The area source is written face by face, so a gas at rest stays at rest over any blockage (tested to 10⁻⁹ m/s). The roadways' blast cells are 2 m, two of the layout's 1 m cells each; the shafts' are 2 m already.
+They are solved by finite volumes: an HLLC Riemann solver at every face, MUSCL-Hancock for second order along each segment, and CFL substeps (0.8). The area source is written face by face, so a gas at rest stays at rest over any blockage. The roadways' blast cells are 2 m (two of the layout's 1 m cells); the shafts' are 2 m already.
 
-- **One effective γ = 1.25** for air, the mixture and its products (ours). With methane's full heat it gives 9.5 % methane:
-  - a CJ speed of 1,816 m/s and a CJ pressure of 1.81 MPa;
-  - a constant-volume explosion of 9.1 bar and an expansion ratio of 7.5.
-
-  Equilibrium codes give about 1,828 m/s and 1.76 MPa at 10.2 % (Zipf et al.). The price: sound in fresh air runs at 324 m/s instead of 343.
+- **One effective γ = 1.25** for air, the mixture and its products (ours). With methane's full heat it gives 9.5 % methane a CJ speed of 1,816 m/s and a CJ pressure of 1.81 MPa (equilibrium codes, in Zipf et al.: about 1,828 m/s and 1.76 MPa at 10.2 %). The price: sound in fresh air runs at 324 m/s instead of 343.
 - **The network:**
   - A bend (a shaft foot) is an ordinary face.
-  - A tee carries its main line straight through. The cut-through opens off the junction cell as a side port: a Riemann problem against the junction's gas at rest across the port. The mass and energy are exchanged; the main-line momentum of gas leaving through the port goes to the wall.
+  - A tee carries its main line straight through. The cut-through opens off the junction as a side port, shared by the main-line cells on both sides of it. The branch sees the junction's pressure, a fifth of the way up to the main flow's stagnation pressure (ours). The main-line momentum of gas leaving through the port goes to the wall.
+  - Tested against the one-dimensional reference (the incident shock's gas at rest at the junction driving into the branch's still air; a branched duct's flow settles to one-dimensional equilibrium, Igra et al. 1998): the branch gets 0.76 to 0.88 of it, and the main line carries on at 0.86 to 0.90 of the incident shock.
   - The coal face is a wall.
-  - The collars are open ends: in from the atmosphere's total pressure, out to its static pressure, choking at Mach 1 either way.
+  - The collars are open ends. Out, the gas expands to the atmosphere's pressure or chokes at Mach 1. In, outside air comes from the atmosphere's total pressure and temperature, to the pressure inside (never above the atmosphere's), choking at Mach 1.
   - The upcast collar is shut by explosion doors that lift at 5 kPa (ours).
-  - A closed stopping is a wall on each side. `stopDp(n)` gives the pressure across it, and `openStopping(n)` takes it out. The destruction stage will decide when; until then the page blows one at its 52 kPa.
+  - A closed stopping is a wall on each side: `stopDp(n)` gives the pressure across it and `openStopping(n)` takes it out. `B.onSub` is called after every substep for the destruction stage to decide; until then the page blows a stopping there at its 52 kPa.
 - **Losses:**
   - Wall friction uses the ventilation's own Atkinson factors: shear = k u|u|.
   - Obstacle drag is 0.5 ρ u|u| Cd on the blocked area (Cd 1, ours).
-  - The momentum goes to the walls and the kinetic energy to heat.
-  - Heat is lost to the walls by convection, h = Kh k cp |u| (Reynolds' analogy from the same k), and by radiation, ε σ (T⁴ - Tw⁴).
+  - Heat goes to the walls by convection, h = Kh k cp |u| (Reynolds' analogy, Kh 0.1), and by radiation, ε σ (T⁴ - Tw⁴) with ε 0.1.
 
-**The burning.** Each cell's gas carries methane, coal dust lifted off the floor, rock dust lifted with it, and the oxygen that limits them, in its fresh (unburnt) share. Its burnt share carries whatever a rich or a lean burn left over.
+**The burning.** Each cell's gas carries, in its fresh (unburnt) share, methane, coal dust lifted off the floor, rock dust lifted with it, and the oxygen that limits them. Its burnt share carries whatever a rich or lean burn left over, and the coal's heat still to come.
 
-- **A deflagration** lights a cell by contact with a burning neighbour, or with hot burnt gas (over 1,000 K) that fills half of the neighbour's volume. The cell's fresh gas is then eaten at ρ_u S_T A, with S_T = S_L × F the turbulent burning velocity relative to the fresh gas.
-  - The burnt gas's own expansion pushes the fresh gas ahead, so the flame's speed along the roadway (u + S_T, about E S_L F off a closed end) comes out of the solver. The expansion ratio E isn't put in anywhere.
-  - S_L is 0.37 m/s at stoichiometric. It follows Gülder's curve against equivalence ratio (Gülder 1984, SAE 841000, its shape scaled to 0.37 m/s), with (T/298)² (p/p0)^-0.5 for temperature and pressure. It is nought outside 4.4 to 17 %.
-  - F, the turbulence factor, is F0 = 4 at the ignition kernel. It then relaxes, cell by cell along the flame's own path over Lt = 4 m, towards 1 + I |u| / S_L. I, the turbulence intensity of the flow ahead, is I0 = 0.14 in a clear roadway, plus I1 = 0.8 per unit of the blockage the flame passed in the last 10 m.
-  - So the faster the flame pushes the gas over obstacles, the faster it burns: the run-up. Lifted dust raises S_L too: it burns like the methane it is worth in heat.
+- **The flame front** is a cell thick. A flammable cell lights when a neighbour's burnt gas fills 95 % of it (counting the heat still to come from its coal). It then eats its fresh gas at ρ_u S_T A, the burning velocity S_T relative to the fresh gas, until its fresh gas is gone.
+  - What leaves the front cell towards the fresh side is fresh gas (cold and dense), and towards the burnt side burnt gas. In one dimension the interface is known, and without this the burnt gas leaked ahead and the front ran ahead of itself.
+  - The gas's own expansion pushes the fresh gas ahead, so the flame's speed along the roadway is u + S_T: E S_T off a closed end, from the solver. Checked: with S_T held fixed, the front runs at E S_T.
+- **The burning velocity** S_T = S_L × F.
+  - S_L is 0.37 m/s at stoichiometric. It follows Gülder's curve against equivalence ratio (Gülder 1984, scaled to 0.37 m/s), with (T/298)² (p/p0)^-0.5 for temperature and pressure, and is nought outside 4.4 to 17 %. Lifted dust adds to the equivalence ratio the methane its net heat is worth.
+  - F relaxes, cell by cell along the flame's own path over 4 m (Lt), towards F0 + 0.62 (u'/S_L)^0.5 Re_t^0.25. That is Gülder's turbulent burning velocity correlation (Gülder 1990), with the ignition kernel's flame area F0 = 5.
+  - u' = I |u| is the turbulence of the flow ahead, and Re_t = u' l / ν with the integral scale l a tenth of the hydraulic diameter. I = 0.08 in a clear roadway, plus 0.35 per unit of the blockage passed in the last 10 m, plus 0.35 per unit of the lifted dust's worth in stoichiometric methane (dust in a flame thickens and wrinkles it, ours).
+  - So S_T goes with S_L^0.5 u'^0.75: a weaker mixture (more stone dust, leaner gas) burns slower, and obstacles and dust speed it up.
   - The one cap is physical. S_T can't pass the CJ deflagration's c_b ρ_b / ρ_u, where the burnt gas leaves at its own speed of sound.
+- **The coal:**
+  - It gives 32.3 MJ/kg (Pittsburgh coal, 7,720 cal/g, Cashdollar 1996), of which 58 % burns in the flame. That share is set so that 80 g/m³ of coal in air, Cashdollar's lean limit, holds the heat of 4.4 % methane.
+  - A coal flame uses at most 61 % of the air's oxygen in its time (the char it leaves). That is set so that a rich coal cloud burnt at constant volume reaches Cashdollar's Pmax of about 6.6 bar.
+  - The methane takes the oxygen first and the coal what is left.
+  - The coal's heat comes out over 5 ms behind the front (devolatilisation and burning of fine coal, ours). The rock dust lifted with it soaks up 1.05 MJ per kg of rock (heating limestone by about 1,100 K, with no time to calcine), charged against the coal's heat only.
+  - That sink is set so that a fully lifted deposit at 78 % incombustible holds just the lean limit's heat.
+- **The dust** lies at 0.2 kg of coal per m³ of roadway (the most violent loading in Sapko et al. 2000), a quarter of that in the lined shafts (ours), with rock dust added to make each area's incombustible share. Inbye is the face area, the last 70 m; outbye is everywhere else.
+  - It lifts where the flow passes 10 m/s, at a rate (u - 10 m/s) / 10 m: entrainment, ours.
+  - It has no inertia of its own.
 - **DDT:** when a deflagration front's own speed (time of flight over its last 10 m) reaches half the local CJ speed in a detonable cell, the flame brush explodes: every burning cell within 6 m of the front either way. Detonable means 5.3 to 15.5 % methane (Zipf et al.), or a hybrid with at least 3 % methane and dust bringing it to the heat of 5.3 % (ours).
 - **A detonation** spreads by its own shock. A fresh detonable cell reacts in detonation (a reaction zone about two cells thick) when its pressure has both:
   - at least tripled over its own of a moment before (lagged 10 ms);
   - reached 0.3 of a neighbour's that detonated in the last 5 ms.
 
-  Or when a shock heats its fresh gas past 1,000 K. Nothing paints the speed or the pressure: the shock lights the gas, the heat drives the shock. The CJ speed D = c0 (√(1 + H) + √H), with H = (γ² - 1) q / (2 c0²), is computed only to compare with, to show, and to judge DDT.
-  - In a long pipe without wall losses the solver's own detonation runs at 1,786 m/s against the formula's 1,816.
-  - Where the mixture stops being detonable, the shock decays, and the flame carries on as a deflagration or dies.
-- **The fuels and the oxygen:**
-  - Methane gives 50.0 MJ/kg. The oxygen allows 13.1 MJ per kg of oxygen used (Thornton's rule, as in Huggett 1980).
-  - The methane takes the oxygen first and the coal what is left. A rich burn's leftover fuel rides on in the burnt gas and burns as it meets oxygen (at a mixing rate, ours).
-  - Coal gives 32.3 MJ/kg (Pittsburgh coal, 7,720 cal/g, Cashdollar 1996), of which 58 % burns in the flame. That share is set so that 80 g/m³ of coal in air, Cashdollar's lean limit, holds the heat of 4.4 % methane.
-  - The rock dust soaks up 3.05 MJ per kg as it heats, charged against the coal's heat only (never against the methane; ours). That is set so that a fully lifted deposit at 78 % incombustible holds just the lean limit's heat. Heating limestone to 1,500 K and calcining it takes about 3 MJ/kg.
-- **The dust** lies at 0.2 kg of coal per m³ of roadway, in the roadways and the shafts (the most violent loading in Sapko et al. 2000), with rock dust added to make each area's incombustible share. Inbye is the face area, the last 70 m; outbye is everywhere else.
-  - It lifts where the flow's dynamic pressure passes that of 10 m/s, at up to 20 a second as the excess reaches 1 kPa (ours).
-  - It has no inertia of its own in the gas dynamics.
-- **Records** for the later stages, per layout cell: the pressure and its peak overpressure, the dynamic pressure's peak, when the overpressure first passed 5 kPa (`tP`), when the flame came (`tFlame`), when it detonated (`tDet`), and which cells are burning or detonating now. `B.stage` is deflagration, ddt, detonation or out.
+  Shock-heated fresh gas also autoignites once its ignition delay has run out: the Livengood-Wu integral of dt/τ, with methane's τ = 7.65 × 10⁻¹⁸ exp(46,000/RT) [CH4]^0.4 [O2]^-1.6 (Seery and Bowman 1970), reaching 1. So a reflected shock lights gas only if it is hot long enough.
 
-**Checked against** (the tests in `test/blast.test.mjs` and `test/burn.test.mjs`):
+  Nothing paints the speed or the pressure. The CJ speed D = c0 (√(1 + H) + √H), with H = (γ² - 1) q / (2 c0²), is computed only to compare with, to show, and to judge DDT.
 
-| Check | Window | Ours |
+**Checked against** (the tests in `test/blast.test.mjs` and `test/burn.test.mjs`; every run with no pressure or density floor used):
+
+| Check | Measured or window | Ours |
 |---|---|---|
-| A methane ignition at a closed face, 12 m of 10 %, straight entry ([Sapko et al. 2000](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/emald.pdf): flame about 65 m, about 100 kPa; flame 14 m/s over the first 4 m and 103 m/s from 4 to 26 m) | 50 to 80 m, 60 to 140 kPa | 63.5 m, 96 kPa at 30 m; 24 and 101 m/s |
-| 20 m of 9.5 % in the heading, no dust, machines cleared out (as in the test entries), no DDT | 40 to 90 m, 60 to 140 kPa 30 m out | 65 m; 120 kPa along the intake, 92 kPa across the last cut-through; no DDT |
-| The same with the machines in place (no window) | no DDT | 47 m; 227 and 164 kPa; no DDT |
-| 9.5 % filling 60 m, a 30 % obstacle every 6 m over the first 40 m (ours), closed at the face: DDT, then the detonation in the clear gas | DDT; 1,450 to 1,950 m/s; 1.0 to 2.0 MPa | DDT at 39 m with the front at 918 m/s; 1,601 m/s; 1.35 to 1.71 MPa. With the obstacles all the way to 60 m, the detonation drags on them: 1,450 m/s, the window's edge |
-| A long pipe of 9.5 %, directly initiated (as the test tube's methane-oxygen charge, 10 MJ/kg) | CJ 1,750 to 1,900 m/s (theory); measured detonations 1,512 to 1,863 m/s ([Zipf et al. 2011](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/madea.pdf)) | CJ 1,816 m/s; the solver's 1,745 m/s (1,786 without wall losses); 2.0 to 2.1 MPa behind the shock |
-| That detonation reflecting off a closed end | Zipf et al.: about 2.54 × CJ, 4.4 MPa | 5.18 MPa, 2.44 × incident |
-| A shock in air reflecting off a closed end | over 3 × incident; ideal theory | 183 kPa to 639 kPa, 3.49 × (theory 620 kPa) |
-| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading and return cell burnt; both shafts to the collars by 1.1 s; peak 1.1 MPa |
-| 80 % stone dust everywhere | the dust flame stops: within the methane's own flame plus 30 m; Sapko et al. 2000: 80 % rock dust put the flame out within about 75 m, 79 % propagated marginally to about 100 m | 74.6 m (the methane alone 47 m); never reaches pit bottom; at 78 %, a marginal flame of about 110 m |
-| A closed box while it burns | mass, momentum, energy to round-off | 6 × 10⁻¹⁶, 2.5 × 10⁻¹⁰ kg m/s of 74,763, 8 × 10⁻¹⁶ |
-| The pressure before the flame, every cell | tP ≤ tFlame + 1 ms | every cell but the first 4 m at the ignition, where the flame is there before any pressure front has formed |
+| NIOSH D-drift: 12 m of 10 % at a closed face, 12.8 m² ([Sapko et al. 2000](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/emald.pdf)) | about 65 m of flame, about 100 kPa; the gas-only flame at 14 m/s over the first 4 m and 103 m/s over 4 to 26 m (C-drift) | 65.5 m, 100 kPa at 30 m; 14 and 119 m/s |
+| 20 m of 9.5 % in the heading, no dust, machines cleared out, no DDT (the brief's window) | 40 to 90 m, 60 to 140 kPa 30 m out | 67 m; 96 kPa along the intake, 82 kPa across the last cut-through; no DDT. With the machines in: 49 m, 207 and 171 kPa, no DDT |
+| Lake Lynn C-drift 347, 348, 349: 14 m of 9 %, then 0, 100 and 200 g/m³ of coal over 64 m, no rock dust (Sapko et al. 2000) | about 170, 390 and 600 kPa; flames over 56-93 m at 440 and 740 m/s | 114, 238 and 657 kPa; 291 and 450 m/s |
+| Lake Lynn D-drift 83, 49, 70, 51: 200 g/m³ of coal over 76 m with rock dust to 67.8, 72.4, 78.8, 81.5 % inert | flames of over 230, 230, 100 (marginal) and 75 m (out); about 100 and 80 kPa beyond the ignitor (83, 49) | 238, 254, 138, 90 m; 68 and 64 kPa |
+| The run-up to detonation in a clear roadway (Zipf et al. 2011, after Lee: about 80 diameters in a smooth tube) | no DDT within 100 m | none in 300 m of 9.5 % |
+| At blockage 0.3 (about 20 diameters): 200 m of 9.5 %, a 30 % obstacle every 6 m over the first 123 m | DDT at 10 to 40 diameters; the detonation 1,450 to 1,950 m/s | DDT at 65 to 69 m (16 to 17 diameters); 1,882 m/s, 2.2 to 2.4 MPa (driven a little over CJ by the run-up's burnt gas) |
+| A long pipe of 9.5 %, directly initiated (as the test tube's methane-oxygen charge) | CJ 1,750 to 1,900 m/s (theory); measured 1,512 to 1,863 m/s and 1.2 to 1.7 MPa ([Zipf et al. 2011](https://cdc.gov/NIOSH/mining/UserFiles/works/pdfs/madea.pdf)) | CJ 1,816 m/s; the solver's 1,827 m/s; 1.77 to 1.87 MPa |
+| That detonation reflecting off a closed end | Zipf et al.: about 2.54 × CJ, 4.4 MPa | 4.40 MPa, 2.42 × incident |
+| A shock in air reflecting off a closed end | over 3 × incident; ideal theory | 183 to 639 kPa, 3.49 × (theory 620 kPa) |
+| Full dust, 50 % incombustible, lit in the heading's methane | the flame runs the whole roadway and up both shafts | every intake, heading and return cell; up the shafts past half their depth, hot burnt gas out of both collars; roadways median 490 kPa, peak 1.1 MPa; the shafts up to 1.8 MPa |
+| 80 % stone dust everywhere | the dust flame stops: within the methane's own flame plus 30 m | 60.6 m (the methane alone 49 m); never reaches pit bottom |
+| A closed box while it burns | mass, momentum, energy to round-off | about 10⁻¹⁵ |
+| The pressure before the flame | every cell | every cell but the first 4 m at the ignition, where the flame is there before any pressure front has formed |
+
+What the page's own sabotage gives (brattice down 20 minutes, lit at the face): with full dust, no DDT (only 11 m of detonable gas), the roadways at a median of 373 kPa and up to 539 kPa, pit bottom 493 kPa, the shafts up to 1.7 MPa where the dust swept from the roadways burns; with the stone dust at 85 %, a methane flash, 48 of the mine's 1,105 cells burnt, up to 228 kPa near the face. No case the page can reach detonates.
 
 Tuned (each one's value, and what it was tuned to):
 
 | Factor | Value | Tuned to |
 |---|---|---|
-| γ | 1.25 | the CJ speed and pressure of 9.5 % methane (equilibrium codes, as in Zipf et al.) |
-| Ignition kernel F0 | 4 | the flame's first 4 m (Sapko et al.: 14 m/s; ours 24) |
-| Turbulence intensity, clear roadway I0 | 0.14 | the face ignitions: 65 m and 100 kPa (Sapko et al.), the 60 to 140 kPa window |
-| Added per unit blockage I1; its wake | 0.8; 10 m | DDT within 60 m of 9.5 % among obstacles (for I1 from 0.5 to 1.2 it comes at 37 to 39 m) |
-| Turbulence development length Lt | 4 m (about one hydraulic diameter) | as I0 |
-| Convective wall heat loss Kh | 0.1 × Reynolds' analogy | the face ignition's 65 m |
-| Radiation ε | 0.1 | ours, not tuned |
+| γ | 1.25 | the CJ speed and pressure of 9.5 % methane |
+| Ignition kernel F0 | 5 | the flame's first 4 m (14 m/s) |
+| Turbulence intensity, clear roadway I0 | 0.08 | the face ignitions (65 m, about 100 kPa), and no DDT in a clear roadway within 100 m |
+| Added per unit blockage I1; its wake | 0.35; 10 m | DDT at about 20 diameters at blockage 0.3 |
+| Added per unit of lifted dust Id | 0.35 | the C-drift series |
+| Turbulence development Lt; integral scale l | 4 m; 0.1 hydraulic diameter | ours |
+| Convective heat loss Kh; radiation ε | 0.1; 0.1 | the face ignition's 65 m; ours |
 | Coal burnt in the flame | 58 % of 32.3 MJ/kg | Cashdollar's lean limit, 80 g/m³ |
-| Rock dust's heat sink | 3.05 MJ/kg | 78 % incombustible at the lean limit (Sapko et al.: 79 % marginal, 80 % out) |
-| Dust lifting | over 10 m/s, up to 20 /s at 1 kPa over | ours, not tuned |
-| Products light a neighbour; shock ignition | 1,000 K; 1,000 K | ours, between a fast flame's precursor shock (600 to 750 K) and a detonation's (about 1,300 K) |
-| DDT | the front at half the local CJ speed | the CJ deflagration (choked flame) regime |
-| DDT brush | 6 m | a detonation follows a DDT within 60 m of gas |
-| The detonation's trigger | 3 × the cell's own lagged (10 ms) pressure and 0.3 × a detonating neighbour's | the long pipe: 1,745 m/s, and 1,786 against CJ 1,816 without wall losses |
-| Reaction zone | about 2 cells | ours (numerical; a real one is millimetres) |
-| Fresh pockets behind the front | burn at a quarter of the front's rate | ours: otherwise unburnt methane lingers in burnt cells |
+| Coal's share of the oxygen | 61 % | Cashdollar's Pmax, about 6.6 bar |
+| Rock dust's heat sink | 1.05 MJ/kg | 78 % incombustible at the lean limit (Sapko et al.: 79 % marginal, 80 % out) |
+| Coal burnout | 5 ms | the C-drift series |
+| Dust lifting | over 10 m/s, at (u - 10)/10 m | ours; checked by the D-drift flame lengths |
+| Shaft dust | a quarter of the roadways' | ours (lined shafts); see "Not checked" |
+| The front moves on | at 95 % burnt by volume | ours: a front a cell thick |
+| Products light a neighbour | 1,000 K | ours |
+| DDT; its brush | the front at half the local CJ speed; 6 m | the CJ deflagration regime; a detonation follows the transition |
+| The detonation's trigger | 3 × the cell's own lagged (10 ms) pressure and 0.3 × a detonating neighbour's | the long pipe against CJ |
+| Shock autoignition | Seery and Bowman's delay, Livengood-Wu integral | cited, not tuned |
+| Junction port | a fifth of the way to stagnation pressure | the one-dimensional reference |
 | Afterburn mixing | 0.2 × (\|u\| + 10 m/s) per cell length | ours, not tuned |
 | Explosion doors | 5 kPa | ours |
 
 **Our calls.**
-- Junctions are a straight main line with a side port, not plenums.
 - No gravity or buoyancy.
 - The ventilation's 2 m/s is ignored when the blast is loaded.
-- Ambient everywhere: 101.3 kPa and 293 K (200 m of depth adds about 2.4 kPa underground, ignored).
-- T is worked out from air's gas constant, so the 4 % lighter methane mixture is ignored.
+- Ambient everywhere: 101.3 kPa and 293 K.
+- T is worked out from air's gas constant.
 - The dust has no inertia.
 - Stoppings are walls until they fail.
+- The rock dust's sink is charged against the coal's heat, never the methane's.
 
 **Speed.**
-- In Node, a full-dust blast (over at 12.6 s: no flame, the air settled) takes about 3.6 s: 11,700 substeps over 655 blast cells, about 0.5 µs a cell a substep.
-- On the page each frame does at most 12,000 cell updates; past that the blast falls behind the clock (slow motion) rather than stalling a frame.
+- In Node, a full-dust blast runs to its end (14.2 s of blast time) in about 4.5 s: 12,100 substeps over 655 blast cells, about 0.6 µs a cell a substep.
+- On the page each frame does at most 12,000 cell updates; past that the blast falls behind the clock (slow motion).
 - Measured in headless desktop Chrome with swiftshader over the first 1.5 s of a full-dust blast:
-  - at 1280 px: page JS 9 to 10 ms median, the blast's share 4.6 to 4.9 ms, 0.02 s behind;
-  - at 390 px: 8 to 9 ms median, the blast 4.1 to 4.2 ms.
-  - The first frames, while the JavaScript engine warms up, peak at 47 to 80 ms (the blast up to 39 ms of it).
+  - at 1280 px: page JS 10 to 10.5 ms median, the blast's share 5.7 to 6.6 ms, 0.01 s behind;
+  - at 390 px: 9 to 10 ms median, the blast 5.2 to 5.8 ms;
+  - the first frames, while the JavaScript engine warms up, peak at 43 to 75 ms.
 
 **Not checked.**
-- Grid convergence: no 1 m run against the 2 m grid.
-- A run's details move with the step size and with when the stoppings are checked (once a frame on the page and in the tests): DDT by a few metres, and the 80 % dust flame by up to 15 m.
-- The full-dust pressures: about 1.1 MPa peaks in this closed, two-collar mine, against Sapko et al.'s 0.6 MPa in a single entry with 200 g/m³; not checked against a whole-mine test.
-- Lean detonations against data: ours sustain at 5.3 % (1,338 m/s) and 6 % (1,416 m/s), slower than the tube's slowest, 1,512 m/s (one γ undervalues a lean mixture's CJ speed). Rich methane over 15.5 %, and hybrids, against data.
+- Grid convergence: no 1 m run.
+- C-drift 347's flame speed over 26 to 56 m: ours is 101 m/s against the measured 390. That test had water barrels in zone 2 whose size and number the paper doesn't give; ours are three of 20 % of the section.
+- C-drift 348 at 238 kPa is the series' weakest match (measured about 390).
+- The C-drift 349 result is sensitive: nearby settings give 650 to 970 kPa.
+- The run-up: DDT position spread ±2 m in the cited geometry over frame sizes.
+- The shafts' dust (a quarter of the roadways', ours):
+
+  | Shaft dust | Flame reaches | Shaft peak |
+  |---|---|---|
+  | a quarter | about 110 to 120 m up | 1.8 MPa |
+  | 0.35 of it | about 140 to 185 m up | 2.0 MPa |
+  | a half | the collars | 2.9 MPa |
+
+  These peaks come where dust swept up from the roadways meets the flame in the shaft. They are not checked against any test.
+- Lean detonations: ours fails at 5.3 % after about 80 m (Zipf et al. sustained one at 5.3 %), and sustains from 7 %.
+- The DDT-born detonation runs at 2.2 to 2.4 MPa, over the 2.0 MPa of the brief's window; the directly initiated one holds to 1.8 MPa.
 - The afterburn and dust lifting against measurements.
 - A real phone's frame time.
-- Methane layering at the roof (the 1D cells mix it through the section).
+- Methane layering at the roof.
 
 ## The model
 

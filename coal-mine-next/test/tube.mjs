@@ -40,9 +40,10 @@ export function detSpeed(B, L, xa, xb) {
 // until the destruction stage takes that over)
 export function runBlast(B, tmax, o = {}) {
   const dt = o.dt || 1 / 60, kPa = o.stopKPa === undefined ? 52 : o.stopKPa;
+  // the stoppings go after the substep that takes them past their figure, as the page has it (B.onSub)
+  B.onSub = kPa === null ? null : (b) => { for (let n = 1; n <= b.stopOpen.length; n++) if (!b.stopOpen[n - 1] && b.stopDp(n) >= kPa * 1000) b.openStopping(n); };
   while (B.active && B.t < tmax) {
     B.step(dt, Infinity);
-    if (kPa !== null) for (let n = 1; n <= 4; n++) if (!B.stopOpen[n - 1] && B.stopDp(n) >= kPa * 1000) B.openStopping(n);
     if (o.each) o.each(B);
   }
   return B;
