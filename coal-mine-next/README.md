@@ -261,7 +261,7 @@ What the page's own sabotage gives (brattice down 20 minutes, lit at the face):
 - With full dust: no DDT (only 11 m of detonable gas). The roadways reach a median of 648 kPa and up to 1.71 MPa, in cut-through 1 beside its junction with the intake (x 76 m). There the return's faster flame, coming through the cut-through, meets the intake's coming the other way, and the junction takes the cut-through's flow as a jet into a chamber, near its stagnation pressure. Pit bottom reaches 1.64 MPa. The flame climbs the shafts on the dust swept in from the roadways to 67 and 117 m below the collars, at up to 1.44 and 1.02 MPa, and burnt gas at about 910 and 940 K vents out of the collars.
 - With the stone dust at 85 %: a methane flash, 26 of the mine's 1,105 cells burnt, up to 225 kPa near the face.
 - With the fan off an hour, the drainage off and full dust: still no DDT. The roadways reach a median of 941 kPa and up to 2.98 MPa, in the intake at x 81 m, just past the same junction; pit bottom 1.31 MPa; the shafts up to 1.12 MPa.
-- On a 1 m grid, these cases peak at 0.59 to 0.88 MPa, again at that junction, with pit bottom 0.59 to 0.61 MPa (the spread, above). The flames' meeting is real; how hard it hits is not converged.
+- On a 1 m grid, these cases peak at about 0.6 to 1.0 MPa, at or near that junction, with pit bottom 0.59 to 0.61 MPa (the spread, above). The flames' meeting is real; how hard it hits is not converged.
 
 No case the page can reach detonates.
 

@@ -342,10 +342,6 @@ function makeBlast(L, opt) {
     // (1 - (p / pi)^((g - 1) / 2 g)) on the inside and -(2 cp TT (1 - (p / pT)^((g - 1) / g)))^0.5 on the outside; the
     // difference falls as p rises, so a bisection finds it. (Taking p as the inside face's pressure instead makes the speed
     // swing with the square root of a tiny pressure difference, and a still column then rocks itself.)
-    if (pT > pa && inGap(pT, ui, ci, pi, pT, TT) >= 0) {
-      // between the two (a junction's stagnation pressure over its static one): the inside gas stops at the opening
-      bp_ = pi * Math.pow(1 + (gm1 * ui) / (2 * ci), 1 / k1); br_ = ri * Math.pow(bp_ / pi, 1 / g); bu_ = 0; return;
-    }
     const pStar = pT * Math.pow(2 / (g + 1), 1 / k2);
     let lo = pStar, hi = pT;
     if (inGap(lo, ui, ci, pi, pT, TT) <= 0) hi = lo; // choked: the gas comes in at Mach 1 whatever the inside does

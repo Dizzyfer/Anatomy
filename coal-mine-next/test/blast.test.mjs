@@ -160,10 +160,12 @@ test("an open collar with hot gas still inside it stays quiet (inflow is outside
 //   static pressure (none of its speed recovered at the corner: the lower bound) and from its stagnation pressure (all of
 //   it: the upper bound). A branched duct's flow settles between them (Igra et al. 1998).
 // - Any leg into the other two: "equal pressure", the static pressure the same on all three legs at the junction and the
-//   mass conserved (the lower bound for the legs it leaves by), and "plenum", the junction a chamber at rest: the incoming
-//   gas discharges into it at its static pressure (a jet whose kinetic energy is lost to heat there) and the other legs
-//   draw from its total state (the upper bound). Coming out of the branch, the two main legs should sit between them; along
-//   the main line, the straight-on leg keeps its momentum and should do at least as well as the plenum's legs.
+//   mass conserved (the lower bound for the legs it leaves by), and "plenum", a reference: the junction a chamber at rest,
+//   the incoming gas discharging into it at its static pressure (a jet whose kinetic energy is lost to heat there) and the
+//   other legs drawing from its total state. It is not an upper bound: a lossless turn, all of the jet's energy kept,
+//   would give the legs 107, 298 and 479 kPa for 117, 290 and 488 kPa incident, against the plenum's 71, 182 and 321.
+//   Coming out of the branch, the two main legs should sit between equal pressure and (within 10 %) the plenum; along the
+//   main line, the straight-on leg keeps its momentum and should do at least as well as the plenum's legs.
 const JR = (() => {
   const g = BLAST.gamma, p1 = BLAST.p0, Rg = BLAST.R, T0 = BLAST.T0, r1 = p1 / (Rg * T0), cp = (g * Rg) / (g - 1);
   const post = (p2) => { const y = p2 / p1; return { p2, r2: (r1 * ((g + 1) * y + (g - 1))) / ((g - 1) * y + (g + 1)), u2: (p2 - p1) / Math.sqrt((r1 * ((g + 1) * p2 + (g - 1) * p1)) / 2) }; };
@@ -249,7 +251,7 @@ test("a tee conserves mass and energy to round-off while a shock goes through it
     B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
     for (let k = 260; k < 300; k++) B.setCell(at("cut1", k), { p: 20 * BLAST.p0 });
     const t0 = B.totals();
-    for (let k = 0; k < 600; k++) B.step(0.0005, Infinity); // before anything reaches the collars
+    for (let k = 0; k < 1200; k++) B.step(0.0005, Infinity); // 0.6 s: through the port (the shock reaches it at 0.42 s), before anything reaches the collars
     const t1 = B.totals();
     assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
     assert.ok(Math.abs(t1.en - t0.en) / t0.en < 1e-12, "energy " + (t1.en - t0.en) / t0.en);
