@@ -203,7 +203,7 @@ function makeAlive(L, P) {
   const mk = (cyc, k, t0) => ({ cyc, k, t: t0 || 0, driven: false });
   const st = {
     t: 0,
-    miner: Object.assign(mk(CYC.miner, 0), { drum: 0, gather: 0, sump: 0, a: MINER_G.aTop, cutting: 1, conv: 0 }),
+    miner: Object.assign(mk(CYC.miner, 0), { drum: 0, gather: 0, sump: 0, a: MINER_G.aTop, cutting: 1, conv: 0, power: 1 }),
     cars: [Object.assign(mk(CYC.car, 0), { id: "car1", load: 0, wheel: 0, reel: 0, h: 0 }), Object.assign(mk(CYC.car, 2, 5), { id: "car2", load: 1, wheel: 0, reel: 0, h: 0 })],
     bolter: Object.assign(mk(CYC.bolter, 0), { y0: -18, step: 0, head: 0, mast: 0 }),
     winder: Object.assign(mk(CYC.winder, 0), { d: 0, v: 0, sheave: 0, zA: P.zLoad, zB: P.zDump }),
@@ -237,6 +237,7 @@ function makeAlive(L, P) {
   }
   // a machine's phase clock: advance, and roll on to the next phase unless driven
   function tick(m, dt) {
+    if (m.hold) return false; // held by the shift: its clock stands still where it is
     m.t += dt;
     const dur = m.cyc[m.k][1];
     if (m.t >= dur && !m.driven) { m.t -= dur; m.k = (m.k + 1) % m.cyc.length; return true; }
@@ -253,6 +254,8 @@ function makeAlive(L, P) {
   // cue: move a machine's clock without taking it over (the demo uses it to time a shot); a driven machine is left alone
   function cue(name, ph, t) { const m = machine(name); if (!m || m.driven) return false; const k = m.cyc.findIndex((c) => c[0] === ph); if (k < 0) return false; m.k = k; m.t = t || 0; return true; }
   function free(name) { const m = machine(name); if (m) { m.driven = false; m.t = Math.min(m.t, m.cyc[m.k][1]); } }
+  // hold: the shift stops a machine's clock where it is (power off, or waiting its turn) without moving it; hold(name, false) lets it go on
+  function hold(name, on) { const m = machine(name); if (!m) return false; m.hold = !!on; return true; }
   // release: a later stage takes over an item's transform (a vehicle thrown by the blast). The duty cycle stops placing it, so
   // it stays wherever P.place puts it; reclaim gives it back. Ids as in P.byId: miner, car1, car2, bolter, supply, skipA, skipB
   function release(id) { const it = P.byId[id]; if (!it) return false; it.free = true; return true; }
@@ -268,8 +271,9 @@ function makeAlive(L, P) {
     else if (ph === "shear") { M.sump = G2.sump; M.a = G2.aTop + (G2.aLow - G2.aTop) * u; }
     else if (ph === "back") { M.sump = G2.sump * (1 - u); M.a = G2.aLow; }
     else { M.sump = 0; M.a = G2.aLow + (G2.aTop - G2.aLow) * u; }
-    M.cutting = ph === "sump" || ph === "shear" ? 1 : 0.25;
-    M.drum += dt * 2 * Math.PI * 0.9 * (st.lit ? 1 : 0); M.gather += dt * 2 * Math.PI * 0.5; M.conv += dt * 2.2 * M.cutting;
+    // power: 1 while the miner is energised; the shift cuts it when the methane monitor trips (drum, arms and conveyor stop)
+    M.cutting = (ph === "sump" || ph === "shear" ? 1 : 0.25) * M.power;
+    M.drum += dt * 2 * Math.PI * 0.9 * (st.lit ? 1 : 0) * M.power; M.gather += dt * 2 * Math.PI * 0.5 * M.power; M.conv += dt * 2.2 * M.cutting;
     put("miner", xPose(G2.x0 + M.sump, 0, F, 0));
     // ---- the shuttle cars ----
     for (const C of st.cars) {
@@ -330,7 +334,7 @@ function makeAlive(L, P) {
     st.beacon += dt * 2 * Math.PI * 1.2;
   }
   step(0);
-  return { st, step, setPhase, free, cue, release, reclaim, machine, phase, prog, CYC, PATH, tWind, travel };
+  return { st, step, setPhase, free, hold, cue, release, reclaim, machine, phase, prog, CYC, PATH, tWind, travel };
 }
 
 // ---------------- 3. the meshes ----------------

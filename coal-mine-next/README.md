@@ -31,7 +31,16 @@ The stage is dark in both themes (a mine is), so on the light page the picture, 
 
 - **View:** Surface, Shaft, Pit bottom, Haulage, Face. Each one has its own camera, close enough that a 10 m machine fills a good part of the picture.
 - **Run:** Reset, Slow-mo, Demo tour (on by default; any button but Slow-mo stops it; off if you prefer reduced motion).
-- **Switches:** to come.
+- **Switches** (the sabotage; every one of them stops the demo tour):
+  - **Air:** the fan, the brattice to the face, gas drainage.
+  - **Monitor:** working, covered (a bag over its head: it reads clean air), or bypassed (it reads and alarms but can't cut the power).
+  - **Dust out / Dust in:** the stone dust share of the roadway dust, outbye and at the face (inbye is the face area, the last 70 m), 0 to 100 %, 85 % to start, 80 % marked.
+  - **Explosive:** permitted (P5) or quarry, for the stone shot fired at the face every 10 min of the shift.
+  - **Hazards:** a gas pocket at the face, sandstone in the cut, a damaged enclosure on the miner.
+  - **Time:** x1, x10, x100. **Light it:** puts a flame to the gas, if there is any in the flammable range anywhere.
+  - Readouts: the methane at the miner's monitor head on a 0 to 10 % meter (the 1.25 % trip and 4.4 % marked), the monitor's state, and the tonnes hoisted.
+- The gas is drawn cell by cell as a soft haze under the roof: green while too lean to burn, orange in the flammable range, purple when too rich, fading with the concentration. A safe mine shows only a faint green at the face.
+- An ignition shows, for now, as a flash where it lit and a line saying what lit it. The explosion itself comes in a later stage.
 
 Keyboard: 1 to 5 pick the area, X = x-ray, R = reset the view, S = slow-mo, T = demo tour.
 
@@ -49,18 +58,55 @@ Gertie: 680 kg and 1.47 m at the shoulder, a mature Holstein (Oklahoma State Uni
 
 Made up: this mine. Its depth (200 m), the strata and coal seams the shafts go through, its lengths (400 m to the face, cut-throughs every 76 m, 25 m pillars) and where everything is. Also ours: the machines' heights and shapes (drawn to look right, not from drawings), the supply vehicle (11 t), the feeder-breaker (38 t, 10.5 by 3.3 m), the skips (12 t, carrying 15 t), the cage (9 t), and each item's frontal blocked area (below).
 
-Not checked yet: everything still to come (ventilation, gas, the explosion, the damage). We did not check the machines' heights, or that the bolter's 27 t (a maker's average) is typical of the smaller bolters often quoted at about 20 t.
+Not checked yet: everything still to come (the explosion, the damage). For the air and gas: methane layering at the roof (the 1D cells mix it through the section, and the haze is only drawn under the roof); the face's emission rates against a real section's measurements; the brattice share against a real line curtain; the stopping leakage at the much higher pressures of a real mine (ours has only about 20 Pa across the first one); the US 3,000 cfm face airflow minimum (we couldn't fetch the regulation's text to check it). We did not check the machines' heights, or that the bolter's 27 t (a maker's average) is typical of the smaller bolters often quoted at about 20 t.
 
 Tuned (all ours, set to look like a working section, then held to by the coal flow):
 
 - Frontal blocked area, the share of the 17.6 m² roadway each item takes out of the flow: miner 6.3 m², shuttle car 4.9 m², bolter 5.4 m², supply vehicle 3.8 m², feeder-breaker 4.6 m², 3 m of belt structure with its belt and coal 0.7 m², Gertie 0.75 m². In the shaft (28.3 m²) the plan area: skip 2.6 m², cage 5.8 m². Where items overlap their areas add; nothing in the mine takes more than 0.64 of a cell.
 - The miner stands so that sumped in and sheared to the floor its picks stop 5 cm short of the coal; the face itself never advances.
-- The duty cycle: the miner sumps 0.7 m in 4 s, shears down in 7 s, backs off in 3 s and raises its boom in 4 s; the drum turns at 0.9 turns a second. A shuttle car loads for 20 s, runs to the feeder in 8 s, dumps in 12 s, runs to the cut-through in 8 s, waits 12 s and runs back to the miner in 6 s; the two cars are half a cycle apart. The bolter drills for 5 s, sets the bolt in 1.5 s, lowers in 3 s and trams 1 m in 2.5 s, four rows then back. The feeder meters 430 kg/s onto a belt running at 3.5 m/s. The skips wind 232 m at up to 12 m/s with 1.2 m/s² at each end (29 s), and stand 8 s at each end to load and dump. The supply vehicle parks for 40 s, runs 25 m in 12 s, stops 15 s and backs down in 12 s. The fan is drawn turning at 1.6 turns a second, slower than a real one so the blades don't strobe.
+- The duty cycle: the miner sumps 0.7 m in 4 s, shears down in 7 s, backs off in 3 s and raises its boom in 4 s; the drum turns at 0.9 turns a second. A shuttle car loads for 20 s, runs to the feeder in 8 s, dumps in 12 s, runs to the cut-through in 8 s, waits 12 s and runs back to the miner in 6 s; the two cars are half a cycle apart, and the shift keeps a waiting car in the cut-through until the other has left the miner. The bolter drills for 5 s, sets the bolt in 1.5 s, lowers in 3 s and trams 1 m in 2.5 s, four rows then back. The feeder meters 430 kg/s onto a belt running at 3.5 m/s. The skips wind 232 m at up to 12 m/s with 1.2 m/s² at each end (29 s), and stand 8 s at each end to load and dump. The supply vehicle parks for 40 s, runs 25 m in 12 s, stops 15 s and backs down in 12 s. The fan is drawn turning at 1.6 turns a second, slower than a real one so the blades don't strobe.
 - The cameras (per area: target, span in metres, yaw, pitch, and a zoom factor for phones) are in `src/layout.js`.
+
+## The air and the gas
+
+`src/vent.js` solves the air and carries the methane; `src/shift.js` runs the shift: the machines, the coal, the gas off the coal, the monitor and the ignition sources.
+
+- **The air** is solved with Hardy Cross on the layout's network. Each segment is an Atkinson resistance R = k per L / A³, summed cell by cell with each cell's flow area A0 (1 - blockage), so the machines narrow the roadway. The fan on the upcast collar has a curve p = n² p0 - a Q|Q|; the atmosphere closes the circuit between the collars. The loops come from a spanning tree of the least resistant branches, so every stopping sits in a loop of its own and the solve stays well conditioned.
+- **Stoppings** (our call): each closed stopping is a high resistance in series with its cut-through, not a wall, so it leaks a little (0.04 to 0.07 m³/s each, under 1 % of the fan's air). A later stage can blow one out (`V.blowStopping(n)`, n = 1 to 4); it is then an open cut-through, and about five sixths of the air takes the short cut, so the face's air drops to under a quarter.
+- **The face** (our call): the heading past the last cut-through is a dead end, which a 1D network can't ventilate. The brattice carries 30 % of the air reaching the last junction into the heading, taken off the intake side (fresh, not recirculated), and lets it out over the last 4 m before the face; it comes back outbye along the heading. With the brattice down only 0.3 % swirls in and out.
+- **The methane** is carried cell by cell with that air (upwind finite volumes), with a little turbulent mixing along the roadways and perfect mixing at the junctions, and goes out to the sky at the collars. It is conservative: what is in the mine is what was emitted less what left by the collars, to round-off (checked over 6 hours). The mixing also lets gas creep along a roadway with the fan off.
+- **Where it comes from:** the face (while the miner cuts, and all the time off the fresh face), the ribs of every roadway, the broken coal on the belt, and a gas pocket at the face if you switch it on. Drainage takes half of the face's gas.
+- **The monitor** on the miner cuts the miner's power at 1.25 % and gives it back only when the reading falls under 1.0 % (a latch with hysteresis). With no power the miner stands where it is, drum stopped; the loading shuttle car waits under it, and the other waits in the cut-through. Coal already on its way still goes out, and the tonnes count as each skip tips at the surface.
+- **The ignition sources** fire only where the methane at the source is between 4.4 and 17 %:
+  - sandstone struck by the picks while the miner cuts (at the drum);
+  - the stone shot at the face with quarry explosive (permitted explosive doesn't light it);
+  - a damaged enclosure on the miner while it has power (at its motor housing);
+  - Light it: anywhere there is gas in the range, where it is nearest 9.5 %.
+  An ignition is an `ignite` event with the cell, for the explosion stage.
+- **A safe mine stays safe:** fan on, brattice up, monitor working, drainage on: tested for 6 sim hours at x100 with sandstone, a damaged enclosure and quarry explosive all switched on. The face peaks at 0.69 %, nothing lights, the monitor never trips.
+- **What sabotage does** (from the tests and our runs): brattice down, the face passes 5 % in about 5 minutes and climbs on towards the rich side; the monitor stops the miner on the way. Drainage off, the face reaches about 1.3 % while cutting and the monitor stops and starts the miner. A gas pocket gives about 2 % at the face and holds the miner off. The fan off, everything stands still and the face fills.
+
+| Value | Source |
+|---|---|
+| Methane's flammable range, 4.4 to 17 % | IEC 60079-20-1 (as in the design) |
+| Monitor trip 1.25 % | The level at which a place's methane counted as dangerous and power had to be cut off in a state's coal mine regulation (NSW Coal Mines (Underground) Regulation 1999, cl. 133(2) and 135(1)(a), [legislation.nsw.gov.au](https://legislation.nsw.gov.au/view/whole/html/inforce/1999-08-20/sl-1999-0433)). For comparison, US machine-mounted monitors must warn at 1.0 % and cut the power at 2.0 % ([30 CFR 75.342](https://www.law.cornell.edu/cfr/text/30/75.342)). |
+| Monitor reset under 1.0 % | ours |
+| Closed stopping, 4,700 Ns²/m⁸ | the measured average for a concrete block stopping in average condition, 4,691 Ns²/m⁸ ([measured coal mine stopping resistances](https://cdn-web-content.srk.com/upload/user/image/BProsser_Measured%20Values%20of%20Coal%20Mine%20Stopping%20Resistance_200820210324140141407.pdf)) |
+| Total methane make about 0.12 m³/s with drainage off | grounded on the IPCC's average emission factor of 10 m³ of methane per tonne for underground mines less than 200 m deep (18 m³/t for 200 to 400 m) ([Global Energy Monitor wiki](https://www.gem.wiki/Estimating_methane_emissions_from_coal_mines)), on a development section mining about 45 t an hour (ours). Our emissions are rates, not per tonne of the animated coal flow, which runs faster than a real section so it reads. |
+
+Tuned (all ours; picked to meet the behaviour above, then checked by the tests):
+
+- Atkinson friction factor 0.012 kg/m³ in the roadways and 0.025 kg/m³ in the shafts (buntons, guides, ropes and pipes); the fan drift and evasé 0.01 Ns²/m⁸; no shock losses at the machines (their blockage only narrows the friction area).
+- The fan: p0 = 120 Pa, a = 0.09 Pa/(m³/s)², giving about 29 m³/s (1.7 m/s in the roadways); a small fan for a small, short mine. No natural ventilation: with the fan off the air stands still.
+- The brattice: 30 % of the air reaching the last junction (about 8.7 m³/s), let out over the last 4 m; 0.3 % with it down.
+- Mixing along the roadways and shafts: 0.1 m²/s. The gas is stored in each cell's gross volume (the machines don't change it).
+- Methane off the face while the miner cuts (sump and shear): 0.08 m³/s; off the fresh face all the time: 0.04 m³/s; drainage takes half of both. Off the ribs: 2 × 10⁻⁵ m³/s per metre of roadway (shafts lined). Off the broken coal on the belt: 2 × 10⁻⁴ m³/s per tonne on it. A gas pocket: 0.15 m³/s at the face.
+- A stone shot at the face every 10 min of the shift; the miner backs off for it.
+- The page settles the mine for 20 sim minutes before you arrive, so the gas is already where it would be.
 
 ## The model
 
-`src/models.js` holds the working mine: every named item (the machines, the feeder, the skips and cage, Gertie) with its mass, its frontal blocked area and the cells it stands in, which it writes into the layout's blockage table as it moves; the breakable things (stoppings, belt bays, roller sets, lights, cables, vent tubing, mesh panels, roof supports), each with its place; the duty cycle; and the meshes. `src/gertie.js` is Gertie, the same model as in the earlier figures.
+`src/vent.js` and `src/shift.js` are above. `src/models.js` holds the working mine: every named item (the machines, the feeder, the skips and cage, Gertie) with its mass, its frontal blocked area and the cells it stands in, which it writes into the layout's blockage table as it moves; the breakable things (stoppings, belt bays, roller sets, lights, cables, vent tubing, mesh panels, roof supports), each with its place; the duty cycle; and the meshes. `src/gertie.js` is Gertie, the same model as in the earlier figures.
 
 `src/layout.js` lays the mine out as a network for the gas dynamics: nodes (collars, junctions, the face), segments (two shafts, the intake in five lengths plus the heading, the return in five lengths, five cut-throughs) and cells (1 m in the roadways, 2 m in the shafts). Each cell has its gross area A0 (17.6 m² in a roadway, 28.3 m² in a shaft) and a blockage share for whatever stands in it. Every cell belongs to one of the five areas.
 

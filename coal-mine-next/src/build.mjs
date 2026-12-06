@@ -10,6 +10,8 @@ const W = 960, H = 600;
 const LAYOUT_JS = readFileSync(join(HERE, "layout.js"), "utf8");
 const MODELS_JS = readFileSync(join(HERE, "models.js"), "utf8");
 const GERTIE_JS = readFileSync(join(HERE, "gertie.js"), "utf8");
+const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
+const SHIFT_JS = readFileSync(join(HERE, "shift.js"), "utf8");
 
 // The camera is the kit's orthographic one. REF is how many metres fit across the stage at zoom 1; each area's camera
 // gives its own span (dist) and is reached by zoom = REF / dist, so every area sits inside the engine's pinch range.
@@ -22,6 +24,8 @@ ${engineScript()}
 const D = __DATA__;
 ${LAYOUT_JS}
 ${MODELS_JS}
+${VENT_JS}
+${SHIFT_JS}
 ${GERTIE_JS}
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
@@ -36,7 +40,7 @@ const xbtn = stage.querySelector('[data-mk="xray"]');
 const setX = (on) => { E.setXray(on); if (xbtn) xbtn.setAttribute("aria-pressed", String(on)); S.dirty = true; };
 const sceneG = stage.querySelector('[data-part="scene"]');
 const L = makeLayout(), DM = L.dims, F = DM.floor, RH = DM.roadH, HW = DM.roadW / 2, SX = DM.shaftX, SR = DM.shaftR, YI = DM.yIntake, YR = DM.yReturn, TOP = F + RH, FX = DM.faceX;
-const S = { t: 0, area: "surface", dirty: true, slow: false, touring: true };
+const S = { t: 0, area: "surface", dirty: true, slow: false, touring: true, speed: 1 };
 const AREA_SAY = {
   surface: "The surface. The skips come up the winding shaft into the headframe and tip their coal into the bin; a conveyor carries it to the stockpile. On the other shaft the fan pulls the used air out of the mine.",
   shaft: "The winding shaft, 200 m deep and 6 m across. Two skips run in balance on steel guides, one up as the other comes down, 15 t of coal a trip at up to 12 m/s.",
@@ -155,6 +159,11 @@ function buildMine() {
 }
 // ---------------- the working mine: parts, the duty cycle, the meshes ----------------
 const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
+// the shift drives the working mine: the air and the gas (vent.js), the machines, the coal and the sabotage (shift.js)
+const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A);
+// the mine has been working a while when you arrive: 20 min of shift, so the gas is settled; the tonnes start at nought
+function settle() { for (let i = 0; i < 1200; i++) SH.step(1, SW, V); SH.reset(); }
+settle();
 // chunks: the rock (by place and by which camera cuts it), the dressing (by chunk name, rebuilt when something in it breaks),
 // and the surface plant. Each is meshed once and cached; only the ones on screen are drawn.
 function groupChunks(pieces, prefix) {
@@ -205,6 +214,8 @@ function live(objs) {
   if (inView(mp, 8)) {
     add("m-miner", Mm, MDL.miner); add("m-boom", boomM(Mm), MDL.minerBoom); add("m-drum", drumM(Mm), MDL.minerDrum);
     for (const s of [-1, 1]) add("m-arm", xMul(Mm, xMul(xT(3.9, s * 0.85, 0.38), xRz(s * st.miner.gather))), MDL.gatherArm);
+    // a covered monitor: a bag tied over the methane monitor's head on the miner
+    if (SW.monitor === "covered") add("m-bag", Mm, () => [box(1.6, 2.07, 1.0, 1.45, 1.52, 1.98, "#8d7f63", { mat: "matte", bevel: 0.06 }), box(1.62, 2.05, 1.02, 1.43, 1.49, 1.55, "#5a5040", { mat: "matte", bevel: 0 })]);
     // coal on the miner's conveyor while it cuts: through the body and up the tail boom
     if (st.miner.cutting > 0.5) for (let i = 0; i < 16; i++) { const f = (i / 16 + st.miner.conv / 9.8) % 1, x = 1.2 - f * 8.0, z = x > -3.6 ? 1.64 : 1.5 + 0.03 + ((-3.6 - x) / 3.2) * 0.65; add("lump" + (i % 4), xMul(Mm, xMul(xT(x, (hashN(i, 4) - 0.5) * 0.6, z), xRz(i * 1.7))), () => MDL.lump(i % 4)); }
   }
@@ -274,9 +285,44 @@ function sprites() {
   for (const b of LIGHTS) if (inView(b.pos, 1)) E.sprite([b.pos[0], b.pos[1] + 0.25, b.pos[2]], 0.9, "#ffe6bf", glow, true, 1);
   const Ms = P.byId.supply.m;
   if (Math.sin(ST0.beacon) > 0.2 && inView([Ms[9], Ms[10], Ms[11]], 4)) E.sprite(xApply(Ms, [MINE_SPEC.supply.L / 2 - 0.9, 0, 1.95]), 1.2, "#ffa21a", 0.7, true, 1);
-  if ((ST0.t % 2) < 0.25 && inView([397, -2.5, F + 2.6], 2)) E.sprite([396.9, -2.5, F + 2.62], 0.35, "#3cff70", 0.9, true, 1);
+  // the methane monitor's lamps (on the rib by the face and on the miner's head): green blinking when all is well, red
+  // flashing when it has cut the power, amber when it is bypassed and reading gas; a covered one shows nothing
+  const ms = monState(), lamp = ms === "ok" ? ((ST0.t % 2) < 0.25 ? "#3cff70" : "") : ms === "tripped" ? ((S.t % 0.5) < 0.25 ? "#ff3b30" : "") : ms === "alarm" ? ((S.t % 0.5) < 0.25 ? "#ffb21a" : "") : ms === "bypassed" ? ((ST0.t % 2) < 0.25 ? "#ffb21a" : "") : "";
+  if (lamp && inView([397, -2.5, F + 2.6], 2)) { E.sprite([396.9, -2.5, F + 2.62], ms === "ok" || ms === "bypassed" ? 0.35 : 0.6, lamp, 0.9, true, 1); E.sprite(xApply(P.byId.miner.m, [1.99, 1.22, 1.74]), ms === "ok" || ms === "bypassed" ? 0.3 : 0.5, lamp, 0.9, true, 1); }
+  gasSprites();
+  flashSprites();
   const dust = lightTheme ? "#6b665e" : "#a39d92";
   for (const q of MOTES) { const f = q.age / q.life, a = 0.5 * Math.min(1, q.age * 3) * (1 - f); if (a > 0.01) E.sprite(q.p, q.r * (1 + f), dust, a, false, 0); }
+}
+// the methane, cell by cell: soft blobs under the roof (methane is lighter than air), more opaque the more there is, green
+// while it is too lean to burn, orange in the flammable range (4.4 to 17 %), purple when too rich; blended across each edge
+// so nothing shows as a box. Nothing below 0.3 %, so a safe mine looks clear. Not additive, so it reads in both themes.
+const GAS_COL = [[0, [120, 214, 140]], [0.034, [150, 220, 120]], [0.05, [255, 150, 50]], [0.16, [255, 120, 40]], [0.19, [176, 124, 255]], [1, [176, 124, 255]]];
+function gasCol(c) {
+  let k = 1; while (k < GAS_COL.length - 1 && GAS_COL[k][0] < c) k++;
+  const [c0, a] = GAS_COL[k - 1], [c1, b] = GAS_COL[k], f = Math.min(1, Math.max(0, (c - c0) / (c1 - c0)));
+  const h = (v) => Math.round(v).toString(16).padStart(2, "0");
+  return "#" + h(a[0] + (b[0] - a[0]) * f) + h(a[1] + (b[1] - a[1]) * f) + h(a[2] + (b[2] - a[2]) * f);
+}
+const GAS_AT = L.cells.map((c) => { const sg = L.segs[c.seg]; return sg.kind === "shaft" ? [c.x, c.y, c.z] : [c.x, c.y, F + RH - 0.75]; });
+function gasSprites() {
+  const ch = V.ch4;
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i]; if (c < 0.003) continue;
+    const p = GAS_AT[i]; if (!inView(p, 2)) continue;
+    const f = Math.min(1, (c - 0.003) / 0.06), a = 0.1 + 0.6 * Math.pow(f, 0.7);
+    E.sprite(p, 1.8 + 0.8 * f, gasCol(c), a, false, 0);
+  }
+}
+// the ignition, for now: a flash where it lit (the explosion itself is a later stage)
+const FLASH = [];
+function flashSprites() {
+  for (let k = FLASH.length - 1; k >= 0; k--) {
+    const fl = FLASH[k], u = (S.t - fl.t0) / 2.5; if (u > 1) { FLASH.splice(k, 1); continue; }
+    const c = L.cells[fl.cell], p = [c.x, c.y, F + RH * 0.6];
+    E.sprite(p, 1.5 + 9 * Math.sqrt(u), "#ffd27a", 0.95 * (1 - u), true, 1);
+    E.sprite(p, 1 + 4 * u, "#fff6dc", 0.9 * (1 - u) * (1 - u), true, 1);
+  }
 }
 // the depth scale's labels in the shaft (an overlay, so the text stays upright and sharp)
 function depthLabels() {
@@ -340,17 +386,104 @@ function seen() {
 }
 
 // ---------------- the panel, the story line and the readout ----------------
-const ui = { areas: [...document.querySelectorAll("[data-area]")], reset: document.querySelector("#reset"), slow: document.querySelector("#slow"), tour: document.querySelector("#tour"), shot: document.querySelector("#shot") };
-let lastShot = "";
+const ui = { areas: [...document.querySelectorAll("[data-area]")], reset: document.querySelector("#reset"), slow: document.querySelector("#slow"), tour: document.querySelector("#tour"), shot: document.querySelector("#shot"),
+  sw: [...document.querySelectorAll("[data-sw]")], speed: [...document.querySelectorAll("[data-speed]")], light: document.querySelector("#light"),
+  ch4: document.querySelector("#ch4-out"), bar: document.querySelector("#ch4-bar"), mon: document.querySelector("#mon-out"), tonnes: document.querySelector("#tonnes-out") };
+let lastShot = "", holdUntil = 0;
 const say = (t) => { if (t !== lastShot) { ui.shot.textContent = t; lastShot = t; } };
+// a line about something that has just happened holds the story line for a while (real seconds), then the area's line comes back
+let realT = 0;
+const tell = (t, secs) => { say(t); holdUntil = realT + (secs || 7); };
 function syncUi() {
   ui.areas.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.area === S.area)));
   ui.slow.setAttribute("aria-pressed", String(S.slow)); ui.tour.setAttribute("aria-pressed", String(S.touring));
   // on the floor of the mine it's the depth of pit bottom (200 m), in the shaft the depth of the camera's target
   const z = L.areas[S.area].camera.target[2], down = z < DM.floor + 5 ? -DM.floor : Math.round(-z), text = L.areas[S.area].label + (z < -5 ? " · " + down + " m down" : "");
   if (readout.textContent !== text) readout.textContent = text;
-  say(AREA_SAY[S.area]);
+  if (realT >= holdUntil) say(AREA_SAY[S.area]);
+  syncSw();
 }
+// ---------------- the switches: what is set, and what the shift says back ----------------
+const pc = (v, d) => (100 * v).toFixed(d === undefined ? 2 : d) + " %";
+// the monitor's state: ok (working, clear), tripped (it has cut the miner's power), alarm (bypassed and reading gas over the
+// trip level), bypassed (bypassed, reading under it), covered (a bag over its head: reads clean air)
+function monState() { if (SW.monitor === "covered") return "covered"; if (SH.tripped) return SW.monitor === "bypassed" ? "alarm" : "tripped"; return SW.monitor === "bypassed" ? "bypassed" : "ok"; }
+function syncSw() {
+  for (const b of ui.sw) {
+    const k = b.dataset.sw, v = SW[k];
+    if (b.type === "range") { const n = Math.round(v * 100); if (+b.value !== n) b.value = n; const o = document.querySelector('[data-out="' + k + '"]'); if (o) o.textContent = n + " %"; continue; }
+    const on = b.dataset.v !== undefined ? String(v) === b.dataset.v : !!v;
+    if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", String(on));
+  }
+  for (const b of ui.speed) b.setAttribute("aria-pressed", String(+b.dataset.speed === S.speed));
+}
+let lastRead = -1;
+function readouts() {
+  if (realT - lastRead < 0.25 && lastRead >= 0) return;
+  lastRead = realT;
+  // the face: the methane where the monitor's head is, by the drum (what it would read, uncovered)
+  const c = V.ch4[SH.monitorCell()], st = monState();
+  ui.ch4.textContent = pc(c);
+  ui.bar.style.width = Math.min(100, c * 1000).toFixed(1) + "%";
+  ui.bar.dataset.state = c >= 0.044 ? "bad" : c >= 0.01 ? "warn" : "";
+  const say2 = { ok: "Monitor <b>working</b>, reads " + pc(SH.reading), tripped: '<span class="bad">Monitor <b>tripped</b>, reads ' + pc(SH.reading) + ": miner off</span>", alarm: '<span class="warn">Monitor <b>bypassed</b>, alarming at ' + pc(SH.reading) + "</span>", bypassed: '<span class="warn">Monitor <b>bypassed</b>, reads ' + pc(SH.reading) + "</span>", covered: '<span class="warn">Monitor <b>covered</b>, reads ' + pc(0) + "</span>" }[st];
+  const h = say2 + (SH.lit ? ' · <span class="bad"><b>lit</b></span>' : SH.cutting ? " · cutting" : "");
+  if (ui.mon.innerHTML !== h) ui.mon.innerHTML = h;
+  const t = Math.floor(SH.tonnes).toLocaleString("en-AU") + " t hoisted";
+  if (ui.tonnes.textContent !== t) ui.tonnes.textContent = t;
+}
+// what each switch does, told when you set it
+function swLine(k, v) {
+  const q = (x) => x.toFixed(0) + " m³/s";
+  if (k === "fan") return v ? "Fan running: " + q(V.Qfan) + " of air through the mine." : "Fan stopped. Nothing moves the air now, so the gas off the face and the ribs stays where it comes off.";
+  if (k === "brattice") return v ? "Brattice up: it carries " + q(V.Qb) + " of fresh air into the heading to sweep the face." : "Brattice down. The air crosses the last cut-through and never reaches the face, 17 m further in. Watch the gas build there.";
+  if (k === "drainage") return v ? "Gas drainage on: half the seam's gas is piped off before the coal is cut." : "Gas drainage off. The face gives off twice the methane, and the monitor starts tripping the miner.";
+  if (k === "monitor") return v === "ok" ? "Methane monitor working: it cuts the miner's power at 1.25 % and gives it back under 1 %." : v === "covered" ? "Monitor covered with a bag. It reads clean air whatever is round it, so it never trips." : "Monitor bypassed. It still reads and alarms, but it can't cut the power: the miner cuts on in gas.";
+  if (k === "dustOut" || k === "dustIn") return "Stone dust " + (k === "dustOut" ? "outbye" : "inbye, at the face,") + " at " + Math.round(v * 100) + " %. " + (v >= 0.8 ? "At 80 % incombustible or more, coal dust on the roadway won't carry an explosion." : "Under 80 % incombustible, the coal dust on the roadway can join an explosion and carry it on.");
+  if (k === "explosive") return v === "quarry" ? "Quarry explosive for the stone shots at the face, fired every 10 min of the shift. It isn't made for gas." : "Permitted explosive (P5) for the stone shots at the face: made not to light methane when it is fired.";
+  if (k === "pocket") return v ? "A gas pocket at the face: a blower giving off 0.15 m³/s of methane." : "The gas pocket is spent.";
+  if (k === "sandstone") return v ? "Sandstone in the roof: the miner's picks strike sparks off it while it cuts." : "No more sandstone: the picks cut only coal.";
+  if (k === "enclosure") return v ? "A damaged flameproof enclosure on the miner: a spark inside can now get out while it has power." : "The enclosure is repaired.";
+  return "";
+}
+// set a switch (the panel, the demo and the tests all come through here); the air re-solves itself if it needs to
+function setSw(k, v) {
+  if (!(k in SW)) return false;
+  if (k === "fan") v = +v ? 1 : 0;
+  else if (k === "dustOut" || k === "dustIn") v = clamp(+v, 0, 1);
+  else if (k === "monitor") { if (["ok", "covered", "bypassed"].indexOf(v) < 0) return false; }
+  else if (k === "explosive") { if (v !== "P5" && v !== "quarry") return false; }
+  else v = !!v;
+  SW[k] = v;
+  tell(swLine(k, v));
+  syncSw(); lastRead = -1; S.dirty = true; run();
+  return true;
+}
+function setSpeed(n) { S.speed = [1, 10, 100].indexOf(+n) >= 0 ? +n : 1; tell("Time x" + S.speed + (S.speed === 100 ? ": an hour of the shift in 36 s." : S.speed === 10 ? ": an hour of the shift in 6 min." : ": real time."), 4); syncSw(); run(); }
+// what the shift reports: the monitor, the shots, and an ignition
+const SOURCE = { sandstone: "sparks from the picks striking sandstone", enclosure: "a spark from the damaged enclosure on the miner", shot: "the quarry explosive fired at the face", light: "a flame put to it" };
+const EVENTS = [];
+function onEvents(evs) {
+  for (const e of evs) {
+    EVENTS.push(e); if (EVENTS.length > 200) EVENTS.shift();
+    if (e.kind === "trip") tell(e.bypassed ? "Methane at " + pc(e.reading) + " at the monitor. It alarms, but it's bypassed, so the miner cuts on." : "The methane monitor read " + pc(e.reading) + " and cut the miner's power. It stays off until the reading falls under 1 %; the shuttle cars wait.");
+    else if (e.kind === "reset" && SW.monitor === "ok") tell("Methane under 1 % at the monitor: the miner has its power back.", 5);
+    else if (e.kind === "shot" && (e.explosive === "quarry" || e.ch4 >= 0.01)) tell("Shot fired at the face with " + (e.explosive === "quarry" ? "quarry" : "permitted") + " explosive, in " + pc(e.ch4, 1) + " methane.", 5);
+    else if (e.kind === "nofuel") tell("Nothing to light: the methane is under 4.4 % everywhere (" + pc(e.max, 1) + " at most).", 6);
+    else if (e.kind === "ignite") {
+      const c = L.cells[e.cell];
+      tell("Ignition: " + SOURCE[e.source] + ", in " + pc(e.ch4, 1) + " methane " + (c.area === "face" ? "at the face." : "in the " + L.areas[c.area].label.toLowerCase() + ".") + " The explosion itself is still to be built.", 9);
+      FLASH.push({ cell: e.cell, t0: S.t });
+      if (c.area !== S.area) look(c.area);
+      rearmAt = realT + 4;
+    }
+  }
+}
+let rearmAt = -1;
+function lightIt() { onEvents(SH.lightIt(V)); }
+// fast-forward the shift by simulated seconds, without drawing
+function ff(sec) { let left = +sec || 0; while (left > 1e-9) { const h = Math.min(1, left); onEvents(SH.step(h, SW, V)); left -= h; } lastRead = -1; S.dirty = true; run(); }
+function resetMine() { Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; rearmAt = -1; holdUntil = 0; lastRead = -1; syncUi(); }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
 const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
@@ -366,10 +499,13 @@ function tick(t) {
   const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
   last = t;
   const sdt = dt * (S.slow ? 0.2 : 1);
-  S.t += sdt;
+  S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
-  A.step(sdt); stepMotes(sdt);
+  onEvents(SH.step(sdt * S.speed, SW, V)); stepMotes(sdt);
+  if (rearmAt >= 0 && realT >= rearmAt) { SH.rearm(); rearmAt = -1; }
+  if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(AREA_SAY[S.area]); }
+  readouts();
   S.dirty = false; draw();
   const ms = performance.now() - t0; S.ms = S.ms ? S.ms * 0.9 + ms * 0.1 : ms; S.msMax = Math.max(S.msMax || 0, ms);
   frame = visible ? requestAnimationFrame(tick) : 0;
@@ -381,7 +517,11 @@ function set(o) {
   if (o.tour !== undefined) tour(o.tour);
   if (o.slow !== undefined) { S.slow = !!o.slow; }
   if (o.area) look(o.area);
-  if (o.run) { for (let i = 0; i < o.run * 30; i++) { A.step(1 / 30); stepMotes(1 / 30); } }
+  if (o.run) { for (let i = 0; i < o.run * 30; i++) { onEvents(SH.step(1 / 30, SW, V)); stepMotes(1 / 30); } }
+  if (o.sw) for (const k in o.sw) setSw(k, o.sw[k]);
+  if (o.speed) setSpeed(o.speed);
+  if (o.ff) ff(o.ff);
+  if (o.light) lightIt();
   if (o.cue) A.cue(o.cue[0], o.cue[1], o.cue[2]);
   if (o.az !== undefined) E.goal.az = o.az;
   if (o.el !== undefined) E.goal.el = o.el;
@@ -394,6 +534,14 @@ ui.areas.forEach((b) => b.addEventListener("click", act(() => look(b.dataset.are
 ui.reset.addEventListener("click", act(() => look(S.area)));
 ui.slow.addEventListener("click", act(() => { S.slow = !S.slow; }));
 ui.tour.addEventListener("click", () => tour(!S.touring));
+// the switches: every one of them is a hand on the figure, so it stops the tour
+for (const b of ui.sw) {
+  const k = b.dataset.sw;
+  if (b.type === "range") b.addEventListener("input", act(() => setSw(k, b.value / 100)));
+  else b.addEventListener("click", act(() => setSw(k, b.dataset.v !== undefined ? b.dataset.v : !SW[k])));
+}
+for (const b of ui.speed) b.addEventListener("click", act(() => setSpeed(b.dataset.speed)));
+ui.light.addEventListener("click", act(lightIt));
 // any hand on the stage stops the tour: a drag, a pinch, a press on its tools (x-ray, zoom, home, full screen), a ctrl-wheel
 // zoom (a plain wheel only scrolls the page, so it doesn't count). The tools' clicks are caught too, for the keyboard.
 stage.addEventListener("pointerdown", () => { takeOver(); syncUi(); });
@@ -412,9 +560,10 @@ stage.addEventListener("keydown", (ev) => {
 });
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;
-window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; } };
+window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
+  SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, monState, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
-draw(); syncUi();
+draw(); syncUi(); readouts();
 `;
 
 const stage = stageHtml({
@@ -425,17 +574,27 @@ const stage = stageHtml({
 
 const AREA_BTNS = [["surface", "Surface", "headframe, fan"], ["shaft", "Shaft", "200 m down"], ["pitbottom", "Pit bottom", "skip, refuge"], ["haulage", "Haulage", "the belt road"], ["face", "Face", "400 m in"]];
 const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
-  <div class="ctl-row wide" data-sec="switches"><span class="ctl-label">Switches</span><span class="ctl-note" id="switches"></span></div>
+  <div class="sw" data-sec="switches">
+  <div class="ctl-row"><span class="ctl-label">Air</span><button type="button" data-sw="fan" aria-pressed="true">Fan<small>on the upcast</small></button><button type="button" data-sw="brattice" aria-pressed="true">Brattice<small>air to the face</small></button><button type="button" data-sw="drainage" aria-pressed="true">Drainage<small>gas piped off</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Monitor</span><button type="button" data-sw="monitor" data-v="ok" aria-pressed="true">Working</button><button type="button" class="danger" data-sw="monitor" data-v="covered" aria-pressed="false">Covered</button><button type="button" class="danger" data-sw="monitor" data-v="bypassed" aria-pressed="false">Bypassed</button></div>
+  <div class="ctl-row"><span class="ctl-label">Dust out</span><div class="slide"><span class="mark" data-label="80 %"></span><input type="range" data-sw="dustOut" min="0" max="100" step="1" value="85" aria-label="Stone dust outbye, percent incombustible"></div><output data-out="dustOut">85 %</output></div>
+  <div class="ctl-row"><span class="ctl-label">Dust in</span><div class="slide"><span class="mark" data-label="80 %"></span><input type="range" data-sw="dustIn" min="0" max="100" step="1" value="85" aria-label="Stone dust inbye, at the face, percent incombustible"></div><output data-out="dustIn">85 %</output></div>
+  <div class="ctl-row"><span class="ctl-label">Explosive</span><button type="button" data-sw="explosive" data-v="P5" aria-pressed="true">Permitted<small>P5</small></button><button type="button" class="danger" data-sw="explosive" data-v="quarry" aria-pressed="false">Quarry<small>not for gas</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Hazards</span><button type="button" class="danger" data-sw="pocket" aria-pressed="false">Gas pocket</button><button type="button" class="danger" data-sw="sandstone" aria-pressed="false">Sandstone</button><button type="button" class="danger" data-sw="enclosure" aria-pressed="false">Enclosure<small>damaged</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Time</span><button type="button" data-speed="1" aria-pressed="true">x1</button><button type="button" data-speed="10" aria-pressed="false">x10</button><button type="button" data-speed="100" aria-pressed="false">x100</button><button type="button" class="danger" id="light">Light it</button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Face CH4</span><div class="meter" aria-hidden="true"><div class="fill" id="ch4-bar"></div><span class="mark" style="left:12.5%" data-label="1.25 trip"></span><span class="mark" style="left:44%" data-label="4.4"></span></div><output id="ch4-out">0.00 %</output></div>
+  <div class="ctl-row wide"><span class="ctl-label">Shift</span><span class="ctl-note" id="mon-out"></span><output id="tonnes-out">0 t</output></div>
+  </div>
   <div class="ctl-row wide" data-sec="view"><span class="ctl-label">View</span>${AREA_BTNS.map(([a, t, s]) => `<button type="button" data-area="${a}" aria-pressed="false">${t}<small>${s}</small></button>`).join("")}</div>
   <div class="ctl-row wide" data-sec="run"><span class="ctl-label">Run</span><button type="button" id="reset">Reset</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
 </div>`;
 
-const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}[data-theme="light"] .mk-stage{--mk-stage-a:#2a2c31;--mk-stage-b:#121316;--mk-line:#ffffff24;--mk-panel-hi:#16171bcc;--mk-accent:#58b8ff;--mk-accent-ink:#06121c;--anatomy-strong:#f3efe6;--anatomy-text:#ddd8ce;--anatomy-muted:#a9a49a;--anatomy-mid:#8a867e}[data-theme="light"] .mk-story{text-shadow:0 1px 2px #000,0 0 10px #000c}`;
+const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{display:contents}.slide .mark{left:calc(8px + (100% - 16px) * 0.8);top:0;bottom:0}.slide .mark::after{bottom:auto;top:100%;transform:translateY(1px)}.meter .mark::after{color:var(--anatomy-muted)}#mon-out b{color:var(--anatomy-strong);font-weight:600}#mon-out .bad{color:var(--mk-danger)}#mon-out .warn{color:var(--mk-warn)}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}[data-theme="light"] .mk-stage{--mk-stage-a:#2a2c31;--mk-stage-b:#121316;--mk-line:#ffffff24;--mk-panel-hi:#16171bcc;--mk-accent:#58b8ff;--mk-accent-ink:#06121c;--anatomy-strong:#f3efe6;--anatomy-text:#ddd8ce;--anatomy-muted:#a9a49a;--anatomy-mid:#8a867e}[data-theme="light"] .mk-story{text-shadow:0 1px 2px #000,0 0 10px #000c}`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t).",
-  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks.",
+  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a methane monitor cutting power at 1.25 %; stone dust at 80 % incombustible.",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; the stone shot every 10 min.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

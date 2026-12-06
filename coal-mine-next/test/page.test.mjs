@@ -233,3 +233,80 @@ for (const [file, viewport] of [["index.html", { width: 1280, height: 900 }], ["
     await page.close();
   });
 }
+
+// ---- the switches (Task 3): every control stops the tour and sets its switch; the shift answers on the page ----
+test("the switches panel: every switch, the time and Light it stop the tour and set what they say", async () => {
+  const { page, errors } = await open("index.html", { width: 1280, height: 900 });
+  await page.evaluate(() => { window.__mk2skip = true; });
+  const api = await page.evaluate(() => ["setSw", "ff", "lightIt"].every((k) => typeof window.__fig[k] === "function") && !!window.__fig.SW && !!window.__fig.V && !!window.__fig.shift);
+  assert.ok(api, "__fig has SW, V, shift, setSw, ff");
+  const sw0 = await page.evaluate(() => Object.assign({}, window.__fig.SW));
+  assert.deepEqual(sw0, { fan: 1, brattice: true, monitor: "ok", drainage: true, dustOut: 0.85, dustIn: 0.85, explosive: "P5", pocket: false, sandstone: false, enclosure: false });
+  const CASES = [
+    ['[data-sw="fan"]', "fan", 0], ['[data-sw="brattice"]', "brattice", false], ['[data-sw="drainage"]', "drainage", false],
+    ['[data-sw="monitor"][data-v="covered"]', "monitor", "covered"], ['[data-sw="monitor"][data-v="bypassed"]', "monitor", "bypassed"], ['[data-sw="monitor"][data-v="ok"]', "monitor", "ok"],
+    ['[data-sw="explosive"][data-v="quarry"]', "explosive", "quarry"], ['[data-sw="pocket"]', "pocket", true], ['[data-sw="sandstone"]', "sandstone", true], ['[data-sw="enclosure"]', "enclosure", true],
+  ];
+  for (const [sel, k, v] of CASES) {
+    await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
+    await page.click(sel);
+    await page.evaluate(() => window.__frames(2));
+    assert.equal(await page.evaluate(() => window.__fig.S.touring), false, sel + " stops the tour");
+    assert.deepEqual(await page.evaluate((k) => window.__fig.SW[k], k), v, sel + " sets " + k);
+    const shows = sel.includes("data-v") ? "true" : String(!!v);
+    assert.equal(await page.getAttribute(sel, "aria-pressed"), shows, sel + " shows it");
+  }
+  // the sliders
+  for (const k of ["dustOut", "dustIn"]) {
+    await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
+    await page.locator('[data-sw="' + k + '"]').fill("62");
+    await page.evaluate(() => window.__frames(2));
+    assert.equal(await page.evaluate(() => window.__fig.S.touring), false, k + " slider stops the tour");
+    assert.equal(await page.evaluate((k) => window.__fig.SW[k], k), 0.62);
+    assert.equal(await page.textContent('[data-out="' + k + '"]'), "62 %");
+  }
+  // time
+  for (const n of [10, 100, 1]) {
+    await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
+    await page.click('[data-speed="' + n + '"]');
+    assert.equal(await page.evaluate(() => window.__fig.S.touring), false);
+    assert.equal(await page.evaluate(() => window.__fig.S.speed), n);
+  }
+  // Light it in a clean mine: nothing to burn, and it says so
+  await page.evaluate(() => window.__fig.resetMine());
+  await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(2); });
+  await page.click("#light");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), false, "Light it stops the tour");
+  assert.equal(await page.evaluate(() => window.__fig.events.slice(-1)[0].kind), "nofuel");
+  assert.match(await page.textContent("#shot"), /Nothing to light/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("sabotage on the page: brattice down builds gas at the face, the monitor trips and says so, Light it lights it", async () => {
+  const { page, errors } = await open("index.html", { width: 1280, height: 900 });
+  const r = await page.evaluate(async () => {
+    const F = window.__fig; F.tour(false); F.set({ area: "face", snap: true });
+    // the gas drawn: the soft (smoke) sprites in a frame, summed by their opacity
+    const count = async () => { let n = 0; const o = F.E.sprite; F.E.sprite = (...a) => { if (!a[5]) n += a[3]; return o(...a); }; await window.__frames(1); F.E.sprite = o; return n; };
+    const before = await count(), safe = F.readouts();
+    F.setSw("brattice", false); F.ff(240);
+    const tripped = F.monState(), story = document.querySelector("#shot").textContent;
+    F.ff(900);
+    const after = await count(), out = F.readouts(), face = F.V.ch4[F.shift.monitorCell()];
+    F.lightIt();
+    const lit = F.events.slice(-1)[0];
+    await window.__frames(3);
+    return { before, after, safe, out, tripped, story, face, lit, story2: document.querySelector("#shot").textContent };
+  });
+  assert.match(r.safe.mon, /working/); assert.ok(parseFloat(r.safe.ch4) < 1, "safe: " + r.safe.ch4);
+  assert.equal(r.tripped, "tripped");
+  assert.ok(r.face > 0.05, "face " + r.face);
+  assert.ok(r.after > 2 * r.before + 3, "the gas is drawn: " + r.before.toFixed(2) + " -> " + r.after.toFixed(2) + " (soft sprites, summed opacity)");
+  assert.match(r.out.mon, /tripped/);
+  assert.ok(parseFloat(r.out.ch4) > 5, r.out.ch4);
+  assert.equal(r.lit.kind, "ignite"); assert.equal(r.lit.source, "light");
+  assert.match(r.story2, /^Ignition: a flame put to it, in [0-9.]+ % methane at the face/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
