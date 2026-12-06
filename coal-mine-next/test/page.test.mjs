@@ -354,3 +354,52 @@ test("the tour's fast-forwards are honest: touring for 12 loops hoists inside th
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("the blast on the page: one ignition starts it, the shift stands while it runs, the overlay shows it, it ends and re-arms; never re-enters the tour", async () => {
+  const { page, errors } = await open("index.html", { width: 1280, height: 900 });
+  const r = await page.evaluate(async () => {
+    const F = window.__fig, SH = F.shift; F.tour(true);
+    const api = ["blastFF", "light"].every((k) => typeof F[k] === "function") && !!F.B;
+    // gas in the heading (brattice down, 20 sim min), then lit by hand while the tour runs: the ignition looks at the face
+    // from inside its event, and must not fast-forward the mine (the tour's cue) or the blast
+    F.setSw("brattice", false); F.ff(1200);
+    const cue0 = F.S.cueFf || 0, t0 = SH.S.t, face = F.V.ch4.reduce((a, v, i) => (v > F.V.ch4[a] ? i : a), 0);
+    F.S.cueFf = 0; F.light(face);
+    const started = { active: F.B.active, area: F.S.area, cue: F.S.cueFf || 0, stage: F.B.stage };
+    window.__mk2skip = false;
+    await window.__frames(30);
+    const svg = document.querySelector('[data-part="scene"]').innerHTML;
+    const mid = { shiftT: SH.S.t - t0, blastT: F.B.t, overlay: svg.indexOf("cm-blast") >= 0, again: (F.lightIt(), F.events.slice(-1)[0].kind) };
+    const ch4Before = F.V.ch4[face];
+    F.blastFF(90);
+    return { api, cue0, started, mid, end: { active: F.B.active, lit: SH.lit, ch4: F.V.ch4[face], before: ch4Before, stage: F.B.stage } };
+  });
+  assert.ok(r.api);
+  assert.ok(r.started.active && r.started.area === "face" && r.started.cue === 0, JSON.stringify(r.started));
+  assert.ok(Math.abs(r.mid.shiftT) < 1e-9, "the shift stood still: " + r.mid.shiftT);
+  assert.ok(r.mid.blastT > 0.3, "the blast ran " + r.mid.blastT.toFixed(2) + " s in 30 frames");
+  assert.ok(r.mid.overlay, "the overlay is drawn");
+  assert.equal(r.mid.again, "burning");
+  assert.ok(!r.end.active && r.end.lit === null && r.end.stage === "out", JSON.stringify(r.end));
+  assert.ok(r.end.ch4 < 0.01, "the methane burnt at the face: " + r.end.ch4);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test("the cost of a full-dust blast at " + viewport.width + " px: page JS per frame, the blast's share, logged", async () => {
+    const { page, errors } = await open("index.html", viewport);
+    const r = await page.evaluate(async () => {
+      const F = window.__fig; F.tour(false); F.set({ area: "face", snap: true });
+      F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1200); F.lightIt();
+      const js = [], bl = [], tris = [];
+      for (let i = 0; i < 90; i++) { F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs); tris.push(F.E.triCount); }
+      const s = (a) => a.slice().sort((x, y) => x - y);
+      return { med: s(js)[45], max: s(js)[89], bmed: s(bl)[45], bmax: s(bl)[89], t: F.B.t, lag: F.B.lagged, stage: F.B.stage, tris: Math.max(...tris) };
+    });
+    console.log("# full-dust blast at " + viewport.width + " px, first 1.5 s: page JS " + r.med.toFixed(1) + " ms median / " + r.max.toFixed(1) + " max; the blast " + r.bmed.toFixed(1) + " / " + r.bmax.toFixed(1) + " ms; blast clock " + r.t.toFixed(2) + " s (behind by " + r.lag.toFixed(2) + " s), " + r.stage + "; " + Math.round(r.tris) + " tris");
+    assert.ok(r.t > 0.2, "the blast moves");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+}

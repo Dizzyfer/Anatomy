@@ -12,6 +12,7 @@ const MODELS_JS = readFileSync(join(HERE, "models.js"), "utf8");
 const GERTIE_JS = readFileSync(join(HERE, "gertie.js"), "utf8");
 const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
 const SHIFT_JS = readFileSync(join(HERE, "shift.js"), "utf8");
+const BLAST_JS = readFileSync(join(HERE, "blast.js"), "utf8");
 
 // The camera is the kit's orthographic one. REF is how many metres fit across the stage at zoom 1; each area's camera
 // gives its own span (dist) and is reached by zoom = REF / dist, so every area sits inside the engine's pinch range.
@@ -26,6 +27,7 @@ ${LAYOUT_JS}
 ${MODELS_JS}
 ${VENT_JS}
 ${SHIFT_JS}
+${BLAST_JS}
 ${GERTIE_JS}
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
@@ -161,6 +163,9 @@ function buildMine() {
 const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
 // the shift drives the working mine: the air and the gas (vent.js), the machines, the coal and the sabotage (shift.js)
 const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A);
+// the explosion (blast.js): loaded from the gas and the stone dust when something lights it, then stepped instead of the
+// shift until it is over. BLAST_WORK caps the cell updates a frame may spend on it (past that the blast runs behind the clock)
+const B = makeBlast(L), BLAST_WORK = 12000;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought
 function settle() { const t0 = performance.now(); for (let i = 0; i < 600; i++) SH.step(1, SW, V); SH.reset(); S.settleMs = performance.now() - t0; }
@@ -340,6 +345,35 @@ function flashSprites() {
     E.sprite(p, 1 + 4 * u, "#fff6dc", 0.9 * (1 - u) * (1 - u), true, 1);
   }
 }
+// the blast, for now (the real drawing is a later stage): a strip chart along the two ways out, top of the stage. Each row
+// runs from a collar down its shaft to pit bottom, then in along its roadway to the face. The line is the overpressure now
+// (log scale, 1 kPa to 3 MPa), the faint line its peak so far; under it, orange where it is burning, white in detonation,
+// dark red where it has burnt.
+const STRIPS = (() => {
+  const seg = (n) => L.segs.find((q) => q.name === n), cellsOf = (kind) => L.segs.filter((q) => q.kind === kind || (kind === "intake" && q.kind === "heading")).sort((a, b) => a.p0[0] - b.p0[0]).flatMap((q) => q.cells);
+  const row = (shaft, road) => { const sh = seg(shaft).cells.slice().reverse(), rd = cellsOf(road), pts = []; sh.forEach((i, k) => pts.push([i, -200 + 200 * (k + 0.5) / sh.length])); rd.forEach((i) => pts.push([i, L.cells[i].x])); return pts; };
+  return [{ name: "Downcast and intake", pts: row("shaftW", "intake") }, { name: "Upcast and return", pts: row("shaftF", "return") }];
+})();
+function blastOverlay() {
+  const x0 = 70, x1 = D.W - 64, top = 86, hgt = 62, gap = 22, X = (m) => (x0 + ((m + 200) / 600) * (x1 - x0)).toFixed(1), LG = Math.log10(3000);
+  let o = '<g class="cm-blast"><rect x="' + (x0 - 62) + '" y="' + (top - 30) + '" width="' + (x1 - x0 + 84) + '" height="' + (2 * hgt + gap + 58) + '" rx="6" fill="#000000b0"/>';
+  o += '<text x="' + (x0 - 54) + '" y="' + (top - 14) + '">Blast ' + B.t.toFixed(2) + ' s · ' + B.stage + (B.ddt ? " · DDT at " + B.ddt.x.toFixed(0) + " m" : "") + (B.cj ? " · CJ " + B.cj.toFixed(0) + " m/s" : "") + (B.doorsOpen ? " · doors open" : "") + (B.lagged > 0.001 ? " · behind " + B.lagged.toFixed(2) + " s" : "") + '</text>';
+  STRIPS.forEach((st, r) => {
+    const y0 = top + r * (hgt + gap), Y = (pa) => (y0 + hgt - (Math.log10(Math.max(1, pa / 1000)) / LG) * hgt).toFixed(1);
+    o += '<text x="' + (x0 - 54) + '" y="' + (y0 + 12) + '" class="cm-bl">' + st.name.split(" and ")[0] + '</text><text x="' + (x0 - 54) + '" y="' + (y0 + 26) + '" class="cm-bl">' + st.name.split(" and ")[1] + '</text>';
+    o += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + (y0 + hgt) + '" y2="' + (y0 + hgt) + '" stroke="#ffffff40"/><line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + y0 + '" y2="' + (y0 + hgt + 8) + '" stroke="#ffffff30"/>';
+    for (const k of [10, 100, 1000]) o += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(k * 1000) + '" y2="' + Y(k * 1000) + '" stroke="#ffffff14"/><text x="' + (x1 + 3) + '" y="' + (+Y(k * 1000) + 3) + '" class="cm-bl">' + (k >= 1000 ? k / 1000 + " MPa" : k + " kPa") + '</text>';
+    let ln = "", pk = "", bars = "";
+    for (const [i, m] of st.pts) {
+      ln += X(m) + "," + Y(Math.max(0, B.p[i] - B.consts.p0)) + " "; pk += X(m) + "," + Y(B.pMax[i]) + " ";
+      const col = B.det[i] ? "#ffffff" : B.flame[i] ? "#ff8a1f" : B.tFlame[i] < Infinity ? "#7a2414" : "";
+      if (col) bars += '<rect x="' + X(m) + '" y="' + (y0 + hgt + 2) + '" width="1.6" height="6" fill="' + col + '"/>';
+    }
+    o += '<polyline points="' + pk + '" fill="none" stroke="#ffb07a55" stroke-width="1"/><polyline points="' + ln + '" fill="none" stroke="#ffd27a" stroke-width="1.6"/>' + bars;
+  });
+  o += '<text x="' + X(-200) + '" y="' + (top + 2 * hgt + gap + 22) + '" class="cm-bl">collar</text><text x="' + X(0) + '" y="' + (top + 2 * hgt + gap + 22) + '" class="cm-bl">pit bottom</text><text x="' + X(400) + '" y="' + (top + 2 * hgt + gap + 22) + '" class="cm-bl" text-anchor="end">face, 400 m</text>';
+  return o + "</g>";
+}
 // the depth scale's labels in the shaft (an overlay, so the text stays upright and sharp)
 function depthLabels() {
   if (S.area !== "shaft" || E.xray > 0.5) return "";
@@ -360,7 +394,7 @@ function look(a) {
   // the tour arrives where something is happening: it fast-forwards the whole mine (air, gas, coal, winder, everything) to
   // the end of a bolting stand at the face, or until coal on the belt is in view at the belt road and pit bottom. Capped at
   // 270 s (one stand) and 240 s, a few tens of milliseconds. A visitor on their own sees it all in real time.
-  if (S.touring) tourCue(a);
+  if (S.touring && !B.active && !inEv) tourCue(a); // never from inside an event (an ignition looking at its area) or mid-blast
   if (a === "shaft") { const wp = A.phase(A.st.winder); A.cue("winder", wp === "load" || wp === "wind2" ? "wind" : "wind2", A.tWind / 2 - 3.5); }
   g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? c.phone || 1.4 : 1); g.off = c.target.slice(); g.offK = 0.14;
   S.dirty = true; syncUi(); run();
@@ -394,6 +428,7 @@ function draw() {
   let svg = E.render(objs);
   sprites();
   svg += depthLabels();
+  if (blastSeen) svg += blastOverlay();
   if (E.xray > 0.02) svg += E.callouts((CALLOUTS[S.area] || []).map((c) => (typeof c.p === "function" ? Object.assign({}, c, { p: c.p() }) : c)).filter((c) => { const q = E.project(c.p); return q[0] > 20 && q[0] < D.W - 20 && q[1] > 20 && q[1] < D.H - 20; }), E.xray, E.fs < 0.62 ? {} : { topL: 70 });
   if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
   S.drawn = nStatic; S.objs = objs.length;
@@ -487,7 +522,9 @@ function setSpeed(n) { S.speed = [1, 10, 100].indexOf(+n) >= 0 ? +n : 1; tell("T
 // what the shift reports: the monitor, the shots, and an ignition
 const SOURCE = { sandstone: "sparks from the picks striking sandstone", enclosure: "a spark from the damaged enclosure on the miner", shot: "the quarry explosive fired at the face", light: "a flame put to it" };
 const EVENTS = [];
-function onEvents(evs) {
+let inEv = 0;
+function onEvents(evs) { inEv++; try { onEvents1(evs); } finally { inEv--; } }
+function onEvents1(evs) {
   for (const e of evs) {
     EVENTS.push(e); if (EVENTS.length > 200) EVENTS.shift();
     if (e.kind === "trip") tell(e.bypassed ? "Methane at " + pc(e.reading) + " at the monitor. It alarms, but it's bypassed, so the miner cuts on." : "The methane monitor read " + pc(e.reading) + " and cut the miner's power. It stays off until the reading falls under 1 %; the shuttle cars wait.");
@@ -497,17 +534,27 @@ function onEvents(evs) {
     else if (e.kind === "warn" && SW.monitor === "ok") tell("Methane " + pc(e.reading) + " at the miner's monitor: it warns. At 2 % it will cut the power.", 5);
     else if (e.kind === "burning") tell("Already burning.", 3);
     else if (e.kind === "nofuel") tell("Nothing to light: the methane is under 4.4 % everywhere (" + pc(e.max, 1) + " at most).", 6);
+    else if (e.kind === "ignite" && B.active) tell("Already burning.", 3); // one ignition starts the blast; nothing restarts it
     else if (e.kind === "ignite") {
       const c = L.cells[e.cell];
-      tell("Ignition: " + SOURCE[e.source] + ", in " + pc(e.ch4, 1) + " methane " + (c.area === "face" ? "at the face." : "in the " + L.areas[c.area].label.toLowerCase() + ".") + " The explosion itself is still to be built.", 9);
+      tell("Ignition: " + SOURCE[e.source] + ", in " + pc(e.ch4, 1) + " methane " + (c.area === "face" ? "at the face." : "in the " + L.areas[c.area].label.toLowerCase() + "."), 9);
       FLASH.push({ cell: e.cell, t0: S.t });
+      startBlast(e.cell);
       if (c.area !== S.area) look(c.area);
-      rearmAt = realT + 4;
     }
   }
 }
-let rearmAt = -1;
-function lightIt() { onEvents(SH.lightIt(V)); }
+// the blast: one ignition starts it; the shift (air, gas, machines) stands still while it runs; when it is over the gas left
+// unburnt goes back to the ventilation and the sources can light again. Stoppings: a placeholder rule (blown at their 52 kPa
+// across them) until the destruction stage breaks things.
+let blastSeen = false;
+function startBlast(cell) { B.load(V.ch4, SW); B.ignite(cell); blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; }
+function stoppings() { for (const b of P.breakables) if (b.kind === "stopping" && !B.stopOpen[b.n - 1] && B.stopDp(b.n) >= b.kPa * 1000) { B.openStopping(b.n); V.blowStopping(b.n); } }
+function stepBlast(dt, work) { B.step(dt, work); stoppings(); if (!B.active) endBlast(); }
+function endBlast() { B.methaneLeft(V.ch4); SH.rearm(); lastRead = -1; }
+function blastFF(sec) { let left = +sec || 0; while (left > 1e-9 && B.active) { const h = Math.min(0.05, left); stepBlast(h, Infinity); left -= h; } S.dirty = true; run(); }
+function lightAt(cell) { if (B.active) { onEvents([{ kind: "burning", cell: B.ignited }]); return; } const c = L.cells[cell]; if (!c) return; onEvents([{ kind: "ignite", cell, source: "light", ch4: V.ch4[cell], x: c.x, t: 0 }]); }
+function lightIt() { onEvents(B.active ? [{ kind: "burning", cell: B.ignited, t: 0 }] : SH.lightIt(V)); }
 // the tour's honest fast-forwards
 const BELT_SEEN = { haulage: [207, 237], pitbottom: [5, 30] };
 function beltCoalIn(x0, x1) {
@@ -518,12 +565,12 @@ function beltCoalIn(x0, x1) {
 function tourCue(a) {
   if (a === "face" && A.st.miner.stand > 0) { S.cueFf = Math.min(270, Math.ceil(A.st.miner.stand)); ff(S.cueFf); return; }
   const span = BELT_SEEN[a]; if (!span) return;
-  let n = 0; while (n < 240 && !beltCoalIn(span[0], span[1])) { onEvents(SH.step(1, SW, V)); n++; }
+  let n = 0; while (n < 240 && !B.active && !beltCoalIn(span[0], span[1])) { onEvents(SH.step(1, SW, V)); n++; }
   S.cueFf = n;
 }
 // fast-forward the shift by simulated seconds, without drawing
-function ff(sec) { let left = +sec || 0; while (left > 1e-9) { const h = Math.min(1, left); onEvents(SH.step(h, SW, V)); left -= h; } lastRead = -1; S.dirty = true; run(); }
-function resetMine() { S.speed = 1; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; rearmAt = -1; holdUntil = 0; lastRead = -1; syncUi(); }
+function ff(sec) { let left = +sec || 0; while (left > 1e-9 && !B.active) { const h = Math.min(1, left); onEvents(SH.step(h, SW, V)); left -= h; } lastRead = -1; S.dirty = true; run(); }
+function resetMine() { S.speed = 1; B.reset(); blastSeen = false; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; holdUntil = 0; lastRead = -1; syncUi(); }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
 const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
@@ -542,8 +589,9 @@ function tick(t) {
   S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
-  onEvents(SH.step(sdt * S.speed, SW, V)); stepMotes(sdt);
-  if (rearmAt >= 0 && realT >= rearmAt) { SH.rearm(); rearmAt = -1; }
+  if (B.active) { const b0 = performance.now(); stepBlast(sdt, BLAST_WORK); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
+  else onEvents(SH.step(sdt * S.speed, SW, V));
+  stepMotes(sdt);
   if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(AREA_SAY[S.area]); }
   readouts();
   S.dirty = false; draw();
@@ -562,6 +610,8 @@ function set(o) {
   if (o.speed) setSpeed(o.speed);
   if (o.ff) ff(o.ff);
   if (o.light) lightIt();
+  if (o.lightAt !== undefined) lightAt(o.lightAt);
+  if (o.blastFF) blastFF(o.blastFF);
   if (o.cue) A.cue(o.cue[0], o.cue[1], o.cue[2]);
   if (o.az !== undefined) E.goal.az = o.az;
   if (o.el !== undefined) E.goal.el = o.el;
@@ -603,7 +653,7 @@ stage.addEventListener("keydown", (ev) => {
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;
 window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
-  SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, monState, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
+  SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, blastFF, light: lightAt, monState, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi(); readouts();
 `;
@@ -631,12 +681,12 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
   <div class="ctl-row wide" data-sec="run"><span class="ctl-label">Run</span><button type="button" id="reset">Reset</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
 </div>`;
 
-const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{display:contents}.slide .mark{left:calc(8px + (100% - 16px) * 0.8);top:0;bottom:0}.slide .mark::after{bottom:auto;top:100%;transform:translateY(1px)}.meter .mark::after{color:var(--anatomy-muted)}#mon-out b{color:var(--anatomy-strong);font-weight:600}#mon-out .bad{color:var(--mk-danger)}#mon-out .warn{color:var(--mk-warn)}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}[data-theme="light"] .mk-stage{--mk-stage-a:#2a2c31;--mk-stage-b:#121316;--mk-line:#ffffff24;--mk-panel-hi:#16171bcc;--mk-accent:#58b8ff;--mk-accent-ink:#06121c;--anatomy-strong:#f3efe6;--anatomy-text:#ddd8ce;--anatomy-muted:#a9a49a;--anatomy-mid:#8a867e}[data-theme="light"] .mk-story{text-shadow:0 1px 2px #000,0 0 10px #000c}`;
+const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{display:contents}.slide .mark{left:calc(8px + (100% - 16px) * 0.8);top:0;bottom:0}.slide .mark::after{bottom:auto;top:100%;transform:translateY(1px)}.meter .mark::after{color:var(--anatomy-muted)}#mon-out b{color:var(--anatomy-strong);font-weight:600}#mon-out .bad{color:var(--mk-danger)}#mon-out .warn{color:var(--mk-warn)}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}.cm-blast text{font:600 12px ui-monospace,Menlo,monospace;fill:#f3efe6}.cm-blast .cm-bl{font-size:10px;font-weight:400;fill:#c9c3b8}[data-theme="light"] .mk-stage{--mk-stage-a:#2a2c31;--mk-stage-b:#121316;--mk-line:#ffffff24;--mk-panel-hi:#16171bcc;--mk-accent:#58b8ff;--mk-accent-ink:#06121c;--anatomy-strong:#f3efe6;--anatomy-text:#ddd8ce;--anatomy-muted:#a9a49a;--anatomy-mid:#8a867e}[data-theme="light"] .mk-story{text-shadow:0 1px 2px #000,0 0 10px #000c}`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible.",
-  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³.",
+  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible. The explosion is solved as gas dynamics along the roadways and shafts, with methane's heat and burning velocity, coal dust's lean limit and heat, and checked against full-scale tests: a methane ignition at a face (about 65 m of flame, about 100 kPa), detonations in a 73 m tube (1,512 to 1,863 m/s, 1.2 to 1.7 MPa), and the stone dust that stops a dust flame.",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³. In the explosion, tuned to those tests (README): how fast the flame's turbulence grows, the heat lost to the walls, how the dust lifts and how much the stone dust soaks up, and when a fast flame turns into a detonation.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

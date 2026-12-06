@@ -1,0 +1,133 @@
+// The explosion's gas dynamics: conservation in a closed box, a gas at rest staying at rest over any blockage, shock and
+// detonation reflections, the CJ speed (theory and the solver's own detonation), the mine's stoppings and explosion doors,
+// no NaN anywhere, and reset() and clone().
+import test from "node:test";
+import assert from "node:assert/strict";
+import { load } from "./load.mjs";
+import { tube, detSpeed, runBlast, med } from "./tube.mjs";
+
+const { makeLayout, makeParts, makeBlast, BLAST, defaultSwitches } = load(["layout.js", "models.js", "shift.js", "blast.js"], ["makeLayout", "makeParts", "makeBlast", "BLAST", "defaultSwitches"]);
+const fill = (L, f) => L.cells.map((c, i) => f(c, i));
+
+test("a closed box: mass, momentum and energy (heat in the gas plus the fuel's) conserved to round-off while it burns", () => {
+  const L = tube(100, { endA: "end", endB: "end" });
+  const B = makeBlast(L, { inviscid: true, consts: { Kh: 0, eps: 0 } });
+  B.load(fill(L, (c) => (c.x < 40 ? 0.095 : 0)), null, { coal: 0 });
+  B.ignite(0);
+  const t0 = B.totals();
+  runBlast(B, 3, { dt: 0.01, stopKPa: null });
+  const t1 = B.totals(), E0 = t0.en + t0.chem, E1 = t1.en + t1.chem + B.bal.wall + B.bal.rock - B.bal.clip;
+  const burnt = 1 - t1.chem / t0.chem;
+  assert.ok(burnt > 0.5, "it burnt " + (burnt * 100).toFixed(0) + " % of the methane");
+  assert.ok(Math.abs(t1.mass - t0.mass) / t0.mass < 1e-12, "mass " + (t1.mass - t0.mass) / t0.mass);
+  assert.ok(Math.abs(E1 - E0) / E0 < 1e-12, "energy " + (E1 - E0) / E0);
+  // momentum: what the gas has equals what the end walls gave it
+  assert.ok(Math.abs(t1.mom - t0.mom - B.bal.imp) < 1e-9 * Math.abs(B.bal.imp) + 1e-6, "momentum " + (t1.mom - t0.mom - B.bal.imp) + " against the walls' " + B.bal.imp);
+  assert.equal(B.bal.fixes, 0, "no pressure or density floors used");
+  console.log("# box: burnt " + (burnt * 100).toFixed(1) + " %, mass " + ((t1.mass - t0.mass) / t0.mass).toExponential(1) + ", energy " + ((E1 - E0) / E0).toExponential(1) + ", momentum " + (t1.mom - t0.mom - B.bal.imp).toExponential(1) + " kg m/s against " + B.bal.imp.toFixed(0));
+});
+
+test("a gas at rest stays at rest over any blockage (the area source is balanced face by face)", () => {
+  const L = tube(80, { endA: "end", endB: "collar" });
+  for (let i = 0; i < 80; i++) L.setBlock(i, (Math.sin(i * 1.7) * 0.5 + 0.5) * 0.7);
+  const B = makeBlast(L, { inert: true });
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+  for (let k = 0; k < 50; k++) B.step(0.02, Infinity);
+  const umax = Math.max(...B.u.map(Math.abs)), dp = Math.max(...B.p.map((p) => Math.abs(p - BLAST.p0)));
+  assert.ok(umax < 1e-9 && dp < 1e-6, "u " + umax + " m/s, p off by " + dp + " Pa");
+});
+
+test("a shock in air reflects off a closed end at over three times its incident overpressure (and as ideal theory says)", () => {
+  // a shock tube: 10 bar of air in the first 30 m drives a shock down 70 m of still air to a wall
+  const L = tube(100, { endA: "end", endB: "end" });
+  const B = makeBlast(L, { inviscid: true, inert: true });
+  B.load(null, null, { coal: 0 }); B.active = true; B.stage = "out";
+  L.cells.forEach((c, i) => { if (c.x < 30) B.setCell(i, { p: 10 * BLAST.p0 }); });
+  const probe = L.cells.findIndex((c) => c.x >= 90), end = L.cells.length - 1;
+  let inc = 0;
+  for (let k = 0; k < 400 && B.t < 0.15; k++) { B.step(0.0005, Infinity); if (B.tP[end] === Infinity) inc = B.p[probe] - BLAST.p0; }
+  const refl = B.pMax[end], k = refl / inc, g = BLAST.gamma, r = (inc + BLAST.p0) / BLAST.p0;
+  // reflection of a step shock off a rigid wall: p5 / p2 = ((3 g - 1) r - (g - 1)) / ((g - 1) r + (g + 1))
+  const p5 = (((3 * g - 1) * r - (g - 1)) / ((g - 1) * r + (g + 1))) * (inc + BLAST.p0) - BLAST.p0;
+  assert.ok(inc > 100e3, "incident " + (inc / 1e3).toFixed(0) + " kPa");
+  assert.ok(k > 3, "reflected " + (refl / 1e3).toFixed(0) + " kPa against incident " + (inc / 1e3).toFixed(0) + " kPa: " + k.toFixed(2) + "x");
+  assert.ok(Math.abs(refl - p5) / p5 < 0.05, "reflected " + (refl / 1e3).toFixed(0) + " kPa against theory " + (p5 / 1e3).toFixed(0));
+  console.log("# shock in air: incident " + (inc / 1e3).toFixed(0) + " kPa, reflected " + (refl / 1e3).toFixed(0) + " kPa (" + k.toFixed(2) + "x; ideal theory " + (p5 / 1e3).toFixed(0) + " kPa)");
+});
+
+test("a long pipe of 9.5 %: the CJ speed (theory, 1,750-1,900 m/s), the solver's own detonation, and its reflection at the closed end", () => {
+  const cj = makeBlast(tube(10)).cjOf(0.095);
+  assert.ok(cj.D >= 1750 && cj.D <= 1900, "CJ " + cj.D.toFixed(0) + " m/s");
+  // Zipf et al. 2011: 1,512 to 1,863 m/s measured, 1.2 to 1.7 MPa behind the first shock; the brief's window 1.0 to 2.0 MPa
+  const L = tube(300, { endA: "end", endB: "end" });
+  const B = makeBlast(L, {});
+  B.load(fill(L, () => 0.095), null, { coal: 0 });
+  B.ignite(0, { det: true });
+  const end = L.cells.length - 1;
+  // the incident wave, before anything comes back off the end: its peak along the pipe, and the peak 10 to 30 m short of the end
+  let inc = 0; const pInc = new Float64Array(L.cells.length);
+  runBlast(B, 0.4, { dt: 0.0005, stopKPa: null, each: (b) => { if (b.tP[end] === Infinity) for (let i = 0; i < end; i++) { const op = b.p[i] - BLAST.p0; if (op > pInc[i]) pInc[i] = op; if (i >= end - 30 && i < end - 10) inc = Math.max(inc, op); } } });
+  // inside the detonation the pressure and the flame arrive together, within a cell's transit (2 m at about 1,750 m/s)
+  const gap = Math.max(...L.cells.map((c, i) => (c.x > 10 && B.tDet[i] < Infinity ? Math.abs(B.tFlame[i] - B.tP[i]) : 0)));
+  assert.ok(gap < 2 / 1500, "pressure and flame " + (gap * 1000).toFixed(2) + " ms apart");
+  const f = detSpeed(B, L, 40, 280);
+  f.p = L.cells.map((c, i) => [c.x, pInc[i]]).filter((a) => a[0] >= 40 && a[0] <= 280).map((a) => a[1]);
+  const pm = med(f.p);
+  assert.ok(f.D >= 1512 && f.D <= 1863 && f.D >= 0.9 * cj.D, "detonation " + f.D.toFixed(0) + " m/s against CJ " + cj.D.toFixed(0));
+  // CJ is 1.71 MPa over ambient; the 2 m cells catch the start of the von Neumann spike above it, so up to 2.2 MPa here
+  assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.2e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
+  // the reflection: theory for a CJ detonation off a rigid wall is about 2.5 x p_CJ; Zipf et al. give about 2.54 x, 4.4 MPa
+  const refl = B.pMax[end], k = refl / inc;
+  assert.ok(k >= 2.2 && k <= 3.0 && refl > 3.5e6 && refl < 6e6, "reflected " + (refl / 1e6).toFixed(2) + " MPa, " + k.toFixed(2) + " x incident " + (inc / 1e6).toFixed(2));
+  console.log("# pipe: CJ " + cj.D.toFixed(0) + " m/s, p_CJ " + (cj.p / 1e6).toFixed(2) + " MPa (abs); solver " + f.D.toFixed(0) + " m/s, " + (Math.min(...f.p) / 1e6).toFixed(2) + "-" + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa (median " + (pm / 1e6).toFixed(2) + "); reflected " + (refl / 1e6).toFixed(2) + " MPa = " + k.toFixed(2) + " x incident " + (inc / 1e6).toFixed(2) + " MPa; pressure and flame within " + (gap * 1000).toFixed(2) + " ms in every detonated cell");
+  // the same pipe without wall losses: the solver's speed meets the CJ speed
+  const B2 = makeBlast(L, { consts: { Kh: 0, eps: 0, kRoad: 0 } });
+  B2.load(fill(L, () => 0.095), null, { coal: 0 }); B2.ignite(0, { det: true }); runBlast(B2, 0.25, { dt: 0.0005, stopKPa: null });
+  const f2 = detSpeed(B2, L, 40, 280);
+  assert.ok(Math.abs(f2.D - cj.D) / cj.D < 0.06, "lossless " + f2.D.toFixed(0) + " against CJ " + cj.D.toFixed(0));
+  console.log("# pipe without wall losses: " + f2.D.toFixed(0) + " m/s against CJ " + cj.D.toFixed(0));
+});
+
+// the mine itself, full dust, lit in 9.5 % in the heading
+function mineBlast(o = {}) {
+  const L = makeLayout(); makeParts(L);
+  const B = makeBlast(L), SW = Object.assign(defaultSwitches(), { dustOut: o.dust ?? 0.5, dustIn: o.dust ?? 0.5 });
+  const ch4 = L.cells.map((c) => (L.segs[c.seg].kind === "heading" ? 0.095 : 0));
+  B.load(ch4, SW);
+  const face = L.segs.find((s) => s.kind === "heading");
+  B.ignite(face.cells[face.n - 1]);
+  return { L, B, SW, ch4, ign: face.cells[face.n - 1] };
+}
+const finite = (B) => ["p", "u", "rho", "T", "Y", "dust", "pMax", "qMax"].every((k) => B[k].every(Number.isFinite));
+
+test("the mine: stoppings hold as walls until opened, the upcast's doors lift at 5 kPa, and nothing goes NaN", () => {
+  const { B } = mineBlast();
+  let dpMax = 0, doorsAt = -1;
+  runBlast(B, 1.2, { stopKPa: null, each: (b) => { dpMax = Math.max(dpMax, b.stopDp(2)); if (b.doorsOpen && doorsAt < 0) doorsAt = b.t; } });
+  assert.ok(finite(B), "all finite");
+  assert.ok(dpMax > 52e3, "stopping 2 sees " + (dpMax / 1e3).toFixed(0) + " kPa across it while it stands");
+  assert.ok(!B.stopOpen.some((v) => v), "none opened by themselves");
+  assert.ok(B.doorsOpen && doorsAt > 0, "the doors lifted at " + doorsAt.toFixed(2) + " s");
+  assert.ok(B.openStopping(2) && !B.openStopping(2), "opens once");
+  assert.equal(B.stopDp("cut9"), 0);
+  console.log("# mine: stopping 2 saw " + (dpMax / 1e3).toFixed(0) + " kPa; upcast doors lifted at " + doorsAt.toFixed(2) + " s");
+});
+
+test("reset() mid-burn gives a clean state, and the blast runs the same again; clone() carries on identically; no NaN", () => {
+  const a = mineBlast(), B = a.B;
+  runBlast(B, 0.6);
+  assert.ok(B.active && finite(B));
+  const C = B.clone();
+  runBlast(B, 0.8); runBlast(C, 0.8);
+  assert.ok(B.p.every((v, i) => v === C.p[i]) && B.tFlame.every((v, i) => v === C.tFlame[i]), "the clone carries on identically");
+  B.reset();
+  assert.ok(!B.active && B.t === 0 && B.stage === "out" && B.ddt === null);
+  assert.ok(B.p.every((v) => Math.abs(v - BLAST.p0) < 1e-6) && B.u.every((v) => v === 0), "still air");
+  assert.ok(B.flame.every((v) => v === 0) && B.det.every((v) => v === 0) && B.tP.every((v) => v === Infinity) && B.tFlame.every((v) => v === Infinity) && B.pMax.every((v) => v === 0));
+  assert.ok(!B.stopOpen.some((v) => v) && !B.doorsOpen);
+  // again from the same gas: the same blast as a fresh solver gives
+  B.load(a.ch4, a.SW); B.ignite(a.ign); runBlast(B, 0.5);
+  const F = mineBlast().B; runBlast(F, 0.5);
+  assert.ok(B.p.every((v, i) => v === F.p[i]), "the same as a fresh one");
+  assert.ok(finite(B));
+});
