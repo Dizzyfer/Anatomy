@@ -54,11 +54,11 @@ function makeLayout() {
 
   // areas: which camera a cell belongs to
   const AREA = {
-    surface: { label: "Surface", camera: { target: [-12, -16, 14], dist: 92, yaw: 52, pitch: 24 } },
-    shaft: { label: "Shaft", camera: { target: [SX, (YI + YR) / 2, -100], dist: 58, yaw: 30, pitch: 14 } },
-    pitbottom: { label: "Pit bottom", camera: { target: [5, -1, F + 1], dist: 38, yaw: 64, pitch: 32 } },
-    haulage: { label: "Haulage", camera: { target: [222, -1, F + 1], dist: 36, yaw: 70, pitch: 30 } },
-    face: { label: "Face", camera: { target: [391, -1, F + 1], dist: 40, yaw: 70, pitch: 30 } },
+    surface: { label: "Surface", camera: { target: [-10, -4, 7], dist: 118, yaw: 40, pitch: 26 } },
+    shaft: { label: "Shaft", camera: { target: [SX, -4, -95], dist: 38, yaw: 30, pitch: 18 } },
+    pitbottom: { label: "Pit bottom", camera: { target: [11, -1.5, F - 1.5], dist: 40, yaw: 62, pitch: 32, phone: 1.05 } }, // phone: its own zoom factor there (default 1.4)
+    haulage: { label: "Haulage", camera: { target: [222, -2.5, F + 0.5], dist: 30, yaw: 58, pitch: 34, phone: 1.2 } },
+    face: { label: "Face", camera: { target: [381, -6, F + 1], dist: 48, yaw: 128, pitch: 36, phone: 1.25 } },
   };
   const order = ["surface", "shaft", "pitbottom", "haulage", "face"];
   for (const a of order) { AREA[a].name = a; AREA[a].cells = []; }

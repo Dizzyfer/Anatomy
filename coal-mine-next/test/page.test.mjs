@@ -101,7 +101,12 @@ for (const file of ["index.html", "light.html"]) {
         const F = window.__fig;
         F.look(a);
         const goal = F.E.goal.off.slice();
-        for (let i = 0; i < 12; i++) await window.__frames(10); // two seconds
+        // two seconds for the camera to get there, without drawing (the mine moves, so every drawn frame is a full one, and
+        // swiftshader is slow); then two drawn frames
+        window.__mk2skip = true;
+        for (let i = 0; i < 12; i++) await window.__frames(10);
+        window.__mk2skip = false;
+        await window.__frames(2);
         const v = F.E.view, t = F.layout.areas[a].camera.target;
         return { goal, t, off: v.off.slice(), az: v.az, el: v.el, cam: F.layout.areas[a].camera, area: F.S.area, tris: F.E.triCount, pxPerM: F.E.px(), W: 960, pressed: document.querySelector('[data-area="' + a + '"]').getAttribute("aria-pressed") };
       }, a);
@@ -181,7 +186,7 @@ test("the readout gives pit bottom's depth as 200 m, like the caption", async ()
   const { page, errors } = await open("index.html");
   const r = await page.evaluate(async () => { const out = {}; window.__fig.tour(false); for (const a of ["pitbottom", "haulage", "face", "shaft", "surface"]) { window.__fig.look(a); await window.__frames(1); out[a] = document.querySelector("[data-readout]").textContent; } return out; });
   for (const a of ["pitbottom", "haulage", "face"]) assert.match(r[a], / 200 m down$/, a + ": " + r[a]);
-  assert.match(r.shaft, / 100 m down$/);
+  assert.match(r.shaft, / 95 m down$/, "the shaft camera's depth (framed on the skips passing)");
   assert.equal(r.surface, "Surface");
   assert.deepEqual(errors, []);
   await page.close();
@@ -189,8 +194,42 @@ test("the readout gives pit bottom's depth as 200 m, like the caption", async ()
 
 test("on a phone (390 px) it loads clean and zooms in further", async () => {
   const { page, errors } = await open("index.html", { width: 390, height: 844 });
-  const z = await page.evaluate(async () => { const F = window.__fig; F.tour(false); F.look("face"); await window.__frames(60); return F.E.goal.zoom; });
+  const z = await page.evaluate(async () => { const F = window.__fig; F.tour(false); F.look("face"); window.__mk2skip = true; await window.__frames(60); window.__mk2skip = false; await window.__frames(2); return F.E.goal.zoom; });
   assert.ok(z > 60 / 40, "phone zoom " + z);
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// ---- the working mine: what each area shows, the triangle budget, and the page's own time per frame ----
+const NEED = {
+  surface: ["headframe", "sheave", "winderHouse", "fan", "evase", "stockpile", "conveyor", "bin", "explosionDoors"],
+  shaft: ["skip", "bunton", "guide", "rope", "shaftCable"],
+  pitbottom: ["shaftOpening", "skipPocket", "pocket", "cage", "skip", "refuge", "gertie", "support", "light", "beltDrive"],
+  haulage: ["beltBay", "rollers", "light", "cable", "ventTube", "mesh", "stopping", "supply"],
+  face: ["miner", "shuttle", "bolter", "brattice", "monitor", "feeder", "coalFace", "light", "beltBay"],
+};
+for (const [file, viewport] of [["index.html", { width: 1280, height: 900 }], ["light.html", { width: 1280, height: 900 }], ["index.html", { width: 390, height: 844 }]]) {
+  test(file + " at " + viewport.width + " px: each area shows its working mine, under 90k triangles, page JS per frame logged", async () => {
+    const { page, errors } = await open(file, viewport);
+    const out = [];
+    for (const a of Object.keys(NEED)) {
+      const r = await page.evaluate(async (a) => {
+        const F = window.__fig; F.tour(false); F.set({ area: a, snap: true });
+        if (a === "shaft") F.alive.cue("winder", "wind", F.alive.tWind / 2 - 0.5); // the skips passing at mid-depth
+        if (a === "pitbottom") F.alive.cue("winder", "load", 3); // a skip down in the sump being loaded
+        await window.__frames(8); // the first frames mesh what is new; then measure
+        const js = [], tris = [];
+        for (let i = 0; i < 12; i++) { await window.__frames(1); js.push(F.S.ms); F.S.ms = 0; tris.push(F.E.triCount); }
+        js.sort((x, y) => x - y);
+        return { a, seen: F.seen(), tris: Math.max(...tris), jsMed: js[6], jsMax: js[11], objs: F.S.objs };
+      }, a);
+      out.push(r);
+      for (const k of NEED[a]) assert.ok(r.seen[k] > 0, a + ": " + k + " on screen (saw " + Object.keys(r.seen).join(",") + ")");
+      if (a === "face") assert.ok(r.seen.shuttle >= 2, "face: both shuttle cars");
+      assert.ok(r.tris < 90000, a + ": " + r.tris + " triangles");
+    }
+    console.log("# " + file + " " + viewport.width + "px: " + out.map((r) => r.a + " " + Math.round(r.tris) + " tris, JS " + r.jsMed.toFixed(1) + " ms median / " + r.jsMax.toFixed(1) + " max, " + r.objs + " objects").join("; "));
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+}

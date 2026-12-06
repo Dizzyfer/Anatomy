@@ -8,6 +8,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const LAYOUT_JS = readFileSync(join(HERE, "layout.js"), "utf8");
+const MODELS_JS = readFileSync(join(HERE, "models.js"), "utf8");
+const GERTIE_JS = readFileSync(join(HERE, "gertie.js"), "utf8");
 
 // The camera is the kit's orthographic one. REF is how many metres fit across the stage at zoom 1; each area's camera
 // gives its own span (dist) and is reached by zoom = REF / dist, so every area sits inside the engine's pinch range.
@@ -19,6 +21,8 @@ const LIVE = `
 ${engineScript()}
 const D = __DATA__;
 ${LAYOUT_JS}
+${MODELS_JS}
+${GERTIE_JS}
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -26,6 +30,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lightTheme = document.body.dataset.theme === "light";
 const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 0], plate: null, shadowBox: [-100, -100, -100, 100, 100, 100], ao: 0.8, ink: 0.4 });
 const { box, cyl, prism, circle, lathe, tube, sphere } = E;
+const K = { box, cyl, prism, circle, lathe, tube, sphere, mesh: E.mesh };
 E.bindTools(stage);
 const xbtn = stage.querySelector('[data-mk="xray"]');
 const setX = (on) => { E.setXray(on); if (xbtn) xbtn.setAttribute("aria-pressed", String(on)); S.dirty = true; };
@@ -33,20 +38,22 @@ const sceneG = stage.querySelector('[data-part="scene"]');
 const L = makeLayout(), DM = L.dims, F = DM.floor, RH = DM.roadH, HW = DM.roadW / 2, SX = DM.shaftX, SR = DM.shaftR, YI = DM.yIntake, YR = DM.yReturn, TOP = F + RH, FX = DM.faceX;
 const S = { t: 0, area: "surface", dirty: true, slow: false, touring: true };
 const AREA_SAY = {
-  surface: "The surface. The headframe stands over the winding shaft, which also takes the fresh air down. The fan on the other shaft pulls the used air back up.",
-  shaft: "Two shafts, 200 m deep and 6 m across. Fresh air goes down the winding shaft and the fan draws it up the other one.",
-  pitbottom: "Pit bottom, 200 m down. Coal off the belt is loaded into the skip here and wound up the shaft.",
-  haulage: "The belt road: 400 m of roadway, 5.5 m wide and 3.2 m high, with the return airway behind the pillars and cut-throughs between them.",
-  face: "The face, 400 m from the shaft. The miner cuts coal at the end of the heading, and fresh air is carried up to it behind a brattice line.",
+  surface: "The surface. The skips come up the winding shaft into the headframe and tip their coal into the bin; a conveyor carries it to the stockpile. On the other shaft the fan pulls the used air out of the mine.",
+  shaft: "The winding shaft, 200 m deep and 6 m across. Two skips run in balance on steel guides, one up as the other comes down, 15 t of coal a trip at up to 12 m/s.",
+  pitbottom: "Pit bottom, 200 m down. The belt tips its coal into the pocket, which fills the skip waiting in the shaft below. The cage brings people and gear down; the refuge chamber holds air for a shift if things go wrong.",
+  haulage: "The belt road. The belt carries coal 350 m out to pit bottom at 3.5 m/s, past the lights, cables and vent tubing on the rib. Stoppings close the cut-throughs, so the air has to go all the way to the face.",
+  face: "The face, 400 m in. The continuous miner cuts coal and loads a shuttle car, which runs it back to the feeder at the start of the belt. The roof bolter pins the roof in the cut-through; the brattice carries fresh air to the face.",
 };
 
-// ---------------- the mine, as placeholder rock: cut away at roof level so you look down into the roadways ----------------
-// Stone-dusted ribs and floor (pale grey), coal pillars cut through at the roof (black section), shafts cut in half.
-const COL = { dust: "#b3aea5", floor: "#8b857b", coal: "#232226", coalCut: "#2f2e33", rock: "#6d655c", rockCut: "#5d564f", liner: "#aaa69e", ground: "#857861", grass: "#7a7c5a", steel: "#7f878e", red: "#9c4130", shed: "#c6bfb2", roof: "#56616b" };
+// ---------------- the rock: cut away at roof level so you look down into the roadways ----------------
+// Stone-dusted ribs and floor (pale grey), coal pillars cut through at the roof (black section), shafts cut in half. Pit
+// bottom has its own cut: the walls stop 12 m above the floor, and the rock under the front of the roadway is cut away to
+// show the skip loading pocket and the shaft sump with the skip in it.
+const COL = { dust: "#b3aea5", floor: "#8b857b", coal: "#232226", coalCut: "#2f2e33", rock: "#6d655c", rockCut: "#5d564f", liner: "#aaa69e", ground: "#857861", grass: "#7a7c5a", steel: "#7f878e", red: "#9c4130", shed: "#c6bfb2", roof: "#56616b", tick: "#e8e2d4" };
 const STRATA = ["#8e7a5e", "#69615a", "#7e7365", "#5b5550", "#93836a", "#71685e", "#857762", "#625b55"];
 const PIECES = [];
-// a piece of the placeholder: its bounding box, the part, and which cameras see it. vis.hide names an area whose camera cuts
-// it away (it stands in front there); vis.only names the one area it is drawn for (the same thing cut the other way).
+// a piece of the rock: its bounding box, the part, and which cameras see it. vis.hide names an area whose camera cuts it
+// away (it stands in front there); vis.only names the one area it is drawn for (the same thing cut the other way).
 function piece(bb, part, vis) { PIECES.push({ bb, part, hide: (vis && vis.hide) || "", only: (vis && vis.only) || "" }); }
 function rbox(x0, x1, y0, y1, z0, z1, col, o, vis, split) {
   const n = split ? Math.max(1, Math.ceil((x1 - x0) / split)) : 1;
@@ -69,16 +76,20 @@ function liner(cy, z0, z1, away, vis) {
   const ring = arc(SX, cy, SR + 0.4, away - Math.PI / 2, away + Math.PI / 2, 8).concat([[SX, cy]]);
   piece(ringBB(ring, z0, z1), lathe(LINER(z0, z1), COL.liner, { c: [SX, cy, 0], a0: away - Math.PI / 2, a1: away + Math.PI / 2, seg: 28, closed: true, mat: "concrete" }), vis);
 }
+const PBX = 9, PBY = -0.5, PBTOP = F + 12; // pit bottom's cut: the front of the roadway's floor to x = 9 m is cut on y = -0.5; walls stop at F + 12
 function buildMine() {
-  const B = F - 1.5, cuts = DM.cuts, near = 10, back = YR - HW - 12;
-  // floors: the intake to the face, the return to the last cut-through, the cut-throughs, the refuge niche
-  rbox(0, FX, YI - HW, YI + HW, B, F, COL.floor, { mat: "matte" }, "", 40);
+  const B = F - 1.5, cuts = DM.cuts, near = 10, back = YR - HW - 12, PB = { hide: "pitbottom" }, PO = { only: "pitbottom" };
+  // floors: the intake to the face (its front, by the pocket, cut away at pit bottom), the return, the cut-throughs, the refuge niche
+  rbox(0, PBX, YI - HW, PBY, B, F, COL.floor, { mat: "matte" });
+  rbox(0, PBX, PBY, YI + HW, B, F, COL.floor, { mat: "matte" }, PB);
+  rbox(PBX, FX, YI - HW, YI + HW, B, F, COL.floor, { mat: "matte" }, "", 40);
   rbox(0, cuts[cuts.length - 1] + HW, YR - HW, YR + HW, B, F, COL.floor, { mat: "matte" }, "", 40);
   for (const x of cuts) rbox(x - HW, x + HW, YR + HW, YI - HW, B, F, COL.floor, { mat: "matte" });
   rbox(24, 32, -10, YI - HW, B, F, COL.floor, { mat: "matte" });
   // the near side of the intake: cut at the floor so nothing stands between you and the roadway
-  rbox(0, FX + 10, YI + HW, near, B, F + 0.25, COL.rock, { cap: COL.rockCut, mat: "matte" }, "", 40);
-  rbox(-20, 0, SR + 0.4, near, B, F + 0.25, COL.rock, { cap: COL.rockCut, mat: "matte" });
+  rbox(0, PBX, YI + HW, near, B, F + 0.25, COL.rock, { cap: COL.rockCut, mat: "matte" }, PB);
+  rbox(PBX, FX + 10, YI + HW, near, B, F + 0.25, COL.rock, { cap: COL.rockCut, mat: "matte" }, "", 40);
+  rbox(-20, 0, SR + 0.4, near, B, F + 0.25, COL.rock, { cap: COL.rockCut, mat: "matte" }, PB);
   // coal pillars between the roadways, cut through at the roof: ribs stone-dusted, the cut face black
   const pill = (x0, x1, y0, y1) => rbox(x0, x1, y0, y1, B, TOP, COL.dust, { cap: COL.coalCut, mat: "matte" });
   let x0 = 0;
@@ -91,32 +102,42 @@ function buildMine() {
   rbox(FX, FX + 10, YI - HW, YI + HW, B, TOP, COL.coal, { cap: COL.coalCut, mat: "satin" }); // the coal face at the end of the heading
   pill(-3, 0, YR + SR + 0.4, YI - SR - 0.4); // the strip between the shaft walls and the first pillar
   pill(0, FX + 10, back, YR - HW); pill(-3, 0, back, YR - SR - 0.4); // the solid coal beyond the return
-  // rock under pit bottom, so the shaft sumps have walls on the roadway side
-  rbox(0, 20, YI - HW, near, B - 14, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
-  rbox(0, 20, YR - HW, YR + HW, B - 14, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
+  // rock under pit bottom. In front of the pocket it is cut away for the pit bottom camera; behind, the pocket's cavity is
+  // left open towards you (x 0.4 to 7.2, down to F - 6.2), with rock round it
+  const PD = B - 14, CV = [0.4, 7.2, F - 6.2];
+  rbox(PBX, 20, YI - HW, near, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
+  rbox(0, PBX, PBY, near, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" }, PB);
+  rbox(0, CV[0], YI - HW, PBY, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
+  rbox(CV[1], PBX, YI - HW, PBY, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
+  rbox(CV[0], CV[1], YI - HW, PBY, PD, CV[2], COL.rock, { cap: COL.rockCut, mat: "matte" });
+  rbox(CV[0], CV[1], YI - HW - 0.3, YI - HW, CV[2], B, COL.rockCut, { mat: "matte" }, PO); // the cavity's back wall
+  rbox(0, PBX, YI - HW - 6, YI - HW - 0.3, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" }, PO);
+  rbox(0, 20, YR - HW, YR + HW, PD, B, COL.rock, { cap: COL.rockCut, mat: "matte" });
   // the shafts: cut in half on the plane through both axes, in strata, from the sump to under the ground slab
-  // layers: rock under the floor, the coal seam the roadways are driven in, then 20 m bands of strata up to the ground slab
-  const SB = F - DM.sump, zs = [SB, F, TOP];
+  // layers: rock under the floor, the coal seam the roadways are driven in, then bands of strata up to the ground slab
+  const SB = F - DM.sump, zs = [SB, F, TOP, PBTOP];
   while (zs[zs.length - 1] < -8) zs.push(Math.min(-8, zs[zs.length - 1] + 20));
   for (let k = 0; k < zs.length - 1; k++) {
     const z = zs[k], z1 = zs[k + 1], col = k === 0 ? COL.rock : k === 1 ? COL.coal : STRATA[k % STRATA.length], o = { cap: COL.rockCut, mat: "matte", bevel: 0 };
-    rbox(-20, SX, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o); // between the shafts
-    rbox(-20, SX - SR - 0.4, YI - SR - 0.4, YI + SR + 0.4, z, z1, col, o); rbox(-20, SX - SR - 0.4, YR - SR - 0.4, YR + SR + 0.4, z, z1, col, o);
-    rbox(-20, SX, back, YR - SR - 0.4, z, z1, col, o);
-    if (z1 > F + 0.25) rbox(-20, SX, YI + SR + 0.4, near + 6, Math.max(z, F + 0.25), z1, col, o, { hide: "pitbottom" }); // the near side: in front of pit bottom, so cut away there
-    // the lining's front half only where it can't wall off the roadways or the view: the sump, and the top under the collar
+    const high = z >= PBTOP - 0.01, vis = high ? PB : null; // above pit bottom's cut: not drawn for its camera
+    rbox(-20, SX, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o, vis); // between the shafts
+    rbox(-20, SX - SR - 0.4, YI - SR - 0.4, YI + SR + 0.4, z, z1, col, o, vis); rbox(-20, SX - SR - 0.4, YR - SR - 0.4, YR + SR + 0.4, z, z1, col, o, vis);
+    rbox(-20, SX, back, YR - SR - 0.4, z, z1, col, o, vis);
+    if (z1 > F + 0.25) rbox(-20, SX, YI + SR + 0.4, near + 6, Math.max(z, F + 0.25), z1, col, o, PB); // the near side: in front of pit bottom, so cut away there
     for (const cy of [YI, YR]) {
-      // pit bottom looks at the winding shaft from the side of the roadway, so there it's cut on the plane y = YI instead,
-      // and left unlined where the roadway comes in
-      const alt = cy === YI && k >= 1;
-      shaftCut(cy, z, z1, col, Math.PI, alt ? { hide: "pitbottom" } : null, true);
-      if (k === 0 || z1 > -30) liner(cy, z, z1, 0, { hide: "shaft" });
-      if (alt) shaftCut(cy, z, z1, col, -Math.PI / 2, { only: "pitbottom" }, k > 1);
+      // pit bottom looks at the winding shaft from the side of the roadway, so there it's cut on the plane y = YI instead
+      // (down into the sump, where the skip is loaded), and left unlined where the roadway comes in
+      const alt = cy === YI;
+      shaftCut(cy, z, z1, col, Math.PI, alt ? PB : vis, true);
+      if ((k === 0 && !alt) || z1 > -30) liner(cy, z, z1, 0, { hide: "shaft" });
+      if (alt && !high) shaftCut(cy, z, z1, col, -Math.PI / 2, PO, k !== 1);
     }
-    if (k > 1) rbox(SX, SX + SR + 0.4, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o, { only: "pitbottom" }); // the shaft's right-hand wall, seen from pit bottom
+    if (k > 1 && !high) rbox(SX, SX + SR + 0.4, YR + SR + 0.4, YI - SR - 0.4, z, z1, col, o, PO); // the shaft's right-hand wall, seen from pit bottom
   }
   for (const cy of [YI, YR]) piece([SX - SR, cy - SR, SB - 1, SX + SR, cy + SR, SB], cyl(SX, cy, SR + 0.2, SB - 1, SB, COL.rock, 28, { mat: "matte" }));
-  // the surface: ground with the two collars, a placeholder headframe over the winding shaft and a fan house on the upcast
+  // a depth scale on the cut face beside the winding shaft, for the shaft camera: a tick every 10 m, longer every 50 m
+  for (let d = 5; d < 200; d += 5) { const z = -d, long = d % 50 === 0, mid = d % 10 === 0; piece([SX - 0.1, -SR - 2.6, z - 0.15, SX, -SR - 0.4, z + 0.15], box(SX - 0.02, SX + 0.04, -SR - (long ? 2.6 : mid ? 1.5 : 1.0), -SR - 0.45, z - (long ? 0.16 : 0.1), z + (long ? 0.16 : 0.1), COL.tick, { mat: "paint", bevel: 0 }), { only: "shaft" }); }
+  // the surface: ground with the two collars
   const g = [-90, SX - 5, SX + 5, 50], gy = [-75, YR - 5, YR + 5, YI - 5, YI + 5, 45];
   for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { if (i === 1 && (j === 1 || j === 3)) continue; rbox(g[i], g[i + 1], gy[j], gy[j + 1], -8, 0, COL.ground, { cap: COL.grass, mat: "matte", bevel: 0 }); }
   for (const cy of [YI, YR]) {
@@ -125,32 +146,134 @@ function buildMine() {
   }
   return PIECES;
 }
-function buildSurface() {
-  const o = [], ST = { mat: "paint" }, cx = SX, cy = YI;
-  // headframe (placeholder): four legs to the sheave deck, two back legs leaning towards the winder house
-  for (const [dx, dy] of [[-4.5, -4.5], [4.5, -4.5], [-4.5, 4.5], [4.5, 4.5]]) o.push(box(cx + dx - 0.5, cx + dx + 0.5, cy + dy - 0.5, cy + dy + 0.5, 1, 34, COL.red, ST));
-  o.push(box(cx - 5.5, cx + 5.5, cy - 5.5, cy + 5.5, 34, 35.2, COL.red, ST));
-  for (const dy of [-4.5, 4.5]) o.push(tube([[cx - 4.5, cy + dy, 33], [cx - 28, cy + dy, 1]], 0.6, COL.red, { seg: 8, mat: "paint" }));
-  for (const dy of [-2.2, 2.2]) o.push(lathe([[0, -0.3], [2.6, -0.3], [2.6, 0.3], [0, 0.3]], COL.steel, { c: [cx, cy + dy, 37.6], axis: "y", seg: 28, mat: "steel" }));
-  // winder house and fan house (placeholders), and the evasé on the fan
-  o.push(box(-62, -38, -10, 10, 0, 14, COL.shed, ST), prism([[-10.5, 14], [0, 19], [10.5, 14]], "x", -62.5, -37.5, COL.roof, ST));
-  o.push(box(-24, -12, YR - 5, YR + 5, 0, 9, COL.shed, ST), box(-12, SX - 4.5, YR - 2.5, YR + 2.5, 0, 5, COL.shed, ST));
-  o.push(lathe([[2.4, 0], [5.2, 14]], COL.steel, { c: [-18, YR, 9], seg: 28, mat: "steel" }));
-  return o;
-}
-const CHUNKS = (() => {
-  const pieces = buildMine(), by = new Map();
+// ---------------- the working mine: parts, the duty cycle, the meshes ----------------
+const P = makeParts(L), A = makeAlive(L, P), MDL = mineModels(K);
+// chunks: the rock (by place and by which camera cuts it), the dressing (by chunk name, rebuilt when something in it breaks),
+// and the surface plant. Each is meshed once and cached; only the ones on screen are drawn.
+function groupChunks(pieces, prefix) {
+  const by = new Map();
   for (const p of pieces) {
-    const b = p.bb, key = p.hide + "/" + p.only + "|" + Math.floor((b[0] + b[3]) / 80) + "," + Math.floor((b[1] + b[4]) / 80) + "," + Math.floor((b[2] + b[5]) / 40);
+    const b = p.bb, key = (p.chunk ? p.chunk : Math.floor((b[0] + b[3]) / 80) + "," + Math.floor((b[1] + b[4]) / 80) + "," + Math.floor((b[2] + b[5]) / 40)) + "|" + (p.hide || "") + "/" + (p.only || "");
     let c = by.get(key);
-    if (!c) { c = { key: "mine" + by.size, hide: p.hide, only: p.only, bb: b.slice(), parts: [] }; by.set(key, c); }
+    if (!c) { c = { key: prefix + by.size, name: key, hide: p.hide || "", only: p.only || "", bb: b.slice(), parts: [], rev: 0 }; by.set(key, c); }
     for (let i = 0; i < 3; i++) { c.bb[i] = Math.min(c.bb[i], b[i]); c.bb[i + 3] = Math.max(c.bb[i + 3], b[i + 3]); }
     c.parts.push(p.part);
   }
-  const out = [...by.values()];
-  out.push({ key: "surf-plant", hide: "", only: "", bb: [-63, YR - 5, 0, SX + 5.5, 10, 40], parts: buildSurface() });
+  return [...by.values()];
+}
+// pit bottom's own pieces of dressing (its deck over the cut) are drawn only for its camera; the rest everywhere
+const PB_ONLY = { "pb-deck": 1 };
+function dressing() { return mineDressing(K, L, P).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })); }
+const CHUNKS = groupChunks(buildMine(), "mine").concat(groupChunks(dressing(), "dz"));
+CHUNKS.push({ key: "surf-plant", name: "surf-plant", hide: "", only: "", rev: 0, bb: [-63, YR - 8, 0, 36, 30, 42], parts: () => surfacePlant(K, L, P) });
+// a later stage marks breakables broken and calls this: the chunks they were in are rebuilt without them
+function rebuildDressing() {
+  const fresh = groupChunks(dressing(), "dz"), byName = new Map(fresh.map((c) => [c.name, c]));
+  for (const c of CHUNKS) { if (!c.key.startsWith("dz")) continue; const f = byName.get(c.name); c.parts = f ? f.parts : []; c.rev++; }
+}
+
+// ---------------- what moves: drawn each frame from the duty cycle's state ----------------
+const KIT = gertieKit("stand", 1);
+const LIGHTS = P.breakables.filter((b) => b.kind === "light");
+const BELT_LUMPS = 2, ST0 = A.st;
+// is a point (with a radius in metres) anywhere near the stage?
+function inView(p, r) { const q = E.project(p), m = (r || 2) * E.px() + 80, cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1, mx = (cw / fs) * 0.55, my = (ch / fs) * 0.55; return q[0] > D.W / 2 - mx - m && q[0] < D.W / 2 + mx + m && q[1] > D.H / 2 - my - m && q[1] < D.H / 2 + my + m; }
+// the dust in the air at the face: motes thrown off the drum, drifting outbye and settling
+const MOTES = [];
+let moteSeed = 7;
+const mrand = () => { moteSeed = (moteSeed * 1664525 + 1013904223) >>> 0; return moteSeed / 4294967296; };
+function stepMotes(dt) {
+  const M = ST0.miner, Mm = P.byId.miner.m, dm = drumM(Mm), c = xApply(dm, [0, 0, 0]);
+  let n = dt * 30 * M.cutting;
+  while (n > 0 && MOTES.length < 90) { if (n < 1 && mrand() > n) break; n -= 1; MOTES.push({ p: [Math.min(399.6, c[0] - 0.2 - mrand() * 0.8), c[1] + (mrand() - 0.5) * 3.2, c[2] + (mrand() - 0.5) * 1.0], v: [-0.5 - mrand() * 0.9, (mrand() - 0.5) * 0.5, 0.05 + mrand() * 0.25], age: 0, life: 3 + mrand() * 4, r: 0.22 + mrand() * 0.45 }); }
+  for (let i = MOTES.length - 1; i >= 0; i--) { const q = MOTES[i]; q.age += dt; if (q.age > q.life) { MOTES.splice(i, 1); continue; } q.p[0] += q.v[0] * dt; q.p[1] += q.v[1] * dt; q.p[2] = Math.min(F + 3.0, q.p[2] + q.v[2] * dt); q.v[2] -= 0.04 * dt; }
+}
+// the miner's moving parts: the boom (about the pivot), the drum on its end, the gathering arms on the apron
+function boomM(Mm) { const G = MINER_G; return xMul(Mm, xMul(xT(G.pivot[0], G.pivot[1], G.pivot[2]), xRy(-ST0.miner.a))); }
+function drumM(Mm) { return xMul(boomM(Mm), xMul(xT(MINER_G.boom, 0, 0), xRy(ST0.miner.drum))); }
+function live(objs) {
+  const st = ST0, add = (key, m, parts, p, r, rev) => { if (!p || inView(p, r)) objs.push({ cache: key, rev: rev || 0, m, parts }); };
+  // the miner
+  const Mm = P.byId.miner.m, mp = [Mm[9], Mm[10], Mm[11]];
+  if (inView(mp, 8)) {
+    add("m-miner", Mm, MDL.miner); add("m-boom", boomM(Mm), MDL.minerBoom); add("m-drum", drumM(Mm), MDL.minerDrum);
+    for (const s of [-1, 1]) add("m-arm", xMul(Mm, xMul(xT(3.9, s * 0.85, 0.38), xRz(s * st.miner.gather))), MDL.gatherArm);
+    // coal on the miner's conveyor while it cuts: through the body and up the tail boom
+    if (st.miner.cutting > 0.5) for (let i = 0; i < 16; i++) { const f = (i / 16 + st.miner.conv / 9.8) % 1, x = 1.2 - f * 8.0, z = x > -3.6 ? 1.64 : 1.5 + 0.03 + ((-3.6 - x) / 3.2) * 0.65; add("lump" + (i % 4), xMul(Mm, xMul(xT(x, (hashN(i, 4) - 0.5) * 0.6, z), xRz(i * 1.7))), () => MDL.lump(i % 4)); }
+  }
+  // the shuttle cars: body, the coal in the tub, the wheels' hubs and the cable reel turning
+  for (const C of st.cars) {
+    const Mc = P.byId[C.id].m, cp = [Mc[9], Mc[10], Mc[11]];
+    if (!inView(cp, 6)) continue;
+    add("m-car", Mc, MDL.shuttle);
+    if (C.load > 0.02) add("m-heap", xMul(Mc, xMul(xT(0, 0, 0.72), xS(1, 1, Math.max(0.05, C.load)))), MDL.heap);
+    for (const w of MDL.CAR_WHEELS) add("m-hub", xMul(Mc, xMul(xT(w[0], w[1], w[2]), xRy(C.wheel))), MDL.carHub);
+    add("m-reel", xMul(Mc, xMul(xT(0, -MINE_SPEC.shuttle.W / 2 + 0.55, 1.62), xRy(C.reel))), MDL.carReel);
+  }
+  // the bolter: its two drill heads riding up the masts, the drill steel going up into the roof
+  const Mb = P.byId.bolter.m;
+  if (inView([Mb[9], Mb[10], Mb[11]], 6)) {
+    add("m-bolter", Mb, MDL.bolter);
+    const hl = MINE_SPEC.bolter.L / 2, zh = 0.68 + 1.85 * st.bolter.mast;
+    for (const s of [-1, 1]) { add("m-dhead", xMul(Mb, xT(hl - 0.44, s * 1.0, zh)), MDL.drillHead); add("m-steel", xMul(Mb, xMul(xT(hl - 0.44, s * 1.0, zh + 0.44), xMul(xRz(st.bolter.head), xS(1, 1, 2.3)))), MDL.drillSteel); }
+  }
+  // the feeder, its breaker drum turning while it runs; the supply vehicle and its beacon
+  const Mf = P.byId.feeder.m;
+  add("m-feeder", Mf, MDL.feeder, [Mf[9], Mf[10], Mf[11]], 7);
+  add("m-fdrum", xMul(Mf, xMul(xT(-0.7, 0, 1.05), xRy(st.feeder.drum))), MDL.feederDrum, [Mf[9], Mf[10], Mf[11]], 7);
+  const Ms = P.byId.supply.m, bOn = Math.sin(st.beacon) > 0.2;
+  add("m-supply", Ms, MDL.supply, [Ms[9], Ms[10], Ms[11]], 5);
+  add(bOn ? "m-beacon1" : "m-beacon0", xMul(Ms, xT(MINE_SPEC.supply.L / 2 - 0.9, 0, 1.83)), () => MDL.beacon(bOn), [Ms[9], Ms[10], Ms[11]], 5);
+  // coal on the belt: lumps on the slots that carry any, and the splice marks every 12 m, all moving with the belt
+  const off = E.view.off || E.goal.off, span = (D.REF / E.view.zoom) * 0.8, B = st.belt, X1 = P.beltX[1], NS = B.load.length, RL = NS * B.du;
+  if (Math.abs(off[2] - F) < 30) {
+    const lo = off[0] - span, hi = off[0] + span;
+    for (let j = 0; j < NS; j++) {
+      const kg = B.load[j]; if (kg < 4) continue;
+      const s = (((j * B.du + B.off) % RL) + RL) % RL, x = X1 - s; if (x < lo || x > hi || x < P.beltX[0]) continue;
+      for (let k = 0; k < BELT_LUMPS; k++) { const h = hashN(j, k), dy = (h - 0.5) * 0.56, z = F + 0.94 + Math.max(0, Math.abs(dy) - 0.19) * 0.7 + 0.01 * k; objs.push({ cache: "lump" + ((j + k) % 4), rev: 0, m: xMul(xT(x + (hashN(j, k + 5) - 0.5) * 0.2, P.beltY + dy, z), xRz(h * 6.28)), parts: () => MDL.lump((j + k) % 4) }); }
+    }
+    for (let u = 0; u < RL; u += 12) { const s = (u + B.off) % RL, x = X1 - s; if (x > lo && x < hi && x > P.beltX[0]) objs.push({ cache: "beltmark", rev: 0, m: xT(x, P.beltY, F + 0.943), parts: MDL.beltMark }); }
+  }
+  // the winding: the skips, their ropes up to the head sheaves, the sheaves turning; the cage and its rope; the loading chute
+  const W = st.winder;
+  for (const [id, z, k] of [["skipA", W.zA, 0], ["skipB", W.zB, 1]]) {
+    const x = P.skipX[k], sv = P.sheaves[k], top = z + MINE_SPEC.skip.H;
+    add("m-skip", xT(x, P.skipY, z), MDL.skip, [x, P.skipY, z + 4.5], 6);
+    const len = sv.z - top;
+    if (len > 0) objs.push({ cache: "rope", rev: 0, m: xMul(xT(x, P.skipY, top), xS(1, 1, len)), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
+  }
+  P.sheaves.forEach((sv, k) => add("m-sheave", xMul(xT(sv.x, sv.y, sv.z), xRy(k === 0 ? W.sheave : k === 1 ? -W.sheave : 0)), () => MDL.sheave(sv.r), [sv.x, sv.y, sv.z], 4));
+  const Mg = P.byId.cage.m;
+  add("m-cage", Mg, MDL.cage, [Mg[9], Mg[10], Mg[11] + 2], 4);
+  objs.push({ cache: "rope", rev: 0, m: xMul(xT(SX, 1.4, F + MINE_SPEC.cage.H + 0.6), xS(1, 1, P.sheaves[2].z - (F + MINE_SPEC.cage.H + 0.6))), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
+  const wp = A.phase(W), loading = wp === "load" || wp === "load2", slide = loading ? (W.t < 1.5 ? 1 - ease(W.t / 1.5) : W.t > MINE_RUN.windDwell - 1.5 ? ease((W.t - MINE_RUN.windDwell + 1.5) / 1.5) : 0) : 1;
+  add("m-chute", xT(5.0 * slide, 0, 0), () => [prism([[-4.6, F - 5.62], [1.6, F - 5.3], [1.6, F - 5.05], [-4.6, F - 5.4]], "y", -2.2, -0.7, "#6a6f74", { mat: "steel", bevel: 0 }), box(1.2, 1.6, -2.2, -0.7, F - 5.3, F - 5.0, "#e0b329", { mat: "paint", bevel: 0 })], [0, -1.45, F - 5.3], 6);
+  // the fan rotor, seen through the window in its casing
+  add("m-fan", xMul(xT(SX - 15.5, YR, 2.3), xRx(st.fan.ang)), MDL.fanRotor, [SX - 15.5, YR, 2.3], 4);
+  // Gertie, and her hat
+  const Gm = P.byId.gertie.m;
+  add("gertie", Gm, () => KIT.parts(null, 0).concat(gertieTail(gertieTailRest(KIT), 1)), [Gm[9], Gm[10], Gm[11] + 1], 3);
+  add("g-hat", xMul(Gm, gertieHatM(KIT)), () => gertieHat(1), [Gm[9], Gm[10], Gm[11] + 1], 3);
+}
+// glows, beacons, status lights and the dust: sprites, drawn every frame (they don't cast or take shadows)
+function sprites() {
+  if (window.__mk2skip) return;
+  const glow = lightTheme ? 0.35 : 0.55;
+  for (const b of LIGHTS) if (inView(b.pos, 1)) E.sprite([b.pos[0], b.pos[1] + 0.25, b.pos[2]], 0.9, "#ffe6bf", glow, true, 1);
+  const Ms = P.byId.supply.m;
+  if (Math.sin(ST0.beacon) > 0.2 && inView([Ms[9], Ms[10], Ms[11]], 4)) E.sprite(xApply(Ms, [MINE_SPEC.supply.L / 2 - 0.9, 0, 1.95]), 1.2, "#ffa21a", 0.7, true, 1);
+  if ((ST0.t % 2) < 0.25 && inView([397, -2.5, F + 2.6], 2)) E.sprite([396.9, -2.5, F + 2.62], 0.35, "#3cff70", 0.9, true, 1);
+  const dust = lightTheme ? "#6b665e" : "#a39d92";
+  for (const q of MOTES) { const f = q.age / q.life, a = 0.5 * Math.min(1, q.age * 3) * (1 - f); if (a > 0.01) E.sprite(q.p, q.r * (1 + f), dust, a, false, 0); }
+}
+// the depth scale's labels in the shaft (an overlay, so the text stays upright and sharp)
+function depthLabels() {
+  if (S.area !== "shaft" || E.xray > 0.5) return "";
+  let out = "";
+  for (let d = 10; d < 200; d += 10) { const q = E.project([SX, -SR - (d % 50 === 0 ? 2.8 : 1.7), -d]); if (q[1] < 30 || q[1] > D.H - 70 || q[0] < 10 || q[0] > D.W - 10) continue; out += '<text class="cm-depth" x="' + (q[0] + 4).toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '"' + (d % 50 === 0 ? ' font-weight="700"' : "") + ">" + d + " m</text>"; }
   return out;
-})();
+}
 
 // ---------------- the camera: one per area ----------------
 const phone = () => stage.clientWidth < 560;
@@ -159,7 +282,7 @@ function look(a) {
   const c = ar.camera, g = E.goal;
   S.area = a;
   g.az = c.yaw + 360 * Math.round((E.view.az - c.yaw) / 360);
-  g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? 1.4 : 1); g.off = c.target.slice(); g.offK = 0.14;
+  g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? c.phone || 1.4 : 1); g.off = c.target.slice(); g.offK = 0.14;
   S.dirty = true; syncUi(); run();
 }
 const snap = () => { const v = E.view, g = E.goal; v.az = g.az; v.el = g.el; v.zoom = g.zoom; v.off = g.off.slice(); S.dirty = true; };
@@ -171,23 +294,36 @@ function onScreen(bb) {
   for (let i = 0; i < 8; i++) { const s = E.project([i & 1 ? bb[3] : bb[0], i & 2 ? bb[4] : bb[1], i & 4 ? bb[5] : bb[2]]); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); }
   return x1 > D.W / 2 - mx && x0 < D.W / 2 + mx && y1 > D.H / 2 - my && y0 < D.H / 2 + my;
 }
+const mpos = (id, dz) => () => { const m = P.byId[id].m; return [m[9], m[10], m[11] + (dz || 1.5)]; };
 const CALLOUTS = {
-  surface: [{ p: [SX, YI, 1], text: "Winding shaft", sub: "downcast: fresh air in" }, { p: [SX, YR, 1], text: "Fan shaft", sub: "upcast: used air out" }],
-  shaft: [{ p: [SX - SR, YI, -96], text: "Winding shaft", sub: "200 m, 6 m across" }, { p: [SX - SR, YR, -104], text: "Fan shaft", sub: "the fan pulls the air up here" }],
-  pitbottom: [{ p: L.points.refuge.map((v, i) => v + (i === 2 ? 1.5 : 0)), text: "Refuge chamber" }, { p: [SX, YI, F + 3], text: "Winding shaft foot" }, { p: [20, YI, F + 0.4], text: "Intake", sub: "fresh air, inbye to the face" }],
-  haulage: [{ p: [222, YI, F + 0.4], text: "Intake", sub: "the belt road" }, { p: [222, YR, F + 0.4], text: "Return", sub: "used air back to the fan" }, { p: [DM.cuts[2], (YI + YR) / 2, F + 0.4], text: "Cut-through", sub: "closed by a stopping" }],
-  face: [{ p: [FX, YI, F + 1.6], text: "The face" }, { p: L.points.feeder.map((v, i) => v + (i === 2 ? 0.4 : 0)), text: "Feeder", sub: "where the belt starts" }, { p: [DM.cuts[4], (YI + YR) / 2, F + 0.4], text: "Last cut-through", sub: "air crosses to the return" }],
+  surface: [{ p: [SX + 4.5, YI + 4.5, 22], text: "Headframe", sub: "over the winding shaft" }, { p: [-50, 10, 12], text: "Winder house" }, { p: [SX - 24.5, YR, 16], text: "Fan and evasé", sub: "pulls the air up the other shaft" }, { p: [24, 14, 9], text: "Stockpile" }],
+  shaft: [{ p: () => [P.skipX[0], P.skipY, ST0.winder.zA + 5], text: "Skip", sub: "15 t of coal a trip" }, { p: [SX + SR, -0.2, -96], text: "Buntons and guides", sub: "keep the skips on line" }, { p: [SX - 2.6, -1.2, -104], text: "Cables and pipes" }],
+  pitbottom: [{ p: L.points.refuge.map((v, i) => v + (i === 2 ? 2.4 : 0)), text: "Refuge chamber" }, { p: [SX, 1.4, F + 3.6], text: "Cage", sub: "for people and gear" }, { p: [2.6, -1.4, F - 3], text: "Skip loading pocket" }, { p: mpos("gertie", 1.6), text: "Gertie", sub: "chief safety officer" }],
+  haulage: [{ p: [214, P.beltY, F + 1.1], text: "Belt conveyor", sub: "3.5 m/s to pit bottom" }, { p: mpos("supply", 1.9), text: "Supply vehicle" }, { p: [DM.cuts[2], (YI + YR) / 2, F + 2.6], text: "Stopping", sub: "keeps the air on its way" }, { p: [230, -2.3, F + 2.85], text: "Vent tubing" }],
+  face: [{ p: mpos("miner", 2.2), text: "Continuous miner", sub: "61 t, cutting 3.3 m wide" }, { p: mpos("car1", 1.6), text: "Shuttle car" }, { p: mpos("bolter", 2.4), text: "Roof bolter" }, { p: mpos("feeder", 1.8), text: "Feeder-breaker", sub: "the belt starts here" }, { p: [390, -2.1, F + 2.8], text: "Brattice" }, { p: [397, -2.6, F + 2.8], text: "Methane monitor" }],
 };
 function draw() {
   if (!window.__mk2skip) E.render([]); // opens the frame, which steps the camera, so what's on screen is judged with this frame's view
   const objs = [];
-  for (const c of CHUNKS) { if (c.hide === S.area || (c.only && c.only !== S.area)) continue; if (!onScreen(c.bb)) continue; objs.push({ cache: c.key, rev: lightTheme ? "l" : "d", parts: c.parts }); }
+  for (const c of CHUNKS) { if (c.hide === S.area || (c.only && c.only !== S.area)) continue; if (!onScreen(c.bb)) continue; objs.push({ cache: c.key, rev: (lightTheme ? "l" : "d") + c.rev, parts: c.parts }); }
+  const nStatic = objs.length;
+  live(objs);
   const o = E.view.off || E.goal.off || [0, 0, 0], R = (D.REF / E.view.zoom) * 1.2;
   E.shadowBox = [o[0] - R, o[1] - R, o[2] - R, o[0] + R, o[1] + R, o[2] + R];
   let svg = E.render(objs);
-  if (E.xray > 0.02) svg += E.callouts((CALLOUTS[S.area] || []).filter((c) => { const q = E.project(c.p); return q[0] > 20 && q[0] < D.W - 20 && q[1] > 20 && q[1] < D.H - 20; }), E.xray, E.fs < 0.62 ? {} : { topL: 70 });
+  sprites();
+  svg += depthLabels();
+  if (E.xray > 0.02) svg += E.callouts((CALLOUTS[S.area] || []).map((c) => (typeof c.p === "function" ? Object.assign({}, c, { p: c.p() }) : c)).filter((c) => { const q = E.project(c.p); return q[0] > 20 && q[0] < D.W - 20 && q[1] > 20 && q[1] < D.H - 20; }), E.xray, E.fs < 0.62 ? {} : { topL: 70 });
   if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
-  S.drawn = objs.length;
+  S.drawn = nStatic; S.objs = objs.length;
+}
+// which named things are on screen now (parts, breakables, fixtures), for the checks and the x-ray
+function seen() {
+  const out = {}, onStage = (p) => { const q = E.project(p); return q[0] > 0 && q[0] < D.W && q[1] > 0 && q[1] < D.H; }, hit = (k) => { out[k] = (out[k] || 0) + 1; };
+  for (const it of P.items) { const m = it.m, d = it.dims || [0, 0, 0], c = it.axis === "z" ? [m[9], m[10], m[11] + d[2] / 2] : [m[9], m[10], m[11] + Math.min(1, d[2] / 2)]; if (onStage(c)) hit(it.kind); }
+  for (const b of P.breakables) if (!b.broken && onStage(b.pos)) hit(b.kind);
+  for (const f of P.fixtures) if (onStage(f.pos)) hit(f.kind);
+  return out;
 }
 
 // ---------------- the panel, the story line and the readout ----------------
@@ -204,7 +340,7 @@ function syncUi() {
 }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
-const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
+const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => { look(a); if (a === "shaft") A.cue("winder", "wind", A.tWind / 2 - 3.5); }], [7, null]] }));
 let tourStep = -1, tourClock = 0, actions = [];
 function tourTick() {
   if (tourStep < 0 || !actions.length) { tourStep = (tourStep + 1) % TOUR.length; actions = TOUR[tourStep].acts.map(([w, fn]) => [tourClock + w, fn]); }
@@ -219,7 +355,10 @@ function tick(t) {
   const sdt = dt * (S.slow ? 0.2 : 1);
   S.t += sdt;
   if (S.touring) { tourClock += sdt; tourTick(); }
-  if (S.dirty || camMoving()) { S.dirty = false; draw(); }
+  const t0 = performance.now();
+  A.step(sdt); stepMotes(sdt);
+  S.dirty = false; draw();
+  const ms = performance.now() - t0; S.ms = S.ms ? S.ms * 0.9 + ms * 0.1 : ms; S.msMax = Math.max(S.msMax || 0, ms);
   frame = visible ? requestAnimationFrame(tick) : 0;
 }
 const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
@@ -229,11 +368,13 @@ function set(o) {
   if (o.tour !== undefined) tour(o.tour);
   if (o.slow !== undefined) { S.slow = !!o.slow; }
   if (o.area) look(o.area);
+  if (o.run) { for (let i = 0; i < o.run * 30; i++) { A.step(1 / 30); stepMotes(1 / 30); } }
+  if (o.cue) A.cue(o.cue[0], o.cue[1], o.cue[2]);
   if (o.az !== undefined) E.goal.az = o.az;
   if (o.el !== undefined) E.goal.el = o.el;
   if (o.zoom !== undefined) E.goal.zoom = o.zoom;
   if (o.xray !== undefined) { setX(!!o.xray); if (o.snap) E.xray = o.xray ? 1 : 0; }
-  if (o.snap) snap();
+  if (o.snap) { snap(); S.ms = 0; S.msMax = 0; }
   S.dirty = true; syncUi(); run();
 }
 ui.areas.forEach((b) => b.addEventListener("click", act(() => look(b.dataset.area))));
@@ -258,14 +399,14 @@ stage.addEventListener("keydown", (ev) => {
 });
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;
-window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; } };
+window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi();
 `;
 
 const stage = stageHtml({
   W, H, fig: "Fig 38", title: "Coal mine", xray: true,
-  label: "A coal mine cut open, one area at a time: the surface with the headframe and the fan, the two shafts 200 m deep, pit bottom, the belt road and the face 400 m from the shaft. The rock is cut away at the roof so you look down into the roadways. An x-ray mode labels what you are looking at.",
+  label: "A working coal mine cut open, one area at a time: the surface with the headframe, winder house, fan and stockpile; the winding shaft with its skips; pit bottom with the skip loading pocket, the cage, the refuge chamber and Gertie; the belt road; and the face, where a continuous miner cuts and loads shuttle cars and a roof bolter works. The rock is cut away at the roof so you look down into the roadways. An x-ray mode labels what you are looking at.",
   keysHelp: "Coal mine: drag to rotate, X for x-ray, 1 to 5 pick the area (surface, shaft, pit bottom, haulage, face), R resets the view, S slow motion, T the demo tour",
 });
 
@@ -276,12 +417,12 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
   <div class="ctl-row wide" data-sec="run"><span class="ctl-label">Run</span><button type="button" id="reset">Reset</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
 </div>`;
 
-const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px}`;
+const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px}.cm-depth{font:600 calc(11px * var(--mk-ts, 1)) ui-monospace,Menlo,monospace;fill:#efe7d6;paint-order:stroke;stroke:#00000088;stroke-width:3px}`;
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m.",
-  made: "this mine, its depth, its lengths and where everything is.",
+  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t).",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

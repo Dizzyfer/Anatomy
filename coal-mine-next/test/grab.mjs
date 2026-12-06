@@ -23,7 +23,7 @@ for (const spec of shots) {
   const full = set.full; delete set.full;
   await page.evaluate((o) => { window.__fig.set({ tour: false }); window.__fig.set(Object.assign({ snap: true }, o)); }, set);
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 400)))));
-  const info = await page.evaluate(() => { const F = window.__fig; return { area: F.S.area, tris: Math.round(F.E.triCount), chunks: F.S.drawn, pxPerM: +(F.E.px()).toFixed(2), ms: +F.E.ms.toFixed(1) }; });
+  const info = await page.evaluate(() => { const F = window.__fig; return { area: F.S.area, tris: Math.round(F.E.triCount), chunks: F.S.drawn, objs: F.S.objs, pxPerM: +(F.E.px()).toFixed(2), glMs: +F.E.ms.toFixed(1), jsMs: +(F.S.ms || 0).toFixed(2), seen: F.seen ? Object.keys(F.seen()).sort().join(",") : "" }; });
   if (full) await page.screenshot({ path: join(out, name + ".png"), fullPage: true });
   else await page.locator(".mk-stage").screenshot({ path: join(out, name + ".png") });
   console.log(name, JSON.stringify(info), errs.length ? "ERRORS " + errs.join(" | ") : "");
