@@ -197,7 +197,8 @@ const say = (t) => { if (t !== lastShot) { ui.shot.textContent = t; lastShot = t
 function syncUi() {
   ui.areas.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.area === S.area)));
   ui.slow.setAttribute("aria-pressed", String(S.slow)); ui.tour.setAttribute("aria-pressed", String(S.touring));
-  const z = L.areas[S.area].camera.target[2], text = L.areas[S.area].label + (z < -5 ? " · " + Math.round(-z) + " m down" : "");
+  // on the floor of the mine it's the depth of pit bottom (200 m), in the shaft the depth of the camera's target
+  const z = L.areas[S.area].camera.target[2], down = z < DM.floor + 5 ? -DM.floor : Math.round(-z), text = L.areas[S.area].label + (z < -5 ? " · " + down + " m down" : "");
   if (readout.textContent !== text) readout.textContent = text;
   say(AREA_SAY[S.area]);
 }
@@ -237,17 +238,23 @@ function set(o) {
 }
 ui.areas.forEach((b) => b.addEventListener("click", act(() => look(b.dataset.area))));
 ui.reset.addEventListener("click", act(() => look(S.area)));
-ui.slow.addEventListener("click", () => { S.slow = !S.slow; syncUi(); run(); });
+ui.slow.addEventListener("click", act(() => { S.slow = !S.slow; }));
 ui.tour.addEventListener("click", () => tour(!S.touring));
+// any hand on the stage stops the tour: a drag, a pinch, a press on its tools (x-ray, zoom, home, full screen), a ctrl-wheel
+// zoom (a plain wheel only scrolls the page, so it doesn't count). The tools' clicks are caught too, for the keyboard.
+stage.addEventListener("pointerdown", () => { takeOver(); syncUi(); });
+stage.addEventListener("wheel", (ev) => { if (ev.ctrlKey || ev.metaKey || document.fullscreenElement) { takeOver(); syncUi(); } }, { passive: true });
+stage.querySelectorAll("[data-mk]").forEach((b) => b.addEventListener("click", () => { takeOver(); syncUi(); }));
 // the home button and a double click go back to this area's own view, not the engine's starting one
 const homeB = stage.querySelector('[data-mk="home"]');
-if (homeB) homeB.addEventListener("click", () => look(S.area));
-stage.addEventListener("dblclick", (ev) => { if (!ev.target.closest("button,a")) look(S.area); });
+if (homeB) homeB.addEventListener("click", act(() => look(S.area)));
+stage.addEventListener("dblclick", (ev) => { if (!ev.target.closest("button,a")) act(() => look(S.area))(); });
 stage.addEventListener("keydown", (ev) => {
   const n = "12345".indexOf(ev.key);
   if (n >= 0) { ev.preventDefault(); act(() => look(L.order[n]))(); return; }
-  const map = { x: () => setX(!E.xrayOn), r: act(() => look(S.area)), s: () => { S.slow = !S.slow; syncUi(); }, t: () => tour(!S.touring) };
-  if (map[ev.key]) { ev.preventDefault(); map[ev.key](); run(); }
+  if (ev.key === "t") { ev.preventDefault(); tour(!S.touring); return; }
+  const map = { x: () => setX(!E.xrayOn), r: () => look(S.area), s: () => { S.slow = !S.slow; } };
+  if (map[ev.key]) { ev.preventDefault(); act(map[ev.key])(); }
 });
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;

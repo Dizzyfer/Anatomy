@@ -35,6 +35,8 @@ function makeLayout() {
   }
 
   // nodes: the collars are open to the air, the end of the heading is the coal face (closed), the rest are junctions
+  // convention: underground nodes sit at the roadway centreline height ZC (-198.4), so a shaft foot node is not at its bottom
+  // cell's centre (-199); a node is a junction point for the network, not a cell, and the solvers take positions from the cells
   const collarW = node("collarW", SX, YI, 0, "collar"), footW = node("footW", SX, YI, ZC, "junction");
   const collarF = node("collarF", SX, YR, 0, "collar"), footF = node("footF", SX, YR, ZC, "junction");
   const iN = CT.map((x, k) => node("i" + (k + 1), x, YI, ZC, "junction")), rN = CT.map((x, k) => node("r" + (k + 1), x, YR, ZC, "junction"));
@@ -79,7 +81,7 @@ function makeLayout() {
   // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
   const block = new Float64Array(cells.length);
   const blockage = (i) => block[i];
-  const setBlock = (i, frac) => { block[i] = Math.min(0.99, Math.max(0, frac)); };
+  const setBlock = (i, frac) => { block[i] = Number.isFinite(frac) ? Math.min(0.99, Math.max(0, frac)) : 0; };
   const clearBlock = () => block.fill(0);
 
   // the cell a world point is in, or -1 if it isn't inside a roadway or shaft (with half a metre to spare at the walls)

@@ -134,6 +134,59 @@ test("the tour visits the areas on its own, and pressing an area button stops it
   await page.close();
 });
 
+test("any hand on a control stops the tour, and it stays stopped", async () => {
+  const { page, errors } = await open("index.html");
+  await page.evaluate(() => { window.__mk2skip = true; });
+  const stage = page.locator(".mk-stage"), box = await stage.boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  const CASES = [
+    ["Slow-mo button", () => page.click("#slow")],
+    ["X-ray tool button", () => page.click('[data-mk="xray"]')],
+    ["zoom-in tool button", () => page.click('[data-mk="zin"]')],
+    ["home tool button", () => page.click('[data-mk="home"]')],
+    ["drag on the stage", async () => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 80, cy + 10, { steps: 4 }); await page.mouse.up(); }],
+    ["double click on the stage", () => page.mouse.dblclick(cx, cy)],
+    ["ctrl-wheel zoom", async () => { await page.mouse.move(cx, cy); await page.keyboard.down("Control"); await page.mouse.wheel(0, -200); await page.keyboard.up("Control"); }],
+    ["key X", async () => { await stage.focus(); await page.keyboard.press("x"); }],
+    ["key S", async () => { await stage.focus(); await page.keyboard.press("s"); }],
+    ["key R", async () => { await stage.focus(); await page.keyboard.press("r"); }],
+    ["key 4", async () => { await stage.focus(); await page.keyboard.press("4"); }],
+  ];
+  for (const [what, doIt] of CASES) {
+    await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(5); });
+    assert.equal(await page.getAttribute("#tour", "aria-pressed"), "true", what + ": tour back on first");
+    await doIt();
+    await page.evaluate(() => window.__frames(2));
+    const area = await page.evaluate(() => window.__fig.S.area);
+    assert.equal(await page.evaluate(() => window.__fig.S.touring), false, what + " stops the tour");
+    assert.equal(await page.getAttribute("#tour", "aria-pressed"), "false", what + ": the button shows it");
+    await page.evaluate(() => window.__frames(300, 1000 / 30)); // 10 s, longer than a tour step
+    assert.equal(await page.evaluate(() => window.__fig.S.touring), false, what + ": still stopped 10 s later");
+    assert.equal(await page.evaluate(() => window.__fig.S.area), area, what + ": and the camera is left where it was");
+  }
+  // a plain wheel only scrolls the page: that isn't touching the figure
+  await page.evaluate(async () => { window.__fig.tour(true); await window.__frames(5); });
+  await page.mouse.move(cx, cy); await page.mouse.wheel(0, 120);
+  await page.evaluate(() => window.__frames(2));
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), true, "a plain wheel leaves the tour running");
+  // the T key and the Demo tour button are the tour's own switch
+  await stage.focus(); await page.keyboard.press("t");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), false, "T turns it off");
+  await page.keyboard.press("t");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), true, "and on again");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the readout gives pit bottom's depth as 200 m, like the caption", async () => {
+  const { page, errors } = await open("index.html");
+  const r = await page.evaluate(async () => { const out = {}; window.__fig.tour(false); for (const a of ["pitbottom", "haulage", "face", "shaft", "surface"]) { window.__fig.look(a); await window.__frames(1); out[a] = document.querySelector("[data-readout]").textContent; } return out; });
+  for (const a of ["pitbottom", "haulage", "face"]) assert.match(r[a], / 200 m down$/, a + ": " + r[a]);
+  assert.match(r.shaft, / 100 m down$/);
+  assert.equal(r.surface, "Surface");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("on a phone (390 px) it loads clean and zooms in further", async () => {
   const { page, errors } = await open("index.html", { width: 390, height: 844 });
   const z = await page.evaluate(async () => { const F = window.__fig; F.tour(false); F.look("face"); await window.__frames(60); return F.E.goal.zoom; });

@@ -84,5 +84,6 @@ test("blockage starts clear, takes a share of A0 and is held below 1", () => {
   L.setBlock(10, 0.4); assert.equal(L.blockage(10), 0.4);
   L.setBlock(11, 1.5); assert.ok(L.blockage(11) < 1);
   L.setBlock(12, -1); assert.equal(L.blockage(12), 0);
+  for (const bad of [NaN, Infinity, -Infinity, undefined, "x"]) { L.setBlock(13, bad); assert.equal(L.blockage(13), 0, "setBlock(" + String(bad) + ")"); }
   L.clearBlock(); assert.equal(L.blockage(10), 0);
 });
