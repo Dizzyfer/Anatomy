@@ -25,15 +25,16 @@ const MINE_SPEC = {
   beltBay: { mass: 420, len: 3, blockA: 0.7 },                     // ours: 3 m of belt structure, belt and coal
 };
 // the duty cycle, on the real clock (the page's x10 and x100 do the fast-forwarding):
-//   loadRate: the miner loads a shuttle car at 10.9 t/min (182 kg/s), the rate continuous haulage was built to keep up with
-//     at the face (NIOSH, cited in the README); a 13.6 t car fills in 75 s
+//   loadRate: the miner loads a shuttle car at 10.9 t/min (182 kg/s), ours: of the order of one 1979 haulage system's
+//     10.9 t/min carrying capacity (NIOSH; not a measured miner loading rate); a 13.6 t car fills in 75 s
 //   spot: a car takes 8 s to spot under the miner before it loads; with its 12 s run in, a car change costs the miner about
 //     a fifth of its time (NIOSH: nearly 25 % of a miner's cycle is lost waiting for shuttle cars)
-//   cutCars, stand: after every 2 cars (27 t, about 1.1 m of heading) the miner stands 4.5 min while the roof over it is
-//     bolted and the cable, curtain and vent tubing are brought up (ours); with it the section averages about 210 t/h, inside
-//     the cited band (and near its top)
-//   feederRate: the feeder-breaker's discharge while it has coal (ours); beltSpeed, skips and fan as before (ours)
-const MINE_RUN = { beltSpeed: 3.5, feederRate: 430, skipVmax: 12, skipAcc: 1.2, windDwell: 8, fanRev: 1.6, loadRate: 10900 / 60, spot: 8, cutCars: 2, stand: 270 };
+//   cutCars, stand: after every 2 cars (27 t, about 1.1 m of heading at 1.35 t/m3, ours) the miner stands 4.5 min while the
+//     roof over it is bolted from its two on-board rigs and the cable, curtain and vent tubing are brought up (ours). The
+//     stand is what sets the section's average, about 218 t/h, near the top of a wide band (README)
+//   feederRate: the feeder-breaker meters the shuttle cars' surges onto the belt at 125 kg/s while it has coal (ours), so the
+//     belt carries coal most of the time; beltSpeed, skips and fan as before (ours)
+const MINE_RUN = { beltSpeed: 3.5, feederRate: 125, skipVmax: 12, skipAcc: 1.2, windDwell: 8, fanRev: 1.6, loadRate: 10900 / 60, spot: 8, cutCars: 2, stand: 270 };
 
 // 3x4 matrices: [r00 r01 r02 r10 r11 r12 r20 r21 r22 tx ty tz], the engine's cached-object transform
 const xMul = (a, b) => [
@@ -287,6 +288,13 @@ function makeAlive(L, P) {
     // to load (it waits for the car change), with power, and not while it stands for the cut to be bolted ----
     const M = st.miner, under = st.cars.find((C) => phase(C) === "load" && C.t >= R.spot && C.load < 1);
     if (M.stand > 0) M.stand = Math.max(0, M.stand - dt);
+    // the on-board bolting rigs: during a stand they drill (30 s), set the bolt (10 s), lower (10 s) and move along (10 s), two
+    // bolts a minute; otherwise they fold down (ours, as on a bolter miner)
+    if (M.stand > 0 && M.power > 0) {
+      M.rigT = ((M.rigT || 0) + dt) % 60; const rt = M.rigT;
+      M.rig = rt < 30 ? rt / 30 : rt < 40 ? 1 : rt < 50 ? 1 - (rt - 40) / 10 : 0;
+      M.rigSpin = (M.rigSpin || 0) + (rt < 30 ? dt * 2 * Math.PI * 3 : 0);
+    } else { M.rig = Math.max(0, (M.rig || 0) - dt / 3); M.rigT = 0; }
     M.working = !!under && M.power > 0 && !M.hold && !M.stand && !M.driven;
     if (M.working || M.driven) tick(M, dt);
     const u = ease(prog(M)), ph = phase(M), G2 = MINER_G;

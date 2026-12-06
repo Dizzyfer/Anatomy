@@ -130,11 +130,12 @@ function makeVent(L) {
   // ---- the gas ----
   let cB = 0; // the methane in the air the brattice carries
   // the way out from the heading's junction: the last cut-through, the return from its inbye end to the fan shaft, the fan shaft
-  const qx = new Float64Array(segs.length), ROUTE = [];
+  const qx = new Float64Array(segs.length), ROUTE = [], onRoute = new Uint8Array(segs.length);
   { let at = iEnd; const take = (s) => { ROUTE.push([s, s.a === at ? 1 : -1]); at = s.a === at ? s.b : s.a; };
     take(cuts[cuts.length - 1]);
     for (const r of segs.filter((s) => s.kind === "return").sort((x, y) => segs[y.id].p1[0] - segs[x.id].p1[0])) take(r);
-    take(segs.find((s) => s.kind === "shaft" && s.b === collarF)); }
+    take(segs.find((s) => s.kind === "shaft" && s.b === collarF));
+    for (const [s] of ROUTE) onRoute[s.id] = 1; }
   const inHeading = new Uint8Array(NC); for (const i of heading.cells) inHeading[i] = 1;
   const NN = nodes.length, num = new Float64Array(NN), den = new Float64Array(NN), cN = new Float64Array(NN);
   const Gend = (s) => (C.D * s.A0) / (s.dx / 2), Gin = (s) => (C.D * s.A0) / s.dx;
@@ -142,12 +143,14 @@ function makeVent(L) {
   const COLLARS = [collarW, collarF].map((n) => [n, segs.find((s) => s.kind === "shaft" && s.b === n)]);
   const mass = () => { let m = 0; for (let i = 0; i < NC; i++) m += ch4[i] * vol[i]; return m; };
   // the longest stable substep: no cell may lose more than it holds
-  function dtMax() {
+  // (extra: the face's gas, which flows out of the heading and on along its route to the fan shaft on top of the air)
+  function dtMax(extra) {
+    const e = extra || 0;
     let h = Infinity;
     for (const s of segs) {
       const ge = Gend(s), gi = Gin(s), n = s.n;
       for (let k = 0; k < n; k++) {
-        const i = s.cells[k], qq = (s === heading ? qf[k] : Math.abs(q[i])) + 0.5; // (the face's gas adds to the flow on its way out: allow for 0.5 m3/s)
+        const i = s.cells[k], qq = (s === heading ? qf[k] : Math.abs(q[i])) + (s === heading || onRoute[s.id] ? e : 0);
         const g = (k === 0 ? ge : gi) + (k === n - 1 ? (s === heading ? 0 : ge) : gi);
         h = Math.min(h, vol[i] / (qq + g));
       }
@@ -214,9 +217,13 @@ function makeVent(L) {
       bal.emitted += add; bal.displaced += add - k * (1 - c) * vol[i];
     }
   }
-  let hMax = 1;
+  let hMax = 1, hE = 0;
   function step(dt, SW, emit) {
-    if (SW && (SW.fan !== fanN || SW.brattice !== lastBrattice)) { lastBrattice = SW.brattice; solve(SW); hMax = dtMax(); }
+    // the face's gas flow, rounded up to the next 0.05 m3/s, sizes the substep along with the air
+    let e = 0; if (emit) for (const i of heading.cells) e += emit[i];
+    const eR = Math.ceil(e / 0.05) * 0.05;
+    if (SW && (SW.fan !== fanN || SW.brattice !== lastBrattice)) { lastBrattice = SW.brattice; solve(SW); hE = eR; hMax = dtMax(hE); }
+    else if (eR !== hE) { hE = eR; hMax = dtMax(hE); }
     const n = Math.max(1, Math.ceil(dt / hMax)), h = dt / n;
     for (let k = 0; k < n; k++) substep(h, emit);
     return n;
@@ -229,11 +236,11 @@ function makeVent(L) {
     stop[n - 1] = false; resolve(); return true;
   }
   let lastSW = null;
-  const resolve = () => { solve(lastSW); hMax = dtMax(); };
+  const resolve = () => { solve(lastSW); hMax = dtMax(hE); };
   function reset() { ch4.fill(0); for (let k = 0; k < stop.length; k++) stop[k] = k < stop.length - 1; bal.emitted = 0; bal.out = 0; bal.displaced = 0; bal.m0 = 0; resolve(); }
   const V = {
     q, ch4, vol, Q, br, get loops() { return loops; }, cuts, heading, nDel,
-    solve(SW) { lastSW = SW || null; lastBrattice = SW ? SW.brattice : true; solve(SW); hMax = dtMax(); return V; },
+    solve(SW) { lastSW = SW || null; lastBrattice = SW ? SW.brattice : true; solve(SW); hMax = dtMax(hE); return V; },
     // re-solve the flows (the machines have moved, so the blockage has changed); the switches are the last ones solved for
     refresh: resolve,
     step(dt, SW, emit) { if (SW) lastSW = SW; return step(dt, SW, emit); },

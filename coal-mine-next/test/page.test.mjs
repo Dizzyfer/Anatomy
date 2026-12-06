@@ -336,3 +336,21 @@ test("the cost of the gas: the fan off an hour, the haze down the belt road at 3
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("the tour's fast-forwards are honest: touring for 12 loops hoists inside the cited band (per sim hour)", async () => {
+  const { page, errors } = await open("index.html");
+  const r = await page.evaluate(async () => {
+    const F = window.__fig, SH = F.shift; window.__mk2skip = true;
+    F.tour(true);
+    const t0 = SH.S.t, w0 = SH.tonnes, real0 = performance.now(), cues = [];
+    let lastArea = "";
+    for (let i = 0; i < 12 * 35; i++) { await window.__frames(30, 1000 / 30); if (F.S.area !== lastArea) { lastArea = F.S.area; cues.push(lastArea + ":" + (F.S.cueFf || 0)); F.S.cueFf = 0; } }
+    return { simH: (SH.S.t - t0) / 3600, t: SH.tonnes - w0, cues: cues.slice(0, 15).join(" "), ms: performance.now() - real0 };
+  });
+  const rate = r.t / r.simH;
+  console.log("# tour 12 loops: " + r.simH.toFixed(2) + " sim h, " + r.t.toFixed(0) + " t, " + rate.toFixed(0) + " t/h; cues (area:ff s) " + r.cues);
+  assert.ok(r.simH > 0.3, "the loops cover " + r.simH.toFixed(2) + " sim h");
+  assert.ok(rate >= 29 && rate <= 238, "hoisted " + rate.toFixed(0) + " t/h while touring");
+  assert.deepEqual(errors, []);
+  await page.close();
+});

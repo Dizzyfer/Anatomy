@@ -215,6 +215,15 @@ function live(objs) {
   if (inView(mp, 8)) {
     add("m-miner", Mm, MDL.miner); add("m-boom", boomM(Mm), MDL.minerBoom); add("m-drum", drumM(Mm), MDL.minerDrum);
     for (const s of [-1, 1]) add("m-arm", xMul(Mm, xMul(xT(3.9, s * 0.85, 0.38), xRz(s * st.miner.gather))), MDL.gatherArm);
+    // the on-board bolting rigs, up while the miner stands for the roof over it to be bolted: a mast each side of the deck, a
+    // drill head riding up it and the drill steel going into the roof
+    const Mn = st.miner;
+    if (Mn.stand > 0 || Mn.rig > 0.01) for (const s of [-1, 1]) {
+      add("m-rigmast", xMul(Mm, xT(0.55, s * 1.22, 0)), () => [box(-0.07, 0.07, -0.18, -0.08, 1.5, 3.05, MC.mast, { mat: "steel", bevel: 0 }), box(-0.07, 0.07, 0.08, 0.18, 1.5, 3.05, MC.mast, { mat: "steel", bevel: 0 }), box(-0.2, 0.2, -0.25, 0.25, 3.05, 3.15, MC.canopy, { mat: "paint", bevel: 0 })]);
+      const zh = 1.5 + 0.96 * (Mn.rig || 0);
+      add("m-dhead", xMul(Mm, xT(0.55, s * 1.22, zh)), MDL.drillHead);
+      add("m-steel", xMul(Mm, xMul(xT(0.55, s * 1.22, zh + 0.44), xMul(xRz(Mn.rigSpin || 0), xS(1, 1, Math.max(0.05, 3.2 - zh - 0.44))))), MDL.drillSteel);
+    }
     // a covered monitor: a bag tied over the methane monitor's head on the miner
     if (SW.monitor === "covered") add("m-bag", Mm, () => [box(1.6, 2.07, 1.0, 1.45, 1.52, 1.98, "#8d7f63", { mat: "matte", bevel: 0.06 }), box(1.62, 2.05, 1.02, 1.43, 1.49, 1.55, "#5a5040", { mat: "matte", bevel: 0 })]);
     // coal on the miner's conveyor while it cuts: through the body and up the tail boom
@@ -319,7 +328,7 @@ function gasSprites() {
     const i = gasIn[k], c = ch[i], f = Math.min(1, (c - GAS_CUT) / 0.06), a = Math.min(0.85, 0.7 * Math.pow(f, 0.7) * (every > 1 ? 1.25 : 1));
     E.sprite(GAS_AT[i], (1.8 + 0.8 * f) * grow, gasCol(c), a, false, 0);
   }
-  S.gasDrawn = Math.ceil(gasIn.length / every);
+  S.gasDrawn = Math.ceil(gasIn.length / every); S.gasIn = gasIn.length;
 }
 // the ignition, for now: a flash where it lit (the explosion itself is a later stage)
 const FLASH = [];
@@ -348,9 +357,10 @@ function look(a) {
   g.az = c.yaw + 360 * Math.round((E.view.az - c.yaw) / 360);
   // the skips pass in front of you 3.5 s after you arrive: whichever skip is at the bottom sets off with what the pocket has
   // (on the real clock the winder may be waiting for a full skip's worth of coal)
-  // the tour arrives at the face with the miner at work: if it is standing for the bolting, the tour skips ahead to the end of
-  // the stand (the tour fast-forwards; a visitor on their own sees the stand in real time)
-  if (a === "face" && S.touring) A.st.miner.stand = 0;
+  // the tour arrives where something is happening: it fast-forwards the whole mine (air, gas, coal, winder, everything) to
+  // the end of a bolting stand at the face, or until coal on the belt is in view at the belt road and pit bottom. Capped at
+  // 270 s (one stand) and 240 s, a few tens of milliseconds. A visitor on their own sees it all in real time.
+  if (S.touring) tourCue(a);
   if (a === "shaft") { const wp = A.phase(A.st.winder); A.cue("winder", wp === "load" || wp === "wind2" ? "wind" : "wind2", A.tWind / 2 - 3.5); }
   g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? c.phone || 1.4 : 1); g.off = c.target.slice(); g.offK = 0.14;
   S.dirty = true; syncUi(); run();
@@ -440,7 +450,7 @@ function readouts() {
   ui.bar.style.width = Math.min(100, c * 1000).toFixed(1) + "%";
   ui.bar.dataset.state = c >= 0.044 ? "bad" : c >= 0.01 ? "warn" : "";
   const say2 = { ok: "Monitor <b>working</b>, reads " + pc(SH.reading), warn: '<span class="warn">Monitor <b>warning</b>, reads ' + pc(SH.reading) + "</span>", tripped: '<span class="bad">Monitor <b>tripped</b>, reads ' + pc(SH.reading) + ": miner off</span>", alarm: '<span class="warn">Monitor <b>bypassed</b>, alarming at ' + pc(SH.reading) + "</span>", bypassed: '<span class="warn">Monitor <b>bypassed</b>, reads ' + pc(SH.reading) + "</span>", covered: '<span class="warn">Monitor <b>covered</b>, reads ' + pc(0) + "</span>" }[st];
-  const M = A.st.miner, what = SH.lit ? ' · <span class="bad"><b>lit</b></span>' : SH.shooting ? " · stood off for a shot" : SH.cutting ? " · cutting" : M.stand > 0 ? " · miner stood while the cut is bolted" : M.working ? " · loading" : SH.power ? " · miner waiting for a car" : "";
+  const M = A.st.miner, what = SH.lit ? ' · <span class="bad"><b>lit</b></span>' : SH.shooting ? " · stood off for a shot" : SH.cutting ? " · cutting" : M.stand > 0 ? " · miner stood, bolting the roof from its rigs" : M.working ? " · loading" : SH.power ? " · miner waiting for a car" : "";
   const h = say2 + what;
   if (ui.mon.innerHTML !== h) ui.mon.innerHTML = h;
   const t = Math.floor(SH.tonnes).toLocaleString("en-AU") + " t hoisted";
@@ -498,9 +508,22 @@ function onEvents(evs) {
 }
 let rearmAt = -1;
 function lightIt() { onEvents(SH.lightIt(V)); }
+// the tour's honest fast-forwards
+const BELT_SEEN = { haulage: [207, 237], pitbottom: [5, 30] };
+function beltCoalIn(x0, x1) {
+  const B = A.st.belt, NS = B.load.length, RL = NS * B.du, X1 = P.beltX[1];
+  for (let j = 0; j < NS; j++) { if (B.load[j] < 4) continue; const x = X1 - ((((j * B.du + B.off) % RL) + RL) % RL); if (x >= x0 && x <= x1 && x >= P.beltX[0]) return true; }
+  return false;
+}
+function tourCue(a) {
+  if (a === "face" && A.st.miner.stand > 0) { S.cueFf = Math.min(270, Math.ceil(A.st.miner.stand)); ff(S.cueFf); return; }
+  const span = BELT_SEEN[a]; if (!span) return;
+  let n = 0; while (n < 240 && !beltCoalIn(span[0], span[1])) { onEvents(SH.step(1, SW, V)); n++; }
+  S.cueFf = n;
+}
 // fast-forward the shift by simulated seconds, without drawing
 function ff(sec) { let left = +sec || 0; while (left > 1e-9) { const h = Math.min(1, left); onEvents(SH.step(h, SW, V)); left -= h; } lastRead = -1; S.dirty = true; run(); }
-function resetMine() { Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; rearmAt = -1; holdUntil = 0; lastRead = -1; syncUi(); }
+function resetMine() { S.speed = 1; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; rearmAt = -1; holdUntil = 0; lastRead = -1; syncUi(); }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
 const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
@@ -613,7 +636,7 @@ const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{di
 const foot = footHtml({
   theme, slug: "coal-mine",
   real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible.",
-  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates (the miner's loading rate is cited, the rest set inside a cited band).",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

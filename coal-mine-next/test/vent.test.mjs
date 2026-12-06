@@ -93,3 +93,14 @@ test("with the fan off the gas only spreads, it doesn't flow, and it still balan
   assert.ok(V.ch4[shaftF.cells[50]] < 1e-6, "nothing reaches the fan shaft");
   assert.ok(Math.abs(V.mass() - (V.bal.emitted - V.bal.displaced - V.bal.out)) < 1e-9 * V.bal.emitted);
 });
+
+test("a big source at the face stays stable: the substep follows the face's gas flow", () => {
+  const { L, V } = fresh(true), SW = Object.assign(defaultSwitches(), { brattice: false });
+  V.solve(SW);
+  const emit = new Float64Array(L.cells.length);
+  for (const c of V.heading.cells.slice(-4)) emit[c] = 1.0; // 4 m3/s of methane, far past anything the shift makes
+  for (let t = 0; t < 1800; t += 1) V.step(1, SW, emit);
+  for (let i = 0; i < L.cells.length; i++) assert.ok(V.ch4[i] >= -1e-12 && V.ch4[i] <= 1 + 1e-12, "cell " + i + " " + V.ch4[i]);
+  assert.ok(V.ch4[V.heading.cells[V.heading.n - 1]] > 0.9, "the face fills with it");
+  const b = V.bal; assert.ok(Math.abs(V.mass() - (b.emitted - b.displaced - b.out)) < 1e-9 * b.emitted);
+});

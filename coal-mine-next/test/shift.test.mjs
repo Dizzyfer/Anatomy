@@ -39,7 +39,7 @@ test("a safe mine stays safe: 6 sim hours at x100, no ignition, no trip, under 1
   assert.ok(r.sh.tonnes > 900, "tonnes hoisted " + r.sh.tonnes.toFixed(0));
   const b = r.V.bal, err = Math.abs(r.V.mass() - (b.emitted - b.displaced - b.out)) / b.emitted;
   assert.ok(err < 0.001, "gas balance error " + err);
-  assert.ok(b.displaced < 0.01 * b.emitted, "the gas new gas pushes out is a sliver in a safe mine: " + (b.displaced / b.emitted).toExponential(1));
+  assert.ok(b.displaced < 0.01 * b.emitted, "the methane pushed out by the ribs' and belt's new gas is a sliver in a safe mine: " + (b.displaced / b.emitted).toExponential(1));
   assert.ok(b.emitted > 1000, "it did emit: " + b.emitted.toFixed(0) + " m3");
   for (const v of r.V.ch4) assert.ok(Number.isFinite(v) && v >= 0 && v < 0.01);
   console.log("# safe 6 h: face peak " + pct(maxFace) + ", monitor peak " + pct(maxMon) + ", " + r.sh.tonnes.toFixed(0) + " t, " + b.emitted.toFixed(0) + " m3 emitted, balance error " + err.toExponential(1));
@@ -196,8 +196,9 @@ test("the shift drives the mine: a tripped miner stands with its drum stopped, a
 });
 
 test("one honest clock: the hoisted rate over 2 sim hours is inside the cited band for a development section", () => {
-  // the band: a shuttle car section's 234 t a shift (about 29 t/h over 8 h, NIOSH) to the best-practice target of 10 m of
-  // heading an operating hour (about 238 t/h in our 5.5 x 3.2 m heading at 1.35 t/m3, ACARP)
+  // a wide band: a 1979 shuttle car section's average of 234 t a shift (about 29 t/h over 8 h, NIOSH) up to ACARP's target
+  // for a future development system, 10 m of heading an operating hour (about 238 t/h in our 5.5 x 3.2 m heading at our
+  // 1.35 t/m3). Where in it we land is set by our 4.5 min bolting stand.
   const r = rig();
   run(r, 1200);
   const t0 = r.sh.tonnes;

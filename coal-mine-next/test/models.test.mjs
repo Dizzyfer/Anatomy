@@ -70,7 +70,7 @@ test("the duty cycle: the drum turns and the miner sumps, cars run face to feede
   const x0 = P.byId.miner.m[9], drum0 = st.miner.drum;
   let sumpMax = 0, carX = [1e9, -1e9], mast = [1, 0], zA = [1e9, -1e9], fan0 = st.fan.ang, dumped = 0, loads = 0;
   const pocket0 = st.pocket, hoist0 = st.hoisted;
-  for (let k = 0; k < 150 * 30; k++) {
+  for (let k = 0; k < 400 * 30; k++) { // 400 s on the real clock: the first full skip needs a car's coal metered out and belted
     A.step(1 / 30);
     sumpMax = Math.max(sumpMax, P.byId.miner.m[9] - x0);
     const cx = P.byId.car1.m[9]; carX = [Math.min(carX[0], cx), Math.max(carX[1], cx)];
