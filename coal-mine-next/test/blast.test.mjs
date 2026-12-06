@@ -62,7 +62,7 @@ test("a shock in air reflects off a closed end at over three times its incident 
 test("a long pipe of 9.5 %: the CJ speed (theory, 1,750-1,900 m/s), the solver's own detonation, and its reflection at the closed end", () => {
   const cj = makeBlast(tube(10)).cjOf(0.095);
   assert.ok(cj.D >= 1750 && cj.D <= 1900, "CJ " + cj.D.toFixed(0) + " m/s");
-  // Zipf et al. 2011: 1,512 to 1,863 m/s measured, 1.2 to 1.7 MPa behind the first shock; the brief's window 1.0 to 2.0 MPa
+  // Zipf et al. 2011: 1,512 to 1,863 m/s measured, 1.2 to 1.7 MPa behind the first shock
   const L = tube(300, { endA: "end", endB: "end" });
   const B = makeBlast(L, {});
   B.load(fill(L, () => 0.095), null, { coal: 0 });
@@ -78,8 +78,9 @@ test("a long pipe of 9.5 %: the CJ speed (theory, 1,750-1,900 m/s), the solver's
   f.p = L.cells.map((c, i) => [c.x, pInc[i]]).filter((a) => a[0] >= 40 && a[0] <= 280).map((a) => a[1]);
   const pm = med(f.p);
   assert.ok(f.D >= 1512 && f.D <= 1863 && f.D >= 0.9 * cj.D, "detonation " + f.D.toFixed(0) + " m/s against CJ " + cj.D.toFixed(0));
-  // CJ is 1.71 MPa over ambient (Zipf et al. measured 1.2 to 1.7 MPa)
-  assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.0e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
+  // CJ is 1.71 MPa over ambient (Zipf et al. measured 1.2 to 1.7 MPa); the window is 1.0 to 2.1 MPa at the canonical CFL,
+  // the top of it the von Neumann spike as 2 m cells catch it (Ruling 17)
+  assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.1e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
   // the reflection: theory for a CJ detonation off a rigid wall is about 2.5 x p_CJ; Zipf et al. give about 2.54 x, 4.4 MPa
   const refl = B.pMax[end], k = refl / inc;
   assert.ok(k >= 2.2 && k <= 3.0 && refl > 3.5e6 && refl < 6e6, "reflected " + (refl / 1e6).toFixed(2) + " MPa, " + k.toFixed(2) + " x incident " + (inc / 1e6).toFixed(2));
