@@ -119,15 +119,16 @@ test("the run-up to detonation (Zipf et al. 2011, after Lee): a clear roadway do
   assert.ok(B.ddt && B.ddt.x >= 10 * Dh && B.ddt.x <= 40 * Dh, "DDT at " + (B.ddt ? B.ddt.x.toFixed(0) + " m (" + (B.ddt.x / Dh).toFixed(0) + " diameters)" : "none"));
   const f = detSpeed(B, L, Math.max(B.ddt.x + 6, 128), 195);
   assert.ok(f.D >= 1450 && f.D <= 1950, "detonation " + f.D.toFixed(0) + " m/s");
-  // born of DDT and pushed by the run-up's moving burnt gas, it runs a little over CJ (about 4 %), so its pressure is over
-  // CJ's 1.7 MPa: 2.5 MPa allowed here (the directly initiated pipe holds to 2.0, blast.test.mjs)
+  // born of DDT and pushed by the run-up's moving burnt gas, it runs a little over CJ (about 4 %): an overdriven detonation,
+  // so its pressure is over CJ's 1.7 MPa. 1.0 to 2.5 MPa here (ruled); the directly initiated pipe holds to the brief's 2.0
+  // (blast.test.mjs)
   assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.5e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
   assert.equal(B.bal.fixes, 0);
   runs.ddt = { L, B, ign: 0 };
   console.log("# run-up: clear roadway, 300 m of gas: " + (B0.ddt ? "DDT at " + B0.ddt.x.toFixed(0) + " m" : "no DDT") + "; blockage 0.3: DDT at " + B.ddt.x.toFixed(0) + " m (" + (B.ddt.x / Dh).toFixed(0) + " diameters), front " + B.ddt.v.toFixed(0) + " m/s; detonation " + f.D.toFixed(0) + " m/s, " + (Math.min(...f.p) / 1e6).toFixed(2) + "-" + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
 });
 
-test("full dust (50 % incombustible): the flame runs the whole roadway and up both shafts; hot burnt gas out of both collars", () => {
+test("full dust (50 % incombustible): the flame runs the whole roadway and up both shafts (on the dust carried in); hot burnt gas out of both collars", () => {
   const Tmax = {};
   const r = face({ parts: true, dust: 0.5, tmax: 6, each: (b) => { for (const n of ["shaftW", "shaftF"]) { const s = b._L.segs.find((q) => q.name === n), top = s.cells[s.n - 1]; Tmax[n] = Math.max(Tmax[n] || 0, b.T[top]); } } });
   runs.full = r;
@@ -137,10 +138,10 @@ test("full dust (50 % incombustible): the flame runs the whole roadway and up bo
   // and then the dust lifted there has nothing to burn with, so a few of its metres may stay unburnt
   const cuts = L.cells.filter((c) => L.segs[c.seg].kind === "cut").length;
   assert.ok(unburnt("cut") <= 0.1 * cuts, "cut-through cells left unburnt: " + unburnt("cut") + " of " + cuts);
-  // up the shafts: the flame climbs past half their depth (their quarter dust load won't carry it on its own; the dust
-  // swept up from the roadways does), and the hot burnt gas goes out of both collars
+  // up the shafts: they are lined and hold no dust of their own, so the flame climbs only as far as the dust the blast
+  // carries in from the roadways (at least 50 m up each), and the hot burnt gas goes out of both collars
   const top = (n) => { const s = L.segs.find((q) => q.name === n); let z = -1e9; s.cells.forEach((i) => { if (B.tFlame[i] < Infinity) z = Math.max(z, L.cells[i].z); }); return z; };
-  for (const n of ["shaftW", "shaftF"]) { assert.ok(top(n) > -100, n + ": flame to " + top(n).toFixed(0) + " m"); assert.ok(Tmax[n] > 800, n + ": " + (Tmax[n] || 0).toFixed(0) + " K at the collar"); }
+  for (const n of ["shaftW", "shaftF"]) { assert.ok(top(n) > -150, n + ": flame to " + top(n).toFixed(0) + " m"); assert.ok(Tmax[n] > 800, n + ": " + (Tmax[n] || 0).toFixed(0) + " K at the collar"); }
   const pk = (kinds) => Math.max(...L.cells.map((c, i) => (kinds.includes(L.segs[c.seg].kind) ? B.pMax[i] : 0)));
   const road = L.cells.map((c, i) => (L.segs[c.seg].kind !== "shaft" ? B.pMax[i] : NaN)).filter((v) => v === v).sort((a, b) => a - b);
   console.log("# full dust: " + unburnt("cut") + " of " + cuts + " cut-through cells unburnt; flame up the shafts to " + top("shaftW").toFixed(0) + " and " + top("shaftF").toFixed(0) + " m, burnt gas at the collars at " + Tmax.shaftW.toFixed(0) + " and " + Tmax.shaftF.toFixed(0) + " K; roadways peak " + kPa(pk(["intake", "heading", "return", "cut"])) + " kPa (median " + kPa(road[road.length >> 1]) + "), shafts peak " + kPa(pk(["shaft"])) + " kPa; " + (B.ddt ? "DDT at " + B.ddt.x.toFixed(0) + " m" : "no DDT"));

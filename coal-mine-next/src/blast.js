@@ -69,7 +69,7 @@ const BLAST = {
                      // burns in the flame is set so that this much coal in air holds the heat of 4.4 % methane (the lean limit)
   coal: 0.2,         // coal dust lying on the floor and ribs, kg per m3 of roadway, in the roadways and the shafts (the most violent
                      // loading in Sapko et al. 2000); the rock dust is added on top of it to make the switch's incombustible share
-  shaftDust: 0.25,   // a lined shaft holds this share of a roadway's dust (on its buntons, pipes and ledges; ours)
+  shaftDust: 0,      // the shafts are lined and concrete: no dust deposit of their own; only what the blast carries in from the roadways
   coalPmax: 6.6e5,   // Pa (absolute): Pittsburgh coal's maximum explosion pressure (about 6.6 bar, Cashdollar 1996); a coal flame uses
                      // at most the share of the oxygen that gives this at constant volume (the char it leaves)
   ticCrit: 0.78,     // the rock dust's heat sink is set so that a fully lifted deposit at this incombustible share holds just the lean
