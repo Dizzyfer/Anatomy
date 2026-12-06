@@ -1,0 +1,107 @@
+// Fig 38 Coal mine v2: the mine's layout. Plain script (no imports, no exports): the page inlines it and the tests load it
+// with new Function. Everything is in metres. x runs inbye from the shafts to the face, y is across (the intake is at y = 0
+// and the return is behind it at y = -30.5), z is up with the surface at z = 0.
+//
+// The network: two shafts (a downcast that carries the winding and an upcast that the fan pulls on), an intake roadway (the
+// belt road) and a return roadway running side by side from pit bottom to the face, with cut-throughs between them. The
+// cut-throughs are closed by stoppings except the last one, which carries the air across the face. Beyond the last
+// cut-through the intake goes on as a dead-end heading to the face, where the miner cuts (ventilated by the brattice).
+//
+// Each segment is cut into cells for the gas dynamics: 1 m in the roadways, 2 m in the shafts. A cell knows its segment,
+// its area (for the camera) and its gross area A0. The blockage table holds how much of A0 a machine, a stopping or the
+// belt structure takes up; the flow area is A0 (1 - blockage).
+function makeLayout() {
+  const F = -200, RH = 3.2, RW = 5.5, ZC = F + RH / 2; // pit bottom floor level, roadway height and width, centreline height
+  const SD = 6, SR = SD / 2, SX = -3, SUMP = 15; // shaft diameter, its radius, shaft axis x (the roadways start at its wall), sump depth
+  const YI = 0, YR = -30.5; // intake and return centrelines: 25 m pillars between 5.5 m roadways
+  const CT = [76, 152, 228, 304, 380], FACE = 400; // cut-throughs every 76 m; the face is 400 m from the shaft wall
+  const DXR = 1, DXS = 2; // cell sizes: roadway, shaft
+  const PB = 40, FZ = 330, FOOT = 10, COLLAR = 10; // area bounds: pit bottom is the first 40 m, the face area starts 330 m in, the bottom and top 10 m of each shaft go with pit bottom and the surface
+  const A0R = RW * RH, A0S = Math.PI * SR * SR;
+
+  const nodes = [], segs = [], cells = [];
+  const node = (name, x, y, z, kind) => { const n = { id: nodes.length, name, x, y, z, kind, segs: [] }; nodes.push(n); return n.id; };
+  // a segment from node a to node b; its cells run from the point p0 to p1 (the clear length, rib to rib or floor to collar)
+  function seg(name, kind, a, b, p0, p1, dx, A0) {
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), n = Math.max(1, Math.round(len / dx));
+    const s = { id: segs.length, name, kind, a, b, p0, p1, len, n, dx: len / n, A0, cell0: cells.length, cells: [] };
+    segs.push(s); nodes[a].segs.push(s.id); nodes[b].segs.push(s.id);
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, i = cells.length;
+      cells.push({ x: p0[0] + (p1[0] - p0[0]) * t, y: p0[1] + (p1[1] - p0[1]) * t, z: p0[2] + (p1[2] - p0[2]) * t, seg: s.id, k, dx: s.dx, area: "", A0 });
+      s.cells.push(i);
+    }
+    return s.id;
+  }
+
+  // nodes: the collars are open to the air, the end of the heading is the coal face (closed), the rest are junctions
+  const collarW = node("collarW", SX, YI, 0, "collar"), footW = node("footW", SX, YI, ZC, "junction");
+  const collarF = node("collarF", SX, YR, 0, "collar"), footF = node("footF", SX, YR, ZC, "junction");
+  const iN = CT.map((x, k) => node("i" + (k + 1), x, YI, ZC, "junction")), rN = CT.map((x, k) => node("r" + (k + 1), x, YR, ZC, "junction"));
+  const faceEnd = node("face", FACE, YI, ZC, "end");
+
+  // segments: the downcast (winding) shaft, the intake and its heading, the upcast (fan) shaft, the return, the cut-throughs
+  seg("shaftW", "shaft", footW, collarW, [SX, YI, F], [SX, YI, 0], DXS, A0S);
+  let prev = footW, x0 = 0;
+  CT.forEach((x, k) => { seg("intake" + (k + 1), "intake", prev, iN[k], [x0, YI, ZC], [x, YI, ZC], DXR, A0R); prev = iN[k]; x0 = x; });
+  seg("heading", "heading", prev, faceEnd, [x0, YI, ZC], [FACE, YI, ZC], DXR, A0R);
+  seg("shaftF", "shaft", footF, collarF, [SX, YR, F], [SX, YR, 0], DXS, A0S);
+  prev = footF; x0 = 0;
+  CT.forEach((x, k) => { seg("return" + (k + 1), "return", prev, rN[k], [x0, YR, ZC], [x, YR, ZC], DXR, A0R); prev = rN[k]; x0 = x; });
+  CT.forEach((x, k) => seg("cut" + (k + 1), "cut", iN[k], rN[k], [x, YI - RW / 2, ZC], [x, YR + RW / 2, ZC], DXR, A0R));
+
+  // areas: which camera a cell belongs to
+  const AREA = {
+    surface: { label: "Surface", camera: { target: [-12, -16, 14], dist: 92, yaw: 52, pitch: 24 } },
+    shaft: { label: "Shaft", camera: { target: [SX, (YI + YR) / 2, -100], dist: 58, yaw: 30, pitch: 14 } },
+    pitbottom: { label: "Pit bottom", camera: { target: [5, -1, F + 1], dist: 38, yaw: 64, pitch: 32 } },
+    haulage: { label: "Haulage", camera: { target: [222, -1, F + 1], dist: 36, yaw: 70, pitch: 30 } },
+    face: { label: "Face", camera: { target: [391, -1, F + 1], dist: 40, yaw: 70, pitch: 30 } },
+  };
+  const order = ["surface", "shaft", "pitbottom", "haulage", "face"];
+  for (const a of order) { AREA[a].name = a; AREA[a].cells = []; }
+  cells.forEach((c, i) => {
+    const kind = segs[c.seg].kind;
+    c.area = kind === "shaft" ? (c.z >= -COLLAR ? "surface" : c.z < F + FOOT ? "pitbottom" : "shaft") : c.x < PB ? "pitbottom" : c.x >= FZ ? "face" : "haulage";
+    AREA[c.area].cells.push(i);
+  });
+
+  // named spots for the later stages (floor level for things that stand on the floor)
+  const points = {
+    collarW: [SX, YI, 0], collarF: [SX, YR, 0], footW: [SX, YI, F], footF: [SX, YR, F], sumpW: [SX, YI, F - SUMP], sumpF: [SX, YR, F - SUMP],
+    pocket: [SX, YI, F - 8], // the skip loading pocket, below pit bottom beside the winding shaft
+    gertie: [14, 1.6, F], // Gertie's spot: pit bottom, on the intake's near side, a few metres from the winding shaft
+    refuge: [28, -6.4, F], // the refuge chamber, a niche cut into the pillar off the intake
+    feeder: [358, YI, F], // the feeder-breaker at the inbye end of the belt: shuttle cars run the last 42 m from the face to here
+    face: [FACE, YI, F], // the coal face, at the end of the heading
+  };
+
+  // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
+  const block = new Float64Array(cells.length);
+  const blockage = (i) => block[i];
+  const setBlock = (i, frac) => { block[i] = Math.min(0.99, Math.max(0, frac)); };
+  const clearBlock = () => block.fill(0);
+
+  // the cell a world point is in, or -1 if it isn't inside a roadway or shaft (with half a metre to spare at the walls)
+  function cellAt(x, y, z) {
+    let best = -1, bestD = Infinity;
+    for (const s of segs) {
+      const d = [s.p1[0] - s.p0[0], s.p1[1] - s.p0[1], s.p1[2] - s.p0[2]], q = [x - s.p0[0], y - s.p0[1], z - s.p0[2]];
+      const along = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / s.len;
+      if (along < -0.5 || along > s.len + 0.5) continue;
+      let nd;
+      if (s.kind === "shaft") { const r = Math.hypot(q[0], q[1]); if (r > SR + 0.5) continue; nd = r / SR; }
+      else {
+        const lat = Math.abs(q[0] * d[1] - q[1] * d[0]) / s.len, up = Math.abs(z - ZC);
+        if (lat > RW / 2 + 0.5 || up > RH / 2 + 0.5) continue;
+        nd = Math.max(lat / (RW / 2), up / (RH / 2));
+      }
+      nd += Math.max(0, -along, along - s.len); // past a segment's end counts against it, so a junction goes to the segment it's in
+      if (nd < bestD) { bestD = nd; best = s.cell0 + Math.min(s.n - 1, Math.max(0, Math.floor((along / s.len) * s.n))); }
+    }
+    return best;
+  }
+
+  const dims = { floor: F, roadH: RH, roadW: RW, zc: ZC, shaftD: SD, shaftR: SR, shaftX: SX, shaftDepth: -F, sump: SUMP, yIntake: YI, yReturn: YR, cuts: CT, faceX: FACE, pbEnd: PB, faceStart: FZ, A0road: A0R, A0shaft: A0S };
+  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, cellAt };
+}

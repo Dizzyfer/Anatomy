@@ -1,0 +1,143 @@
+// The built page: both themes build, the page script is valid and LIVE-safe, and it loads from disk in a real browser
+// (Chrome, swiftshader) with a fake requestAnimationFrame clock, so frames are stepped by the test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, statSync, mkdtempSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { buildPages, FIG, KIT } from "./build-pages.mjs";
+
+const AREAS = ["surface", "shaft", "pitbottom", "haulage", "face"];
+const scriptOf = (html) => {
+  const a = html.indexOf('<script type="module">'), b = html.lastIndexOf("</script>");
+  assert.ok(a > 0 && b > a, "page has a module script");
+  return html.slice(a + '<script type="module">'.length, b);
+};
+
+const t0 = Date.now() - 1000;
+buildPages();
+
+test("the build writes index.html and light.html", () => {
+  for (const f of ["index.html", "light.html"]) {
+    const p = join(FIG, f);
+    assert.ok(statSync(p).mtimeMs >= t0, f + " was written by this build");
+    const html = readFileSync(p, "utf8");
+    assert.match(html, /<title>Coal mine/);
+    assert.match(html, /Fig 38/);
+    assert.ok(!html.includes(String.fromCharCode(0x2014)), f + " has no em dash");
+    assert.ok(!/claude/i.test(html.replace(/https:\/\/github\.com\/wheresryan22\/anatomy/g, "")), f + " never mentions Claude");
+  }
+  assert.match(readFileSync(join(FIG, "light.html"), "utf8"), /data-theme="light"/);
+});
+
+test("the page script passes node --check", () => {
+  const dir = mkdtempSync(join(tmpdir(), "coal-next-"));
+  for (const f of ["index.html", "light.html"]) {
+    const p = join(dir, f + ".mjs");
+    writeFileSync(p, scriptOf(readFileSync(join(FIG, f), "utf8")));
+    execFileSync(process.execPath, ["--check", p]);
+  }
+});
+
+test("the page's own script has no backtick, dollar-brace or backslash after the engine", () => {
+  const engine = readFileSync(join(KIT, "mk2", "engine.mjs"), "utf8").replace(/^export /gm, "");
+  for (const f of ["index.html", "light.html"]) {
+    const s = scriptOf(readFileSync(join(FIG, f), "utf8"));
+    const d = s.indexOf("\nconst D = ");
+    assert.ok(d > 0, "has the DATA line");
+    assert.equal(s.slice(0, d).trim(), engine.trim(), "everything before DATA is the engine, unchanged");
+    const own = s.slice(s.indexOf("\n", d + 1));
+    assert.ok(own.includes("function makeLayout("), "layout.js is inlined");
+    for (const [bad, what] of [["`", "backtick"], ["${", "dollar-brace"], [String.fromCharCode(92), "backslash"]]) {
+      const i = own.indexOf(bad);
+      assert.equal(i, -1, f + ": " + what + " at ..." + own.slice(Math.max(0, i - 60), i + 20));
+    }
+  }
+});
+
+// ---- the browser: one Chrome for all of it, pages from disk, a fake rAF clock stepped by __frames(n) ----
+const FAKE_RAF = () => {
+  let q = [], t = 0;
+  window.requestAnimationFrame = (f) => { q.push(f); return q.length; };
+  window.cancelAnimationFrame = () => {};
+  // step n frames of ms each (1/60 s unless asked); each frame's drawing is flushed (the engine queues it as a microtask) before the next
+  window.__frames = async (n, ms) => { for (let i = 0; i < n; i++) { t += ms || 1000 / 60; const run = q; q = []; for (const f of run) f(t); await new Promise((ok) => setTimeout(ok, 0)); } };
+};
+let browser = null;
+async function open(file, viewport = { width: 640, height: 560 }) {
+  if (!browser) {
+    const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright");
+    browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  }
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.addInitScript(FAKE_RAF);
+  await page.goto(pathToFileURL(join(FIG, file)).href, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__fig && window.__fig.E.ok, null, { timeout: 20000 });
+  await page.evaluate(() => window.__frames(3));
+  return { page, errors };
+}
+test.after(async () => { if (browser) await browser.close(); });
+
+for (const file of ["index.html", "light.html"]) {
+  test(file + ": loads with no page errors, the demo tour on, and each area camera goes where it says", async () => {
+    const { page, errors } = await open(file);
+    const start = await page.evaluate(() => ({ tris: window.__fig.E.triCount, area: window.__fig.S.area, touring: window.__fig.S.touring, layout: !!window.__fig.layout.cells.length, api: ["look", "set", "tour"].every((k) => typeof window.__fig[k] === "function") && !!window.__fig.S && !!window.__fig.E }));
+    assert.ok(start.tris > 0, "something is drawn");
+    assert.ok(start.layout && start.api, "__fig has E, S, layout, look, set and tour");
+    assert.equal(start.touring, true);
+    assert.equal(await page.getAttribute("#tour", "aria-pressed"), "true");
+    // the controls skeleton: the three sections and an area button each
+    for (const sec of ["switches", "view", "run"]) assert.equal(await page.locator('[data-sec="' + sec + '"]').count(), 1, sec);
+    for (const a of AREAS) assert.equal(await page.locator('[data-area="' + a + '"]').count(), 1, a);
+    await page.evaluate(() => window.__fig.tour(false));
+    for (const a of AREAS) {
+      const r = await page.evaluate(async (a) => {
+        const F = window.__fig;
+        F.look(a);
+        const goal = F.E.goal.off.slice();
+        for (let i = 0; i < 12; i++) await window.__frames(10); // two seconds
+        const v = F.E.view, t = F.layout.areas[a].camera.target;
+        return { goal, t, off: v.off.slice(), az: v.az, el: v.el, cam: F.layout.areas[a].camera, area: F.S.area, tris: F.E.triCount, pxPerM: F.E.px(), W: 960, pressed: document.querySelector('[data-area="' + a + '"]').getAttribute("aria-pressed") };
+      }, a);
+      assert.deepEqual(r.goal, r.t, a + ": the camera is sent to the area's target");
+      assert.ok(Math.hypot(r.off[0] - r.t[0], r.off[1] - r.t[1], r.off[2] - r.t[2]) < 0.1, a + ": and gets there " + r.off);
+      assert.ok(Math.abs(((r.az - r.cam.yaw) % 360 + 360) % 360) < 0.1 || Math.abs(((r.az - r.cam.yaw) % 360 + 360) % 360 - 360) < 0.1, a + ": yaw");
+      assert.ok(Math.abs(r.el - r.cam.pitch) < 0.1, a + ": pitch");
+      assert.equal(r.area, a); assert.equal(r.pressed, "true");
+      assert.ok(r.tris > 0, a + ": something drawn there");
+      // zoomed in: underground a 10 m vehicle spans at least a fifth of the stage width
+      if (["pitbottom", "haulage", "face"].includes(a)) assert.ok((10 * r.pxPerM) / r.W >= 0.2, a + ": 10 m is " + ((10 * r.pxPerM) / r.W).toFixed(2) + " of the width");
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+}
+
+test("the tour visits the areas on its own, and pressing an area button stops it", async () => {
+  const { page, errors } = await open("index.html");
+  await page.evaluate(() => { window.__mk2skip = true; }); // the tour's clock and the camera run, the drawing is skipped
+  const seen = await page.evaluate(async () => { const out = new Set(); for (let i = 0; i < 40; i++) { await window.__frames(30, 1000 / 30); out.add(window.__fig.S.area); } return [...out]; });
+  assert.deepEqual(seen.sort(), [...AREAS].sort(), "40 s of tour shows every area");
+  await page.click('[data-area="haulage"]');
+  await page.evaluate(() => window.__frames(5));
+  assert.equal(await page.getAttribute("#tour", "aria-pressed"), "false");
+  assert.equal(await page.evaluate(() => window.__fig.S.area), "haulage");
+  await page.evaluate(() => window.__frames(300, 1000 / 30));
+  assert.equal(await page.evaluate(() => window.__fig.S.area), "haulage", "it stays put once the tour is off");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("on a phone (390 px) it loads clean and zooms in further", async () => {
+  const { page, errors } = await open("index.html", { width: 390, height: 844 });
+  const z = await page.evaluate(async () => { const F = window.__fig; F.tour(false); F.look("face"); await window.__frames(60); return F.E.goal.zoom; });
+  assert.ok(z > 60 / 40, "phone zoom " + z);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
