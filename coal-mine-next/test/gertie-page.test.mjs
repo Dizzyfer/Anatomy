@@ -49,8 +49,9 @@ test("the demo: the blast launches her at pit bottom; the chase keeps its order,
     }
     const chase = F.chase.log.map((c) => ({ area: c.area, t: c.t, skip: !!c.skip }));
     // then on, a tenth of a second of the blast a frame, to her landing and the replay that follows it
-    let rp = null;
+    let rp = null, vtLast = 0;
     for (let i = 0; i < 3000; i++) {
+      vtLast = F.vt();
       if (F.B.active) F.blastFF(0.1);
       window.__mk2skip = i % 8 !== 0;
       await window.__frames(1, 1000 / 30);
@@ -60,7 +61,7 @@ test("the demo: the blast launches her at pit bottom; the chase keeps its order,
       if (F.replaying()) { rp = F.replaying(); break; }
     }
     const marks = F.marks().filter((m) => m.id === "gertie").map((m) => ({ kind: m.kind, t: m.t, area: m.area })), st = F.gertie.state, landedAt = marks.find((m) => m.kind === "touchdown");
-    const out = { seen, views, chase, label, glowSeen, marks, phase: st.phase, hat: st.hat, how: F.gertie.how, tL: F.gertie.tL, q: F.gertie.qLaunch, vtAtReplay: F.vt(), log: F.gertieView().log };
+    const out = { seen, views, chase, label, glowSeen, marks, phase: st.phase, hat: st.hat, how: F.gertie.how, tL: F.gertie.tL, q: F.gertie.qLaunch, vtAtReplay: vtLast, log: F.gertieView().log, offFloor: F.gertie.tL + F.gertie.sched.S1 * F.gertie.C.slide };
     if (!rp) return out;
     out.shots = rp.shots.map((s) => ({ area: s.area, t0: s.t0, t1: s.t1, rate: s.rate, gv: s.cam && s.cam.gview }));
     // play the replay through: the camera on her for her shots
@@ -81,7 +82,7 @@ test("the demo: the blast launches her at pit bottom; the chase keeps its order,
   assert.deepEqual(shown.map((c) => c.area), ["face", "haulage", "sealed", "haulage", "pitbottom", "surface"], "the demo's order, unchanged");
   const pb = shown.findIndex((c) => c.area === "pitbottom");
   assert.ok(shown[pb + 1].t >= 1.99, "pit bottom held to 2.00: " + shown[pb + 1].t);
-  assert.ok(r.tL > shown[pb - 1].t && r.tL < shown[pb].t + 0.5, "she goes while the chase is on its way there; the camera gets there before she is up the shaft");
+  assert.ok(r.tL < shown[pb].t && shown[pb].t < r.offFloor - 0.1, "she goes as the chase heads there, and the camera gets there while she is still on the floor: launched " + r.tL + ", pit bottom from " + shown[pb].t + ", into the shaft at " + r.offFloor);
   // then her flight: space once the surface has had a second, then the landing
   assert.deepEqual(r.log.map((g) => g.view), ["space", "landing"]);
   assert.ok(r.log[0].t >= shown[shown.length - 1].t + 1.0 - 1e-6, "space after the surface's second");

@@ -30,7 +30,8 @@ const GFLY = {
   chute: { D0: 2.4, CD: 0.8, h: 500, open: 0.6 }, // Fig 37's canopy: 2.4 m across, Cd 0.8, opened 500 m up over 0.6 s
   page: { shaft: 0.85, up: 1.5, orbit: 6.0, hot: 2.0, fall: 1.5, chute: 4.0 }, // page seconds for each leg (ours)
   hatS: 0.7,        // page s her hat flies before it lands at pit bottom
-  slide: 0.6,       // the share of her way out of the mine spent thrown along the floor to the shaft (ours)
+  slide: 0.6,       // the share of her way out of the mine spent thrown across pit bottom to the shaft (ours)
+  hop: 4.5,         // m: how high over the floor she is by the time she reaches the shaft (ours)
 };
 function makeOrbit(o) {
   o = o || {};
@@ -139,17 +140,19 @@ function makeOrbit(o) {
   refresh();
   return O;
 }
-// where she is in the mine on her way out (f, 0 to 1, over GFLY.page.shaft): thrown along the floor from her spot to the middle
-// of the winding shaft in the first GFLY.slide of it (gathering speed, to about 70 m/s), then straight up the shaft and out of
+// where she is in the mine on her way out (f, 0 to 1, over GFLY.page.shaft): thrown from her spot to the middle of the
+// winding shaft, rising GFLY.hop over the floor on the way in the first GFLY.slide of it (gathering speed, to about 70 m/s), then straight up the shaft and out of
 // the collar, faster all the way. Slow off the mark, so the pit bottom camera, which the blast chase brings there a few
 // tenths of a second after she goes, still sees her go. from: her spot [x, y]; shaft: [x, y] of its axis; floor: pit bottom's
 // floor z. Returns { p, up, dir } (up: true once she is in the shaft)
 function gertieShaftPath(f, from, shaft, floor) {
   const a = [from[0], from[1], floor], b = [shaft[0], shaft[1], floor + 0.3], k0 = GFLY.slide;
   const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1, 0];
-  if (f < k0) { const k = (f / k0) * (f / k0); return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, floor], up: false, dir }; }
-  const u = (f - k0) / (1 - k0);
-  return { p: [b[0], b[1], b[2] + (0 - b[2]) * u * u], up: true, dir: [0, 0, 1] };
+  // (blown off her feet: up in an arc to GFLY.hop over the floor at the shaft, clear of what stands in pit bottom)
+  if (f < k0) { const k = (f / k0) * (f / k0), dk = (2 * f) / (k0 * k0), z = floor + GFLY.hop * Math.sin((Math.PI / 2) * k), dz = GFLY.hop * (Math.PI / 2) * Math.cos((Math.PI / 2) * k) * dk, dh = l1 * dk, n = Math.hypot(dh, dz) || 1;
+    return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, z], up: false, dir: [(dir[0] * dh) / n, (dir[1] * dh) / n, dz / n] }; }
+  const u = (f - k0) / (1 - k0), z0 = floor + GFLY.hop;
+  return { p: [b[0], b[1], z0 + (0 - z0) * u * u], up: true, dir: [0, 0, 1] };
 }
 // her canopy (Fig 37's, copied: hindenburg/ is never touched): white with Holstein patches and her face on one side, in squares
 // like the rest of her. open 0 (a bundle) to 1; D0 across, opened

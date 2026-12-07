@@ -933,8 +933,8 @@ function replayShots() {
   if (rg) {
     // (only as far as she has got: a replay started mid-flight doesn't show what hasn't happened yet)
     const sc = GO.sched, now = vt(), gs = (t0, t1, rate, say, cam) => { t1 = Math.min(t1, now); if (t1 - t0 > 0.05) sh.push({ area: "surface", t0: Math.max(0, t0), t1, rate, say, cam }); };
-    gs(rg.t + sc.S2 + 1.5, rg.t + sc.S3b, 0.75, "Gertie round the planet and back into the air, glowing. Her arc is a real one; her speed is made up.", { gview: "space" });
-    gs(rg.t + sc.S5 - 2.2, rg.t + sc.S5 + 1.4, 0.5, "And down beside the headframe, under a parachute far too small for a cow. Her hat didn't make it.", { gview: "landing" });
+    gs(rg.t + sc.S2 + 2.5, rg.t + sc.S3b, 0.8, "Gertie round the planet and back into the air, glowing. Her arc is a real one; her speed is made up.", { gview: "space" });
+    gs(rg.t + sc.S5 - 1.8, rg.t + sc.S5 + 1.0, 0.5, "And down beside the headframe, under a parachute far too small for a cow. Her hat didn't make it.", { gview: "landing" });
   }
   return sh.sort((a, b) => a.t0 - b.t0);
 }
@@ -975,9 +975,11 @@ function applyReplay() {
   for (const b of RP.save.broken) { const want = b.tBreak <= t; if (b.broken !== want) { b.broken = want; dressQ.add(b.chunk); } }
   const fan = WK.surf.tFan <= t, hd = WK.surf.tHead <= t;
   if (fan !== WK.surf.fan || hd !== WK.surf.headframe) { WK.surf.fan = fan; WK.surf.headframe = hd; rebuildSurface(); }
-  const s = RP.shots[RP.k], rate = Math.round(1 / s.rate);
-  if (RP.said !== RP.k) { RP.said = RP.k; tell("Replay, 1/" + rate + " speed: " + s.say, 60); }
+  const s = RP.shots[RP.k];
+  if (RP.said !== RP.k) { RP.said = RP.k; tell("Replay, " + rpSpeed(s.rate) + " speed: " + s.say, 60); }
 }
+// a shot's speed: 1/3 for a third, 0.8x where it isn't a whole fraction
+const rpSpeed = (r) => (Math.abs(1 / r - Math.round(1 / r)) < 0.05 ? "1/" + Math.round(1 / r) : r.toFixed(1) + "x");
 function endReplay() {
   const sv = RP.save; RP = null;
   for (const id in sv.m) P.byId[id].m = sv.m[id];
@@ -1005,7 +1007,7 @@ function replayDebris(objs) {
 function replayLabel() {
   if (!RP) return "";
   const s = RP.shots[RP.k];
-  return '<g class="cm-rp"><rect x="14" y="12" width="' + (phone() ? 300 : 330) + '" height="26" rx="13" fill="#000000a0"/><circle cx="30" cy="25" r="5" fill="#ff5a3c"/><text x="42" y="29">Replay · 1/' + Math.round(1 / s.rate) + " speed · " + RP.t.toFixed(2) + " s after it lit</text></g>";
+  return '<g class="cm-rp"><rect x="14" y="12" width="' + (phone() ? 300 : 330) + '" height="26" rx="13" fill="#000000a0"/><circle cx="30" cy="25" r="5" fill="#ff5a3c"/><text x="42" y="29">Replay · ' + rpSpeed(s.rate) + " speed · " + RP.t.toFixed(2) + " s after it lit</text></g>";
 }
 // ---------------- Gertie: launched, to orbit and back (gertie-orbit.js) ----------------
 // Supercow. The only made-up part. The solver decides whether she goes (the wind at her, or a detonation; short of that she
@@ -1101,7 +1103,7 @@ function gFrame(v, st, cut) {
     // (on her all the way down; widening as she nears the ground, so the yard and the headframe come up into the picture)
     if (cut) { look("surface"); g.el = 15; }
     S.gview = "landing"; const p = gLandPos(st), span = 30 + Math.min(26, p[2] * 0.6);
-    g.zoom = (D.REF / span) * (phone() ? 1.2 : 1); g.off = [p[0], p[1], Math.max(2.5, p[2] - Math.min(Math.max(0, p[2] - 2.5), span * 0.3))];
+    g.zoom = (D.REF / span) * (phone() ? 1.2 : 1); g.off = [p[0], p[1], Math.max(2.5, p[2] - Math.min(Math.max(0, p[2] - 2.5), span * 0.1))];
     if (cut) snap(); else { const vw = E.view; vw.off = g.off.slice(); vw.zoom = g.zoom; } S.dirty = true;
   }
 }

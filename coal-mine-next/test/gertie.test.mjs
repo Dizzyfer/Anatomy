@@ -124,7 +124,7 @@ test("her way out of the mine: along the floor to the winding shaft, then up it 
   const from = [14, 1.6], shaft = [-3, -1.2], F = -200;
   const a = M.gertieShaftPath(0, from, shaft, F), m = M.gertieShaftPath(M.GFLY.slide, from, shaft, F), e = M.gertieShaftPath(1, from, shaft, F);
   assert.deepEqual(a.p, [14, 1.6, -200]); assert.ok(!a.up);
-  assert.ok(Math.hypot(m.p[0] - shaft[0], m.p[1] - shaft[1]) < 1e-9 && m.p[2] < -199, "at the shaft's foot");
+  assert.ok(Math.hypot(m.p[0] - shaft[0], m.p[1] - shaft[1]) < 1e-9 && Math.abs(m.p[2] - (F + M.GFLY.hop)) < 1e-9, "over the shaft, off her feet");
   assert.ok(e.up && Math.abs(e.p[2]) < 1e-9, "at the collar");
 });
 
