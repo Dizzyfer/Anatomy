@@ -194,3 +194,97 @@ test("Ruling 37: two detonations in view at once (synthetic) never take the came
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// the blast's own run in real frames to B.t 2.3 s (as the blast chase test): the areas shown, in order
+const ORDER = ["face", "haulage", "sealed", "haulage", "pitbottom", "surface"];
+
+test("the tube, a landing, then the demo lit: she is back at pit bottom with her hat, the blast chase keeps its order, and the blast launches her itself", async () => {
+  const { page, errors } = await open("index.html");
+  const r = await page.evaluate(async () => {
+    const F = window.__fig;
+    F.tube();
+    for (let i = 0; i < 700 && !(F.gertie.state.phase === "landed" && F.gertie.state.s > F.gertie.sched.S5 + 2); i++) { window.__mk2skip = true; await window.__frames(1, 1000 / 30); }
+    const before = F.gertie.state.phase;
+    F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600);
+    F.lightIt();
+    const afterLight = { phase: F.gertie.state.phase, hat: F.gertie.state.hat, launched: F.gertie.launched, view: F.gertieView() };
+    const FIG = F;
+    for (let i = 0; i < 1500 && FIG.B.active && FIG.B.t < 2.3; i++) { window.__mk2skip = i % 6 !== 0; await window.__frames(1, 1000 / 30); }
+    window.__mk2skip = false;
+    return { before, afterLight, order: FIG.chase.log.filter((c) => !c.skip).map((c) => c.area), how: FIG.gertie.how, clock: FIG.gertieView().clock, rec: !!FIG.gertieView().rec, launch: FIG.marks().filter((m) => m.kind === "launch").length };
+  });
+  console.log("# tube then blast: " + JSON.stringify(r));
+  assert.equal(r.before, "landed");
+  assert.ok(r.afterLight.phase === "ground" && r.afterLight.hat === "on" && !r.afterLight.launched && r.afterLight.view.view === "" && !r.afterLight.view.follow, JSON.stringify(r.afterLight));
+  assert.deepEqual(r.order, ORDER, "the demo's chase, unchanged");
+  assert.ok(r.how === "wind" && r.clock === "blast" && r.rec && r.launch === 1, "and the blast launched her itself");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("80 % stone dust, then the tube, then Replay: no burnt hat (no flame reached her), no blast launch recorded, marked or told; the replay has her braced", async () => {
+  const { page, errors } = await open("index.html");
+  const r = await page.evaluate(async () => {
+    const F = window.__fig;
+    F.setSw("brattice", false); F.setSw("dustOut", 0.8); F.setSw("dustIn", 0.8); F.ff(1200);
+    F.lightIt(); F.blastFF(90); F.set({ settleWreck: true });
+    for (let i = 0; i < 10; i++) await window.__frames(1, 1000 / 30);
+    const braced = F.gertie.braced, launchedByBlast = F.gertie.launched;
+    document.querySelector(".mk-stage").dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
+    const story = document.querySelector("#shot").textContent;
+    for (let i = 0; i < 60; i++) { window.__mk2skip = true; await window.__frames(1, 1000 / 30); }
+    window.__mk2skip = false;
+    const v = F.gertieView();
+    const live = { how: F.gertie.how, clock: v.clock, rec: v.rec, hatBurnt: v.hatBurnt, hat: F.gertie.state.hat, marks: F.marks().filter((m) => m.id === "gertie").map((m) => m.kind) };
+    // the replay: her where the solver had her
+    F.replay(); const shots = F.replaying() ? F.replaying().shots : [];
+    let sawPit = false, pitSay = "", rpState = null, burntInRp = false;
+    for (let n = 0; n < 3000 && F.replaying(); n++) {
+      window.__mk2skip = n % 10 !== 0; await window.__frames(1, 1000 / 30);
+      const q = F.replaying(); if (!q) break;
+      const s = q.shots[q.k];
+      if (s.area === "pitbottom") { sawPit = true; pitSay = s.say; const v = F.gertieView(); burntInRp = burntInRp || v.hatBurnt; if (q.t > F.gertie.tBrace + 0.05) rpState = v.drawn; }
+    }
+    window.__mk2skip = false;
+    return { braced, launchedByBlast, story, live, rpState, shots: shots.map((s) => ({ area: s.area, gv: s.cam && s.cam.gview, say: s.say })), sawPit, pitSay, burntInRp, text: document.querySelector("#shot").textContent };
+  });
+  console.log("# 80 % then tube: " + JSON.stringify(r.live) + "; replay shots " + r.shots.map((s) => s.gv || s.area).join(" "));
+  assert.ok(r.braced && !r.launchedByBlast, "the blast left her braced at pit bottom");
+  assert.match(r.story, /Cow launch tube \(made up/);
+  assert.ok(r.live.how === "tube" && r.live.clock === "own" && r.live.rec === null, JSON.stringify(r.live));
+  assert.ok(!r.live.hatBurnt && r.live.hat === "lost", "her hat is off but not burnt: no flame reached pit bottom");
+  assert.deepEqual(r.live.marks, [], "no marks of hers in the blast's story");
+  assert.ok(r.shots.every((s) => !s.gv && !/Gertie/.test(s.say)), "no Gertie shots or lines in the replay");
+  assert.ok(!r.burntInRp, "and no burnt hat in it");
+  assert.ok(r.sawPit && r.rpState && r.rpState.phase === "ground" && r.rpState.brace, "pit bottom in the replay has her on the ground, braced: " + JSON.stringify(r.rpState));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the tube mid-blast, before the blast gets to her: her own flight, not the blast's; the chase keeps its order; the hat burns only once the flame reaches her spot", async () => {
+  const { page, errors } = await open("index.html");
+  await page.evaluate(demo);
+  const r = await page.evaluate(async () => {
+    const F = window.__fig;
+    F.lightIt(); F.blastFF(0.3);
+    F.tube();
+    const at = { how: F.gertie.how, clock: F.gertieView().clock, hatBurnt: F.gertieView().hatBurnt, story: document.querySelector("#shot").textContent };
+    let burntBefore = false, burntAfter = false, flameAt = Infinity;
+    for (let i = 0; i < 1500 && F.B.active && F.B.t < 2.3; i++) {
+      window.__mk2skip = i % 6 !== 0; await window.__frames(1, 1000 / 30);
+      const b = F.gertieView().hatBurnt;
+      if (F.B.t < 0.85) burntBefore = burntBefore || b; else if (F.B.t > 1.0) burntAfter = b;
+    }
+    window.__mk2skip = false;
+    return { at, burntBefore, burntAfter, order: F.chase.log.filter((c) => !c.skip).map((c) => c.area), rec: F.gertieView().rec, marks: F.marks().filter((m) => m.id === "gertie").map((m) => m.kind), views: F.gertieView().log.map((g) => g.view), how: F.gertie.how };
+  });
+  console.log("# tube mid-blast: " + JSON.stringify(r));
+  assert.ok(r.at.how === "tube" && r.at.clock === "own" && !r.at.hatBurnt, JSON.stringify(r.at));
+  assert.match(r.at.story, /Cow launch tube/);
+  assert.deepEqual(r.order, ORDER, "the demo's chase, unchanged");
+  assert.ok(r.rec === null && r.marks.length === 0 && r.how === "tube", "never the blast's launch");
+  assert.deepEqual(r.views, [], "her views wait for the blast chase");
+  assert.ok(!r.burntBefore && r.burntAfter, "the hat burns once the flame has reached her spot (0.89 s), not before");
+  assert.deepEqual(errors, []);
+  await page.close();
+});

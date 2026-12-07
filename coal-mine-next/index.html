@@ -6103,7 +6103,8 @@ function gState() {
 }
 // (each flight on its own clock: GO.now is on the clock she was launched on)
 // her hat, lying at pit bottom by her spot, is burnt once the solver's flame has reached her cell (by now, or by the replay's time)
-const gHatBurnt = () => blastSeen && GO.launched && bTF[G_BC] <= (RP ? RP.t : vt());
+// (in the replay only for the blast's own launch: anything else, it shows her where the solver had her, hat on)
+const gHatBurnt = () => blastSeen && GO.launched && (!RP || !!REC.gertie) && bTF[G_BC] <= (RP ? RP.t : vt());
 const gFlying = () => GO.launched && (GO.state.phase !== "landed" || GO.now - (GO.tL + GO.sched.S5) < 1.5);
 // launched: by the blast's wind or a detonation (from the blast's substep hook), or by the launch tube
 // Only the blast's own launches (its wind, a detonation) are the blast's: on its clock, recorded for the replay and marked.
@@ -6809,7 +6810,7 @@ new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; i
 if (still.matches) S.touring = false;
 window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
   SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, WK, blastFF, light: lightAt, monState,
-  marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, gertie: GO, gertieView: () => ({ hatBurnt: gHatBurnt(), rec: REC.gertie, view: S.gview, gv: GS.view, follow: GS.follow, clock: GS.clock, log: GCH.log.slice(), m: P.byId.gertie.m.slice(), spot: G_SPOT.slice() }), tube: () => cowTube(), readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
+  marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, gertie: GO, gertieView: () => ({ hatBurnt: gHatBurnt(), rec: REC.gertie, drawn: (({ phase, brace }) => ({ phase, brace }))(gState()), view: S.gview, gv: GS.view, follow: GS.follow, clock: GS.clock, log: GCH.log.slice(), m: P.byId.gertie.m.slice(), spot: G_SPOT.slice() }), tube: () => cowTube(), readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi(); readouts();
 </script></body></html>
