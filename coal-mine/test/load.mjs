@@ -7,5 +7,5 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 // Load plain-script source files (relative to coal-mine/src/) and return the named top-level bindings.
 export function load(files, names) {
   const text = files.map((f) => readFileSync(resolve(SRC, f), "utf8")).join("\n");
-  return new Function(text + "; return {" + names.join(",") + "};")();
+  return new Function(text + "\n; return {" + names.join(",") + "};")();
 }

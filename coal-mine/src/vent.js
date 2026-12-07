@@ -1,259 +1,260 @@
-// Ventilation: where the air goes. Steady 1D airflow through the roadway network by Hardy Cross.
-// Sign convention: V.solve(sw) returns q, a Float32Array per segment in m3/s; positive = flow in the segment's a->b
-// direction (so up the fan shaft is positive, down the winding shaft negative, along the return towards the shafts negative).
-// Every number marked "ours" is chosen for this figure, not taken from a site.
-// Dead ends: the face stubs and the roadway pieces beyond the x=390 junction carry no net 1D flow (q = 0 there), so the
-// brattice is modelled as an exchange flow. V.exchange (recomputed by every solve) is a list of
-// { face: "miner"|"drill", cells, from, to, q }: cells are the dead-end cells ordered from the x=390 junction to the face;
-// q (m3/s) is the air ducted along the brattice from node "from" to the face end, mixing at the face and returning along
-// the same cells to node "to". Miner: from the intake x=390 junction, to the return x=390 junction (it leaves into the open
-// cut-through). Drill: from and to are both the return x=390 junction (the return heading is a dead end fed from its own
-// junction). stepGas (below) carries the gas through the dead ends with this q, not with q per segment.
-// q = max(floor, fraction x air through the x=390 cut-through) with brattice up, = floor (diffusion only) with it down.
-// The fraction is ours and applies to each face, so both together take 60% of the cut-through air; the drill value is a
-// simple choice for this figure, not a design figure. V.faceQ = { miner, drill } repeats the two q values.
-// V.iters and V.resid (largest last loop correction, m3/s) report the Hardy Cross convergence.
-// Natural ventilation (buoyancy from rock and air temperature) is ignored, so with the fan off every flow is zero.
-function makeVent(NET, p) {
-  var o = p || {};
-  var segs = NET.segs, nodes = NET.nodes;
-  var P = {
-    k: o.k || 0.012,          // Atkinson friction factor, N s2/m4: typical for a bolted coal roadway (ours)
-    rStop: o.rStop || 3.0,    // extra resistance of a stopped cut-through, N s2/m8 (ours): each stopping leaks a few m3/s
-    p0: o.p0 || 300,          // fan shut-off pressure at full speed, Pa (ours)
-    qMax: o.qMax || 70,       // fan free-delivery flow at full speed, m3/s (ours): a small development section moves tens of m3/s
-    frac: o.frac || 0.3,      // brattice up: share of the air arriving at the x=390 junction sent to a face (ours)
-    diff: o.diff || 0.2,      // brattice down: diffusion-only exchange with a dead-end face, m3/s (ours)
-    lin: 1e-3                 // tiny linear term so a loop at rest still has a finite slope
-  };
-  var V = { P: P, q: new Float32Array(segs.length), faceQ: { miner: 0, drill: 0 } };
+// Fig 38 Coal mine v2: the ventilation and the gas. Plain script (no imports, no exports): the page inlines it and the
+// tests load it with new Function. Needs makeLayout (layout.js).
+//
+// 1. The air: a steady network solved by Hardy Cross. Each segment of the layout is a branch with an Atkinson resistance
+//    R = k per L / A^3 (summed cell by cell, with each cell's flow area A0 (1 - blockage)), so p = R Q|Q|. A closed stopping
+//    adds a high resistance in series with its cut-through (it leaks a little, as real ones do); a blown one is just an open
+//    cut-through. The fan sits on the upcast collar; the atmosphere closes the circuit from that collar to the downcast one.
+//    The heading past the last cut-through is a dead end, so it carries no through-flow: the brattice carries air to the face
+//    instead, as an exchange between the last junction and the face cells.
+// 2. The gas: methane carried cell by cell with that air (upwind, finite volume), with a little turbulent mixing along the
+//    roadways, perfect mixing at the junctions, sources from the shift (the face, the ribs, the coal on the belt), and out to
+//    the sky at the collars. It is conservative: what is in the mine equals what was emitted less what left by the collars.
+//    ch4[] is a volume fraction (0.05 = 5 %).
+const VENT = {
+  kRoad: 0.012,    // Atkinson friction factor of a bolted, stone-dusted roadway, kg/m3 (ours, textbook range for unlined roadways)
+  kShaft: 0.025,   // of a shaft with buntons, guides, ropes and pipes, kg/m3 (ours)
+  rStop: 4700,     // a closed stopping, Ns2/m8: the measured average for a concrete block stopping (SRK-hosted paper, cited in the README)
+  rDrift: 0.01,    // the fan drift, casing and evasé, Ns2/m8 (ours)
+  fanP0: 120,      // fan curve p = n^2 p0 - a Q|Q|, Pa, with n the fan's speed share (ours: a small fan for a small, short mine)
+  fanA: 0.09,      // Pa per (m3/s)^2 (ours)
+  fb: 0.3,         // brattice: the share of the air reaching the last junction that it carries to the face (ours)
+  fbDown: 0.003,   // what still swirls in and out of the heading with the brattice down (ours)
+  bratticeEnd: 4,  // the brattice ends this many metres from the face; its air comes out over the last 4 cells (ours)
+  D: 0.1,          // turbulent mixing along a roadway or shaft, m2/s (ours)
+  LEL: 0.044, UEL: 0.17, // methane's flammable range in air (IEC 60079-20-1)
+};
 
-  // Merge the two collars into one atmosphere node, then prune dead ends (face stubs and the roadway pieces beyond
-  // the last cut-through): they carry no net 1D flow because the brattice exchange is modelled separately below.
-  var rep = {}, i, j;
-  nodes.forEach(function (n) { rep[n.id] = n.kind === "collar" ? -1 : n.id; });
-  var live = segs.map(function (s) { return s.kind !== "face"; });
-  for (var again = true; again; ) {
-    again = false;
-    var deg = {};
-    segs.forEach(function (s) { if (live[s.id]) { deg[rep[s.a]] = (deg[rep[s.a]] || 0) + 1; deg[rep[s.b]] = (deg[rep[s.b]] || 0) + 1; } });
-    segs.forEach(function (s) {
-      if (live[s.id] && (deg[rep[s.a]] < 2 || deg[rep[s.b]] < 2)) { live[s.id] = false; again = true; }
-    });
-  }
-  var E = segs.filter(function (s) { return live[s.id]; });
+function makeVent(L) {
+  const cells = L.cells, segs = L.segs.filter((s) => !s.sealed), nodes = L.nodes, NC = cells.length, C = VENT, D = L.dims;
+  const ch4 = new Float64Array(NC), q = new Float64Array(NC), vol = new Float64Array(NC);
+  for (let i = 0; i < NC; i++) vol[i] = cells[i].A0 * cells[i].dx; // storage: the gross volume (machines don't change it)
+  const per = (s) => (s.kind === "shaft" ? Math.PI * D.shaftD : 2 * (D.roadW + D.roadH));
+  const heading = segs.find((s) => s.kind === "heading"), iEnd = heading.a; // the dead-end heading and its junction (i5)
+  const intakeLast = segs.find((s) => s.kind === "intake" && s.b === iEnd);
+  const node = (name) => nodes.find((n) => n.name === name).id;
+  const collarW = node("collarW"), collarF = node("collarF");
+  // stoppings: cut-throughs 1 to 4 are closed; the last one (the face's) is open
+  const cuts = segs.filter((s) => s.kind === "cut"), stop = cuts.map((s, k) => k < cuts.length - 1);
 
-  // Edge resistance R = k L perim / area^3 (Atkinson), plus the stopping leakage for the stopped cut-throughs.
-  var R = {};
-  E.forEach(function (s) { R[s.id] = P.k * s.len * s.perim / (s.area * s.area * s.area) + (s.stopping ? P.rStop : 0); });
-  var fanSeg = E.filter(function (s) { return s.kind === "shaftF"; })[0];
-
-  // Independent loops: breadth-first spanning tree, one loop per non-tree edge (tree path between its ends).
-  var adj = {};
-  E.forEach(function (s) { [rep[s.a], rep[s.b]].forEach(function (n) { (adj[n] = adj[n] || []).push(s); }); });
-  var root = rep[E[0].a], par = {}, depth = {}, tree = {}, queue = [root];
-  par[root] = null; depth[root] = 0;
-  while (queue.length) {
-    var u = queue.shift();
-    adj[u].forEach(function (s) {
-      var w = rep[s.a] === u ? rep[s.b] : rep[s.a];
-      if (!(w in depth)) { depth[w] = depth[u] + 1; par[w] = { seg: s, from: u }; tree[s.id] = true; queue.push(w); }
-    });
-  }
-  // a loop is a list of [segment, +1/-1]: +1 when the loop runs a->b through it
-  var loops = [];
-  E.forEach(function (s) {
-    if (tree[s.id]) return;
-    var x = rep[s.b], y = rep[s.a], up = [], dn = [];   // loop: s a->b, then tree path from b back to a
-    while (x !== y) {
-      if (depth[x] >= depth[y]) { var e = par[x]; up.push([e.seg, rep[e.seg.b] === x ? -1 : 1]); x = e.from; }
-      else { var f = par[y]; dn.push([f.seg, rep[f.seg.b] === y ? 1 : -1]); y = f.from; }
+  // ---- the network for Hardy Cross: every segment but the heading, and the atmosphere (upcast collar to downcast collar) ----
+  const br = segs.filter((s) => s !== heading).map((s) => ({ seg: s, a: s.a, b: s.b, R: 0, fan: false }));
+  br.push({ seg: null, a: collarF, b: collarW, R: C.rDrift, fan: true });
+  const Q = new Float64Array(br.length);
+  // the loops: a spanning tree of the least resistant branches (so each stopping is a chord and sits in a loop of its own,
+  // which keeps Hardy Cross well conditioned); every branch left out closes one loop through the tree. Rebuilt each solve.
+  let loops = [];
+  function buildLoops() {
+    const order = br.map((b, j) => j).sort((x, y) => br[x].R - br[y].R), root = nodes.map((n) => n.id), inTree = new Array(br.length).fill(false);
+    const find = (x) => { while (root[x] !== x) { root[x] = root[root[x]]; x = root[x]; } return x; };
+    for (const j of order) { const ra = find(br[j].a), rb = find(br[j].b); if (ra !== rb) { root[ra] = rb; inTree[j] = true; } }
+    // walk the tree from the downcast collar to give every node its parent branch and depth
+    const parent = new Map([[collarW, -1]]), depth = new Map([[collarW, 0]]), queue = [collarW];
+    while (queue.length) {
+      const n = queue.shift();
+      br.forEach((b, j) => { if (!inTree[j]) return; const o = b.a === n ? b.b : b.b === n ? b.a : -1; if (o < 0 || parent.has(o)) return; parent.set(o, j); depth.set(o, depth.get(n) + 1); queue.push(o); });
     }
-    loops.push([[s, 1]].concat(up, dn.reverse()));
-  });
-
-  // Pressure rise needed to push q through a segment (Pa); the fan segment has the fan curve subtracted:
-  // p_fan = s^2 p0 (1 - (Q / (s Qmax))^2) = s^2 p0 - p0 Q^2 / Qmax^2 for a fan at speed fraction s.
-  function drop(s, q, fan) {
-    var d = R[s.id] * q * Math.abs(q) + P.lin * q;
-    if (s === fanSeg) d -= fan * fan * P.p0 - P.p0 * q * Math.abs(q) / (P.qMax * P.qMax);
-    return d;
+    const up = (n) => { const j = parent.get(n); return [j, br[j].a === n ? br[j].b : br[j].a]; };
+    loops = [];
+    br.forEach((b, j) => {
+      if (inTree[j]) return;
+      // the chord a to b, then back from b to a through the tree
+      const fromB = [], fromA = [];
+      let x = b.b, y = b.a;
+      while (x !== y) {
+        if (depth.get(x) >= depth.get(y)) { const [e, p] = up(x); fromB.push([e, br[e].a === x ? 1 : -1]); x = p; }
+        else { const [e, p] = up(y); fromA.push([e, br[e].a === y ? -1 : 1]); y = p; }
+      }
+      loops.push([[j, 1]].concat(fromB, fromA.reverse()));
+    });
   }
-  function slope(s, q) { return 2 * R[s.id] * Math.abs(q) + P.lin + (s === fanSeg ? 2 * P.p0 * Math.abs(q) / (P.qMax * P.qMax) : 0); }
-
-  // dead-end cells beyond a junction node, from the junction outward (non-live segments only)
-  function deadCells(node) {
-    var cells = [], more = true;
-    while (more) {
-      more = false;
-      for (var m = 0; m < segs.length; m++) {
-        var s = segs[m];
-        if (!live[s.id] && s.a === node) {
-          for (var c = s.c0; c <= s.c1; c++) cells.push(c);
-          node = s.b; more = true; break;
+  let primed = false;
+  const blownFlags = () => stop.map((v) => !v);
+  function resistances() {
+    for (const b of br) {
+      if (!b.seg) continue;
+      const s = b.seg, k = s.kind === "shaft" ? C.kShaft : C.kRoad, P = per(s);
+      let R = 0;
+      // (every obstacle in the airway, the machines too: in the blast they are a drag sink, not a step in the flow area, Ruling
+      // 28, but to the steady ventilation they are the same resistance as before)
+      for (const i of s.cells) { const A = s.A0 * (1 - (L.turbBlockage ? L.turbBlockage(i) : L.blockage(i))); R += (k * P * s.dx) / (A * A * A); }
+      if (s.kind === "cut") { const n = cuts.indexOf(s); if (stop[n]) R += C.rStop; }
+      b.R = R;
+    }
+  }
+  let fanN = 1, Qb = 0, iters = 0, resid = 0, converged = true;
+  // solve the steady flows for the switches: Hardy Cross (Newton on each loop in turn), warm-started from the last answer
+  function solve(SW) {
+    fanN = SW && SW.fan !== undefined ? Math.max(0, +SW.fan) : 1;
+    resistances(); buildLoops();
+    if (!primed && fanN > 0) { for (const lp of loops) for (const [j, s] of lp) Q[j] += s; primed = true; } // a small flow round every loop to start (continuity holds for any loop flows)
+    const p0 = fanN * fanN * C.fanP0;
+    // nothing drives the air (no natural ventilation is modelled): it stands still
+    if (p0 === 0) { Q.fill(0); primed = false; iters = 0; }
+    else for (iters = 0; iters < 400; iters++) {
+      let worst = 0;
+      for (const lp of loops) {
+        let F = 0, dF = 0;
+        for (const [j, s] of lp) {
+          const b = br[j], Qj = Q[j], a = b.fan ? C.fanA : 0;
+          F += s * ((b.R + a) * Qj * Math.abs(Qj) - (b.fan ? p0 : 0));
+          dF += 2 * (b.R + a) * Math.max(Math.abs(Qj), 0.01);
         }
+        const d = -F / dF;
+        for (const [j, s] of lp) Q[j] += s * d;
+        worst = Math.max(worst, Math.abs(d));
       }
+      if (worst < 1e-9) break;
     }
-    return cells;
+    // how well the loops balance: the largest pressure left over round any loop (Pa), and whether that is converged
+    resid = 0;
+    for (const lp of loops) { let F = 0; for (const [j, s] of lp) { const b = br[j], Qj = Q[j]; F += s * ((b.R + (b.fan ? C.fanA : 0)) * Qj * Math.abs(Qj) - (b.fan ? p0 : 0)); } resid = Math.max(resid, Math.abs(F)); }
+    converged = resid < 1e-6;
+    // the flows into the cells (along each segment, a to b), and the brattice's exchange with the heading
+    for (const b of br) if (b.seg) for (const i of b.seg.cells) q[i] = Q[br.indexOf(b)];
+    const reach = Math.max(0, qSeg(intakeLast)); // air arriving at the last junction along the intake
+    Qb = reach * (SW && SW.brattice === false ? C.fbDown : C.fb);
+    headingFlows();
+    return V;
   }
-  var cutX = E.filter(function (s) { return s.kind === "xcut"; }).sort(function (a, b) { return nodes[b.a].p[0] - nodes[a.a].p[0]; })[0];
-  V.exchange = [
-    { face: "miner", cells: deadCells(cutX.a), from: cutX.a, to: cutX.b, q: 0 },
-    { face: "drill", cells: deadCells(cutX.b), from: cutX.b, to: cutX.b, q: 0 }
-  ];
-  V.iters = 0; V.resid = 0;
+  const brOf = new Map(br.map((b, j) => [b.seg, j]));
+  const qSeg = (s) => Q[brOf.get(s)];
 
-  V.solve = function (sw) {
-    var fan = Math.max(0, Math.min(1, sw.fan)), q = {}, it, L, k, dq, worst;
-    E.forEach(function (s) { q[s.id] = 0; });
-    for (it = 0; it < 300; it++) {
-      worst = 0;
-      for (L = 0; L < loops.length; L++) {          // Hardy Cross: correct each loop by -sum(drop) / sum(slope)
-        var num = 0, den = 0, lp = loops[L];
-        for (k = 0; k < lp.length; k++) { num += lp[k][1] * drop(lp[k][0], q[lp[k][0].id], fan); den += slope(lp[k][0], q[lp[k][0].id]); }
-        dq = Math.max(-10, Math.min(10, -num / den));  // clamp the early steps
-        for (k = 0; k < lp.length; k++) q[lp[k][0].id] += lp[k][1] * dq;
-        worst = Math.max(worst, Math.abs(dq));
+  // the heading: air comes out of the brattice over the last cells and flows back outbye to the junction. qf[k] is the
+  // outbye flow through interface k (k = 0 at the junction, k = n at the face, where it is 0)
+  const nH = heading.n, qf = new Float64Array(nH + 1), nDel = Math.min(nH, Math.max(1, Math.round(C.bratticeEnd / heading.dx)));
+  function headingFlows() {
+    qf[nH] = 0;
+    for (let k = nH - 1; k >= 0; k--) qf[k] = qf[k + 1] + (k >= nH - nDel ? Qb / nDel : 0);
+    for (let k = 0; k < nH; k++) q[heading.cells[k]] = -qf[k];
+  }
+
+  // ---- the gas ----
+  let cB = 0; // the methane in the air the brattice carries
+  // the way out from the heading's junction: the last cut-through, the return from its inbye end to the fan shaft, the fan shaft
+  const qx = new Float64Array(segs.length), ROUTE = [], onRoute = new Uint8Array(segs.length);
+  { let at = iEnd; const take = (s) => { ROUTE.push([s, s.a === at ? 1 : -1]); at = s.a === at ? s.b : s.a; };
+    take(cuts[cuts.length - 1]);
+    for (const r of segs.filter((s) => s.kind === "return").sort((x, y) => segs[y.id].p1[0] - segs[x.id].p1[0])) take(r);
+    take(segs.find((s) => s.kind === "shaft" && s.b === collarF));
+    for (const [s] of ROUTE) onRoute[s.id] = 1; }
+  const inHeading = new Uint8Array(NC); for (const i of heading.cells) inHeading[i] = 1;
+  const NN = nodes.length, num = new Float64Array(NN), den = new Float64Array(NN), cN = new Float64Array(NN);
+  const Gend = (s) => (C.D * s.A0) / (s.dx / 2), Gin = (s) => (C.D * s.A0) / s.dx;
+  const bal = { emitted: 0, out: 0, displaced: 0, m0: 0 };
+  const COLLARS = [collarW, collarF].map((n) => [n, segs.find((s) => s.kind === "shaft" && s.b === n)]);
+  const mass = () => { let m = 0; for (let i = 0; i < NC; i++) m += ch4[i] * vol[i]; return m; };
+  // the longest stable substep: no cell may lose more than it holds
+  // (extra: the face's gas, which flows out of the heading and on along its route to the fan shaft on top of the air)
+  function dtMax(extra) {
+    const e = extra || 0;
+    let h = Infinity;
+    for (const s of segs) {
+      const ge = Gend(s), gi = Gin(s), n = s.n;
+      for (let k = 0; k < n; k++) {
+        const i = s.cells[k], qq = (s === heading ? qf[k] : Math.abs(q[i])) + (s === heading || onRoute[s.id] ? e : 0);
+        const g = (k === 0 ? ge : gi) + (k === n - 1 ? (s === heading ? 0 : ge) : gi);
+        h = Math.min(h, vol[i] / (qq + g));
       }
-      if (worst < 1e-5) break;
     }
-    var out = V.q = new Float32Array(segs.length);
-    E.forEach(function (s) { out[s.id] = fan > 0 ? q[s.id] : 0; });
-    // Brattice exchange, see the header. The open cut-through is the live cut-through furthest from the shafts.
-    var cut = E.filter(function (s) { return s.kind === "xcut"; }).sort(function (a, b) { return nodes[b.a].p[0] - nodes[a.a].p[0]; })[0];
-    var air = Math.abs(out[cut.id]);
-    var fq = sw.brattice ? Math.max(P.diff, P.frac * air) : P.diff;
-    if (!(fan > 0)) fq = 0;
-    V.exchange[0].q = V.exchange[1].q = fq;
-    V.exchange[0].from = cut.a; V.exchange[0].to = cut.b; V.exchange[1].from = cut.b; V.exchange[1].to = cut.b;
-    V.faceQ = { miner: fq, drill: fq };
-    V.iters = it; V.resid = worst;
-    return out;
+    return 0.9 * h;
+  }
+  function substep(h, emit) {
+    // the heading: the gas coming off the face is a flow of its own (pure methane), so it pushes the heading's air outbye
+    // with it rather than piling up in a fixed volume
+    if (emit) { qf[nH] = 0; for (let k = nH - 1; k >= 0; k--) qf[k] = qf[k + 1] + (k >= nH - nDel ? Qb / nDel : 0) + emit[heading.cells[k]]; }
+    // and that flow goes on the way the air goes, across the last cut-through, out along the return and up the fan shaft
+    // (the same way with the fan stopped: it is gas pushing its own way out), so every junction keeps its volumes
+    qx.fill(0);
+    if (emit) { const e = qf[0] - Qb; for (const [s, sg] of ROUTE) qx[s.id] = sg * e; }
+    num.fill(0); den.fill(0);
+    // the junctions: what flows in, mixed, is what flows out; the mixing at the cells' ends counts as flowing in and out
+    for (const s of segs) {
+      const c0 = s.cells[0], c1 = s.cells[s.n - 1], ge = Gend(s);
+      if (s === heading) { num[s.a] += qf[0] * ch4[c0] + ge * ch4[c0]; den[s.a] += ge + Qb; continue; }
+      const qq = q[c0] + qx[s.id];
+      if (qq < 0) num[s.a] += -qq * ch4[c0]; else den[s.a] += qq;
+      if (qq > 0) num[s.b] += qq * ch4[c1]; else den[s.b] += -qq;
+      num[s.a] += ge * ch4[c0]; den[s.a] += ge; num[s.b] += ge * ch4[c1]; den[s.b] += ge;
+    }
+    // the collars: air out to the sky (or in from it, clean), and mixing with the clean air above
+    for (const [n, s] of COLLARS) den[n] += Math.max(0, q[s.cells[s.n - 1]] + qx[s.id]) + Gend(s);
+    // the brattice takes its air off the intake side, before the face's air comes back into the junction (no recirculation):
+    // its share at the arriving intake air's methane, and the rest of the junction mixes as usual
+    const inC = intakeLast.cells[intakeLast.n - 1], arriving = q[inC] > 0;
+    cB = arriving ? ch4[inC] : 0;
+    if (arriving && Qb > 0) { num[iEnd] -= Qb * cB; den[iEnd] -= Qb; }
+    for (let n = 0; n < NN; n++) cN[n] = den[n] > 0 ? num[n] / den[n] : 0;
+    if (!arriving) cB = cN[iEnd];
+    for (const [n, s] of COLLARS) bal.out += h * cN[n] * (Math.max(0, q[s.cells[s.n - 1]] + qx[s.id]) + Gend(s));
+    // the cells: flux through each interface (positive a to b), upwind plus mixing
+    for (const s of segs) {
+      const n = s.n, cs = s.cells, ge = Gend(s), gi = Gin(s), ca = cN[s.a], cb = cN[s.b];
+      if (s === heading) {
+        let Fl = -qf[0] * ch4[cs[0]] + ge * (ca - ch4[cs[0]]);
+        for (let k = 0; k < n; k++) {
+          const i = cs[k], Fr = k === n - 1 ? 0 : -qf[k + 1] * ch4[cs[k + 1]] + gi * (ch4[i] - ch4[cs[k + 1]]);
+          const src = (k >= n - nDel ? (Qb / nDel) * cB : 0) + (emit ? emit[i] : 0);
+          ch4[i] = (ch4[i] * vol[i] + h * (Fl - Fr + src)) / vol[i];
+          Fl = Fr;
+        }
+        continue;
+      }
+      const qq = q[cs[0]] + qx[s.id];
+      let Fl = (qq > 0 ? qq * ca : qq * ch4[cs[0]]) + ge * (ca - ch4[cs[0]]);
+      for (let k = 0; k < n; k++) {
+        const i = cs[k];
+        const Fr = k === n - 1 ? (qq > 0 ? qq * ch4[i] : qq * cb) + ge * (ch4[i] - cb) : (qq > 0 ? qq * ch4[i] : qq * ch4[cs[k + 1]]) + gi * (ch4[i] - ch4[cs[k + 1]]);
+        ch4[i] = (ch4[i] * vol[i] + h * (Fl - Fr)) / vol[i];
+        Fl = Fr;
+      }
+    }
+    // the other sources (the ribs, the belt): new gas displaces the same volume of the cell's mixture, which carries its share
+    // of methane off with it (counted out as "displaced"; a sliver, as these cells stay lean), so the net gain is emit (1 - c)
+    // and a cell can fill towards pure methane but never past it. The heading's sources are in its flow, above.
+    if (emit) for (const i of heading.cells) bal.emitted += h * emit[i];
+    if (emit) for (let i = 0; i < NC; i++) if (emit[i] && !inHeading[i]) {
+      const add = h * emit[i], k = Math.min(1, add / vol[i]), c = ch4[i];
+      ch4[i] = c + k * (1 - c);
+      bal.emitted += add; bal.displaced += add - k * (1 - c) * vol[i];
+    }
+  }
+  let hMax = 1, hE = 0;
+  function step(dt, SW, emit) {
+    // the face's gas flow, rounded up to the next 0.05 m3/s, sizes the substep along with the air
+    let e = 0; if (emit) for (const i of heading.cells) e += emit[i];
+    const eR = Math.ceil(e / 0.05) * 0.05;
+    if (SW && (SW.fan !== fanN || SW.brattice !== lastBrattice)) { lastBrattice = SW.brattice; solve(SW); hE = eR; hMax = dtMax(hE); }
+    else if (eR !== hE) { hE = eR; hMax = dtMax(hE); }
+    const n = Math.max(1, Math.ceil(dt / hMax)), h = dt / n;
+    for (let k = 0; k < n; k++) substep(h, emit);
+    return n;
+  }
+  let lastBrattice = true;
+  // a later stage blows a stopping out (by its number 1 to 4, "cut2", or a breakable with n): it becomes an open cut-through
+  function blowStopping(id) {
+    const n = typeof id === "number" ? id : typeof id === "string" ? parseInt(id.replace(/[^0-9]/g, ""), 10) : id && id.n;
+    if (!(n >= 1 && n <= stop.length) || !stop[n - 1]) return false;
+    stop[n - 1] = false; resolve(); return true;
+  }
+  let lastSW = null;
+  const resolve = () => { solve(lastSW); hMax = dtMax(hE); };
+  function reset() { ch4.fill(0); for (let k = 0; k < stop.length; k++) stop[k] = k < stop.length - 1; bal.emitted = 0; bal.out = 0; bal.displaced = 0; bal.m0 = 0; resolve(); }
+  const V = {
+    q, ch4, vol, Q, br, get loops() { return loops; }, cuts, heading, nDel,
+    solve(SW) { lastSW = SW || null; lastBrattice = SW ? SW.brattice : true; solve(SW); hMax = dtMax(hE); return V; },
+    // re-solve the flows (the machines have moved, so the blockage has changed); the switches are the last ones solved for
+    refresh: resolve,
+    step(dt, SW, emit) { if (SW) lastSW = SW; return step(dt, SW, emit); },
+    blowStopping, reset, mass, bal,
+    get Qb() { return Qb; }, get iters() { return iters; }, get resid() { return resid; }, get converged() { return converged; }, get hMax() { return hMax; },
+    qSeg, stopped: () => stop.slice(), blown: blownFlags,
+    // the flow through the fan, and the air reaching the last junction
+    get Qfan() { return Q[br.length - 1]; }, get Qface() { return Math.max(0, qSeg(intakeLast)); },
+    // is the methane at a cell in the flammable range?
+    inRange: (i) => ch4[i] >= C.LEL && ch4[i] <= C.UEL,
+    cN,
   };
-  // ===================== methane: made in the coal, carried by the air =====================
-  // V.ch4 is the methane volume fraction in each cell (Float32Array). V.stepGas(dt, emit) moves it on by dt seconds:
-  // emit = [{ cell, m3s }] (m3 of methane per second, from the shift: ops.js), plus a small make from every metre of coal rib
-  // (ours) and any pocket still blowing (V.pocket). Transport is upwind along each segment with the air (V.q, from the last
-  // solve), perfect mixing at junctions, the brattice exchange through the dead ends (V.exchange: the air enters at the face
-  // end and flows back along the dead-end cells to node "to"; where "to" differs from "from" that air is taken out of the
-  // cut-through it bypasses, so every junction still balances), and a small diffusion along the roadways (ours). dt is cut into
-  // equal substeps so that no cell passes more than 0.85 of its volume in one (V.cfl reports the largest share).
-  // Collars are the open air: air coming down is fresh, and methane carried up a shaft leaves the mine (V.lost). V.made counts
-  // every m3 put in, so V.made = V.lost + V.total() up to rounding. A cell never goes past 100%: methane that would is pushed on
-  // into the next cell towards the shafts (gas displacing air), and out of the mine past the collar.
-  P.D = "D" in o ? o.D : 0.05;          // m2/s diffusion along a roadway: small, so a dead end with no air through it fills (ours)
-  P.rib = "rib" in o ? o.rib : 2e-5;    // m3/s of methane per metre of coal roadway, from the ribs (ours)
-  P.pocketRate = o.pocketRate || 4;     // m3/s a pocket blows out at, until it is spent (ours)
-  P.courant = 0.85;                     // the largest share of a cell's volume moved in one substep
-  P.hMax = 5;                           // s, the longest substep
-  var n = NET.n, vol = new Float64Array(n), rib = new Float64Array(n), gD = new Float64Array(n);
-  segs.forEach(function (s) {
-    var m = s.c1 - s.c0 + 1, dxs = s.len / m, coal = s.kind !== "shaftW" && s.kind !== "shaftF";
-    for (var c = s.c0; c <= s.c1; c++) { vol[c] = s.area * dxs; rib[c] = coal ? P.rib * dxs : 0; gD[c] = P.D * s.area / dxs; }
-  });
-  // the cells either side of each node: the end cell of every segment that meets it
-  var ends = nodes.map(function (nd) {
-    return nd.segs.map(function (id) { var s = segs[id]; return s.a === nd.id ? s.c0 : s.c1; });
-  });
-  // where methane is pushed when a cell is full: the neighbour one step nearer a collar (-1: out of the mine)
-  var nb = [];
-  for (i = 0; i < n; i++) nb.push([]);
-  segs.forEach(function (s) { for (var c = s.c0; c < s.c1; c++) { nb[c].push(c + 1); nb[c + 1].push(c); } });
-  ends.forEach(function (e) { for (var p = 0; p < e.length; p++) for (var r = 0; r < e.length; r++) if (p !== r) nb[e[p]].push(e[r]); });
-  var dist = new Int32Array(n).fill(-1), spill = new Int32Array(n).fill(-1), bfs = [];
-  nodes.forEach(function (nd, id) { if (nd.kind === "collar") ends[id].forEach(function (c) { dist[c] = 0; bfs.push(c); }); });
-  for (var h0 = 0; h0 < bfs.length; h0++) {
-    var cc = bfs[h0];
-    nb[cc].forEach(function (w) { if (dist[w] < 0) { dist[w] = dist[cc] + 1; spill[w] = cc; bfs.push(w); } });
-  }
-  var pocketCell = V.exchange[0].cells[V.exchange[0].cells.length - 1];
-
-  V.ch4 = new Float32Array(n);
-  V.made = 0; V.lost = 0; V.pend = 0; V.cfl = 0;
-  var Qt = new Float64Array(segs.length), vin = new Float64Array(nodes.length), min = new Float64Array(nodes.length),
-    cn = new Float64Array(nodes.length), nc = new Float64Array(n), dd = new Float64Array(n);
-
-  V.total = function () { var t = 0; for (var c = 0; c < n; c++) t += V.ch4[c] * vol[c]; return t; };
-  V.pocket = function (m3) { if (m3 > 0) V.pend += m3; };
-  V.resetGas = function () { V.ch4.fill(0); V.made = 0; V.lost = 0; V.pend = 0; };
-  V.vol = vol;
-
-  // put m3 of methane into cell c of nc, pushing what will not fit on towards the shafts
-  function add(c, m3) {
-    V.made += m3;
-    while (m3 > 0) {
-      var room = Math.max(0, (1 - nc[c]) * vol[c]);
-      if (m3 <= room) { nc[c] += m3 / vol[c]; return; }
-      nc[c] = 1; m3 -= room; c = spill[c];
-      if (c < 0) { V.lost += m3; return; }
-    }
-  }
-
-  V.stepGas = function (dt, emit) {
-    if (!(dt > 0)) return;
-    var c = V.ch4, ex = V.exchange, k, s, e, j, Q;
-    // the air the gas rides on: the solved flows, less the exchange air where it bypasses a cut-through
-    for (k = 0; k < segs.length; k++) Qt[k] = V.q[k];
-    for (e = 0; e < ex.length; e++) {
-      if (ex[e].from === ex[e].to || !(ex[e].q > 0)) continue;
-      for (k = 0; k < E.length; k++) {
-        s = E[k];
-        if (s.a === ex[e].from && s.b === ex[e].to) { Qt[s.id] -= ex[e].q; break; }
-        if (s.b === ex[e].from && s.a === ex[e].to) { Qt[s.id] += ex[e].q; break; }
-      }
-    }
-    // substeps: the fastest cell moves no more than P.courant of its volume per substep
-    var rate = 0;
-    for (k = 0; k < segs.length; k++) { s = segs[k]; if (Qt[k]) rate = Math.max(rate, Math.abs(Qt[k]) / vol[s.c0]); }
-    for (e = 0; e < ex.length; e++) for (j = 0; j < ex[e].cells.length; j++) rate = Math.max(rate, ex[e].q / vol[ex[e].cells[j]]);
-    var m = Math.max(1, Math.ceil(dt * rate / P.courant - 1e-9), Math.ceil(dt / P.hMax - 1e-9)), h = dt / m;
-    V.cfl = h * rate;
-    for (var it = 0; it < m; it++) {
-      // junctions: mix everything flowing in
-      vin.fill(0); min.fill(0);
-      for (k = 0; k < segs.length; k++) {
-        Q = Qt[k]; s = segs[k];
-        if (Q > 0) { vin[s.b] += Q; min[s.b] += Q * c[s.c1]; } else if (Q < 0) { vin[s.a] -= Q; min[s.a] -= Q * c[s.c0]; }
-      }
-      for (e = 0; e < ex.length; e++) if (ex[e].q > 0) { vin[ex[e].to] += ex[e].q; min[ex[e].to] += ex[e].q * c[ex[e].cells[0]]; }
-      for (k = 0; k < nodes.length; k++) {
-        if (nodes[k].kind === "collar") { V.lost += min[k] * h; cn[k] = 0; }
-        else cn[k] = vin[k] > 1e-12 ? min[k] / vin[k] : 0;
-      }
-      // upwind along every segment, and through the dead ends with the brattice air
-      for (k = 0; k < n; k++) nc[k] = c[k];
-      for (k = 0; k < segs.length; k++) {
-        Q = Qt[k]; s = segs[k];
-        var up, f;
-        if (Q > 0) { up = cn[s.a]; for (j = s.c0; j <= s.c1; j++) { f = h * Q / vol[j]; nc[j] += f * (up - c[j]); up = c[j]; } }
-        else if (Q < 0) { up = cn[s.b]; for (j = s.c1; j >= s.c0; j--) { f = -h * Q / vol[j]; nc[j] += f * (up - c[j]); up = c[j]; } }
-      }
-      for (e = 0; e < ex.length; e++) {
-        var q = ex[e].q, cl = ex[e].cells;
-        if (!(q > 0)) continue;
-        up = cn[ex[e].from];
-        for (j = cl.length - 1; j >= 0; j--) { nc[cl[j]] += h * q / vol[cl[j]] * (up - c[cl[j]]); up = c[cl[j]]; }
-      }
-      // what the coal gives off: the shift's emissions, the ribs, a pocket
-      if (emit) for (k = 0; k < emit.length; k++) add(emit[k].cell, emit[k].m3s * h);
-      for (k = 0; k < n; k++) if (rib[k] > 0) add(k, rib[k] * h);
-      if (V.pend > 0) { var r = Math.min(V.pend, P.pocketRate * h); V.pend -= r; if (V.pend < 1e-9) V.pend = 0; add(pocketCell, r); }
-      // diffusion: between neighbours along a segment, and through each junction (each end cell with the junction's mean)
-      dd.fill(0);
-      for (k = 0; k < segs.length; k++) {
-        s = segs[k];
-        for (j = s.c0; j < s.c1; j++) { f = gD[j] * (nc[j] - nc[j + 1]) * h; dd[j] -= f; dd[j + 1] += f; }
-      }
-      for (k = 0; k < nodes.length; k++) {
-        var en = ends[k];
-        if (en.length < 2 || nodes[k].kind === "collar") continue;
-        var gs = 0, gc = 0;
-        for (j = 0; j < en.length; j++) { gs += 2 * gD[en[j]]; gc += 2 * gD[en[j]] * nc[en[j]]; }
-        var mean = gc / gs;
-        for (j = 0; j < en.length; j++) dd[en[j]] += 2 * gD[en[j]] * (mean - nc[en[j]]) * h;
-      }
-      for (k = 0; k < n; k++) c[k] = nc[k] + dd[k] / vol[k];
-    }
-  };
+  V.solve(null);
   return V;
 }

@@ -49,6 +49,7 @@ test("the chase camera visits each area the blast reaches, in the order it reach
       if (ok) settled[F.S.area] = (settled[F.S.area] || 0) + 1;
     }
     const collars = F.COLLARS.map((c) => ({ name: c.name, tmix: c.tmixMax, cmix: c.cmixMax, ymix: c.ymixMax, burned: c.burned }));
+    const K = F.B.consts, lean = (K.mec * K.R * K.T0) / K.p0; // (the solver's lean limit per kg of gas: its 80 g/m3 in air at 293 K)
     const arr = F.arrivals(), log = F.chase.log.map((c) => Object.assign({}, c)), t = F.B.t;
     F.blastFF(90); F.set({ settleWreck: true });
     const marks = F.marks();
@@ -60,18 +61,20 @@ test("the chase camera visits each area the blast reaches, in the order it reach
     const dead = { lights: lightsDead, shift: F.shift.S.t - st0, fan: F.alive.st.fan.ang - fan0, light: (F.lightIt(), F.events.slice(-1)[0].kind), dead: F.S.dead, mon: F.readouts().mon };
     document.querySelector("#reset").click(); await window.__frames(2);
     const back = { dead: F.S.dead, lights: await glow(), marks: F.marks().length };
-    return { seen, settled, collars, arr, log, t, marks, dead, back };
+    return { seen, settled, collars, lean, arr, log, t, marks, dead, back };
   });
   console.log("# chase: " + r.log.map((c) => c.area + (c.skip ? " passed over" : c.preempted ? " (pre-empted)" : "") + " at " + c.t.toFixed(2) + " s (reached " + c.arr.toFixed(2) + ")").join(", ") + "; frames settled " + JSON.stringify(r.settled));
   console.log("# collars: " + r.collars.map((c) => c.name + " mixed at most " + c.tmix.toFixed(0) + " K, " + (1000 * c.ymix).toFixed(1) + " g/kg (" + (1000 * c.cmix).toFixed(1) + " g/m3)" + (c.burned ? ", BURNS" : "")).join("; "));
-  assert.ok(r.collars.every((c) => !c.burned && c.ymix < (0.08 * 287 * 293) / 101325), "the demo's collar gas does not afterburn (too little coal dust once mixed, per kg against the solver's 66 g/kg)");
+  assert.ok(r.lean > 0.06 && r.lean < 0.07, "the solver's lean limit, per kg: " + r.lean);
+  assert.ok(r.collars.every((c) => !c.burned && c.ymix < r.lean), "the demo's collar gas does not afterburn (too little coal dust once mixed, per kg against the solver's " + (1000 * r.lean).toFixed(0) + " g/kg)");
   console.log("# marks: " + r.marks.map((m) => m.t.toFixed(3) + " " + m.kind + (m.id ? ":" + m.id : "")).join(", "));
   // every area the blast reached by the last move is visited, once, in the order it was reached, never before it was reached
   // (an area a detonation cut away from early is visited again: its later entry counts)
   const log = r.log.filter((c) => !c.preempted);
   const reached = Object.keys(r.arr).filter((a) => r.arr[a] <= log[log.length - 1].t).sort((a, b) => r.arr[a] - r.arr[b]);
-  const order = log.map((c) => c.area), det = r.log.find((c) => c.preempted) ? log.findIndex((c) => c.area === "sealed") : -1;
-  if (det >= 0) { assert.ok(order[det - 1] !== "haulage" || true); }
+  const order = log.map((c) => c.area), pre = r.log.find((c) => c.preempted), det = pre ? log.findIndex((c) => c.area === "sealed") : -1;
+  // (a detonation that cut an area short gives it back: that area is shown again after the detonation's area)
+  if (pre) assert.ok(det >= 0 && order.indexOf(pre.area, det + 1) > det, "the area the detonation cut short (" + pre.area + ") comes back after it: " + order.join(" "));
   assert.deepEqual([...order].sort(), [...reached].sort(), "every area reached is visited, once (besides a pre-empted look)");
   assert.deepEqual(order.filter((a) => a !== "sealed"), reached.filter((a) => a !== "sealed"), "in the order reached, a detonation first");
   assert.ok(r.log.every((c) => c.t >= c.arr), "never before it got there");
@@ -92,6 +95,32 @@ test("the chase camera visits each area the blast reaches, in the order it reach
   // dead, then alive again
   assert.ok(r.dead.lights === 0 && r.dead.shift === 0 && r.dead.fan === 0 && r.dead.light === "dead" && r.dead.dead && /wrecked/.test(r.dead.mon), JSON.stringify(r.dead));
   assert.ok(!r.back.dead && r.back.lights > 0 && r.back.marks === 0, JSON.stringify(r.back));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// Ruling 38: a detonation in an empty shaft (made by hand) arrives while the chase has just cut to the belt road. The shaft is
+// passed over before it can pre-empt anything, so the belt road keeps its look and isn't logged twice in a row
+test("a detonation in an empty shaft (synthetic) doesn't cut the area in view short or log it twice", async () => {
+  const { page, errors } = await open("index.html");
+  const r = await page.evaluate(async () => {
+    const F = window.__fig, B = F.B, L = F.layout; window.__mk2skip = true;
+    F.lightIt();
+    for (let i = 0; i < 600 && F.B.active; i++) { await window.__frames(1, 1000 / 30); const last = F.chase.log.filter((c) => !c.skip).pop(); if (last && last.area === "haulage" && B.t - last.t < 0.1) break; }
+    const t = B.t, at = F.chase.log.filter((c) => !c.skip).pop();
+    for (let b = 0; b < B.N; b++) if (L.cells[B.members[b][0]].area === "shaft") { B.cells.btP[b] = t; B.cells.btD[b] = t; }
+    for (let i = 0; i < 20; i++) await window.__frames(1, 1000 / 30);
+    window.__mk2skip = false;
+    return { at: at && at.area, t, log: F.chase.log.map((c) => ({ area: c.area, t: c.t, skip: !!c.skip, pre: !!c.preempted, again: !!c.again })) };
+  });
+  console.log("# empty shaft detonating at " + r.t.toFixed(2) + " s: " + r.log.map((c) => c.area + (c.skip ? " (passed over)" : "") + (c.pre ? " (pre-empted)" : "") + (c.again ? " (again)" : "") + "@" + c.t.toFixed(2)).join(", "));
+  assert.equal(r.at, "haulage", "the chase had just cut to the belt road");
+  const shaft = r.log.find((c) => c.area === "shaft");
+  assert.ok(shaft && shaft.skip, "the empty shaft is passed over");
+  const shown = r.log.filter((c) => !c.skip).map((c) => c.area);
+  // (the old workings' own detonation, 0.06 s later, still cuts the belt road short, as in the demo: that one is real)
+  assert.notEqual(shown[shown.indexOf("haulage") + 1], "haulage", "the shaft doesn't cut the belt road short: " + shown.join(" "));
+  assert.ok(shown.every((a, i) => i === 0 || a !== shown[i - 1]), "no area logged twice in a row: " + shown.join(" "));
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -1,191 +1,138 @@
-// Gertie: what the wind up the winding shaft does to her (gertie-fate.js on blast.js). Her fate comes from the solver's
-// own numbers, never from a fixed answer: the look-ahead (a clone of the solver) must agree with what the live solver
-// then does, stepped a different way.
+// Gertie to orbit and back (Task 7). Supercow: the launch speed and everything after it is made up. What is not: whether she
+// goes. The solver decides that, at her blast cell at pit bottom: the wind there (the dynamic pressure 0.5 rho u^2) reaching
+// GFLY.launchQ, or a detonation, launches her; the pressure front reaching her makes her brace. Ruling 20: the threshold is in
+// the dynamic band (under 0.05 MPa), so it holds on both grids. The page's cases, run once each and shared:
+// - full dust (50 % stone dust): fan off an hour with the 50 psi seal lapsed (the demo) on both grids, brattice down on 2 m;
+// - 80 % stone dust: brattice down, and fan off an hour, on 2 m (and fan off on 1 m, the strongest of them at her).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { load } from "./load.mjs";
+import { runBlast } from "./tube.mjs";
 
-const L = load(["net.js", "blast.js", "damage.js", "gertie-fate.js"],
-  ["buildNet", "makeBlast", "makeDamage", "hoverSpeed", "rideShaft", "gertieFate", "fateJob", "gertieStart", "gertieStep", "shaftField", "pitArrived", "flyStep", "GFATE", "GCANOPY"]);
-const NET = L.buildNet();
-const xOf = (c) => NET.pos(c)[0];
-const minerFace = NET.segs.find((s) => s.kind === "face" && NET.nodes[s.a].p[1] === 0);
-const fmt = (o) => JSON.stringify(o, (k, v) => (typeof v === "number" ? +v.toFixed(2) : v));
+const M = load(["layout.js", "models.js", "vent.js", "shift.js", "blast.js", "wreck.js", "gertie.js", "gertie-orbit.js"], ["makeLayout", "makeParts", "makeAlive", "makeVent", "makeShift", "makeBlast", "defaultSwitches", "makeWreck", "makeOrbit", "GFLY", "gertieShaftPath"]);
+const CASES = {
+  demo: [{ fan: 0, drainage: false, dustOut: 0.5, dustIn: 0.5, seal50: true }, 3600],
+  brattice: [{ brattice: false, dustOut: 0.5, dustIn: 0.5 }, 1200],
+  stoneBrattice: [{ brattice: false, dustOut: 0.8, dustIn: 0.8 }, 1200],
+  stoneFan: [{ fan: 0, drainage: false, dustOut: 0.8, dustIn: 0.8 }, 3600],
+};
+// the page's mine, its case set, lit, and the blast run to its end with the wreck on its substep hook (as the page has it),
+// and Gertie watching her cell after every substep
+function pageCase(name, dx) {
+  const [sw, ff] = CASES[name];
+  const L = M.makeLayout(), P = M.makeParts(L), A = M.makeAlive(L, P), SW = M.defaultSwitches(), V = M.makeVent(L).solve(SW), SH = M.makeShift(L, P, A);
+  for (let i = 0; i < 600; i++) SH.step(1, SW, V);
+  SH.reset(); Object.assign(SW, sw);
+  for (let k = 0; k < ff; k++) if (SH.step(1, SW, V).some((e) => e.kind === "ignite")) break;
+  const ig = SH.lightIt(V).find((e) => e.kind === "ignite");
+  assert.ok(ig, "something to light");
+  const B = M.makeBlast(L, { dx }); B.load(V.ch4, SW); B.ignite(ig.cell);
+  const W = M.makeWreck(L, P, { sealKPa: () => (SW.seal50 ? 345 : 827) });
+  const g = P.byId.gertie.m, bc = B.map[L.cellAt(g[9], g[10], L.dims.zc)], O = M.makeOrbit(), evs = [];
+  runBlast(B, 60, { stopKPa: null, sealKPa: null, sub: (b) => { W.onSub(b, b.t - (b._tw || 0)); b._tw = b.t; const e = O.watch(b, bc); if (e) evs.push([e, b.t]); } });
+  return { L, P, B, O, evs, bc, tF: B.cells.btF[bc], tP: B.cells.btP[bc] };
+}
+const CACHE = {};
+const run = (name, dx = 2) => CACHE[name + dx] || (CACHE[name + dx] = pageCase(name, dx));
+const k = (v) => (v / 1000).toFixed(1);
 
-// methane X over the miner face stub and the last len m of the intake (len 10: the 20 m of burn.test and damage.test)
-function faceGas(X, len) {
-  const ch4 = new Float32Array(NET.n);
-  for (let c = 0; c < NET.n; c++) { const s = NET.segs[NET.seg[c]]; if (s === minerFace || (s.kind === "intake" && xOf(c) > 400 - len)) ch4[c] = X; }
-  return ch4;
-}
-// lit at the miner face with the damage model attached (the page's way: DM sets the stoppings' limit), stepped until the
-// pressure front reaches pit bottom; that is when the page asks for her fate
-function toPit(B) {
-  const DM = L.makeDamage(NET); DM.reset({}, B);
-  while (!L.pitArrived(B) && B.t < 20) { B.step(0.01); DM.update(B); }
-  assert.ok(L.pitArrived(B), "the pressure front reached pit bottom");
-  return B;
-}
-function litRun(ch4, inc, load) {
-  const B = L.makeBlast(NET); B.load({ ch4, dustInc: inc, dustLoad: load });
-  assert.ok(B.ignite(minerFace.c1), "it lights");
-  return toPit(B);
-}
-// the live solver itself carried on, in steps of 0.005 s (the look-ahead takes 0.01 s), with her riding it 1 ms at a time
-// and the look-ahead's own end rules: an independent check that the fate is the solver's and not the stepping's
-function liveRide(B) {
-  const f = L.shaftField(B), g = L.gertieStart(), t0 = B.t, sw = NET.segs.find((s) => s.kind === "shaftW");
-  let quiet = 0, reach0 = B.reach, still = 0;
-  if (f(0).burning) return { fate: "refuge", g };
-  for (;;) {
-    B.step(0.005);
-    for (let k = 0; k < 5 && !g.out && !g.caught; k++) L.gertieStep(g, f(g.z), 0.001, sw.len);
-    if (g.caught) return { fate: "refuge", g };
-    if (g.out) return { fate: "fly", g };
-    let burning = false; for (let c = 0; c < B.n; c++) if (B.flame[c]) { burning = true; break; }
-    if (B.reach > reach0 + 0.5) { reach0 = B.reach; still = 0; } else still += 0.005;
-    const a = f(g.z);
-    if ((!burning || still >= 2) && g.z === 0 && g.v === 0 && Math.abs(a.u) < 0.5 * L.hoverSpeed(a.rho)) quiet += 0.005; else quiet = 0;
-    if (quiet >= 2 || !B.active || B.t - t0 >= 30) return { fate: "knocked", g };
+test("no launch without a blast at her: a mine at rest, her clock running, and nothing lit", () => {
+  const L = M.makeLayout(), P = M.makeParts(L), B = M.makeBlast(L, { inert: true });
+  B.load(null, M.defaultSwitches(), { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
+  const g = P.byId.gertie.m, bc = B.map[L.cellAt(g[9], g[10], L.dims.zc)], O = M.makeOrbit();
+  for (let i = 0; i < 200; i++) { B.step(0.01, Infinity); assert.equal(O.watch(B, bc), null); }
+  for (let i = 0; i < 600; i++) O.step(1 / 30);
+  assert.ok(!O.launched && O.state.phase === "ground" && O.state.hat === "on" && !O.braced, JSON.stringify(O.state));
+  assert.ok(O.qMax < 1 && O.pMax < 100, "the air at her is still: " + O.qMax + " Pa wind, " + O.pMax + " Pa");
+});
+
+test("full dust launches her, on the wind at her (both grids, the demo; and the brattice-down case on 2 m)", () => {
+  const out = [];
+  for (const [name, dx] of [["demo", 2], ["demo", 1], ["brattice", 2]]) {
+    const r = run(name, dx), O = r.O;
+    out.push(name + " " + dx + " m: launched at " + O.tL.toFixed(3) + " s by the " + O.how + " (" + k(O.qLaunch) + " kPa of wind; at most " + k(O.qMax) + " kPa wind and " + k(O.pMax) + " kPa static before she went), the pressure there at " + r.tP.toFixed(3) + " s, the flame at " + r.tF.toFixed(3) + " s");
+    assert.ok(O.launched && O.how === "wind", name + " " + dx + ": launched by the wind");
+    assert.ok(O.qLaunch >= M.GFLY.launchQ && M.GFLY.launchQ <= 50e3, "on the threshold, in the dynamic band (Ruling 20)");
+    assert.ok(O.tL >= r.tP && O.tL < r.tP + 0.01, "within 10 ms of the pressure front reaching her: " + O.tL + " / " + r.tP);
+    assert.ok(O.tL > 0.6 && O.tL < 1.0, "at " + O.tL);
+    assert.deepEqual(r.evs.map((e) => e[0]), ["brace", "launch"], "she braces as the front reaches her, then goes");
   }
-}
-const stretch = (s0, rest) => { const v = new Float32Array(8).fill(rest); v[0] = s0; return v; };
-
-test("gertie-fate.js is LIVE-safe (no backticks, dollar-brace, backslashes, import or export)", () => {
-  const src = readFileSync(new URL("../src/gertie-fate.js", import.meta.url), "utf8");
-  assert.ok(!src.includes(String.fromCharCode(96)), "backtick");
-  assert.ok(!src.includes("$" + "{"), "dollar-brace");
-  assert.ok(!src.includes(String.fromCharCode(92)), "backslash");
-  assert.ok(!/^\s*(import|export)\b/m.test(src), "import/export");
+  console.log("# " + out.join("; "));
 });
 
-test("her numbers: 680 kg, Cd x A 1.6 m2, a 200 m shaft; she hovers in 80 to 86 m/s of air at 1.2 kg/m3, 69 to 75 at 1.6", () => {
-  assert.equal(L.GFATE.m, 680); assert.equal(L.GFATE.CdA, 1.6); assert.equal(L.GFATE.depth, 200);
-  const a = L.hoverSpeed(1.2), b = L.hoverSpeed(1.6);
-  console.log("  hover: " + a.toFixed(1) + " m/s at 1.2 kg/m3, " + b.toFixed(1) + " m/s at 1.6 kg/m3");
-  assert.ok(a >= 80 && a <= 86, "rho 1.2: " + a); assert.ok(b >= 69 && b <= 75, "rho 1.6: " + b);
-  assert.ok(Math.abs(L.hoverSpeed(1.2, 3.2, 680) - a / Math.SQRT2) < 1e-9, "CdA and m are arguments");
-});
-
-// the air pushed ahead of a flame is compressed: these winds are taken at 1.5 kg/m3 (as the design's rough check was)
-const RHO = 1.5;
-test("rideShaft: 150 m/s held 4 s then dying away over 1 s gets her out at 40 to 60 m/s; 120 m/s for 4 s gets her 120 to 170 m up", () => {
-  const gust = (u0, T) => (z, t) => ({ u: t < T ? u0 : u0 * Math.exp(-(t - T)), rho: RHO, burning: false });
-  const a = L.rideShaft(gust(150, 4)), b = L.rideShaft(gust(120, 4));
-  console.log("  150 m/s for 4 s: " + fmt(a) + "\n  120 m/s for 4 s: " + fmt(b));
-  assert.equal(a.out, true); assert.ok(a.vOut >= 40 && a.vOut <= 60, "vOut " + a.vOut); assert.equal(a.caught, false);
-  assert.ok(a.zMax >= 200);
-  assert.equal(b.out, false); assert.ok(b.zMax >= 120 && b.zMax <= 170, "zMax " + b.zMax);
-});
-
-test("rideShaft: 200 m/s with the flame overtaking her at 1 s: caught, before she is out", () => {
-  const r = L.rideShaft((z, t) => ({ u: 200, rho: RHO, burning: t >= 1 }));
-  console.log("  " + fmt(r));
-  assert.equal(r.caught, true); assert.equal(r.out, false);
-  assert.ok(Math.abs(r.tCaught - 1) < 0.002, "caught at " + r.tCaught);
-  // still air: she stays on the floor
-  const s = L.rideShaft(() => ({ u: 0, rho: 1.2, burning: false }), 200, { tMax: 2 });
-  assert.equal(s.zMax, 0);
-});
-
-test("full dust (50% everywhere): the fate is the solver's, the look-ahead leaves the live solver alone, and the live solver agrees", () => {
-  const B = litRun(faceGas(0.095, 10), 0.5, 0.3);
-  const t = B.t, p = Float32Array.from(B.p), sub = B.substeps;
-  const J = L.fateJob(B); J.run();
-  console.log("  pressure front at pit bottom " + t.toFixed(2) + " s; look-ahead " + fmt(J.info));
-  assert.equal(B.t, t); assert.equal(B.substeps, sub); assert.deepEqual(Float32Array.from(B.p), p, "the live B did not move");
-  const live = liveRide(B);
-  console.log("  live: " + live.fate + " " + fmt(live.g));
-  assert.equal(live.fate, J.fate, "the live solver agrees with the look-ahead");
-  // what the physics gives (the brief predicted refuge): the flame reaches pit bottom first
-  assert.equal(J.fate, "refuge");
-  assert.equal(L.gertieFate(toPit(litRun(faceGas(0.095, 10), 0.5, 0.3))), J.fate, "gertieFate(B) is the same run in one go");
-});
-
-test("a small pocket with no dust: knocked or fly, as the look-ahead computes it, and the live solver agrees", () => {
-  const B = litRun(faceGas(0.095, 0), 0.85, 0);
-  const J = L.fateJob(B); J.run();
-  const live = liveRide(B);
-  console.log("  look-ahead " + fmt(J.info) + "\n  live " + live.fate + " zMax " + live.g.zMax.toFixed(2));
-  assert.ok(J.fate === "knocked" || J.fate === "fly", J.fate);
-  assert.equal(live.fate, J.fate);
-  assert.ok(Math.abs(live.g.zMax - J.info.zMax) < 0.5, "zMax live " + live.g.zMax + " vs " + J.info.zMax);
-});
-
-test("stretch 0 (outbye, x 0 to 50 m) decides: under 80% the flame reaches her (refuge); over 80% it cannot, and she is not", () => {
-  const lo = litRun(faceGas(0.095, 10), stretch(0.75, 0.5), 0.3), hi = litRun(faceGas(0.095, 10), stretch(0.85, 0.5), 0.3);
-  const Jl = L.fateJob(lo), Jh = L.fateJob(hi); Jl.run(); Jh.run();
-  console.log("  stretch 0 at 75%: " + fmt(Jl.info) + "\n  stretch 0 at 85%: " + fmt(Jh.info));
-  assert.equal(Jl.fate, "refuge");
-  assert.notEqual(Jh.fate, "refuge");
-  assert.equal(liveRide(hi).fate, Jh.fate, "the live solver agrees at 85%");
-});
-
-test("the look-ahead in slices of a few ms gives the same answer as in one go; its cost", () => {
-  const B = litRun(faceGas(0.095, 10), stretch(0.85, 0.5), 0.3);
-  const one = L.fateJob(B); one.run();
-  const J = L.fateJob(B); let slices = 0;
-  while (!J.run(4)) slices++;
-  console.log("  one go: " + one.info.ms.toFixed(0) + " ms for " + one.info.steps + " steps (" + (one.info.tEnd - one.info.t0).toFixed(2) + " s ahead); " + (slices + 1) + " slices of 4 ms: " + J.info.ms.toFixed(0) + " ms");
-  assert.equal(J.fate, one.fate); assert.equal(J.info.steps, one.info.steps); assert.equal(J.info.zMax, one.info.zMax);
-  assert.ok(slices > 3, "it did take several slices");
-  // the track: J.at reads her ride back at any time in it
-  const mid = (J.info.t0 + J.info.tEnd) / 2, a = J.at(mid);
-  assert.ok(a.z >= 0 && a.z <= J.info.zMax + 1e-9);
-  assert.deepEqual(J.at(J.info.t0 - 1), { z: 0, v: 0 });
-});
-
-test("only an absurd pocket gets her out: 1 MPa over the whole section, cold; out the collar, and the live solver agrees", () => {
-  const B = L.makeBlast(NET); B.load({ dustInc: 0.85, dustLoad: 0 });
-  const cells = []; for (let c = 0; c < NET.n; c++) if (NET.segs[NET.seg[c]].kind !== "shaftW" && NET.segs[NET.seg[c]].kind !== "shaftF") cells.push(c);
-  B.pocket(cells, 1e6, 288);
-  toPit(B);
-  const J = L.fateJob(B); J.run();
-  const live = liveRide(B);
-  console.log("  look-ahead " + fmt(J.info) + "\n  live " + live.fate + " out " + (live.g.vOut || 0).toFixed(1) + " m/s");
-  assert.equal(J.fate, "fly"); assert.equal(live.fate, "fly");
-  assert.ok(Math.abs(live.g.vOut - J.info.vOut) < 0.05 * J.info.vOut, "exit speed live vs look-ahead");
-});
-
-test("flyStep: under the 2.4 m canopy (Cd 0.8) she still comes down at about 45 m/s; with it shut, faster", () => {
-  const fall = (open) => { const F = { p: [0, 0, 2000], v: [0, 0, 0], open }; for (let i = 0; i < 20000; i++) L.flyStep(F, [0, 0, 0], 0.005); return -F.v[2]; };
-  const a = fall(1), b = fall(0), want = Math.sqrt(2 * 680 * 9.81 / (1.2 * (1.6 + 0.8 * L.GCANOPY.A)));
-  console.log("  canopy open: " + a.toFixed(1) + " m/s (" + want.toFixed(1) + " by hand); shut: " + b.toFixed(1) + " m/s");
-  assert.ok(Math.abs(a - want) < 0.1); assert.ok(b > a + 30);
-  assert.equal(L.GCANOPY.D, 2.4);
-  // a side wind carries her along with it
-  const F = { p: [0, 0, 0], v: [0, 0, 0], open: 1 }; for (let i = 0; i < 6000; i++) { L.flyStep(F, [5, 0, 0], 0.05); F.p[2] = F.v[2] = 0; }
-  assert.ok(F.v[0] > 4 && F.v[0] <= 5.0001, "drifts with the wind " + F.v[0]);
-});
-
-// the page takes the copy when it lights (o.wait): the copy runs itself on to the front at pit bottom, then her ride starts
-// there with the same rules. It must give the same fate as a copy taken at the front, and leave the live B alone.
-function lit(ch4, inc, load) {
-  const B = L.makeBlast(NET); B.load({ ch4, dustInc: inc, dustLoad: load });
-  const DM = L.makeDamage(NET); DM.reset({}, B);
-  assert.ok(B.ignite(minerFace.c1), "it lights");
-  return B;
-}
-test("a look-ahead taken when it lights runs on to the front at pit bottom first, and gives the fate a look-ahead taken there gives", () => {
-  for (const [what, ch4, inc, load] of [["full dust", faceGas(0.095, 10), 0.5, 0.3], ["outbye stone dust", faceGas(0.095, 10), stretch(0.85, 0.5), 0.3], ["methane only", faceGas(0.095, 0), 0.85, 0]]) {
-    const B = lit(ch4, inc, load), t = B.t, p = Float32Array.from(B.p);
-    const W = L.fateJob(B, NET, { wait: true });
-    assert.equal(W.arrived, false, "not at pit bottom yet");
-    let slices = 0; while (!W.run(4)) slices++;
-    assert.equal(B.t, t); assert.deepEqual(Float32Array.from(B.p), p, "the live B did not move");
-    const A = L.fateJob(toPit(B)); A.run();
-    console.log("  " + what + ": from ignition " + W.fate + " (front at " + W.info.t0.toFixed(2) + " s, " + slices + " slices, " + W.info.ms.toFixed(0) + " ms); from the front " + A.fate + " (front at " + A.info.t0.toFixed(2) + " s, " + A.info.ms.toFixed(0) + " ms)");
-    assert.equal(W.arrived, true); assert.equal(W.none, false);
-    assert.equal(W.fate, A.fate, what + ": the same fate");
-    assert.ok(Math.abs(W.info.t0 - A.info.t0) < 0.02, what + ": her ride starts when the front gets there");
-    assert.deepEqual(W.at(W.info.t0 - 0.5), { z: 0, v: 0 }, "she is on the floor before it");
+test("80 % stone dust: no launch; the pressure reaches her and she braces (no flame gets there)", () => {
+  const out = [];
+  for (const [name, dx] of [["stoneBrattice", 2], ["stoneFan", 2], ["stoneFan", 1]]) {
+    const r = run(name, dx), O = r.O;
+    out.push(name + " " + dx + " m: braced at " + O.tBrace.toFixed(3) + " s; at most " + k(O.qMax) + " kPa wind and " + k(O.pMax) + " kPa static at her; flame " + (r.tF < Infinity ? "at " + r.tF.toFixed(2) + " s" : "never"));
+    assert.ok(!O.launched && O.state.phase === "ground" && O.state.hat === "on", name + " " + dx + ": she stays");
+    assert.ok(O.braced && O.state.brace, "she braces");
+    assert.equal(r.tF, Infinity, "no flame at her");
+    assert.ok(O.qMax < M.GFLY.launchQ / 3, "the wind at her under a third of the threshold: " + k(O.qMax) + " kPa");
   }
+  console.log("# " + out.join("; "));
 });
-test("a look-ahead taken when it lights, for an explosion whose front never reaches pit bottom, ends with no fate", () => {
-  const B = L.makeBlast(NET); B.load({ dustInc: 0.85, dustLoad: 0 });
-  B.pocket([minerFace.c1, minerFace.c1 - 1], 1500, 288);
-  const J = L.fateJob(B, NET, { wait: true }); J.run();
-  console.log("  a 1.5 kPa pocket at the face: none " + J.none + ", copy ran to " + J.info.tEnd.toFixed(2) + " s");
-  assert.equal(J.done, true); assert.equal(J.none, true); assert.equal(J.fate, null); assert.equal(J.arrived, false);
+
+test("a detonation reaching her launches her too", () => {
+  const L = M.makeLayout(), P = M.makeParts(L), B = M.makeBlast(L, { inert: true });
+  B.load(null, M.defaultSwitches(), { coal: 0 }); B.active = true; B.stage = "out"; B.hold = true;
+  const g = P.byId.gertie.m, bc = B.map[L.cellAt(g[9], g[10], L.dims.zc)], O = M.makeOrbit();
+  B.step(0.01, Infinity); assert.equal(O.watch(B, bc), null);
+  B.cells.btD[bc] = B.t; // (a detonation's front, put there by hand: the gas at rest, no wind)
+  assert.equal(O.watch(B, bc), "launch");
+  assert.ok(O.launched && O.how === "detonation" && O.qLaunch < 1, JSON.stringify({ how: O.how, q: O.qLaunch }));
+});
+
+test("her flight: the phases in order, ending landed; the hat gone; the made-up speed; a real two-body arc; Fig 37's canopy", () => {
+  const O = M.makeOrbit(), F = M.GFLY;
+  assert.equal(F.v0, 8000);
+  O.launch(0.9, F.v0, "wind");
+  const seq = [], tt = []; let maxAlt = 0, maxHeat = 0, hat = new Set();
+  for (let i = 0; i < 30 * 20; i++) {
+    const st = O.step(1 / 30);
+    if (seq[seq.length - 1] !== st.phase) { seq.push(st.phase); tt.push(+(O.now - O.tL).toFixed(2)); }
+    maxAlt = Math.max(maxAlt, st.alt); maxHeat = Math.max(maxHeat, st.heat); hat.add(st.hat);
+  }
+  const fl = O.flight();
+  console.log("# phases " + seq.map((p, i) => p + " " + tt[i] + " s").join(", ") + "; her own clock: space at " + fl.tk.toFixed(0) + " s, back in the air at " + fl.tre.toFixed(0) + " s, parachute at " + fl.tch.toFixed(0) + " s, down at " + fl.tland.toFixed(0) + " s; apogee " + (fl.hmax / 1e3).toFixed(0) + " km; the arc would put her down " + (Math.abs(fl.range) / 1e3).toFixed(0) + " km round; down at " + fl.vLand.toFixed(1) + " m/s");
+  assert.deepEqual(seq, ["up", "orbit", "reentry", "chute", "landed"]);
+  assert.equal(O.state.phase, "landed"); assert.equal(O.state.hat, "lost"); assert.deepEqual([...hat], ["lost"], "the hat is gone from the moment she goes");
+  assert.ok(fl.hmax > 300e3 && fl.hmax < 2000e3, "low orbit, if eccentric: apogee " + fl.hmax);
+  assert.ok(maxHeat > 0.9, "she glows on re-entry");
+  // the arc is Kepler's while she is out of the air: her specific orbital energy holds to 1e-6 from leaving the air to
+  // 250 km up on her way down (the exponential air is felt from there down: 1e-13 kg/m3 at 250 km, then thicker)
+  const en = (i) => { const r = Math.hypot(fl.X[i], fl.Y[i]); return (fl.VX[i] ** 2 + fl.VY[i] ** 2) / 2 - F.MU / r; };
+  const alt = (i) => Math.hypot(fl.X[i], fl.Y[i]) - F.RE, iA = fl.T.findIndex((t, i) => i > 0 && alt(i) < alt(i - 1));
+  const i0 = fl.T.findIndex((t) => t >= fl.tk), i1 = fl.T.findIndex((t, i) => i > iA && alt(i) < 250e3) - 1;
+  assert.ok(i1 > iA && iA > i0, "past her apogee");
+  assert.ok(Math.abs(en(i1) / en(i0) - 1) < 1e-6, "energy " + en(i0) + " -> " + en(i1));
+  // under Fig 37's canopy at the end: about sqrt(2 m g / (rho (Cd A + her 2 m2))) = 44 m/s
+  const vd = Math.sqrt((2 * 680 * 9.81) / (1.225 * (0.8 * Math.PI * 1.44 + 2.0)));
+  assert.ok(Math.abs(fl.vLand - vd) / vd < 0.05, fl.vLand + " against " + vd);
+});
+
+test("her flight is the same whatever the frames: a function of the time since the launch (the replay plays it back)", () => {
+  const a = M.makeOrbit(), b = M.makeOrbit();
+  a.launch(0.9, 8000, "wind"); b.launch(0, 8000, "tube");
+  for (let i = 0; i < 400; i++) a.step(1 / 60);
+  let t = 0; while (t < 400 / 60 - 1e-9) { const h = Math.min(0.037 + (t % 0.01), 400 / 60 - t); b.step(h); t += h; }
+  for (const k2 of ["phase", "alt", "v", "theta", "heat", "open"]) assert.ok(a.state[k2] === b.state[k2] || Math.abs(a.state[k2] - b.state[k2]) < 1e-6 * Math.max(1, Math.abs(a.state[k2])), k2 + ": " + a.state[k2] + " / " + b.state[k2]);
+  assert.deepEqual(a.sample(5.5), b.sample(5.5));
+});
+
+test("her way out of the mine: along the floor to the winding shaft, then up it and out of the collar", () => {
+  const from = [14, 1.6], shaft = [-3, -1.2], F = -200;
+  const a = M.gertieShaftPath(0, from, shaft, F), m = M.gertieShaftPath(M.GFLY.slide, from, shaft, F), e = M.gertieShaftPath(1, from, shaft, F);
+  assert.deepEqual(a.p, [14, 1.6, -200]); assert.ok(!a.up);
+  assert.ok(Math.hypot(m.p[0] - shaft[0], m.p[1] - shaft[1]) < 1e-9 && Math.abs(m.p[2] - (F + M.GFLY.hop)) < 1e-9, "over the shaft, off her feet");
+  assert.ok(e.up && Math.abs(e.p[2]) < 1e-9, "at the collar");
+});
+
+test("reset: back on the ground at pit bottom, hat on, nothing braced, ready to go again", () => {
+  const O = M.makeOrbit();
+  O.launch(0, 8000, "tube"); for (let i = 0; i < 200; i++) O.step(0.1);
+  assert.equal(O.state.phase, "landed");
+  O.reset();
+  assert.ok(!O.launched && O.state.phase === "ground" && O.state.hat === "on" && !O.braced && O.state.alt === 0, JSON.stringify(O.state));
+  assert.ok(O.launch(0, 8000, "tube"), "and launched again");
 });
