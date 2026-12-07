@@ -204,6 +204,9 @@ test("the page's cases on both grids: who moved, how far, and why (the bands hol
     fates[key] = Object.fromEntries(W.bodies.map((b) => [b.id, W.fate(b)]));
   }
   for (const r of rows) console.log("# " + r);
+  // nothing outside the old workings detonates with the brattice down, on either grid (the 1 m face once tripped DDT through a
+  // loop in the front's path)
+  for (const dx of [2, 1]) { const r = CACHE["brattice down 20 min, full dust " + dx + " m"], n = r.L.cells.filter((c, i) => c.area !== "sealed" && r.B.tDet[i] < Infinity).length; assert.equal(n, 0, dx + " m: " + n + " cells detonated outside the old workings"); }
   // the carrier (Ruling 26), both grids, the demo's case
   for (const dx of [2, 1]) { const r = CACHE["fan off 1 h, 50 psi lapsed, full dust " + dx + " m"], c = r.W.byId.carrier, e = r.W.events.find((q) => q.kind === "shaft" && q.id === "carrier"); console.log("# the carrier, fan off, " + dx + " m: " + c.peakKPa.toFixed(0) + " kPa over its blocked area (" + c.peakG.toFixed(0) + " g), up to " + c.vmax.toFixed(1) + " m/s, over the lip at " + (e ? e.t.toFixed(3) + " s" : "never") + ", ends " + r.W.fate(c) + (c.free ? " (its middle at z " + c.free.pos[2].toFixed(1) + ", tilted " + (Math.asin(Math.min(1, Math.abs(c.free.R[6]))) * 57.3).toFixed(0) + " deg)" : "")); }
   // the face's machines and the feeder: under 1 m in every case, on both grids (the loads last milliseconds)
