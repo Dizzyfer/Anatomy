@@ -7,7 +7,9 @@
 // is still moving come to rest.
 //
 // 1. Machines (the miner, the shuttle cars, the bolter, the feeder, the supply vehicle, the carrier): rigid bodies that slide
-//    along their own axis on the floor. They are no step in the solver's flow area (Ruling 28): the solver takes a drag sink
+//    along their own axis on the floor. They are no step in the solver's faces' flow area (Ruling 28), though they keep their
+//    volume (Ruling 29: their cells' own area is less by their share, the gas squeezed or let out as they move; a machine over
+//    the lip frees it, and stays in the drag table while it is in a cell): the solver takes a drag sink
 //    from the gas for them,
 //        F = 0.5 rho Cd (u - v)|u - v| blockA / (1 - beta)^2
 //    (beta their share of the section, the duct-blockage correction; Cd 1.0 for a sharp-edged box, models.js BODY_CD), with
