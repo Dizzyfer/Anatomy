@@ -543,7 +543,8 @@ function blastSprites() {
         E.sprite(at(c, a, w, -0.9 + 0.5 * j), sz * (0.85 + 0.3 * j), col, (tongue === 2 ? 0.75 : 0.4) * heat, false, tongue);
         if (Math.abs(uu) > 20 && !(ph && k)) for (const [tau, f] of [[0.004, 0.7], [0.01, 0.45]]) E.sprite(at(c, a + uu * tau, w * 0.8, -0.6), sz * f, col, (tongue === 2 ? 0.55 : 0.3) * heat * f, false, tongue);
       }
-      E.sprite(at(c, 0, 0, -0.3), 0.9, col, 0.4 * heat, true, 1);
+      // (the core by the flame flag: the burning front glows hot, the burnt gas behind falls back to its own cooler colour)
+      E.sprite(at(c, 0, 0, -0.3), 0.9 + 1.6 * fl, col, (0.25 + 0.5 * fl) * heat, true, 1);
       if ((burning || du > 0.02) && dt < 0.5) E.sprite(at(c, -0.4 * Math.sign(uu || 1), 0, 1.0), 2.2, "#16120f", 0.45 * heat, false, 0);
       n += 8;
     }
@@ -601,18 +602,19 @@ const COLLARS = ["shaftW", "shaftF"].map((nm) => { const sg = L.segs.find((q) =>
 // the collar, so this is checked here, per collar and frame, from the gas leaving it (ours, from the solver's state):
 //   Yc, the unburnt coal dust per kg of gas; bu, its burnt share; T, its temperature
 //   r = max(0, 10.5 Yc - (1 - bu)): the kg of outside air per kg of gas the coal still needs (10.5 kg of air burns a kg of
-//     coal, about: ours); Tmix = (T + 293 r) / (1 + r) once it has taken that in; cmix = Yc / (1 + r) x rho(Tmix), the coal
-//     dust in the mixture, kg/m3
+//     coal, about: ours); Tmix = (T + 293 r) / (1 + r) once it has taken that in; ymix = Yc / (1 + r), the coal dust per kg
+//     of the mixture
 //   it burns only if both: Tmix at least 833 K (560 C, a Pittsburgh coal dust cloud's autoignition temperature in the
-//   1.2 L furnace: Conti, Cashdollar, Hertzberg and Liebman 1983, USBM RI 8798) and cmix at least the solver's lean limit
-//   for coal (BLAST.mec). If it burns, the heat is the coal's mass flow times the solver's heat per kg of coal (B.qc), the
+//   1.2 L furnace: Conti, Cashdollar, Hertzberg and Liebman 1983, USBM RI 8798) and ymix at least the solver's lean limit
+//   for coal, per kg as the solver takes it (BLAST.mec over the density of air at 293 K: about 66 g/kg). If it burns, the heat is the coal's mass flow times the solver's heat per kg of coal (B.qc), the
 //   puffs are drawn burning at the mixture's adiabatic temperature, and the volume of the fireball is kept (all ours).
-const AUTO_IGN = 833, CP_GAS = (B.consts.gamma * B.consts.R) / (B.consts.gamma - 1);
+const AUTO_IGN = 833, LEAN_Y = (B.consts.mec * B.consts.R * B.consts.T0) / B.consts.p0, CP_GAS = (B.consts.gamma * B.consts.R) / (B.consts.gamma - 1);
 function collarBurn(c, dv) {
   const b = c.b, T = G.T[b], rho = (B.consts.p0 + G.dp[b]) / (B.consts.R * T), Yc = G.dust[b] / rho, bu = G.burnt[b];
-  const r = Math.max(0, 10.5 * Yc - (1 - bu)), Tmix = (T + 293 * r) / (1 + r), rhoM = B.consts.p0 / (B.consts.R * Tmix), cmix = (Yc / (1 + r)) * rhoM;
-  if (Yc > 1e-4) { c.tmixMax = Math.max(c.tmixMax, Tmix); c.cmixMax = Math.max(c.cmixMax, cmix); }
-  c.burning = Tmix >= AUTO_IGN && cmix >= B.consts.mec;
+  // (the lean limit per kg of mixture, as the solver has it: its 80 g/m3 in air at 293 K, mec / rho0, about 66 g/kg)
+  const r = Math.max(0, 10.5 * Yc - (1 - bu)), Tmix = (T + 293 * r) / (1 + r), rhoM = B.consts.p0 / (B.consts.R * Tmix), ymix = Yc / (1 + r), cmix = ymix * rhoM;
+  if (Yc > 1e-4) { c.tmixMax = Math.max(c.tmixMax, Tmix); c.cmixMax = Math.max(c.cmixMax, cmix); c.ymixMax = Math.max(c.ymixMax || 0, ymix); }
+  c.burning = Tmix >= AUTO_IGN && ymix >= LEAN_Y;
   if (!c.burning) return 0;
   c.burned = true;
   const mdot = Yc * rho * Math.max(0, G.u[b]) * DM.A0shaft;
@@ -844,11 +846,14 @@ function chaseStep() {
   const v = B.t, last = CH.log.filter((q) => !q.skip).pop(), arr = arrivals();
   let best = null;
   for (const a in VIEWCELLS) if (!CH.done.has(a) && arr[a] <= v && VIEWCELLS[a].some((b) => bTD[b] <= v)) best = a;
+  // (a detonation that cuts away from an area shown for less than CH_DWELL gives it back: the chase comes back to it next)
+  if (best && last && v - last.t < CH_DWELL) { last.preempted = true; CH.done.delete(last.area); }
   if (!best && last) {
     const held = v - last.t, lm = CH.lastIn[last.area];
     let hold = CH_DWELL;
-    if (lm >= last.t - CH_AFTER) hold = Math.max(hold, lm + CH_AFTER - last.t);
-    if (bodyBusy(last.area)) hold = Math.max(hold, held + 0.01);
+    // (an area come back to after a detonation cut it short holds just CH_DWELL: its look, not a stay)
+    if (!last.again && lm >= last.t - CH_AFTER) hold = Math.max(hold, lm + CH_AFTER - last.t);
+    if (!last.again && bodyBusy(last.area)) hold = Math.max(hold, held + 0.01);
     if (held < Math.min(CH_HOLD, hold)) return;
   }
   for (;;) {
@@ -858,7 +863,7 @@ function chaseStep() {
     if (best === "shaft" && !bodyIn("shaft") && !VIEWCELLS.shaft.some((b) => G.flame[b] > 0.05)) { CH.log.push({ area: best, t: v, arr: arr[best], skip: true }); best = null; continue; }
     break;
   }
-  CH.log.push({ area: best, t: v, arr: arr[best] });
+  CH.log.push({ area: best, t: v, arr: arr[best], again: CH.log.some((q) => q.preempted && q.area === best) });
   frameArea(best);
 }
 // a hard cut to an area's camera; on the surface during a blast, pulled back and tilted up for the collar jets (about 26 m
@@ -1227,7 +1232,7 @@ function startBlast(cell) {
   for (const id of WK_IDS) A.release(id);
   blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; sealPeak = 0; sealTold = sealGone; detTold = false;
   S.dead = true; S.after = 0; S.chase = true; S.autoReplayed = false; CH.log = []; CH.done = new Set(); CH.ev = 0; CH.lastIn = {}; clatSeen = 0; gasLive = -1;
-  for (const c of COLLARS) Object.assign(c, { fire: Infinity, tmixMax: 0, cmixMax: 0, burned: false, burning: false, Q: 0, fireV: 0 });
+  for (const c of COLLARS) Object.assign(c, { fire: Infinity, tmixMax: 0, cmixMax: 0, ymixMax: 0, burned: false, burning: false, Q: 0, fireV: 0 });
   resetPlumes(0); quietFx(); clearSkins();
 }
 // the seal goes the moment the pressure across it reaches its rating (120 psi, or 50 psi with the switch): the wreck checks
