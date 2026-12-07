@@ -2,10 +2,11 @@
 // collars. The page's own cases are run once each (both grids where it matters) and shared by the tests.
 // - A body's load is what the solver exchanges with the gas (Ruling 25): its share of the obstacle drag (its frontal area
 //   once, spread along it) and the pressure on its end faces. A vehicle at 50 kPa shunts under 1 m.
-// - At a detonation the loads reach 1.8-2.3 MPa over the blocked area and 60-80 g, but for milliseconds: no machine in the
-//   mine is thrown 20 m by one (the brief's figure is not met; logged and held as it comes out).
-// - In the page's full-dust cases the face machines stay put, the supply vehicle (214 m out) moves a few metres, and the
-//   personnel carrier parked at pit bottom (Ruling 26) goes over the lip into the shaft on both grids.
+// - At a detonation a vehicle is thrown over 20 m where the detonation's gas keeps flowing past it (near pit bottom, over the
+//   lip into the shaft); mid-roadway with the face shut behind it, a detonation passing it moves it only a little.
+// - In the page's full-dust cases the face machines stay put; the supply vehicle (214 m out) is thrown 23 to 43 m with the fan
+//   off and moved 5 to 7 m with the brattice down; the personnel carrier parked at pit bottom (Ruling 26) goes over the lip
+//   into the shaft on both grids; the cage is blown up the shaft and comes back down through its keeps or onto the carrier.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
@@ -65,7 +66,7 @@ test("a vehicle at 50 kPa shunts under 1 m (the lightest machine, the 11 t suppl
   console.log("# 50 kPa: the supply vehicle saw " + (pk / 1e3).toFixed(0) + " kPa (" + s.peakKPa.toFixed(0) + " kPa across it at most, " + s.peakG.toFixed(1) + " g against its 0.6 g of friction) and moved " + s.disp.toFixed(2) + " m");
 });
 
-test("at a detonation: the loads reach detonation level but last milliseconds; no machine is thrown 20 m (reported as it comes out); the carrier at pit bottom goes over the lip", () => {
+test("at a detonation a vehicle is thrown over 20 m where the gas keeps flowing past it (near pit bottom); mid-roadway with the face shut behind it, much less; the carrier at pit bottom goes over the lip", () => {
   const det = (x0, xv) => {
     const L = M.makeLayout(), P = M.makeParts(L), B = M.makeBlast(L);
     at(P, "supply", xv, 1.05);
@@ -79,12 +80,11 @@ test("at a detonation: the loads reach detonation level but last milliseconds; n
     return { s: W.byId.supply, c: W.byId.carrier, W, L, det: cells.some((i) => B.tDet[i] < Infinity) };
   };
   const a = det(0, 25), b = det(150, 214.5);
-  for (const r of [a, b]) {
-    assert.ok(r.det && r.s.peakKPa > 1500 && r.s.peakG > 50, "detonation-level load: " + r.s.peakKPa.toFixed(0) + " kPa, " + r.s.peakG.toFixed(0) + " g");
-    assert.ok(r.s.disp < 20, "and it moves " + r.s.disp.toFixed(1) + " m: not thrown 20 m");
-  }
+  for (const r of [a, b]) assert.ok(r.det && r.s.peakKPa > 1500 && r.s.peakG > 50, "detonation-level load: " + r.s.peakKPa.toFixed(0) + " kPa, " + r.s.peakG.toFixed(0) + " g");
+  assert.ok(a.s.disp > 20, "vented: thrown " + a.s.disp.toFixed(1) + " m");
+  assert.ok(b.s.disp < 20, "mid-roadway: " + b.s.disp.toFixed(1) + " m");
   assert.ok(a.W.events.some((e) => e.kind === "shaft" && e.id === "carrier"), "the carrier at pit bottom goes over the lip");
-  console.log("# a detonation over the supply vehicle (11 t): gas from the face to pit bottom, vehicle 25 m from the shaft: " + a.s.peakKPa.toFixed(0) + " kPa over its blocked area at most (" + a.s.peakG.toFixed(0) + " g), moved " + a.s.disp.toFixed(1) + " m; gas from 150 m in, vehicle 214 m out: " + b.s.peakKPa.toFixed(0) + " kPa (" + b.s.peakG.toFixed(0) + " g), moved " + b.s.disp.toFixed(1) + " m. The carrier at pit bottom: " + a.c.peakKPa.toFixed(0) + " kPa, " + a.c.disp.toFixed(1) + " m, " + a.W.fate(a.c));
+  console.log("# a detonation over the supply vehicle (11 t): gas from the face to pit bottom, vehicle 25 m from the shaft: " + a.s.peakKPa.toFixed(0) + " kPa over its blocked area at most (" + a.s.peakG.toFixed(0) + " g), thrown " + a.s.disp.toFixed(1) + " m, " + a.W.fate(a.s) + "; gas from 150 m in, vehicle 214 m out: " + b.s.peakKPa.toFixed(0) + " kPa (" + b.s.peakG.toFixed(0) + " g), moved " + b.s.disp.toFixed(1) + " m. The carrier at pit bottom: " + a.c.peakKPa.toFixed(0) + " kPa, " + a.c.disp.toFixed(1) + " m, " + a.W.fate(a.c));
 });
 
 test("each body's drag counts once on both grids (Ruling 25): its share of the solver's drag area sums to its frontal area; the belt structure by the metre", () => {
@@ -111,22 +111,30 @@ test("each body's drag counts once on both grids (Ruling 25): its share of the s
   }
 });
 
-test("a vehicle reaching pit bottom over the shaft opening falls into the shaft (no gas: sliding off the end of the intake at 9 m/s)", () => {
-  const { L, P, B } = still();
-  at(P, "carrier", 100, 1.05); at(P, "supply", 6, 0); // (the carrier moved out of its way)
-  const W = M.makeWreck(L, P); W.arm(B);
-  const s = W.byId.supply; s.v = -9; s.mode = "slide";
-  for (let k = 0; k < 1500 && s.mode !== "free"; k++) W.onSub(B, 0.002);
-  assert.equal(s.mode, "free", "it went over the lip");
-  assert.ok(P.byId.supply.cells.length === 0, "and out of the blockage table");
-  B.active = false; let n = 0; while (W.moving() && n < 2000) { W.update(B, 0.05); n++; }
-  const f = s.free;
-  assert.ok(f.pos[2] < L.dims.floor - 5, "it fell: z " + f.pos[2].toFixed(1) + " (the sump floor is " + (L.dims.floor - L.dims.sump) + ")");
-  assert.ok(W.inBounds(f.pos) && f.pos.every(Number.isFinite) && f.R.every(Number.isFinite), "finite and in the shaft");
-  assert.ok(Math.hypot(f.pos[0] - L.dims.shaftX, f.pos[1]) < L.dims.shaftR, "inside the shaft's circle");
-  // the drawing's transform follows it
-  assert.ok(Math.abs(P.byId.supply.m[11] - (f.pos[2] - L.dims.floor) - L.dims.floor) < 3, "the item's transform is down there too");
-  console.log("# off the end of the intake at 9 m/s: in the sump at z " + f.pos[2].toFixed(1) + " m after " + (n * 0.05).toFixed(1) + " s, " + W.fate(s));
+test("a vehicle reaching pit bottom over the shaft opening falls into the shaft (no gas, sliding off the intake at 9 m/s, the cage out of its way); with the cage at its landing it stops against the cage, never inside it", () => {
+  const go = (cageUp) => {
+    const { L, P, B } = still();
+    at(P, "carrier", 100, 1.05); at(P, "supply", 6, 0); // (the carrier moved out of its way)
+    if (cageUp) { const c = P.byId.cage, m = c.m.slice(); m[11] = -120; P.place(c, m); }
+    const W = M.makeWreck(L, P); W.arm(B);
+    const s = W.byId.supply; s.v = -9; s.mode = "slide";
+    for (let k = 0; k < 1500 && s.mode !== "free"; k++) W.onSub(B, 0.002);
+    assert.equal(s.mode, "free", "it went over the lip");
+    assert.ok(P.byId.supply.cells.length === 0, "and out of the blockage table");
+    B.active = false; let n = 0; while (W.moving() && n < 2000) { W.update(B, 0.05); n++; }
+    const f = s.free;
+    assert.ok(W.inBounds(f.pos) && f.pos.every(Number.isFinite) && f.R.every(Number.isFinite), "finite and in the shaft");
+    // how much of it is inside the cage's box (a lattice of points through its volume)
+    const cm = P.byId.cage.m, cd = P.byId.cage.dims; let inside = 0, tot = 0;
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) for (let k = 0; k <= 8; k++) { const x = (i / 4 - 1) * f.h[0], y = (j / 4 - 1) * f.h[1], z = (k / 4 - 1) * f.h[2], R = f.R, p = [f.pos[0] + R[0] * x + R[1] * y + R[2] * z, f.pos[1] + R[3] * x + R[4] * y + R[5] * z, f.pos[2] + R[6] * x + R[7] * y + R[8] * z]; tot++; if (Math.abs(p[0] - cm[9]) < cd[0] / 2 && Math.abs(p[1] - cm[10]) < cd[1] / 2 && p[2] > cm[11] && p[2] < cm[11] + cd[2]) inside++; }
+    return { f, L, W, s, n, inside: inside / tot };
+  };
+  const a = go(true), b = go(false);
+  assert.ok(Math.hypot(a.f.pos[0] - a.L.dims.shaftX, a.f.pos[1]) < a.L.dims.shaftR, "inside the shaft's circle");
+  // (down the shaft, below pit bottom: on the sump floor, or on the skip standing in the loading pocket there)
+  assert.ok(a.f.pos[2] < a.L.dims.floor - 2 && a.W.fate(a.s) === "shaft", "the cage out of the way: it fell, z " + a.f.pos[2].toFixed(1) + " (the sump floor is " + (a.L.dims.floor - a.L.dims.sump) + ")");
+  assert.ok(b.inside < 0.02, "the cage at its landing: " + (b.inside * 100).toFixed(1) + " % of it inside the cage");
+  console.log("# off the end of the intake at 9 m/s: with the cage out of the way, down the shaft at z " + a.f.pos[2].toFixed(1) + " m after " + (a.n * 0.05).toFixed(1) + " s; with the cage at its landing, it stops against the cage at z " + b.f.pos[2].toFixed(1) + " (" + b.W.fate(b.s) + ", " + (b.inside * 100).toFixed(1) + " % inside the cage)");
 });
 
 test("a stopping fails above its threshold (52 kPa across it) and stands below it; so does every other breakable at its own", () => {
@@ -181,11 +189,13 @@ test("the page's cases on both grids: who moved, how far, and why (the bands hol
   for (const k in fates) for (const id of ["miner", "car1", "car2", "bolter", "feeder"]) assert.ok(["still", "shunted"].includes(fates[k][id]), k + ": " + id + " " + fates[k][id]);
   for (const k in fates) {
     if (!/full dust/.test(k)) { for (const id in fates[k]) assert.equal(fates[k][id], "still", k + ": " + id); continue; }
-    // the supply vehicle, 214 m out: moved (1 to 20 m); the carrier at pit bottom: over the lip, into the shaft (down it, or
-    // jammed across its mouth: it is 6.5 m long in a 6 m shaft); the cage and skips stay in their places, lifted under 2 m
-    assert.equal(fates[k].supply, "moved", k);
+    // the supply vehicle, 214 m out: thrown (over 20 m) with the fan off, moved (1 to 20 m) with the brattice down; the carrier at
+    // pit bottom: over the lip, into the shaft (down it, or jammed across its mouth: it is 6.5 m long in a 6 m shaft); the cage:
+    // blown up the shaft and back down through its keeps or onto the carrier with the fan off; the skips lifted under 2 m
+    assert.equal(fates[k].supply, /fan off/.test(k) ? "thrown" : "moved", k);
     assert.ok(["shaft", "jammed in the shaft mouth"].includes(fates[k].carrier), k + ": carrier " + fates[k].carrier);
-    for (const id of ["cage", "skipA", "skipB"]) assert.ok(/^(still|lifted (0|1)\.)/.test(fates[k][id]), k + ": " + id + " " + fates[k][id]);
+    if (/fan off/.test(k)) assert.ok(["shaft", "on a machine"].includes(fates[k].cage), k + ": cage " + fates[k].cage);
+    for (const id of ["skipA", "skipB"]) assert.ok(/^(still|lifted (0|1)\.)/.test(fates[k][id]), k + ": " + id + " " + fates[k][id]);
   }
 });
 

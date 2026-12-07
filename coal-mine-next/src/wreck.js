@@ -56,7 +56,7 @@ const WRECK = {
   brk: {
     stopping: { kPa: 52, src: "NIOSH RI 9676 (Weiss et al. 2008): dry-stacked solid block, across it (B.stopDp)" },
     seal: { src: "its rating across it (B.sealDp): 827 kPa (120 psi) or 345 kPa (50 psi), 30 CFR 75.335; above the 0.3 MPa band" },
-    ventTube: { q: 2000, src: "ours: flexible tubing on wire clips, a few kPa of drag" },
+    ventTube: { q: 5000, src: "ours: flexible tubing on wire clips, at the cables' level (Ruling 27)" },
     cable: { q: 5000, src: "ours: lifted off its hooks" },
     light: { q: 10000, src: "ours: a flameproof fitting torn off its rib brackets (not shattered)" },
     beltBay: { q: 15000, src: "ours: belt stands and stringers pulled apart and off the floor" },
@@ -105,8 +105,19 @@ function makeWreck(L, P, opt) {
   // a point q against the solid mine, for a body whose centre is c: how deep it is in (0 if it isn't), the push-out normal in N
   const N = [0, 0, 0];
   // (hot path: a corner inside the body's own roadway box, between floor and roof, with no standing wall in that box, is clear)
+  // the conveyances in the winding shaft (the cage, the skips) are solid to anything free, where they are now: a point inside
+  // one is pushed out through its nearest face
+  const SOLID = [];
   function contact(q, c, home) {
     const x = q[0], y = q[1], z = q[2];
+    for (let k = 0; k < SOLID.length; k++) {
+      const it = SOLID[k], m = it.m, hx = it.dims[0] / 2, hy = it.dims[1] / 2, z0 = m[11], z1 = m[11] + it.dims[2];
+      if (z < z0 || z > z1 || x < m[9] - hx || x > m[9] + hx || y < m[10] - hy || y > m[10] + hy) continue;
+      const o = [x - (m[9] - hx), m[9] + hx - x, y - (m[10] - hy), m[10] + hy - y, z - z0, z1 - z];
+      let j = 0; for (let i = 1; i < 6; i++) if (o[i] < o[j]) j = i;
+      N[0] = j === 0 ? -1 : j === 1 ? 1 : 0; N[1] = j === 2 ? -1 : j === 3 ? 1 : 0; N[2] = j === 4 ? -1 : j === 5 ? 1 : 0;
+      return o[j];
+    }
     if (home >= 0 && z >= F && z <= TOP && !WALLIN[home]) { const r = RECTS[home]; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0; }
     if (inDisc(x, y) >= 0) { if (z < FS) { N[0] = 0; N[1] = 0; N[2] = 1; return FS - z; } return 0; } // a shaft: open but for the sump floor
     if (z >= 0) return 0; // the open air over the ground
@@ -241,6 +252,7 @@ function makeWreck(L, P, opt) {
     for (const b of bodies) { const it = b.item; b.was = { cells: it.cells.slice(), key: it.cellKey, lastP: it.lastP && it.lastP.slice(), cell: it.cell }; }
     for (const b of bodies) { b.m0 = b.item.m.slice(); if (b.mode === "guide") { b.z0 = b.item.m[11]; b.z = b.z0; b.zMin = b.z0; } else { b.c0 = [b.item.m[9], b.item.m[10]]; reach(b); } }
     vbod = bodies.filter((b) => b.mode !== "guide"); gbod = bodies.filter((b) => b.mode === "guide");
+    SOLID.length = 0; for (const b of gbod) SOLID.push(b.item);
     lists();
     const t = Bb.totals(); ledger.m0 = t.mass; ledger.E0 = t.en;
   }
@@ -260,6 +272,7 @@ function makeWreck(L, P, opt) {
   function bind(Bb) {
     B = Bb; Bc = Bb.cells; map = Bb.map;
     if (I.N !== Bb.N) { I.N = Bb.N; I.b = new Float64Array(Bb.N); I.coke = new Float64Array(Bb.N); }
+    junctionB = intake1 ? Bb.map[intake1.cells ? intake1.cells[0] : intake1.cell0] : -1;
   }
   W.arm = (Bb) => { if (!armed) arm(Bb); return W; };
   // a blast starting (B loaded and lit): the first arms the wreck; a later one (before a reset) finds the mine as the last one
@@ -277,8 +290,10 @@ function makeWreck(L, P, opt) {
   // the load along a body's axis as the solver exchanges it with the gas (Ruling 25): its share of the obstacle drag in each
   // cell it stands in (its frontal area once, spread evenly over its cells, as the layout's drag table gives the solver; with
   // the gas's speed there relative to the body's own: the solver's side holds the body still), plus the pressure on its two
-  // end faces (the blast cells at its two ends; none if it lies in one). No other drag. Null where it is in no cell (a skip
-  // in the sump or the loading pocket, a conveyance up in the headframe)
+  // end faces: from the blast cell just outside each end, the in-segment neighbour beyond its end cell, as the solver books
+  // the area step on the outside cell; at a segment's end (the cage's foot at the shaft's bottom, where it meets the intake's
+  // junction face) the end cell itself. No other drag. Null where it is in no cell (a skip in the sump or the loading pocket,
+  // a conveyance up in the headframe)
   function loadAlong(bd, ax) {
     const it = bd.item, cs = it.cells, n = cs.length;
     if (!n) return null;
@@ -292,11 +307,17 @@ function makeWreck(L, P, opt) {
       if (sp < lo) { lo = sp; bl = b; }
       if (sp > hi) { hi = sp; bh = b; }
     }
-    const dp = bl !== bh ? pOf(bl) - pOf(bh) : 0;
+    const proj = (b) => (B.bx[b] - ox) * ax[0] + (B.by[b] - oy) * ax[1] + (B.bz[b] - oz) * ax[2];
+    const beyond = (b, sg) => { let o = b; for (const nb of [b - 1, b + 1]) if (nb >= 0 && nb < B.N && Bc.seg[nb] === Bc.seg[b] && sg * (proj(nb) - proj(b)) > 0) o = nb; return o; };
+    let pr = beyond(bl, -1); const pf = beyond(bh, 1);
+    if (opt.sumpJunction && bd.mode === "guide" && pr === bl && junctionB >= 0 && Bc.seg[bl] === shaftWseg) pr = junctionB;
+    const dp = pr !== pf ? pOf(pr) - pOf(pf) : 0;
     bd.dp = dp; bd.q = D / it.blockA;
     return dp * it.blockA + D;
   }
   const AXZ = [0, 0, 1];
+  const shaftWseg = (L.segs.find((q) => q.name === "shaftW") || { id: -1 }).id, intake1 = L.segs.find((q) => q.name === "intake1");
+  let junctionB = -1; // (set once bound: the intake's first blast cell, at the shaft's foot)
   function slide(bd, h) {
     if (bd.mode === "free") return;
     const F = loadAlong(bd, bd.ax3) || 0, fr = C.mu * bd.mass * g;
@@ -354,7 +375,7 @@ function makeWreck(L, P, opt) {
     const it = bd.item, m = it.m, x = bd.c0[0] + bd.ax[0] * bd.s, y = bd.c0[1] + bd.ax[1] * bd.s;
     const hc = (bd.hi + bd.lo) / 2, cx = x + bd.ax[0] * hc, cy = y + bd.ax[1] * hc;
     const R = [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
-    bd.free = mkFree([cx, cy, F + bd.dims[2] / 2], [(bd.hi - bd.lo) / 2, bd.dims[1] / 2, bd.dims[2] / 2], bd.mass, R, [bd.ax[0] * bd.v, bd.ax[1] * bd.v, 0], { id: bd.id, kind: bd.kind, src: bd.id, I: bd.I });
+    bd.free = mkFree([cx, cy, F + bd.dims[2] / 2], [(bd.hi - bd.lo) / 2, bd.dims[1] / 2, bd.dims[2] / 2], bd.mass, R, [bd.ax[0] * bd.v, bd.ax[1] * bd.v, 0], { id: bd.id, kind: bd.kind, src: bd.id, I: bd.I, grid: true });
     bd.free.off = [-hc, 0, -bd.dims[2] / 2]; bd.free.cell = -1;
     bd.mode = "free"; for (const c of it.cells) KEEP.push(c); P.unblock(it); areaDirty |= 1;
     say("shaft", bd.id, tNow, bd.peakKPa);
@@ -375,10 +396,39 @@ function makeWreck(L, P, opt) {
     if (bd.z <= bd.zMin && net <= 0 && bd.v <= 0) { bd.v = 0; return; } // on its keeps or its rope
     if (bd.mode === "guide" && bd.tMove === Infinity) bd.tMove = tNow;
     bd.v += (net / bd.mass) * h; bd.z += bd.v * h;
+    onBodies(bd);
     if (bd.z < bd.zMin) land(bd);
     if (bd.z > bd.zMax) { bd.z = bd.zMax; bd.v = bd.v > C.eMin ? -C.e * bd.v : 0; }
     if (Math.abs(bd.v) > bd.vmax) bd.vmax = Math.abs(bd.v);
   }
+  // a conveyance coming down onto a free machine under it (the carrier jammed in the shaft's mouth): it lands on it, the two
+  // exchanging an impulse (restitution e) at the highest point of the machine under its floor, the machine woken to take it
+  const ZUP = [0, 0, 1], wp = [0, 0, 0], rr = [0, 0, 0];
+  function onBodies(bd) {
+    const it = bd.item, hx = it.dims[0] / 2, hy = it.dims[1] / 2, cx = it.m[9], cy = it.m[10];
+    for (const vb of vbod) {
+      if (vb.mode !== "free") continue;
+      const f = vb.free, R = f.R; let top = -Infinity;
+      for (const s of GRID) {
+        const x = s[0] * f.h[0], y = s[1] * f.h[1], z = s[2] * f.h[2];
+        wp[0] = f.pos[0] + R[0] * x + R[1] * y + R[2] * z; wp[1] = f.pos[1] + R[3] * x + R[4] * y + R[5] * z; wp[2] = f.pos[2] + R[6] * x + R[7] * y + R[8] * z;
+        if (Math.abs(wp[0] - cx) > hx || Math.abs(wp[1] - cy) > hy || wp[2] > bd.z + 0.5 || wp[2] <= top) continue;
+        top = wp[2]; rr[0] = wp[0] - f.pos[0]; rr[1] = wp[1] - f.pos[1]; rr[2] = wp[2] - f.pos[2];
+      }
+      if (!(top > bd.z)) continue;
+      bd.z = top;
+      velAt(f, rr, vc); const vn = bd.v - vc[2];
+      if (vn >= 0) continue;
+      // resting on it (slower than eMin): it rides on the machine's point; a machine at rest holds it without being woken
+      if (-vn <= C.eMin) { bd.v = vc[2]; if (f.sleep) bd.v = 0; bd.resting = true; continue; }
+      bd.resting = false;
+      const j = (-(1 + C.e) * vn) / (1 / bd.mass + kOf(f, rr, ZUP));
+      bd.v += j / bd.mass; impulse(f, rr, ZUP, -j); f.sleep = false; f.still = 0;
+      if (!bd.onBody) { bd.onBody = true; say("landed", bd.id, tNow, 0, { on: vb.id, at: Math.round(-vn * 10) / 10 }); }
+    }
+  }
+  // (a diagnostic, opt.sumpJunction: the pressure under the cage taken at the intake's junction cell, not the shaft's bottom
+  // cell: the physical upper bound for its lift)
   // back down onto its keeps or rope: a bounce (restitution e), or, faster than keepsV, through them to the sump floor
   function land(bd) {
     if (bd.zMin > FS + 0.01 && bd.v < -C.keepsV) { bd.gone = true; bd.zMin = FS + 0.01; bd.vLand = -bd.v; say("shaft", bd.id, tNow, bd.peakKPa, { at: Math.round(-bd.v * 10) / 10 }); return; }
@@ -396,7 +446,11 @@ function makeWreck(L, P, opt) {
   }
   const tmp = { r: [0, 0, 0], q: [0, 0, 0] };
   const CORN = [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]];
-  const cts = []; for (let k = 0; k < 8; k++) cts.push({ r: [0, 0, 0], n: [0, 0, 0], d: 0, jn: 0 });
+  // a free machine is touched not only at its corners: points over its whole surface (every one of a 5 x 5 x 5 lattice that lies on
+  // a face, 98 of them), so an edge it rides over, the lip of the shaft under its belly, holds it there and it pivots on it
+  const GRID = [];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (i % 4 === 0 || j % 4 === 0 || k % 4 === 0) GRID.push([i / 2 - 1, j / 2 - 1, k / 2 - 1]);
+  const cts = []; for (let k = 0; k < GRID.length; k++) cts.push({ r: [0, 0, 0], n: [0, 0, 0], d: 0, jn: 0 });
   function iwMul(f, v, out) { // out = R Ib R^T v
     const R = f.R, a = R[0] * v[0] + R[3] * v[1] + R[6] * v[2], b = R[1] * v[0] + R[4] * v[1] + R[7] * v[2], c = R[2] * v[0] + R[5] * v[1] + R[8] * v[2];
     const A2 = a * f.Ib[0], B2 = b * f.Ib[1], C2 = c * f.Ib[2];
@@ -428,8 +482,9 @@ function makeWreck(L, P, opt) {
     // the contacts: every corner against the solid mine (from the roadway box its centre is in, if any)
     const hr = f.pos[2] >= F && f.pos[2] <= TOP ? inRect(f.pos[0], f.pos[1]) : -1;
     let nc = 0, deep = 0, dn = null;
-    for (let k = 0; k < 8; k++) {
-      const s = CORN[k], hx = s[0] * f.h[0], hy = s[1] * f.h[1], hz = s[2] * f.h[2], R = f.R;
+    const PTS = f.grid ? GRID : CORN;
+    for (let k = 0; k < PTS.length; k++) {
+      const s = PTS[k], hx = s[0] * f.h[0], hy = s[1] * f.h[1], hz = s[2] * f.h[2], R = f.R;
       const r = cts[nc].r; r[0] = R[0] * hx + R[1] * hy + R[2] * hz; r[1] = R[3] * hx + R[4] * hy + R[5] * hz; r[2] = R[6] * hx + R[7] * hy + R[8] * hz;
       tmp.q[0] = f.pos[0] + r[0]; tmp.q[1] = f.pos[1] + r[1]; tmp.q[2] = f.pos[2] + r[2];
       const d = contact(tmp.q, f.pos, hr);
@@ -646,11 +701,11 @@ function makeWreck(L, P, opt) {
   function quiet(h) {
     tNow += h; charOn = false;
     for (const bd of vbod) if (bd.mode === "slide" && bd.v !== 0) { const fr = C.mu * g, v = bd.v - Math.sign(bd.v) * fr * h; bd.v = Math.sign(v) === Math.sign(bd.v) ? v : 0; bd.s += bd.v * h; track(bd); }
-    for (const bd of gbod) if (bd.z > bd.zMin || bd.v !== 0) { bd.v -= g * h; bd.z += bd.v * h; if (bd.z < bd.zMin) land(bd); track(bd); }
+    for (const bd of gbod) if (bd.z > bd.zMin || bd.v !== 0) { bd.v -= g * h; bd.z += bd.v * h; onBodies(bd); if (bd.z < bd.zMin) land(bd); track(bd); }
     for (const f of debris) if (!f.sleep) stepFree(f, h);
     for (const bd of vbod) if (bd.mode === "free" && !bd.free.sleep) { stepFree(bd.free, h); freeToItem(bd); }
   }
-  W.moving = () => debris.some((f) => !f.sleep) || vbod.some((b) => (b.mode === "free" && !b.free.sleep) || (b.mode === "slide" && b.v !== 0)) || gbod.some((b) => b.v !== 0 || b.z > b.zMin);
+  W.moving = () => debris.some((f) => !f.sleep) || vbod.some((b) => (b.mode === "free" && !b.free.sleep) || (b.mode === "slide" && b.v !== 0)) || gbod.some((b) => (b.v !== 0 || b.z > b.zMin) && !b.resting);
 
   // ---- what the drawing and the tests read ----
   // char of a part (an item id, a breakable id, a debris id, or a layout cell number): 0 clean, towards 1 charred
@@ -668,7 +723,7 @@ function makeWreck(L, P, opt) {
   W.coke = (cell) => (I.coke && map ? Math.min(1, I.coke[map[cell]] / C.cokeMec) : 0);
   // a free body's 3x4 transform (as the engine takes it)
   W.matrix = (f) => { const R = f.R; return [R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], f.pos[0], f.pos[1], f.pos[2]]; };
-  W.fate = (bd) => (bd.mode === "free" ? (bd.free.pos[2] < F - 0.5 ? "shaft" : inDisc(bd.free.pos[0], bd.free.pos[1]) >= 0 ? "jammed in the shaft mouth" : "at the lip") : bd.mode === "guide" ? (bd.gone ? "shaft" : bd.disp > 0.1 ? "lifted " + bd.disp.toFixed(1) + " m" : "still") : bd.disp >= 20 ? "thrown" : bd.disp >= 1 ? "moved" : bd.disp >= 0.1 ? "shunted" : "still");
+  W.fate = (bd) => (bd.mode === "free" ? (bd.free.pos[2] < F - 0.5 ? "shaft" : inDisc(bd.free.pos[0], bd.free.pos[1]) >= 0 ? "jammed in the shaft mouth" : "at the lip") : bd.mode === "guide" ? (bd.gone ? "shaft" : bd.onBody && bd.z > bd.zMin + 0.05 ? "on a machine" : bd.disp > 0.1 ? "lifted " + bd.disp.toFixed(1) + " m" : "still") : bd.disp >= 20 ? "thrown" : bd.disp >= 1 ? "moved" : bd.disp >= 0.1 ? "shunted" : "still");
   // back to before the blast: everything where it was when the blast came, nothing broken, nothing burnt
   W.reset = function () {
     for (const b of brks) if (b.broken) { b.broken = false; delete b.tBreak; delete b.kPaBreak; W.brokeChunks.add(b.chunk); if (b.blockA && !b.cells.length) { b.cellKey = ""; b.lastP = null; P.place(b, b.m); } } // (one still held in the table stays as it is)
@@ -676,7 +731,7 @@ function makeWreck(L, P, opt) {
       const it = bd.item, w = bd.was; P.unblock(it);
       if (w && w.lastP) { const mm = bd.m0.slice(); mm[9] = w.lastP[0]; mm[10] = w.lastP[1]; mm[11] = w.lastP[2]; P.place(it, mm); it.m = bd.m0.slice(); it.cell = w.cell; }
       else P.place(it, bd.m0.slice());
-      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey });
+      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey, onBody: false, resting: false });
       if (bd.mode === "guide") { bd.z = bd.z0; bd.zMin = bd.z0; bd.gone = false; bd.vLand = 0; }
     }
     holding.length = 0; KEEP.length = 0;
