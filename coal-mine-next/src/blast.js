@@ -103,7 +103,8 @@ const BLAST = {
   nz: 2,             // the detonation's reaction zone is about this many cells thick (ours: numerical, the real one is millimetres)
   kRoad: 0.012, kShaft: 0.025, // Atkinson friction factors, kg/m3, as in the ventilation (VENT): wall shear = k u|u|
   portStag: 0.2,     // a cut-through's port sees the junction's pressure raised this share of the way to the main flow's stagnation pressure (ours, tested)
-  Cd: 1.0,           // drag coefficient of the blocked area (a bluff body, ours)
+  Cd: 1.0,           // drag coefficient of an obstacle's frontal area (a bluff body, ours); each body's drag counts once, spread
+                     // along it (the layout's drag table, Ruling 25), not once per cell it spans
   Kh: 0.1,           // convective heat loss as a multiple of Reynolds' analogy, h = Kh k cp |u| (ours; tuned, README)
   eps: 0.1,          // wall radiation: emissivity of the hot gas and soot against the rock (ours)
   doorsKPa: 5,       // the upcast collar's explosion doors lift at this overpressure, kPa (ours)
@@ -165,7 +166,7 @@ function makeBlast(L, opt) {
   const N = bSeg.length;
   for (let b = 0; b < N; b++) { const n = members[b].length; bX[b] /= n; bY[b] /= n; bZ[b] /= n; }
   const dh = Float64Array.from(bA0.map((a, b) => (4 * a) / bPer[b])); // hydraulic diameters
-  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), BR = new Float64Array(N), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
+  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), CdA = new Float64Array(N), BR = new Float64Array(N), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
   // in-segment neighbours for the slopes
   const prevS = new Int32Array(N).fill(-1), nextS = new Int32Array(N).fill(-1);
   for (let b = 0; b < N; b++) { if (bK[b] > 0) prevS[b] = b - 1; if (bK[b] < segNb[bSeg[b]] - 1) nextS[b] = b + 1; }
@@ -259,6 +260,9 @@ function makeBlast(L, opt) {
     for (let b = 0; b < N; b++) {
       let blk = 0; for (const i of members[b]) blk += L.blockage(i);
       blk /= members[b].length; BR[b] = blk; A[b] = bA0[b] * (1 - blk); Ablk[b] = bA0[b] * blk;
+      // the obstacles' drag area: from the layout's drag table where it has one (each body's frontal area once, spread along
+      // it, Ruling 25); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
+      if (L.dragArea) { let d = 0; for (const i of members[b]) d += L.dragArea(i); CdA[b] = d; } else CdA[b] = Ablk[b];
     }
     for (let f = 0; f < NF; f++) fA[f] = ft[f] === SIDE ? Math.min(A[fc1[f]], A[fc2[f]]) : fc2[f] >= 0 ? Math.min(A[fc1[f]], A[fc2[f]]) : A[fc1[f]];
   }
@@ -745,7 +749,7 @@ function makeBlast(L, opt) {
   function drag(dt) {
     for (let b = 0; b < N; b++) {
       const m = U0[b], uu = U1[b] / m; if (uu === 0) continue;
-      const rho = m / A[b], K = kf[b] * per[b] + (0.5 * rho * C.Cd * Ablk[b]) / dxc[b];
+      const rho = m / A[b], K = kf[b] * per[b] + (0.5 * rho * C.Cd * CdA[b]) / dxc[b];
       const un = uu / (1 + (dt * K * Math.abs(uu)) / m);
       B.bal.imp += (un - uu) * m * dxc[b]; U1[b] = m * un;
     }
@@ -862,10 +866,12 @@ function makeBlast(L, opt) {
   // the blockage changed (a machine thrown, a stopping gone): new flow areas, the gas's state kept. With keep, the cells keep
   // their mass, momentum and energy instead (conservative: where a blockage is only taken away, the gas expands into the
   // volume it freed, as a free expansion: the same temperature, a lower pressure)
+  // keep: true for every cell, or a list of layout cells (their blast cells keep their totals, the rest their state)
   B.refreshArea = function (keep) {
     const old = Float64Array.from(A); areas();
-    if (keep) return;
-    for (let b = 0; b < N; b++) { const k = A[b] / old[b]; if (k === 1) continue; U0[b] *= k; U1[b] *= k; U2[b] *= k; for (let j = 0; j < NS; j++) Us[j][b] *= k; }
+    if (keep === true) return;
+    const kept = keep && keep.length ? new Set(keep.map((i) => map[i])) : null;
+    for (let b = 0; b < N; b++) { const k = A[b] / old[b]; if (k === 1 || (kept && kept.has(b))) continue; U0[b] *= k; U1[b] *= k; U2[b] *= k; for (let j = 0; j < NS; j++) Us[j][b] *= k; }
   };
   // what is in the mine, for the balances: mass, momentum (along each segment), energy and the fuel's heat
   B.totals = function () {
@@ -894,7 +900,7 @@ function makeBlast(L, opt) {
   // debug: the blast cells' own arrays
   B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB,
     // (read only, for the destruction stage between substeps: the conserved state, the peak dynamic pressure, burning now)
-    U1, U2, bqMax, burnNow, detNow, seg: Int32Array.from(bSeg) };
+    U1, U2, bqMax, burnNow, detNow, CdA, seg: Int32Array.from(bSeg) };
   ambient(); clearRecords(); sync();
   return B;
 }

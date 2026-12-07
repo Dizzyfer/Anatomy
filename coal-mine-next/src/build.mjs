@@ -220,7 +220,8 @@ const B = makeBlast(L), BLAST_MS = 8;
 // the destruction (wreck.js): chained into the blast's per-substep hook, so it sees every substep; it breaks the stoppings, the
 // seal and everything else at their thresholds, moves the machines and the conveyances by their loads, throws the debris and
 // chars what the hot gas reaches. The page only draws from its state.
-const WK = makeWreck(L, P, { sealKPa: () => sealKPa() });
+// (at most 900 pieces; 450 on a phone-width stage, for its frame budget)
+const WK = makeWreck(L, P, { sealKPa: () => sealKPa(), maxDebris: (stage.clientWidth || D.W) < 560 ? 450 : 900 });
 P.damage = WK.surf;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought
@@ -320,6 +321,8 @@ function live(objs) {
   add("m-fdrum", xMul(Mf, xMul(xT(-0.7, 0, 1.05), xRy(st.feeder.drum))), MDL.feederDrum, [Mf[9], Mf[10], Mf[11]], 7);
   const Ms = P.byId.supply.m, bOn = Math.sin(st.beacon) > 0.2;
   addC("m-supply", Ms, MDL.supply, lvOf("supply"), [Ms[9], Ms[10], Ms[11]], 5);
+  const Mp = P.byId.carrier.m;
+  addC("m-carrier", Mp, MDL.carrier, lvOf("carrier"), [Mp[9], Mp[10], Mp[11]], 5);
   add(bOn ? "m-beacon1" : "m-beacon0", xMul(Ms, xT(MINE_SPEC.supply.L / 2 - 0.9, 0, 1.83)), () => MDL.beacon(bOn), [Ms[9], Ms[10], Ms[11]], 5);
   // coal on the belt: lumps on the slots that carry any, and the splice marks every 12 m, all moving with the belt
   const off = E.view.off || E.goal.off, span = (D.REF / E.view.zoom) * 0.8, B = st.belt, X1 = P.beltX[1], NS = B.load.length, RL = NS * B.du;
@@ -358,8 +361,9 @@ function live(objs) {
   add("gertie", Gm, () => KIT.parts(null, 0).concat(gertieTail(gertieTailRest(KIT), 1)), [Gm[9], Gm[10], Gm[11] + 1], 3);
   add("g-hat", xMul(Gm, gertieHatM(KIT)), () => gertieHat(1), [Gm[9], Gm[10], Gm[11] + 1], 3);
   // the wreck: the debris (each piece a box, by what it came from), the explosion doors' leaves on their hinges
+  for (const c of BAKE.values()) if (c.parts.length && onScreen(c.bb)) objs.push({ cache: c.key, rev: (lightTheme ? "l" : "d") + c.rev, parts: c.parts });
   for (const f of WK.debris) {
-    if (!inView(f.pos, f.h[0] + f.h[1] + f.h[2])) continue;
+    if (f.baked || !inView(f.pos, f.h[0] + f.h[1] + f.h[2])) continue;
     if (!f.key) f.key = "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(",");
     const lv = Math.min(4, Math.round((1 - Math.exp(-f.I / WK.consts.charI0)) * 4)), col = DEB_COL[f.kind] || "#6d6a64";
     objs.push({ cache: f.key + ":c" + lv, rev: 0, m: WK.matrix(f), parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
@@ -383,6 +387,8 @@ function sprites() {
   if (window.__mk2skip) return;
   const glow = lightTheme ? 0.35 : 0.55;
   for (const b of LIGHTS) if (!b.broken && inView(b.pos, 1)) E.sprite([b.pos[0], b.pos[1] + 0.25, b.pos[2]], 0.9, "#ffe6bf", glow, true, 1);
+  // the carrier's headlights, parked with them on (out once it has been through the flame or gone over the lip)
+  { const Mp = P.byId.carrier.m, wc = WK.byId.carrier; if (!(wc && (wc.mode === "free" || WK.char("carrier") > 0.3)) && inView([Mp[9], Mp[10], Mp[11]], 4)) for (const y of [0.55, -0.55]) E.sprite(xApply(Mp, [MINE_SPEC.carrier.L / 2 + 0.25, y, 0.8]), 1.0, "#ffe9c4", lightTheme ? 0.35 : 0.6, true, 1); }
   const Ms = P.byId.supply.m;
   if (Math.sin(ST0.beacon) > 0.2 && inView([Ms[9], Ms[10], Ms[11]], 4)) E.sprite(xApply(Ms, [MINE_SPEC.supply.L / 2 - 0.9, 0, 1.95]), 1.2, "#ffa21a", 0.7, true, 1);
   // the methane monitor's lamps (on the rib by the face and on the miner's head): green blinking when all is well, red
@@ -668,7 +674,7 @@ function startBlast(cell) {
 }
 // the seal goes the moment the pressure across it reaches its rating (120 psi, or 50 psi with the switch): the wreck checks
 // it after every substep, with the stoppings and everything else
-B.onSub = (b, h) => WK.onSub(b, h);
+B.onSub = (b, h) => { const t0 = performance.now(); WK.onSub(b, h); S.wreckAcc += performance.now() - t0; };
 // what the wreck reports: a stopping down (the ventilation is told), the seal's failure, the plant damaged; the dressing rebuilt
 // round what has broken, at most every 0.15 s (each rebuild costs a frame tens of milliseconds)
 let lastRebuild = -1;
@@ -679,7 +685,51 @@ function wreckEvents(evs, force) {
     else if (e.kind === "fan" || e.kind === "headframe") rebuildSurface();
   }
   if (WK.seal.kPa * 1000 > sealPeak) sealPeak = WK.seal.kPa * 1000;
-  if (WK.brokeChunks.size && (force || realT - lastRebuild > 0.15)) { rebuildDressing(WK.brokeChunks); WK.brokeChunks.clear(); lastRebuild = realT; }
+  // the chunks round what broke wait in a queue; each frame rebuilds at most two of them (all of them when forced: the blast's
+  // end, Reset), so no frame meshes many at once
+  for (const c of WK.brokeChunks) dressQ.add(c);
+  WK.brokeChunks.clear();
+  if (dressQ.size && (force || realT - lastRebuild > 0.05)) {
+    const now = new Set(); for (const c of dressQ) { now.add(c); if (!force && now.size >= 2) break; }
+    for (const c of now) dressQ.delete(c);
+    rebuildDressing(now); lastRebuild = realT;
+  }
+}
+const dressQ = new Set();
+// the debris that has come to rest is baked into one mesh per 24 m of mine (by place, as the dressing is), so a heap of a few
+// hundred pieces draws as a handful of objects; at most one such chunk is rebuilt a frame, and a piece that wakes again is
+// taken out of its chunk and drawn on its own
+const BAKE = new Map(); let bakeTurn = 0;
+function bakeKey(f) { return "bk:" + Math.floor(f.pos[0] / 24) + ":" + Math.floor(f.pos[1] / 24) + ":" + Math.floor(f.pos[2] / 40); }
+function debLv(f) { return Math.min(4, Math.round((1 - Math.exp(-f.I / WK.consts.charI0)) * 4)); }
+function bakeStep() {
+  for (const f of WK.debris) {
+    if (f.baked && (!f.sleep || debLv(f) !== f.bakedLv)) { const c = BAKE.get(f.baked); if (c) { c.set.delete(f); c.dirty = true; c.lastAdd = -1; } f.baked = null; }
+    if (!f.baked && f.sleep && !f.pending) { const k = bakeKey(f); let c = BAKE.get(k); if (!c) { c = { key: k, set: new Set(), rev: 0, parts: [], bb: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], dirty: false, n: BAKE.size }; BAKE.set(k, c); } c.set.add(f); f.pending = k; c.dirty = true; c.lastAdd = realT; c.waiting = (c.waiting || 0) + 1; }
+  }
+  // (batched: a chunk is re-meshed once no piece has joined it for 0.4 s, or once 20 are waiting)
+  const list = [...BAKE.values()].filter((c) => c.dirty && (realT - c.lastAdd > 0.4 || c.waiting >= 20 || !c.waiting));
+  if (!list.length) return;
+  const c = list[bakeTurn++ % list.length];
+  c.dirty = false; c.waiting = 0; c.parts = []; c.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (const f of c.set) {
+    const lv = debLv(f), col0 = DEB_COL[f.kind] || "#6d6a64"; f.baked = c.key; f.bakedLv = lv; f.pending = null;
+    c.parts.push(boxMesh(f, lv ? mixHex(col0, SOOT, (lv / 4) * 0.85) : col0, DEB_MAT[f.kind] || "matte"));
+    const r = f.h[0] + f.h[1] + f.h[2]; for (let i = 0; i < 3; i++) { c.bb[i] = Math.min(c.bb[i], f.pos[i] - r); c.bb[i + 3] = Math.max(c.bb[i + 3], f.pos[i] + r); }
+  }
+  c.rev++;
+}
+// a debris piece as a mesh in world space: its eight corners turned and placed, six flat faces
+function boxMesh(f, col, mat) {
+  const R = f.R, h = f.h, p = f.pos, pts = [], idx = [], N = [];
+  const C = (sx, sy, sz) => { const x = sx * h[0], y = sy * h[1], z = sz * h[2]; return [p[0] + R[0] * x + R[1] * y + R[2] * z, p[1] + R[3] * x + R[4] * y + R[5] * z, p[2] + R[6] * x + R[7] * y + R[8] * z]; };
+  const FACES = [[0, 1, [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]]], [0, -1, [[-1, 1, -1], [-1, -1, -1], [-1, -1, 1], [-1, 1, 1]]], [1, 1, [[1, 1, -1], [-1, 1, -1], [-1, 1, 1], [1, 1, 1]]], [1, -1, [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]]], [2, 1, [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]], [2, -1, [[-1, 1, -1], [1, 1, -1], [1, -1, -1], [-1, -1, -1]]]];
+  for (const [ax, sg, cs] of FACES) {
+    const n = [R[ax] * sg, R[3 + ax] * sg, R[6 + ax] * sg], k = pts.length;
+    for (const q of cs) { pts.push(C(q[0], q[1], q[2])); N.push(n); }
+    idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  return K.mesh(pts, idx, col, { norm: N, mat });
 }
 const inOld = (cell) => cell >= 0 && L.cells[cell].area === "sealed";
 function stepBlast(dt, work, ms) {
@@ -751,12 +801,15 @@ function tick(t) {
   S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
-  if (B.active) { const b0 = performance.now(); stepBlast(sdt, Infinity, BLAST_MS); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
+  S.wreckAcc = 0;
+  if (B.active) { const b0 = performance.now(); stepBlast(sdt, Infinity, BLAST_MS); const bm = performance.now() - b0; S.wreckMs = S.wreckAcc; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
   else { onEvents(SH.step(sdt * S.speed, SW, V)); if (WK.moving()) wreckEvents(WK.update(B, sdt)); else if (WK.brokeChunks.size) wreckEvents([], true); }
   stepMotes(sdt);
   if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(areaSay(S.area)); }
   readouts();
-  S.dirty = false; draw();
+  if (WK.debris.length && !window.__noBake) bakeStep(); else if (BAKE.size) BAKE.clear();
+  if (dressQ.size) wreckEvents([]);
+  S.dirty = false; const d0 = performance.now(); draw(); S.drawMs = performance.now() - d0;
   const ms = performance.now() - t0; S.ms = S.ms ? S.ms * 0.9 + ms * 0.1 : ms; S.msMax = Math.max(S.msMax || 0, ms);
   frame = visible ? requestAnimationFrame(tick) : 0;
 }
@@ -850,8 +903,8 @@ const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{di
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible. The explosion is solved as gas dynamics along the roadways and shafts, with methane's heat and burning velocity, coal dust's lean limit and heat, and checked against full-scale tests: a methane ignition at a face (about 65 m of flame, about 100 kPa), coal dust explosions in a test mine (about 170 to 600 kPa as the coal goes from none to 200 g/m³, about 100 kPa with two thirds stone dust), detonations in a 73 m tube (1,512 to 1,863 m/s, 1.2 to 1.7 MPa), the run-up a flame needs before it can detonate, and the stone dust that stops a dust flame. The seal on the old workings is rated as the rule asks: 120 psi (827 kPa) where the sealed area is not kept inert, 50 psi (345 kPa) only where it is monitored and kept inert; sealed areas pass through methane's explosive range as they fill. What breaks follows the explosion: a dry-stacked block stopping goes at about 52 kPa across it; the machines and the cage are moved by the pressure across them and the drag of the gas, against their friction, and fall where they go over an edge; the pieces of what breaks are carried by the gas; surfaces char by how long the hot gas round them stayed over 600 K.",
-  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³. The old workings: their size, their roof falls (rubble taking 30 % and 60 % of the section, every 12 m), no stone dust in them, and the 9.5 % methane behind the seal. In the explosion, tuned to those tests (README): how fast the flame's turbulence grows, the heat lost to the walls, how the dust lifts and how much the stone dust soaks up, and when a fast flame turns into a detonation. In the wreck: which general blast damage figures go with the lights, tubing, cables, mesh, belt and steel sets, the fan and the headframe; the pieces' sizes and masses; the cage's keeps and the skips' ropes giving way at 5 m/s; and how much heat chars a surface.",
+  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible. The explosion is solved as gas dynamics along the roadways and shafts, with methane's heat and burning velocity, coal dust's lean limit and heat, and checked against full-scale tests: a methane ignition at a face (about 65 m of flame, about 100 kPa), coal dust explosions in a test mine (about 170 to 600 kPa as the coal goes from none to 200 g/m³, about 100 kPa with two thirds stone dust), detonations in a 73 m tube (1,512 to 1,863 m/s, 1.2 to 1.7 MPa), the run-up a flame needs before it can detonate, and the stone dust that stops a dust flame. The seal on the old workings is rated as the rule asks: 120 psi (827 kPa) where the sealed area is not kept inert, 50 psi (345 kPa) only where it is monitored and kept inert; sealed areas pass through methane's explosive range as they fill. What breaks follows the explosion: a dry-stacked block stopping goes at about 52 kPa across it; the machines and the conveyances are moved by the pressure on their ends and the drag of the gas, against their friction, and fall where they go over an edge; the pieces of what breaks are carried by the gas; surfaces char by how long the hot gas round them stayed over 600 K.",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³. The old workings: their size, their roof falls (rubble taking 30 % and 60 % of the section, every 12 m), no stone dust in them, and the 9.5 % methane behind the seal. In the explosion, tuned to those tests (README): how fast the flame's turbulence grows, the heat lost to the walls, how the dust lifts and how much the stone dust soaks up, and when a fast flame turns into a detonation. In the wreck: the drag that tears the lights, tubing, cables, mesh, belt and steel sets off their fixings, and the pressures that damage the fan and the headframe; the personnel carrier at pit bottom; the pieces' sizes and masses; the speed at which the cage's keeps and the skips' ropes give way; and how much heat chars a surface.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

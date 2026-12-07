@@ -46,34 +46,39 @@ const WRECK = {
   hD: 0.008,        // s: debris and free bodies take steps of this much blast time (ours; walls are half-spaces: only a piece faster
                     // than 56 m/s could pass through a standing stopping, 0.45 m thick, in one step)
   maxDebris: 900,   // the most debris pieces at once (ours: the phone's budget; README)
-  // the breakables: static overpressure p or dynamic pressure q (Pa) in the item's cell that breaks it, and the source.
-  // Lees 1980 (Loss Prevention in the Process Industries, via NOAA's ALOHA notes): glass fails at 1 kPa, windows shatter
-  // 3.4-6.9, corrugated metal panels fail and buckle 6.9-13.8, steel-frame buildings distorted and pulled off their
-  // foundations 20.7, loaded rail wagons overturned 48. Which figure goes with which mine item is ours (labelled).
-  // Every static figure is under 0.3 MPa and every dynamic one under 0.05 MPa: the bands that hold on both grids (Ruling 20).
+  // the breakables, and what breaks them. Things that separate two volumes or close one off (stoppings, the seal, the explosion
+  // doors, the fan's casing) fail by the static pressure across them. Everything else hangs or stands in the roadway with the
+  // gas all round it, so the static overpressure nets to almost nothing on it: it fails by drag, keyed on the peak dynamic
+  // pressure 0.5 rho u^2 in its cell (q, Pa), counted only once the blast's pressure or flame has got there. The fittings are
+  // made for a coal mine (the lights are flameproof fittings with thick glass, type-tested far beyond these pressures; they are
+  // torn off their brackets, not shattered). Every figure is ours, an estimate of the drag that pulls the thing off its
+  // fixings; every one is under 0.05 MPa dynamic, the band that holds on both grids (Ruling 20).
   brk: {
     stopping: { kPa: 52, src: "NIOSH RI 9676 (Weiss et al. 2008): dry-stacked solid block, across it (B.stopDp)" },
-    seal: { src: "its rating across it (B.sealDp): 827 kPa (120 psi) or 345 kPa (50 psi), 30 CFR 75.335; canonical-only above 0.3 MPa" },
-    ventTube: { p: 6900, src: "ours: flexible tubing as Lees' metal panels failing (6.9-13.8 kPa), the low end" },
-    light: { p: 6900, src: "ours: the lens and fitting as Lees' windows shattered (3.4-6.9 kPa), the high end" },
-    cable: { q: 5000, src: "ours: lifted off its hooks by the drag of the flow, 5 kPa dynamic (about 90 m/s in air)" },
-    mesh: { p: 20700, src: "ours: rib mesh torn off its bolts as Lees' steel frames pulled off their foundations (20.7 kPa)" },
-    beltBay: { p: 20700, src: "ours: belt structure as Lees' steel frames distorted and pulled off their foundations (20.7 kPa)" },
-    rollers: { p: 20700, src: "ours: the idler sets go with the belt structure they sit on (20.7 kPa)" },
-    support: { p: 48000, src: "ours: steel sets as Lees' loaded rail wagons overturned (48 kPa)" },
+    seal: { src: "its rating across it (B.sealDp): 827 kPa (120 psi) or 345 kPa (50 psi), 30 CFR 75.335; above the 0.3 MPa band" },
+    ventTube: { q: 2000, src: "ours: flexible tubing on wire clips, a few kPa of drag" },
+    cable: { q: 5000, src: "ours: lifted off its hooks" },
+    light: { q: 10000, src: "ours: a flameproof fitting torn off its rib brackets (not shattered)" },
+    beltBay: { q: 15000, src: "ours: belt stands and stringers pulled apart and off the floor" },
+    rollers: { q: 15000, src: "ours: the idler sets go with the structure they sit in" },
+    mesh: { q: 20000, src: "ours: rib mesh torn off its bolts" },
+    support: { q: 40000, src: "ours: steel sets knocked out from their blocking" },
   },
   fanKPa: 13.8,     // the fan casing is damaged over this at the upcast collar (ours: sheet steel as Lees' metal panels, 6.9-13.8 kPa, the high end)
   headQ: 20700,     // Pa dynamic at the sheave deck: the headframe's bin and deck plating are torn off (ours: Lees' steel frames, 20.7 kPa, taken as the jet's dynamic pressure)
   doors: { mass: 1500, w: 3.6, len: 7.2 }, // the upcast's explosion doors: two leaves 7.2 x 3.6 m hinged on the collar's sides, 1.5 t each (ours)
-  keepsV: 5,        // m/s: a conveyance coming back down onto its keeps (the cage) or its rope (a skip) faster than this goes through
-                    // them and falls on down the shaft to the sump (ours: about five times a normal landing; neither the keeps nor the
-                    // ropes are modelled, so this one figure stands for both)
+  keepsV: 12,       // m/s: a conveyance coming back down onto its keeps (the cage) or its rope (a skip) faster than this goes through
+                    // them and on down the shaft to the sump. Ours, from a rope snatch: a slack winding rope arresting a falling
+                    // conveyance peaks at T = m g + v sqrt(k m), k = E A / L (steel wire rope E about 100 GPa, a 38 mm rope about
+                    // 6.8 cm2 of steel, about 250 m of it): with a breaking load about 7 times the static (the factor of safety
+                    // winding rules ask for) a 9 t cage parts it at about 10 to 15 m/s; 12 m/s stands for that and for the keeps
   roll: 3,          // 1/s: a piece touching the floor or a wall loses its spin at this rate (rolling resistance, ours)
 };
 
 function makeWreck(L, P, opt) {
   opt = opt || {};
   const C = Object.assign({}, WRECK, opt.consts || {});
+  if (opt.maxDebris) C.maxDebris = opt.maxDebris; // (the page's lower cap on a phone)
   const D = L.dims, F = D.floor, TOP = F + D.roadH, HW = D.roadW / 2, SX = D.shaftX, SR = D.shaftR, FS = F - D.sump, ZC = D.zc, g = C.g;
   const NC = L.cells.length;
   // ---- the mine as solid geometry: roadways (boxes in plan between floor and roof), shaft columns, the ground ----
@@ -201,7 +206,7 @@ function makeWreck(L, P, opt) {
     const b = { id: it.id, kind: it.kind, item: it, mass: it.mass, blockA: it.blockA, dims: it.dims.slice(), m0: m.slice(), mode: guide ? "guide" : "rest", s: 0, v: 0, cell: -1,
       peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, lip: null };
     if (guide) { b.z0 = m[11]; b.z = m[11]; b.zMin = m[11]; b.zMax = 31 - it.dims[2]; } // 31 m: the crash beams under the sheave deck (surfacePlant H1)
-    else { b.ax = [m[0], m[3]]; const n = Math.hypot(b.ax[0], b.ax[1]); b.ax[0] /= n; b.ax[1] /= n; b.lo = it.hull ? it.hull[0] : -it.dims[0] / 2; b.hi = it.hull ? it.hull[1] : it.dims[0] / 2; b.c0 = [m[9], m[10]]; }
+    else { b.ax = [m[0], m[3]]; const n = Math.hypot(b.ax[0], b.ax[1]); b.ax[0] /= n; b.ax[1] /= n; b.ax3 = [b.ax[0], b.ax[1], 0]; b.lo = it.hull ? it.hull[0] : -it.dims[0] / 2; b.hi = it.hull ? it.hull[1] : it.dims[0] / 2; b.c0 = [m[9], m[10]]; }
     return b;
   }
   // how far a machine can go along its axis either way before its end meets a wall (a rib, the face) or the lip of a shaft:
@@ -269,31 +274,32 @@ function makeWreck(L, P, opt) {
 
   // ---- the machines along the floor ----
   const lastB = { lo: -1, hi: -1 };
-  // the blast cells just outside each end of a machine along its axis (the end's own cell if the next is beyond a wall)
-  function ends(bd, out) {
-    const x = bd.c0[0] + bd.ax[0] * bd.s, y = bd.c0[1] + bd.ax[1] * bd.s;
-    for (const k of [0, 1]) {
-      const e = k ? bd.hi : bd.lo, sg = k ? 1 : -1, xe = x + bd.ax[0] * e, ye = y + bd.ax[1] * e;
-      let c = L.cellAt(xe + bd.ax[0] * sg * 1.6, ye + bd.ax[1] * sg * 1.6, ZC);
-      if (c < 0 || inDisc(xe + bd.ax[0] * sg * 1.6, ye + bd.ax[1] * sg * 1.6) >= 0 && c >= 0 && L.segs[L.cells[c].seg].kind === "shaft") c = L.cellAt(xe - bd.ax[0] * sg * 0.3, ye - bd.ax[1] * sg * 0.3, ZC);
-      out[k] = c;
+  // the load along a body's axis as the solver exchanges it with the gas (Ruling 25): its share of the obstacle drag in each
+  // cell it stands in (its frontal area once, spread evenly over its cells, as the layout's drag table gives the solver; with
+  // the gas's speed there relative to the body's own: the solver's side holds the body still), plus the pressure on its two
+  // end faces (the blast cells at its two ends; none if it lies in one). No other drag. Null where it is in no cell (a skip
+  // in the sump or the loading pocket, a conveyance up in the headframe)
+  function loadAlong(bd, ax) {
+    const it = bd.item, cs = it.cells, n = cs.length;
+    if (!n) return null;
+    const sh = it.blockA / n, ox = it.m[9], oy = it.m[10], oz = it.m[11];
+    let D = 0, lo = Infinity, hi = -Infinity, bl = -1, bh = -1;
+    for (let k = 0; k < n; k++) {
+      const i = cs[k], b = map[i], d = segDir[L.cells[i].seg];
+      const ur = uOf(b) * (d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]) - bd.v;
+      D += 0.5 * rhoOf(b) * C.Cd * sh * ur * Math.abs(ur);
+      const sp = (B.bx[b] - ox) * ax[0] + (B.by[b] - oy) * ax[1] + (B.bz[b] - oz) * ax[2];
+      if (sp < lo) { lo = sp; bl = b; }
+      if (sp > hi) { hi = sp; bh = b; }
     }
-    return out;
+    const dp = bl !== bh ? pOf(bl) - pOf(bh) : 0;
+    bd.dp = dp; bd.q = D / it.blockA;
+    return dp * it.blockA + D;
   }
-  const endC = [-1, -1];
-  function loadOn(bd) {
-    if (!bd.endsAt || Math.abs(bd.s - bd.endsAt) > 0.25) { ends(bd, endC); bd.e0 = endC[0]; bd.e1 = endC[1]; bd.endsAt = bd.s; }
-    if (bd.e0 < 0 || bd.e1 < 0) return 0;
-    const b0 = map[bd.e0], b1 = map[bd.e1], d0 = segDir[L.cells[bd.e0].seg], d1 = segDir[L.cells[bd.e1].seg];
-    const u0 = uOf(b0) * (d0[0] * bd.ax[0] + d0[1] * bd.ax[1]), u1 = uOf(b1) * (d1[0] * bd.ax[0] + d1[1] * bd.ax[1]);
-    const rho = 0.5 * (rhoOf(b0) + rhoOf(b1)), ur = 0.5 * (u0 + u1) - bd.v;
-    const dp = pOf(b0) - pOf(b1), q = 0.5 * rho * ur * Math.abs(ur);
-    bd.dp = dp; bd.q = q;
-    return (dp + C.Cd * q) * bd.blockA;
-  }
+  const AXZ = [0, 0, 1];
   function slide(bd, h) {
     if (bd.mode === "free") return;
-    const F = loadOn(bd), fr = C.mu * bd.mass * g;
+    const F = loadAlong(bd, bd.ax3) || 0, fr = C.mu * bd.mass * g;
     if (Math.abs(F) > bd.peakF) { bd.peakF = Math.abs(F); bd.peakKPa = Math.abs(F) / bd.blockA / 1000; bd.peakG = Math.abs(F) / (bd.mass * g); }
     if (bd.v === 0 && Math.abs(F) <= fr) return;
     if (bd.mode === "rest") { bd.mode = "slide"; if (bd.tMove === Infinity) bd.tMove = tNow; }
@@ -348,22 +354,21 @@ function makeWreck(L, P, opt) {
     const it = bd.item, m = it.m, x = bd.c0[0] + bd.ax[0] * bd.s, y = bd.c0[1] + bd.ax[1] * bd.s;
     const hc = (bd.hi + bd.lo) / 2, cx = x + bd.ax[0] * hc, cy = y + bd.ax[1] * hc;
     const R = [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
-    bd.free = mkFree([cx, cy, F + bd.dims[2] / 2], [(bd.hi - bd.lo) / 2, bd.dims[1] / 2, bd.dims[2] / 2], bd.mass, R, [bd.ax[0] * bd.v, bd.ax[1] * bd.v, 0], { id: bd.id, kind: bd.kind, src: bd.id, I: it.cell >= 0 ? I.b[map[it.cell]] : 0 });
+    bd.free = mkFree([cx, cy, F + bd.dims[2] / 2], [(bd.hi - bd.lo) / 2, bd.dims[1] / 2, bd.dims[2] / 2], bd.mass, R, [bd.ax[0] * bd.v, bd.ax[1] * bd.v, 0], { id: bd.id, kind: bd.kind, src: bd.id, I: bd.I });
     bd.free.off = [-hc, 0, -bd.dims[2] / 2]; bd.free.cell = -1;
-    bd.mode = "free"; P.unblock(it); areaDirty |= 1;
+    bd.mode = "free"; for (const c of it.cells) KEEP.push(c); P.unblock(it); areaDirty |= 1;
     say("shaft", bd.id, tNow, bd.peakKPa);
   }
   // a conveyance on its guides: loaded along the shaft from the cells below and above it
   function guide(bd, h) {
-    const it = bd.item, x = it.m[9], y = it.m[10], z0 = bd.z, z1 = bd.z + bd.dims[2];
-    let Fz = 0;
-    if (z1 > F_SUMPTOP) {
-      let pb, pa, ub, ua, rb, ra;
-      const below = Math.max(z0 - 1.5, F + 0.5), above = z1 + 1.5;
-      if (above > 0) { jet(x, y, above, G); pa = 101325; ua = G.u[2]; ra = G.rho; } else { const c = L.cellAt(x, y, above); if (c < 0) return; const b = map[c]; pa = pOf(b); ua = uOf(b); ra = rhoOf(b); }
-      if (below > 0) { jet(x, y, below, G); pb = 101325; ub = G.u[2]; rb = G.rho; } else { const c = L.cellAt(x, y, below); if (c < 0) { pb = pa; ub = 0; rb = ra; } else { const b = map[c]; pb = pOf(b); ub = uOf(b); rb = rhoOf(b); } }
-      const ur = 0.5 * (ua + ub) - bd.v, q = 0.5 * 0.5 * (ra + rb) * ur * Math.abs(ur);
-      Fz = (pb - pa + C.Cd * q) * bd.blockA; bd.dp = pb - pa; bd.q = q;
+    const it = bd.item, x = it.m[9], y = it.m[10], z0 = bd.z;
+    // in the shaft: from its cells, as a machine (the cage's lower end cell is the shaft's bottom cell, beside the junction with
+    // the intake); wholly above the collar, the collar jet's drag on its plan area; wholly below pit bottom (the sump, the
+    // loading pocket) there is no gas there to load it
+    let Fz = loadAlong(bd, AXZ);
+    if (Fz === null) {
+      Fz = 0;
+      if (z0 > 0) { jet(x, y, z0 + bd.dims[2] / 2, G); const ur = G.u[2] - bd.v, q = 0.5 * G.rho * ur * Math.abs(ur); Fz = C.Cd * q * bd.blockA; bd.dp = 0; bd.q = q; }
     }
     const net = Fz - bd.mass * g;
     if (Math.abs(Fz) > bd.peakF) { bd.peakF = Math.abs(Fz); bd.peakKPa = Math.abs(Fz) / bd.blockA / 1000; bd.peakG = Math.abs(Fz) / (bd.mass * g); }
@@ -374,7 +379,6 @@ function makeWreck(L, P, opt) {
     if (bd.z > bd.zMax) { bd.z = bd.zMax; bd.v = bd.v > C.eMin ? -C.e * bd.v : 0; }
     if (Math.abs(bd.v) > bd.vmax) bd.vmax = Math.abs(bd.v);
   }
-  const F_SUMPTOP = F - 0.01;
   // back down onto its keeps or rope: a bounce (restitution e), or, faster than keepsV, through them to the sump floor
   function land(bd) {
     if (bd.zMin > FS + 0.01 && bd.v < -C.keepsV) { bd.gone = true; bd.zMin = FS + 0.01; bd.vLand = -bd.v; say("shaft", bd.id, tNow, bd.peakKPa, { at: Math.round(-bd.v * 10) / 10 }); return; }
@@ -491,7 +495,7 @@ function makeWreck(L, P, opt) {
   }
   function breakIt(b, t, kPa, why) {
     b.broken = true; b.tBreak = t; b.kPaBreak = kPa;
-    if (b.blockA) { P.breakItem(b); areaDirty |= 1; }
+    let first = null;
     W.brokeChunks.add(b.chunk);
     const kind = b.kind === "stopping" ? "stopping" : b.kind === "seal" ? "seal" : "break";
     say(kind, b.id, t, kPa, { what: b.kind, why });
@@ -500,7 +504,19 @@ function makeWreck(L, P, opt) {
       if (debris.length >= C.maxDebris) { W.capped++; continue; }
       const s = seq++, f = mkFree(c, h, m, null, null, { id: "d" + s, kind: b.kind, src: b.id, I: I0, t0: t, n: 0, acc: (C.hD * (s % 8)) / 8 });
       f.w[0] = 2 * hsh(s, 1); f.w[1] = 2 * hsh(s, 2); f.w[2] = 2 * hsh(s, 3); // a slight spin as it comes away (ours)
-      debris.push(f);
+      debris.push(f); if (!first) first = f;
+    }
+    // what blocked the roadway (a belt bay) goes on blocking it, and dragging on the gas, while its pieces are still where it
+    // stood: it comes out of the blockage table when they have moved off (a piece's middle more than a metre past the bay's
+    // ends or off its line), at once only if it left no piece
+    if (b.blockA) { if (first) holding.push([b, first]); else unblockBroken(b); }
+  }
+  const holding = [], KEEP = [];
+  function unblockBroken(b) { for (const c of b.cells) KEEP.push(c); P.breakItem(b); areaDirty |= 1; }
+  function released() {
+    for (let k = holding.length - 1; k >= 0; k--) {
+      const [b, f] = holding[k], half = (b.x1 - b.x0) / 2 + 1;
+      if (Math.abs(f.pos[0] - b.pos[0]) > half || Math.abs(f.pos[1] - P.beltY) > 1.5 || f.pos[2] > F + 2.5 || f.pos[2] < F - 0.5) { holding.splice(k, 1); unblockBroken(b); }
     }
   }
   W.brokeChunks = new Set(); W.capped = 0;
@@ -538,6 +554,9 @@ function makeWreck(L, P, opt) {
       if (!e.list.length) { perCell.delete(bc); cellsP.splice(k, 1); }
       else { e.p = Infinity; e.q = Infinity; for (const b of e.list) { const th = C.brk[b.kind]; if (th.p) e.p = Math.min(e.p, th.p); if (th.q) e.q = Math.min(e.q, th.q); } }
     }
+    released();
+    // what the machines and conveyances themselves have been through (their char), where each one is
+    for (const bd of bodies) { if (bd.mode === "free") continue; const c = bd.item.cell; if (c >= 0) { const Tb = T[map[c]]; if (Tb > C.charT) bd.I += (Tb - C.charT) * h; } }
     // the machines and conveyances
     for (const bd of vbod) { if (bd.mode === "free") continue; slide(bd, h); if (bd.mode !== "rest") track(bd); }
     pairs();
@@ -576,9 +595,10 @@ function makeWreck(L, P, opt) {
   // a lip) frees its volume and the gas there expands into it keeping its mass and energy (B.refreshArea(true)); a machine
   // that moved takes volume ahead of it and frees it behind, so the gas keeps its state (B.refreshArea()), and what that adds
   // or takes away is booked in W.ledger
+  // (the cells a blockage was only taken from keep their totals; the rest, where a machine moved, keep their state)
   function refresh() {
     const a = B.totals();
-    B.refreshArea(areaDirty === 1);
+    B.refreshArea(KEEP.length ? KEEP : false); KEEP.length = 0;
     const b = B.totals(); ledger.dm += b.mass - a.mass; ledger.dE += b.en - a.en; ledger.n++;
     areaDirty = 0;
   }
@@ -638,7 +658,7 @@ function makeWreck(L, P, opt) {
   W.charI = function (id) {
     if (!I.b || !map) return 0;
     if (typeof id === "number") return I.b[map[id]] || 0;
-    const bd = byId[id]; if (bd) { if (bd.mode === "free") return bd.free.I; const c = bd.item.cell; return c >= 0 ? I.b[map[c]] : 0; }
+    const bd = byId[id]; if (bd) return bd.mode === "free" ? bd.free.I : bd.I;
     const f = debris.find((q) => q.id === id); if (f) return f.I;
     const b = brks.find((q) => q.id === id) || P.byId[id]; if (b && b.cell >= 0) return I.b[map[b.cell]] || 0;
     return 0;
@@ -648,17 +668,18 @@ function makeWreck(L, P, opt) {
   W.coke = (cell) => (I.coke && map ? Math.min(1, I.coke[map[cell]] / C.cokeMec) : 0);
   // a free body's 3x4 transform (as the engine takes it)
   W.matrix = (f) => { const R = f.R; return [R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], f.pos[0], f.pos[1], f.pos[2]]; };
-  W.fate = (bd) => (bd.mode === "free" ? (bd.free.pos[2] < F - 0.5 ? "shaft" : "wedged at the lip") : bd.mode === "guide" ? (bd.gone ? "shaft" : bd.disp > 0.1 ? "lifted " + bd.disp.toFixed(1) + " m" : "still") : bd.disp >= 20 ? "thrown" : bd.disp >= 1 ? "moved" : bd.disp >= 0.1 ? "shunted" : "still");
+  W.fate = (bd) => (bd.mode === "free" ? (bd.free.pos[2] < F - 0.5 ? "shaft" : inDisc(bd.free.pos[0], bd.free.pos[1]) >= 0 ? "jammed in the shaft mouth" : "at the lip") : bd.mode === "guide" ? (bd.gone ? "shaft" : bd.disp > 0.1 ? "lifted " + bd.disp.toFixed(1) + " m" : "still") : bd.disp >= 20 ? "thrown" : bd.disp >= 1 ? "moved" : bd.disp >= 0.1 ? "shunted" : "still");
   // back to before the blast: everything where it was when the blast came, nothing broken, nothing burnt
   W.reset = function () {
-    for (const b of brks) if (b.broken) { b.broken = false; delete b.tBreak; delete b.kPaBreak; W.brokeChunks.add(b.chunk); if (b.blockA) { b.cells = []; b.cellKey = ""; b.lastP = null; P.place(b, b.m); } }
+    for (const b of brks) if (b.broken) { b.broken = false; delete b.tBreak; delete b.kPaBreak; W.brokeChunks.add(b.chunk); if (b.blockA && !b.cells.length) { b.cellKey = ""; b.lastP = null; P.place(b, b.m); } } // (one still held in the table stays as it is)
     for (const bd of bodies) {
       const it = bd.item, w = bd.was; P.unblock(it);
       if (w && w.lastP) { const mm = bd.m0.slice(); mm[9] = w.lastP[0]; mm[10] = w.lastP[1]; mm[11] = w.lastP[2]; P.place(it, mm); it.m = bd.m0.slice(); it.cell = w.cell; }
       else P.place(it, bd.m0.slice());
-      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, endsAt: null, lastPlace: 0, key: it.cellKey });
+      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey });
       if (bd.mode === "guide") { bd.z = bd.z0; bd.zMin = bd.z0; bd.gone = false; bd.vLand = 0; }
     }
+    holding.length = 0; KEEP.length = 0;
     debris.length = 0; events.length = 0; queue = []; said.clear(); W.capped = 0; seq = 0;
     for (const k in gap0) delete gap0[k];
     if (I.b) { I.b.fill(0); I.coke.fill(0); }

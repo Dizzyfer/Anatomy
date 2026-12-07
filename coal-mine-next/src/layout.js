@@ -103,18 +103,24 @@ function makeLayout(o) {
   // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
   // The old workings' roof falls are the floor of it (base): clearBlock goes back to them, not to nought.
   const block = new Float64Array(cells.length), base = new Float64Array(cells.length);
+  // drag area: the frontal area (m2) of the obstacles a cell holds, as the gas's drag on them is to be counted (Ruling 25): a
+  // body's drag 0.5 rho Cd A u|u| once, spread over the cells along its length, whatever the grid. Kept beside the blockage
+  // (which sets the flow area). dragBase: the old workings' roof falls, each a 2 m body
+  const drag = new Float64Array(cells.length), dragBase = new Float64Array(cells.length);
   // roof falls in the old workings: rubble a blast cell (2 m) long every FALL.every metres, alternately taking FALL.br[0]
   // and FALL.br[1] of the section (ours: old workings are left unsupported and the roof comes in, in the 0.3 to 0.6 range
   // the brief gives; spacing and sizes are not from a survey)
   const FALL = { every: o.fallEvery || 12, br: o.fallBR || [0.3, 0.6] };
   for (const id of sealedSegs) {
     const s = segs[id]; let k = 0;
-    for (let x = FALL.every / 2; x + 2 <= s.len; x += FALL.every, k++) { const c0 = s.cell0 + Math.floor(x / s.dx); for (let j = 0; j < 2; j++) base[c0 + j] = FALL.br[k % FALL.br.length]; }
+    for (let x = FALL.every / 2; x + 2 <= s.len; x += FALL.every, k++) { const c0 = s.cell0 + Math.floor(x / s.dx); for (let j = 0; j < 2; j++) { base[c0 + j] = FALL.br[k % FALL.br.length]; dragBase[c0 + j] = (FALL.br[k % FALL.br.length] * cells[c0 + j].A0) / 2; } }
   }
-  block.set(base);
+  block.set(base); drag.set(dragBase);
   const blockage = (i) => block[i];
   const setBlock = (i, frac) => { block[i] = Number.isFinite(frac) ? Math.min(0.99, Math.max(0, frac)) : 0; };
-  const clearBlock = () => block.set(base);
+  const clearBlock = () => { block.set(base); drag.set(dragBase); };
+  const dragArea = (i) => drag[i];
+  const setDrag = (i, a) => { drag[i] = Number.isFinite(a) ? Math.max(0, a) : 0; };
 
   // the cell a world point is in, or -1 if it isn't inside a roadway or shaft (with half a metre to spare at the walls)
   function cellAt(x, y, z) {
@@ -138,5 +144,5 @@ function makeLayout(o) {
 
   const dims = { floor: F, roadH: RH, roadW: RW, zc: ZC, shaftD: SD, shaftR: SR, shaftX: SX, shaftDepth: -F, sump: SUMP, yIntake: YI, yReturn: YR, cuts: CT, faceX: FACE, pbEnd: PB, faceStart: FZ, A0road: A0R, A0shaft: A0S };
   if (seals.length) { points.seal = seals[0].pos; dims.old = { x0: OW.x0, x1: OW.x1, yA: YR, yB: OW.yB, len: OW.len, falls: FALL }; }
-  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, cellAt, seals, fallBase: base };
+  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, dragArea, setDrag, cellAt, seals, fallBase: base, dragBase };
 }

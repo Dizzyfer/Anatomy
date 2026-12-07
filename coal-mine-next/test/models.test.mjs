@@ -13,7 +13,7 @@ const expected = (L, P, i) => { let a = 0; for (const it of P.items.concat(P.bre
 test("every vehicle has a mass, a cell, a world transform and a frontal area under 0.8 A0", () => {
   const { L, P } = fresh();
   const kinds = P.vehicles.map((v) => v.kind).sort();
-  assert.deepEqual(kinds, ["bolter", "cage", "miner", "shuttle", "shuttle", "skip", "skip", "supply"]);
+  assert.deepEqual(kinds, ["bolter", "cage", "carrier", "miner", "shuttle", "shuttle", "skip", "skip", "supply"]);
   for (const v of P.vehicles) {
     assert.ok(v.mass > 0, v.id + " mass");
     assert.ok(v.cell >= 0, v.id + " cell " + v.cell);

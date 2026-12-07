@@ -18,6 +18,7 @@ const MINE_SPEC = {
   shuttle: { mass: 24900, L: 9.0, W: 3.43, H: 1.55, blockA: 4.9, payload: 13600 }, // typical shuttle car: 55,000 lb, 29 ft 6 in, 135 in, 15 short tons
   bolter: { mass: 27200, L: 7.6, W: 3.0, H: 1.9, blockA: 5.4 },   // typical dual-boom roof bolter: 60,000 lb, 7.5 to 8.2 m long, 2.6 to 3.35 m wide
   supply: { mass: 11000, L: 6.2, W: 2.2, H: 1.9, blockA: 3.8 },   // ours: a diesel supply vehicle
+  carrier: { mass: 9000, L: 6.5, W: 2.2, H: 2.05, blockA: 4.5 },  // ours: a diesel personnel carrier for about 12, of the size such machines come in (Ruling 26)
   feeder: { mass: 38000, L: 10.5, W: 3.3, H: 1.6, blockA: 4.6 },  // ours: a feeder-breaker
   skip: { mass: 12000, payload: 15000, L: 1.5, W: 1.7, H: 9.0, blockA: 2.6 }, // ours: a 15 t bottom-dump skip
   cage: { mass: 9000, L: 3.2, W: 1.8, H: 3.6, blockA: 5.8 },       // ours
@@ -63,10 +64,14 @@ const CAR_G = { load: [386.1, 0], feed: [369.6, 0], bay: [380, -10.5] };
 function makeParts(L) {
   const S = MINE_SPEC, D = L.dims, F = D.floor, ZC = D.zc, items = [], byId = {}, breakables = [];
   const cellUsers = new Map(); // cell -> the items standing in it
+  // a cell's blockage (its flow area) and its drag area (Ruling 25): a body's frontal area counts once for the drag, spread
+  // evenly over the cells along it; the belt structure is a lattice along the roadway, so its drag goes by the metre: one bay's
+  // frontal area per 2 m (DRAG_PER_M; fixed at what the canonical 2 m grid gave it before, so the canonical runs barely move)
   function refresh(i) {
-    const set = cellUsers.get(i); let a = 0;
-    if (set) for (const it of set) a += it.blockA;
+    const set = cellUsers.get(i); let a = 0, d = 0;
+    if (set) for (const it of set) { a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length); }
     L.setBlock(i, (L.fallBase ? L.fallBase[i] : 0) + a / L.cells[i].A0); // on top of the old workings' roof falls, if any
+    if (L.setDrag) L.setDrag(i, (L.dragBase ? L.dragBase[i] : 0) + d);
   }
   // the cells an item stands in: sample along its length (roadway items) or its height (shaft items)
   // (a cell counts when its centre lies within the item's hull along its length, from the back end up to but not including
@@ -126,6 +131,9 @@ function makeParts(L) {
   add({ id: "feeder", kind: "feeder", mass: S.feeder.mass, blockA: S.feeder.blockA, dims: [S.feeder.L, S.feeder.W, S.feeder.H], m: xPose(L.points.feeder[0] + 3.2, -0.6, F, 0), area: "face" });
   // the haulage: a supply vehicle parked in the travelling road beside the belt
   veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { moving: true, area: "haulage" });
+  // pit bottom: a personnel carrier parked in the bay on the intake's travelling side, nose to the shaft, its near end 5 m
+  // from the lip, waiting for the shift (Ruling 26); its lights on
+  veh("carrier", "carrier", S.carrier, xPose(5 + S.carrier.L / 2, 1.05, F, Math.PI), { area: "pitbottom" });
   // the winding shaft: two skips in balance, and the cage parked at pit bottom
   const SX = D.shaftX, skipX = [SX - 1.05, SX + 1.05], skipY = -1.45;
   const zLoad = F - 14.8, zDump = 17;
@@ -155,7 +163,7 @@ function makeParts(L) {
   // belt structure in 3 m bays, troughing sets every 1.5 m (the bays block the roadway; the rollers ride on them)
   for (let x = X0; x < X1 - 0.1; x += S.beltBay.len) {
     const b = brk("beltBay", [x + S.beltBay.len / 2, BY, F + 0.5], [S.beltBay.len, 1.6, 1.0], { x0: x, x1: Math.min(X1, x + S.beltBay.len) });
-    b.blockA = S.beltBay.blockA; b.mass = S.beltBay.mass; b.dims = [b.x1 - b.x0, 1.6, 1.0]; b.m = xT(b.pos[0], BY, F); b.axis = "x"; b.cells = []; b.cellKey = "";
+    b.blockA = S.beltBay.blockA; b.mass = S.beltBay.mass; b.perM = 1 / 2; /* (drag by the metre, above) */ b.dims = [b.x1 - b.x0, 1.6, 1.0]; b.m = xT(b.pos[0], BY, F); b.axis = "x"; b.cells = []; b.cellKey = "";
     place(b, b.m);
   }
   for (let x = X0 + 0.75; x < X1; x += 1.5) brk("rollers", [x, BY, F + 0.8], [0.3, 1.5, 0.9]);
@@ -393,7 +401,7 @@ const MC = {
   miner: "#d6a12a", minerDark: "#8c6a1e", steel: "#7d848b", dark: "#2c2d31", rubber: "#1b1c1f", picks: "#3a3b40", track: "#26272a",
   car: "#b9462b", carIn: "#3a3634", bolter: "#2f6aa8", mast: "#c3c6c9", canopy: "#e2b52a", supply: "#4f7a55", stripe: "#e06a1c",
   feeder: "#6b7178", guard: "#e0b329", galv: "#a4aaa9", belt: "#18181b", coal: "#202024", coalHi: "#34343a",
-  lamp: "#fff1d8", lampBody: "#3b3e42", cable: "#121214", cableHV: "#c8641e", vent: "#c49f2c", mesh: "#7f8689",
+  lamp: "#fff1d8", carrier: "#2d6f8f", lampBody: "#3b3e42", cable: "#121214", cableHV: "#c8641e", vent: "#c49f2c", mesh: "#7f8689",
   block: "#aaa497", door: "#4f5d68", refuge: "#2f7a4b", skip: "#d6cfb8", rope: "#33353a", cage: "#b9bec2", glass: "#8a7550",
 };
 const LIT = (k) => ({ mat: "plastic", bevel: 0, emit: ["#ffe2b0", k || 0.9] });
@@ -532,6 +540,21 @@ function mineModels(K) {
     o.push(box(hl - 0.02, hl + 0.02, 0.55, 0.85, 0.72, 0.84, "#d8d2c4", { mat: "plastic", bevel: 0 }), box(hl - 0.02, hl + 0.02, -0.85, -0.55, 0.72, 0.84, "#d8d2c4", { mat: "plastic", bevel: 0 }));
     return o;
   }
+  function carrier() { // a personnel carrier: a long low chassis, a crew cab with seats under a canopy, headlights at both ends
+    const o = [], S = MINE_SPEC.carrier, hl = S.L / 2, hw = S.W / 2;
+    for (const x of [-hl + 1.0, hl - 1.0]) for (const s of [-1, 1]) o.push(rollY(x, 0.48, 0.48, s * (hw - 0.25) - 0.19, s * (hw - 0.25) + 0.19, MC.rubber, 12, { mat: "rubber" }));
+    o.push(box(-hl, hl, -hw + 0.1, hw - 0.1, 0.42, 0.9, MC.carrier, P0));
+    o.push(box(-hl, hl, -hw + 0.1, hw - 0.1, 0.66, 0.74, MC.stripe, { mat: "paint", bevel: 0 }));
+    o.push(box(hl - 1.5, hl - 0.1, -hw + 0.15, hw - 0.15, 0.9, 1.9, MC.carrier, P0)); // driver's cab, at the front
+    o.push(box(hl - 0.12, hl - 0.08, -hw + 0.3, hw - 0.3, 1.25, 1.75, MC.glass, LIT(0.4)));
+    // the crew compartment: bench seats facing out, under a steel canopy on posts
+    for (const s of [-1, 1]) o.push(box(-hl + 0.4, hl - 1.8, s * 0.15 - 0.25, s * 0.15 + 0.25, 0.9, 1.35, "#3c4248", { mat: "matte", bevel: 0.03 }));
+    for (const x of [-hl + 0.3, 0, hl - 1.7]) for (const s of [-1, 1]) o.push(box(x - 0.05, x + 0.05, s * (hw - 0.2) - 0.05, s * (hw - 0.2) + 0.05, 0.9, 1.95, "#3f454b", ST));
+    o.push(box(-hl + 0.2, hl - 1.6, -hw + 0.1, hw - 0.1, 1.95, 2.05, MC.carrier, P0));
+    // headlights, lit (it is parked with them on), and tail lights
+    for (const y of [0.55, -0.55]) { o.push(box(hl - 0.02, hl + 0.03, y - 0.15, y + 0.15, 0.72, 0.86, "#fff3d6", LIT(1.4))); o.push(box(-hl - 0.03, -hl + 0.02, y - 0.12, y + 0.12, 0.72, 0.84, "#ff3b2a", { mat: "plastic", bevel: 0, emit: ["#ff2a1a", 1.0] })); }
+    return o;
+  }
   function beacon(on) { return [cyl(0, 0, 0.09, 0, 0.16, on ? "#ffb02a" : "#7a4a10", 10, on ? { mat: "plastic", bevel: 0, emit: ["#ffa21a", 1.4] } : { mat: "plastic", bevel: 0 })]; }
 
   // ---- feeder-breaker: a long steel hopper with a chain conveyor, the breaker drum across it, and a discharge boom ----
@@ -597,7 +620,7 @@ function mineModels(K) {
     o.push(rollY(0, 0, 0.3, -0.25, 0.25, MC.dark, 10));
     return o;
   }
-  return { miner, minerBoom, minerDrum, gatherArm, shuttle, carHub, CAR_WHEELS, carReel, heap, bolter, drillHead, drillSteel, supply, beacon, feeder, feederDrum, skip, cage, lump, beltMark, fanRotor, sheave };
+  return { miner, minerBoom, minerDrum, gatherArm, shuttle, carHub, CAR_WHEELS, carReel, heap, bolter, drillHead, drillSteel, supply, carrier, beacon, feeder, feederDrum, skip, cage, lump, beltMark, fanRotor, sheave };
 }
 
 // ---------------- the fixed dressing: the belt road, pit bottom, the face, the shaft furniture and the surface plant ----------------
