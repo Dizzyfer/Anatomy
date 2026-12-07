@@ -5995,7 +5995,8 @@ function replayShots() {
   // function of the time since her launch, so it plays past the end of the recording)
   const rg = REC.gertie;
   if (rg) {
-    const sc = GO.sched, gs = (t0, t1, rate, say, cam) => { if (t1 > t0) sh.push({ area: "surface", t0: Math.max(0, t0), t1, rate, say, cam }); };
+    // (only as far as she has got: a replay started mid-flight doesn't show what hasn't happened yet)
+    const sc = GO.sched, now = vt(), gs = (t0, t1, rate, say, cam) => { t1 = Math.min(t1, now); if (t1 - t0 > 0.05) sh.push({ area: "surface", t0: Math.max(0, t0), t1, rate, say, cam }); };
     gs(rg.t + sc.S2 + 1.5, rg.t + sc.S3b, 0.75, "Gertie round the planet and back into the air, glowing. Her arc is a real one; her speed is made up.", { gview: "space" });
     gs(rg.t + sc.S5 - 2.2, rg.t + sc.S5 + 1.4, 0.5, "And down beside the headframe, under a parachute far too small for a cow. Her hat didn't make it.", { gview: "landing" });
   }
@@ -6164,7 +6165,7 @@ function gFrame(v, st, cut) {
     // (on her all the way down; widening as she nears the ground, so the yard and the headframe come up into the picture)
     if (cut) { look("surface"); g.el = 15; }
     S.gview = "landing"; const p = gLandPos(st), span = 30 + Math.min(26, p[2] * 0.6);
-    g.zoom = (D.REF / span) * (phone() ? 1.2 : 1); g.off = [p[0], p[1], Math.max(2.5, p[2] * 0.55 + 1.5)];
+    g.zoom = (D.REF / span) * (phone() ? 1.2 : 1); g.off = [p[0], p[1], Math.max(2.5, p[2] - Math.min(Math.max(0, p[2] - 2.5), span * 0.3))];
     if (cut) snap(); else { const vw = E.view; vw.off = g.off.slice(); vw.zoom = g.zoom; } S.dirty = true;
   }
 }
@@ -6231,7 +6232,7 @@ function gertieFx() {
     E.line([G_SHAFT[0], G_SHAFT[1], 1], [G_SHAFT[0], G_SHAFT[1], top], 4, "#fff2d8", a, true, 1);
     E.line([G_SHAFT[0], G_SHAFT[1], 1], [G_SHAFT[0], G_SHAFT[1], top], 14, "#ffd9a0", a * 0.25, true, 0);
   }
-  if (st.phase === "chute" && st.alt > 4) { const p = gLandPos(st); for (let k = 0; k < 70; k++) { const z = 4 + k * 8.5; if (Math.abs(z - p[2]) > 24) continue; const q = gLandPos({ phase: "chute", alt: z }); E.sprite([q[0] + (hashN(k, 7) - 0.5) * 22, q[1] + (hashN(k, 8) - 0.5) * 22, z], 0.14, "#d8dde6", 0.55, false, 0); } }
+  if (st.phase === "chute" && st.alt > 4) { const p = gLandPos(st); for (let k = 0; k < 110; k++) { const z = 4 + k * 5.5; if (Math.abs(z - p[2]) > 40) continue; const q = gLandPos({ phase: "chute", alt: z }); E.sprite([q[0] + (hashN(k, 7) - 0.5) * 30, q[1] + (hashN(k, 8) - 0.5) * 30, z], 0.32, "#b9c3d3", 0.4, false, 0); } }
   const ln = (st.phase === "chute" || st.phase === "landed") && GS.lines;
   if (ln && ln.la > 0.02) { for (let l = 0; l < 12; l++) { const a = (l / 12) * Math.PI * 2, sk = xApply(ln.Mk, [ln.skirt * Math.cos(a), ln.skirt * Math.sin(a), 0]); E.line(sk, ln.conf, 1, "#c9c4b8", 0.75 * ln.la, false); } E.line(ln.conf, ln.ring, 2, "#1b1b1e", 0.95 * ln.la, false); }
 }
