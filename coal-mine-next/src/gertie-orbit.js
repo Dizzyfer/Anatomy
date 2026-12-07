@@ -15,7 +15,7 @@
 //   0 for the launch tube), step(dt) moves it on, at(t) sets it. state is sample(now - tLaunch), a pure function of the page
 //   seconds since the launch, so the live page, the replay and the tests all see the same flight.
 //   sample(s): her state s page seconds after the launch. The page plays her flight on a schedule of its own (GFLY.page):
-//   the shaft in 0.45 s, the climb in 1.5, the orbit in 6 (about 500 times real time: it is shown speeded up, and says
+//   the shaft in 0.85 s, the climb in 1.5, the orbit in 6 (about 500 times real time: it is shown speeded up, and says
 //   so), the re-entry in 3.5 and the parachute in 4. Her own clock (tau, real seconds of flight) runs under it.
 const GFLY = {
   launchQ: 20e3,    // Pa of wind (dynamic pressure) at her that launches her: ours, set between what the solver gives at her in
@@ -28,8 +28,9 @@ const GFLY = {
   rho0: 1.225, H: 8500, // the air on the way down: 1.225 kg/m3 at sea level, falling off over an 8.5 km scale height (ours)
   mass: 680, cda: 2.0,  // her mass (kg, a mature Holstein) and her own drag area (m2, as Fig 37 has it)
   chute: { D0: 2.4, CD: 0.8, h: 500, open: 0.6 }, // Fig 37's canopy: 2.4 m across, Cd 0.8, opened 500 m up over 0.6 s
-  page: { shaft: 0.45, up: 1.5, orbit: 6.0, hot: 2.0, fall: 1.5, chute: 4.0 }, // page seconds for each leg (ours)
+  page: { shaft: 0.85, up: 1.5, orbit: 6.0, hot: 2.0, fall: 1.5, chute: 4.0 }, // page seconds for each leg (ours)
   hatS: 0.7,        // page s her hat flies before it lands at pit bottom
+  slide: 0.6,       // the share of her way out of the mine spent thrown along the floor to the shaft (ours)
 };
 function makeOrbit(o) {
   o = o || {};
@@ -138,14 +139,17 @@ function makeOrbit(o) {
   refresh();
   return O;
 }
-// where she is in the mine on her way out (f, 0 to 1, over GFLY.page.shaft): along the floor from her spot to the middle of
-// the winding shaft, then straight up it and out of the collar, gathering speed all the way (ease in). from: her spot
-// [x, y, z]; shaft: [x, y] of its axis; floor: pit bottom's floor z. Returns { p, up } (up: true once she is in the shaft)
+// where she is in the mine on her way out (f, 0 to 1, over GFLY.page.shaft): thrown along the floor from her spot to the middle
+// of the winding shaft in the first GFLY.slide of it (gathering speed, to about 70 m/s), then straight up the shaft and out of
+// the collar, faster all the way. Slow off the mark, so the pit bottom camera, which the blast chase brings there a few
+// tenths of a second after she goes, still sees her go. from: her spot [x, y]; shaft: [x, y] of its axis; floor: pit bottom's
+// floor z. Returns { p, up, dir } (up: true once she is in the shaft)
 function gertieShaftPath(f, from, shaft, floor) {
-  const a = [from[0], from[1], floor], b = [shaft[0], shaft[1], floor + 0.3], c = [shaft[0], shaft[1], 0];
-  const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = c[2] - b[2], d = f * f * (l1 + l2);
-  if (d < l1) { const k = d / l1; return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, floor], up: false, dir: [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1, 0] }; }
-  return { p: [b[0], b[1], b[2] + (d - l1)], up: true, dir: [0, 0, 1] };
+  const a = [from[0], from[1], floor], b = [shaft[0], shaft[1], floor + 0.3], k0 = GFLY.slide;
+  const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1, 0];
+  if (f < k0) { const k = (f / k0) * (f / k0); return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, floor], up: false, dir }; }
+  const u = (f - k0) / (1 - k0);
+  return { p: [b[0], b[1], b[2] + (0 - b[2]) * u * u], up: true, dir: [0, 0, 1] };
 }
 // her canopy (Fig 37's, copied: hindenburg/ is never touched): white with Holstein patches and her face on one side, in squares
 // like the rest of her. open 0 (a bundle) to 1; D0 across, opened

@@ -47,7 +47,7 @@ function makeRecorder(B, WK, P, o) {
   const C = Object.assign({}, RECORD, o || {}), N = B.N, GB = C.GB, M = B.members;
   let gas = null, gT = null, nG = 0, nextG = 0, body = null, bT = null, nB = 0, nextB = 0, nextD = 0, nD = 0, ids = [], tEnd = 0;
   const tracks = []; // per piece of debris (by its index in WK.debris): { t0, n, a: Float32Array of [t, x, y, z, R0..R8, I] }
-  const R = { C, full: { gas: false, body: false, deb: false }, active: false };
+  const R = { C, full: { gas: false, body: false, deb: false }, active: false, gertie: null };
   const gasStep = (t) => { for (const [until, dt] of C.gasDt) if (t < until) return dt; return C.gasDt[C.gasDt.length - 1][1]; };
   // start recording a blast (from its ignition): the buffers are taken once, the first time
   R.start = function () {
@@ -56,10 +56,11 @@ function makeRecorder(B, WK, P, o) {
     const per = ids.length * 13 + 2;
     if (!body || body.length !== C.maxBody * per) { body = new Float32Array(C.maxBody * per); bT = new Float64Array(C.maxBody); }
     nG = 0; nB = 0; nD = 0; nextG = 0; nextB = 0; nextD = 0; tracks.length = 0; tEnd = 0;
+    R.gertie = null; // (Gertie's launch, if the blast gives her one: the page notes it here, { t, v0, how, tBrace })
     R.full = { gas: false, body: false, deb: false }; R.active = true; R.per = per;
     R.onSub();
   };
-  R.clear = function () { nG = 0; nB = 0; nD = 0; tracks.length = 0; tEnd = 0; R.active = false; };
+  R.clear = function () { nG = 0; nB = 0; nD = 0; tracks.length = 0; tEnd = 0; R.active = false; R.gertie = null; };
   // after every substep: whatever is due on the blast's clock
   R.onSub = function () {
     if (!R.active) return;
