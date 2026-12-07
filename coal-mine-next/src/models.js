@@ -74,14 +74,18 @@ function makeParts(L) {
   // A movable body (Ruling 28) is no step in the flow area: its frontal area goes to the movable table, with its drag area
   // Cd A / (1 - beta)^2 (beta its own share of the section) spread evenly over its cells
   function refresh(i) {
-    const set = cellUsers.get(i), A0 = L.cells[i].A0; let a = 0, d = 0, am = 0, dm = 0;
+    const set = cellUsers.get(i), A0 = L.cells[i].A0; let a = 0, d = 0, am = 0, dm = 0, av = 0;
     if (set) for (const it of set) {
-      if (it.movable && L.setMove) { am += it.blockA; dm += movDrag(it, i); continue; }
+      if (it.movable && L.setMove) {
+        dm += movDrag(it, i);
+        if (it.freeDrag === undefined) { am += it.blockA; if (it.axis !== "z") av += it.blockA; } // (a free machine: its drag only; a conveyance: no volume, Ruling 29)
+        continue;
+      }
       a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length);
     }
     L.setBlock(i, (L.fallBase ? L.fallBase[i] : 0) + a / A0); // on top of the old workings' roof falls, if any
     if (L.setDrag) L.setDrag(i, (L.dragBase ? L.dragBase[i] : 0) + d);
-    if (L.setMove) L.setMove(i, am / A0, dm);
+    if (L.setMove) L.setMove(i, am / A0, dm, av / A0);
   }
   // the cells an item stands in: sample along its length (roadway items) or its height (shaft items)
   // (a cell counts when its centre lies within the item's hull along its length, from the back end up to but not including
@@ -101,8 +105,20 @@ function makeParts(L) {
   }
   // take an item out of the blockage table (it has broken, or been blown away): the cells it stood in are refreshed
   // a movable body's drag area in one of its cells (its share of Cd A / (1 - beta)^2)
-  function movDrag(it, i) { const beta = Math.min(0.8, it.blockA / L.cells[i].A0); return (BODY_CD * it.blockA) / ((1 - beta) * (1 - beta)) / Math.max(1, it.cells.length); }
+  function movDrag(it, i) { if (it.freeDrag !== undefined) return it.freeDrag; const beta = Math.min(0.8, it.blockA / L.cells[i].A0); return (BODY_CD * it.blockA) / ((1 - beta) * (1 - beta)) / Math.max(1, it.cells.length); }
+  // a machine gone free (over the lip): in the movable drag table at one cell (-1 for none), with its drag area there, so the
+  // gas pays for the drag on it (Ruling 29); no volume, no turbulence. setFree(it, null) takes it back out of that
+  function setFree(it, cell, dA) {
+    const was = it.cells || [];
+    if (cell === null) { delete it.freeDrag; for (const c of was) { const q = cellUsers.get(c); if (q) q.delete(it); refresh(c); } it.cells = []; it.cellKey = ""; it.lastP = null; return; }
+    it.freeDrag = dA;
+    if (was.length === 1 && was[0] === cell) { refresh(cell); return; }
+    for (const c of was) { const q = cellUsers.get(c); if (q) q.delete(it); refresh(c); }
+    it.cells = cell >= 0 ? [cell] : []; it.cellKey = "free"; it.lastP = null;
+    if (cell >= 0) { let q = cellUsers.get(cell); if (!q) { q = new Set(); cellUsers.set(cell, q); } q.add(it); refresh(cell); }
+  }
   function unblock(it) {
+    delete it.freeDrag;
     for (const c of it.cells || []) { const s = cellUsers.get(c); if (s) s.delete(it); refresh(c); }
     it.cells = []; it.cellKey = ""; it.lastP = null;
   }
@@ -212,7 +228,7 @@ function makeParts(L) {
   // everything's world position and blockage, for the solver and the later stages
   function applyBlock() { L.clearBlock(); for (const [c] of cellUsers) refresh(c); }
   const vehicles = items.filter((it) => it.vehicle);
-  return { items, byId, vehicles, breakables, fixtures, place, unblock, breakItem, applyBlock, cellsOf, movDrag, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
+  return { items, byId, vehicles, breakables, fixtures, place, unblock, breakItem, applyBlock, cellsOf, movDrag, setFree, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
 }
 
 // ---------------- 2. the alive mine: the local duty cycle ----------------

@@ -68,7 +68,7 @@ test("a vehicle at 50 kPa shunts under 1 m (the lightest machine, the 11 t suppl
   console.log("# 50 kPa: the supply vehicle saw " + (pk / 1e3).toFixed(0) + " kPa (" + s.peakKPa.toFixed(0) + " kPa across it at most, " + s.peakG.toFixed(1) + " g against its 0.6 g of friction) and moved " + s.disp.toFixed(2) + " m");
 });
 
-test("at a detonation the drag on a vehicle is detonation-level, but it lasts milliseconds: the vehicle near pit bottom, where the gas keeps flowing past it, moves further than one mid-roadway with the face shut behind it, and neither is thrown; the carrier at pit bottom goes over the lip", () => {
+test("at a detonation over a vehicle it is shunted under a metre or two (the drag lasts milliseconds): the vehicle near pit bottom, where the gas keeps flowing past it, moves further than one mid-roadway with the face shut behind it; the carrier at pit bottom goes over the lip", () => {
   const det = (x0, xv) => {
     const L = M.makeLayout(), P = M.makeParts(L), B = M.makeBlast(L);
     at(P, "supply", xv, 1.05);
@@ -82,9 +82,10 @@ test("at a detonation the drag on a vehicle is detonation-level, but it lasts mi
     return { s: W.byId.supply, c: W.byId.carrier, W, L, det: cells.some((i) => B.tDet[i] < Infinity) };
   };
   const a = det(0, 25), b = det(150, 214.5);
-  // (the force over its blocked area: over 300 kPa, over 10 g; a 50 kPa wave gives 11 kPa, test 1)
-  for (const r of [a, b]) assert.ok(r.det && r.s.peakKPa > 300 && r.s.peakG > 10, "detonation-level load: " + r.s.peakKPa.toFixed(0) + " kPa, " + r.s.peakG.toFixed(0) + " g");
-  assert.ok(a.s.disp > b.s.disp && a.s.disp < 20, "vented " + a.s.disp.toFixed(2) + " m, mid-roadway " + b.s.disp.toFixed(2) + " m");
+  // (the detonation itself ran over the vehicle's cells; the shock's own diffraction load, its first 2 to 3 ms round the body,
+  // is not in the model: README)
+  for (const r of [a, b]) assert.ok(r.det, "a detonation over the vehicle");
+  assert.ok(a.s.disp > b.s.disp && a.s.disp < 2, "shunted under a metre or two: vented " + a.s.disp.toFixed(2) + " m, mid-roadway " + b.s.disp.toFixed(2) + " m");
   assert.ok(a.W.events.some((e) => e.kind === "shaft" && e.id === "carrier"), "the carrier at pit bottom goes over the lip");
   console.log("# a detonation over the supply vehicle (11 t): gas from the face to pit bottom, vehicle 25 m from the shaft: " + a.s.peakKPa.toFixed(0) + " kPa over its blocked area at most (" + a.s.peakG.toFixed(0) + " g, force coefficient " + a.s.cf.toFixed(2) + "), " + a.W.fate(a.s) + " " + a.s.disp.toFixed(2) + " m at up to " + a.s.vmax.toFixed(1) + " m/s; gas from 150 m in, vehicle 214 m out: " + b.s.peakKPa.toFixed(0) + " kPa (" + b.s.peakG.toFixed(0) + " g), " + b.W.fate(b.s) + " " + b.s.disp.toFixed(2) + " m. The carrier at pit bottom: " + a.c.peakKPa.toFixed(0) + " kPa, " + a.c.disp.toFixed(1) + " m, " + a.W.fate(a.c));
 });

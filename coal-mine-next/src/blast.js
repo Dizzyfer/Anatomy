@@ -168,7 +168,7 @@ function makeBlast(L, opt) {
   const N = bSeg.length;
   for (let b = 0; b < N; b++) { const n = members[b].length; bX[b] /= n; bY[b] /= n; bZ[b] /= n; }
   const dh = Float64Array.from(bA0.map((a, b) => (4 * a) / bPer[b])); // hydraulic diameters
-  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), CdA = new Float64Array(N), BR = new Float64Array(N), CdM = new Float64Array(N), VM = new Float64Array(N), FM = new Float64Array(N), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
+  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), CdA = new Float64Array(N), BR = new Float64Array(N), CdM = new Float64Array(N), VM = new Float64Array(N), FM = new Float64Array(N), Asf = new Float64Array(N), rA = new Float64Array(N).fill(1), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
   // in-segment neighbours for the slopes
   const prevS = new Int32Array(N).fill(-1), nextS = new Int32Array(N).fill(-1);
   for (let b = 0; b < N; b++) { if (bK[b] > 0) prevS[b] = b - 1; if (bK[b] < segNb[bSeg[b]] - 1) nextS[b] = b + 1; }
@@ -258,16 +258,25 @@ function makeBlast(L, opt) {
   };
   const U = () => [U0, U1, U2].concat(Us);
 
+  // the areas: each face's flow area from the static obstacles alone (Asf), each cell's own area A (its volume per metre, the
+  // area its state is held over) from those and the floor machines (Ruling 29: a machine keeps its volume, but it is no step in
+  // the faces' area, so no momentum contraction; the per-face area source still keeps a gas at rest at rest). The conveyances
+  // are left out of the volume (no fuel in the shafts, and a 2 m volume step would jump the pressure there)
   function areas() {
     for (let b = 0; b < N; b++) {
       let blk = 0; for (const i of members[b]) blk += L.blockage(i);
-      blk /= members[b].length; BR[b] = blk; A[b] = bA0[b] * (1 - blk); Ablk[b] = bA0[b] * blk;
+      blk /= members[b].length; BR[b] = blk; Asf[b] = bA0[b] * (1 - blk); Ablk[b] = bA0[b] * blk;
+      if (L.volBlockage) { let vb = 0; for (const i of members[b]) vb += L.volBlockage(i); A[b] = bA0[b] * (1 - vb / members[b].length); } else A[b] = Asf[b];
       // the obstacles' drag area: from the layout's drag table where it has one (each body's frontal area once, spread along
       // it, Ruling 25); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
       if (L.dragArea) { let d = 0; for (const i of members[b]) d += L.dragArea(i); CdA[b] = d; } else CdA[b] = Ablk[b];
     }
     movers();
-    for (let f = 0; f < NF; f++) fA[f] = ft[f] === SIDE ? Math.min(A[fc1[f]], A[fc2[f]]) : fc2[f] >= 0 ? Math.min(A[fc1[f]], A[fc2[f]]) : A[fc1[f]];
+    for (let f = 0; f < NF; f++) fA[f] = ft[f] === SIDE ? Math.min(Asf[fc1[f]], Asf[fc2[f]]) : fc2[f] >= 0 ? Math.min(Asf[fc1[f]], Asf[fc2[f]]) : Asf[fc1[f]];
+    // (a cell whose faces are wider than its own area, a machine's, turns over its gas that much faster: its step is that much
+    // shorter, rA = the widest face over its area, at least 1; never above 1 where nothing keeps a volume, as in the test tubes)
+    rA.fill(1);
+    for (let f = 0; f < NF; f++) for (const c of [fc1[f], fc2[f], fh2[f]]) if (c >= 0 && fA[f] > A[c]) rA[c] = Math.max(rA[c], fA[f] / A[c]);
   }
   // the movable bodies (Ruling 28): no step in the flow area; their blockage counts in the blockage ratio that drives the
   // flame's turbulence (BR), and they take drag from the gas (CdM, their drag area, and VM, their speed along the segment,
@@ -409,7 +418,7 @@ function makeBlast(L, opt) {
       if (!(pp > 10)) { pp = 10; U2[b] = Ab * (pp / gm1 + 0.5 * rho * uu * uu); B.bal.fixes++; B.bal.fixAt = b; B.bal.fixT = B.t; }
       r[b] = rho; u[b] = uu; p[b] = pp; const c = Math.sqrt((g * pp) / rho); cs[b] = c;
       for (let k = 0; k < NS; k++) ph[k][b] = Us[k][b] / m;
-      const s = (Math.abs(uu) + c) / dxc[b]; if (s > smax) smax = s;
+      const s = ((Math.abs(uu) + c) / dxc[b]) * rA[b]; if (s > smax) smax = s;
     }
     return smax;
   }
@@ -929,7 +938,7 @@ function makeBlast(L, opt) {
   // debug: the blast cells' own arrays
   B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB,
     // (read only, for the destruction stage between substeps: the conserved state, the peak dynamic pressure, burning now)
-    U1, U2, bqMax, burnNow, detNow, CdA, CdM, VM, FM, seg: Int32Array.from(bSeg) };
+    U1, U2, bqMax, burnNow, detNow, CdA, CdM, VM, FM, Asf, seg: Int32Array.from(bSeg) };
   ambient(); clearRecords(); sync();
   return B;
 }

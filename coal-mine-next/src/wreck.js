@@ -324,7 +324,12 @@ function makeWreck(L, P, opt) {
     if (!L.setVel) return;
     velCells.length = 0;
     for (const bd of bodies) {
-      if (bd.mode === "free") { if (bd.velOn) { for (const i of bd.velOn) { L.setVel(i, 0); velCells.push(i); } bd.velOn = null; } continue; }
+      if (bd.mode === "free") {
+        const on = bd.item.cells, fv = bd.free.vel;
+        if (bd.velOn && bd.velOn !== on) for (const i of bd.velOn) { L.setVel(i, 0); velCells.push(i); }
+        for (const i of on) { const d = segDir[L.cells[i].seg]; L.setVel(i, fv[0] * d[0] + fv[1] * d[1] + fv[2] * d[2]); velCells.push(i); }
+        bd.velOn = on.length ? on : null; continue;
+      }
       const v = bd.v, on = bd.item.cells;
       if (v === 0 && !bd.velOn) continue;
       if (bd.velOn && bd.velOn !== on) for (const i of bd.velOn) { L.setVel(i, 0); velCells.push(i); }
@@ -397,7 +402,7 @@ function makeWreck(L, P, opt) {
     const m = bd.item.m, it = bd.item;
     if (bd.mode === "guide") { const mm = bd.m0.slice(); mm[11] = bd.z; P.place(it, mm); }
     else { const mm = bd.m0.slice(); mm[9] = bd.c0[0] + bd.ax[0] * bd.s; mm[10] = bd.c0[1] + bd.ax[1] * bd.s; P.place(it, mm); }
-    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= 2; }
+    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= bd.mode === "guide" ? 2 : 1; } // (a floor machine's volume moved with it, Ruling 29)
     return m;
   }
   // the most a body has felt (its force per blocked area, in g against its weight) and the force coefficient then, F / (q blockA)
@@ -414,7 +419,7 @@ function makeWreck(L, P, opt) {
     const R = [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
     bd.free = mkFree([cx, cy, F + bd.dims[2] / 2], [(bd.hi - bd.lo) / 2, bd.dims[1] / 2, bd.dims[2] / 2], bd.mass, R, [bd.ax[0] * bd.v, bd.ax[1] * bd.v, 0], { id: bd.id, kind: bd.kind, src: bd.id, I: bd.I, grid: true });
     bd.free.off = [-hc, 0, -bd.dims[2] / 2]; bd.free.cell = -1;
-    bd.mode = "free"; for (const c of it.cells) KEEP.push(c); P.unblock(it); areaDirty |= 1;
+    bd.mode = "free"; P.unblock(it); areaDirty |= 1; // (its volume freed; from its first step on it is in the drag table as a free machine)
     say("shaft", bd.id, tNow, bd.peakKPa);
   }
   // a conveyance on its guides: loaded along the shaft from the cells below and above it
@@ -512,11 +517,17 @@ function makeWreck(L, P, opt) {
     const kq = (0.5 * C.Cd * gs.rho * rm * f.A) / f.mass;
     if (gs.b >= 0 && charOn) { const T = Bc.T[gs.b]; if (T > C.charT) f.I += (T - C.charT) * dt; } // (resting or not, the hot gas round it chars it; while the blast runs, as the cells' own)
     if (f.sleep) {
-      if (kq * rm > C.mu * g * 1.05) { f.sleep = false; f.still = 0; } else return;
+      if (kq * rm > C.mu * g * 1.05) { f.sleep = false; f.still = 0; } else { if (f.Jg) { f.Jg[0] = 0; f.Jg[1] = 0; f.Jg[2] = 0; } return; } // (asleep, its contacts take the gas's load)
     }
-    // implicit in the drag (stable for light pieces in a fast flow), then gravity
+    // implicit in the drag (stable for light pieces in a fast flow), then gravity. A free machine in a cell takes the drag along
+    // the roadway or shaft from the solver instead (f.Jg, the gas's own momentum given up for it: Ruling 29), and only the part
+    // across it here (there is no gas momentum across a roadway to give up)
     const kk = kq * dt, fac = kk / (1 + kk);
-    f.vel[0] += rx * fac; f.vel[1] += ry * fac; f.vel[2] += rz * fac - g * dt;
+    if (f.Jg && gs.cell >= 0) {
+      const d = segDir[L.cells[gs.cell].seg], ra = rx * d[0] + ry * d[1] + rz * d[2];
+      f.vel[0] += (rx - ra * d[0]) * fac + f.Jg[0] / f.mass; f.vel[1] += (ry - ra * d[1]) * fac + f.Jg[1] / f.mass; f.vel[2] += (rz - ra * d[2]) * fac + f.Jg[2] / f.mass - g * dt;
+    } else { f.vel[0] += rx * fac; f.vel[1] += ry * fac; f.vel[2] += rz * fac - g * dt; }
+    if (f.Jg) { f.Jg[0] = 0; f.Jg[1] = 0; f.Jg[2] = 0; }
     f.pos[0] += f.vel[0] * dt; f.pos[1] += f.vel[1] * dt; f.pos[2] += f.vel[2] * dt;
     const wm = Math.hypot(f.w[0], f.w[1], f.w[2]);
     if (wm > 1e-9) rot(f.R, f.w[0] / wm, f.w[1] / wm, f.w[2] / wm, wm * dt);
@@ -551,8 +562,10 @@ function makeWreck(L, P, opt) {
         }
       }
       const rk = Math.max(0, 1 - C.roll * dt); f.w[0] *= rk; f.w[1] *= rk; f.w[2] *= rk;
-      // out of the rock along the deepest contact's normal (positions only)
-      f.pos[0] += dn[0] * deep; f.pos[1] += dn[1] * deep; f.pos[2] += dn[2] * deep;
+      // out of the rock (positions only): along each axis the most any contact pushes it one way plus the most any pushes it the
+      // other, so a corner in floor and wall comes out of both, and a body pressed into two opposite walls (wedged across a shaft)
+      // is held between them rather than thrown from one to the other every step
+      for (let a = 0; a < 3; a++) { let up = 0, dw = 0; for (let k = 0; k < nc; k++) { const v = cts[k].n[a] * cts[k].d; if (v > up) up = v; else if (v < dw) dw = v; } f.pos[a] += up + dw; }
       // resting: slow, touching, and the gas can't shift it
       const sp = Math.hypot(f.vel[0], f.vel[1], f.vel[2]), ws = Math.hypot(f.w[0], f.w[1], f.w[2]);
       // (with some hysteresis: a piece leaning on a wall creeps a little while its contacts settle; but a machine only sleeps once
@@ -621,8 +634,8 @@ function makeWreck(L, P, opt) {
     // ends or off its line), at once only if it left no piece
     if (b.blockA) { if (first) holding.push([b, first]); else unblockBroken(b); }
   }
-  const holding = [], KEEP = [];
-  function unblockBroken(b) { for (const c of b.cells) KEEP.push(c); P.breakItem(b); areaDirty |= 1; }
+  const holding = [];
+  function unblockBroken(b) { P.breakItem(b); areaDirty |= 1; }
   function released() {
     for (let k = holding.length - 1; k >= 0; k--) {
       const [b, f] = holding[k], half = (b.x1 - b.x0) / 2 + 1;
@@ -668,7 +681,7 @@ function makeWreck(L, P, opt) {
     // what the machines and conveyances themselves have been through (their char), where each one is
     for (const bd of bodies) { if (bd.mode === "free") continue; const c = bd.item.cell; if (c >= 0) { const Tb = T[map[c]]; if (Tb > C.charT) bd.I += (Tb - C.charT) * h; } }
     // the machines and conveyances
-    for (const bd of vbod) { if (bd.mode === "free") continue; slide(bd, h); if (bd.mode !== "rest") track(bd); }
+    for (const bd of vbod) { if (bd.mode === "free") { freeLoad(bd, h); continue; } slide(bd, h); if (bd.mode !== "rest") track(bd); }
     pairs();
     for (const bd of gbod) { guide(bd, h); if (bd.v !== 0 || bd.z !== bd.z0) track(bd); }
     // the collars
@@ -682,10 +695,31 @@ function makeWreck(L, P, opt) {
       const dt = f.acc; f.acc = 0; stepFree(f, dt);
     }
     accD += h;
-    if (accD >= C.hD) { for (const bd of vbod) if (bd.mode === "free") { stepFree(bd.free, accD); freeToItem(bd); } accD = 0; }
+    if (accD >= C.hD) { for (const bd of vbod) if (bd.mode === "free") { stepFree(bd.free, accD); freeToItem(bd); freeDrag(bd); } accD = 0; }
     speeds();
     if (areaDirty) refresh();
   };
+  // a free machine in the movable drag table (Ruling 29): at the layout cell its middle is in, with its area projected along
+  // that cell's roadway or shaft, A_p = 4 (h1 h2 |d.e0| + h0 h2 |d.e1| + h0 h1 |d.e2|), as Cd A_p / (1 - beta)^2; none where it
+  // is in no cell (the sump, the open air)
+  function freeDrag(bd) {
+    const f = bd.free, c = f.cell, it = bd.item;
+    if (!(c >= 0)) { if (it.cells.length) { P.setFree(it, -1, 0); areaDirty |= 2; } return; }
+    const d = segDir[L.cells[c].seg], R = f.R, h = f.h;
+    const Ap = 4 * (h[1] * h[2] * Math.abs(d[0] * R[0] + d[1] * R[3] + d[2] * R[6]) + h[0] * h[2] * Math.abs(d[0] * R[1] + d[1] * R[4] + d[2] * R[7]) + h[0] * h[1] * Math.abs(d[0] * R[2] + d[1] * R[5] + d[2] * R[8]));
+    const beta = Math.min(0.8, Ap / L.cells[c].A0), dA = (BODY_CD * Ap) / ((1 - beta) * (1 - beta));
+    const moved = !(it.cells.length === 1 && it.cells[0] === c);
+    P.setFree(it, c, dA); if (moved) areaDirty |= 2;
+    if (!f.Jg) f.Jg = [0, 0, 0];
+  }
+  // the solver's drag on a free machine over this substep, into its impulse for its next step (and booked as its load)
+  function freeLoad(bd, h) {
+    const f = bd.free, it = bd.item; if (!f.Jg || !it.cells.length) return;
+    const i = it.cells[0], b = map[i]; if (!(Bc.CdM[b] > 0)) return;
+    const Fx = (P.movDrag(it, i) / Bc.CdM[b]) * Bc.FM[b], d = segDir[L.cells[i].seg];
+    f.Jg[0] += d[0] * Fx * h; f.Jg[1] += d[1] * Fx * h; f.Jg[2] += d[2] * Fx * h;
+    bd.freeI = (bd.freeI || 0) + Math.abs(Fx) * h; if (Math.abs(Fx) > (bd.freeF || 0)) bd.freeF = Math.abs(Fx);
+  }
   function track(bd) {
     if (bd.mode === "free") return;
     const d = bd.mode === "guide" ? Math.abs(bd.z - bd.z0) : Math.abs(bd.s);
@@ -702,14 +736,15 @@ function makeWreck(L, P, opt) {
     m[9] = f.pos[0] + R[0] * o[0] + R[1] * o[1] + R[2] * o[2]; m[10] = f.pos[1] + R[3] * o[0] + R[4] * o[1] + R[5] * o[2]; m[11] = f.pos[2] + R[6] * o[0] + R[7] * o[1] + R[8] * o[2];
     bd.disp = Math.max(bd.disp, Math.hypot(f.pos[0] - bd.m0[9], f.pos[1] - bd.m0[10], f.pos[2] - bd.m0[11]));
   }
-  // the blockage changed: the solver's own area update. A static blockage only taken away (something broke) frees its volume
-  // and the gas there expands into it keeping its mass and energy (B.refreshArea with those cells kept), and what that adds or
-  // takes away is booked in W.ledger (nothing, to round-off). A movable body that moved (or went over a lip) changes no flow
-  // area (Ruling 28): only its drag and the blockage ratio the flame sees (B.refreshMov)
+  // the blockage changed: the solver's own area update, with every cell keeping its mass, momentum and energy. A blockage taken
+  // away (something broke, a machine went over the lip) frees its volume and the gas expands into it; a floor machine that moved
+  // takes volume ahead of it and frees it behind (Ruling 29), so the gas there is squeezed or let out; nothing is added or
+  // taken away (W.ledger books it: nothing, to round-off). A conveyance that moved changes no area at all: only its drag and the
+  // blockage ratio the flame sees (B.refreshMov)
   function refresh() {
     if (areaDirty & 1) {
       const a = B.totals();
-      B.refreshArea(KEEP.length ? KEEP : false); KEEP.length = 0;
+      B.refreshArea(true);
       const b = B.totals(); ledger.dm += b.mass - a.mass; ledger.dE += b.en - a.en; ledger.n++;
     } else B.refreshMov();
     areaDirty = 0;
@@ -788,11 +823,11 @@ function makeWreck(L, P, opt) {
       const it = bd.item, w = bd.was; P.unblock(it);
       if (w && w.lastP) { const mm = bd.m0.slice(); mm[9] = w.lastP[0]; mm[10] = w.lastP[1]; mm[11] = w.lastP[2]; P.place(it, mm); it.m = bd.m0.slice(); it.cell = w.cell; }
       else P.place(it, bd.m0.slice());
-      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey, onBody: false, resting: false, velOn: null, q: 0, cf: 0 });
+      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey, onBody: false, resting: false, velOn: null, q: 0, cf: 0, freeI: 0, freeF: 0 });
       if (bd.mode === "guide") { bd.z = bd.z0; bd.zMin = bd.z0; bd.gone = false; bd.vLand = 0; }
     }
     if (L.setVel) for (let i = 0; i < L.cells.length; i++) L.setVel(i, 0);
-    holding.length = 0; KEEP.length = 0;
+    holding.length = 0;
     debris.length = 0; events.length = 0; queue = []; said.clear(); W.capped = 0; seq = 0;
     for (const k in gap0) delete gap0[k];
     if (I.b) { I.b.fill(0); I.coke.fill(0); }
