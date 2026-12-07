@@ -859,9 +859,12 @@ function makeBlast(L, opt) {
     for (let b = 0; b < N; b++) { if (sealedB[b]) continue; const X = xOf(Math.min(1, Us[IFM][b] / U0[b])); for (const i of members[b]) out[i] = X; }
     return out;
   };
-  // the blockage changed (a machine thrown, a stopping gone): new flow areas, the gas's state kept
-  B.refreshArea = function () {
+  // the blockage changed (a machine thrown, a stopping gone): new flow areas, the gas's state kept. With keep, the cells keep
+  // their mass, momentum and energy instead (conservative: where a blockage is only taken away, the gas expands into the
+  // volume it freed, as a free expansion: the same temperature, a lower pressure)
+  B.refreshArea = function (keep) {
     const old = Float64Array.from(A); areas();
+    if (keep) return;
     for (let b = 0; b < N; b++) { const k = A[b] / old[b]; if (k === 1) continue; U0[b] *= k; U1[b] *= k; U2[b] *= k; for (let j = 0; j < NS; j++) Us[j][b] *= k; }
   };
   // what is in the mine, for the balances: mass, momentum (along each segment), energy and the fuel's heat
@@ -889,7 +892,9 @@ function makeBlast(L, opt) {
   B.faces.fh2 = fh2; B.faces.SIDE = SIDE; B.faces.SEAL = SEAL;
   B.neighbours = (b) => { const o = []; for (let k = a0[b]; k < a0[b + 1]; k++) o.push([aN[k], aF[k]]); return o; };
   // debug: the blast cells' own arrays
-  B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB };
+  B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB,
+    // (read only, for the destruction stage between substeps: the conserved state, the peak dynamic pressure, burning now)
+    U1, U2, bqMax, burnNow, detNow, seg: Int32Array.from(bSeg) };
   ambient(); clearRecords(); sync();
   return B;
 }

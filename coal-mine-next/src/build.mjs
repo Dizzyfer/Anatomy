@@ -13,6 +13,7 @@ const GERTIE_JS = readFileSync(join(HERE, "gertie.js"), "utf8");
 const VENT_JS = readFileSync(join(HERE, "vent.js"), "utf8");
 const SHIFT_JS = readFileSync(join(HERE, "shift.js"), "utf8");
 const BLAST_JS = readFileSync(join(HERE, "blast.js"), "utf8");
+const WRECK_JS = readFileSync(join(HERE, "wreck.js"), "utf8");
 
 // The camera is the kit's orthographic one. REF is how many metres fit across the stage at zoom 1; each area's camera
 // gives its own span (dist) and is reached by zoom = REF / dist, so every area sits inside the engine's pinch range.
@@ -28,6 +29,7 @@ ${MODELS_JS}
 ${VENT_JS}
 ${SHIFT_JS}
 ${BLAST_JS}
+${WRECK_JS}
 ${GERTIE_JS}
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
@@ -51,6 +53,8 @@ const AREA_SAY = {
   face: "The face, 400 m in. The continuous miner cuts coal and loads a shuttle car, which runs it back to the feeder at the start of the belt. The roof bolter pins the roof in the cut-through; the brattice carries fresh air to the face.",
   sealed: "The old workings: a worked-out panel past the end of the return, sealed off. 344 m of old roadway, the roof fallen in places, no stone dust, no air. Behind the seal methane has built up into its explosive range, as sealed areas do while they fill. The seal across the mouth is rated 120 psi.",
 };
+// (the seal's rating in the old workings' line follows the switch)
+const areaSay = (a) => (a === "sealed" ? AREA_SAY.sealed.replace("120 psi", sealPsi()) : AREA_SAY[a]);
 
 // ---------------- the rock: cut away at roof level so you look down into the roadways ----------------
 // Stone-dusted ribs and floor (pale grey), coal pillars cut through at the roof (black section), shafts cut in half. Pit
@@ -213,6 +217,11 @@ const SW = defaultSwitches(), V = makeVent(L).solve(SW), SH = makeShift(L, P, A)
 // steps against that, so a scenario gives the same numbers on any device. BLAST_MS caps the wall-clock time a frame may
 // spend on it: past that the frame's leftover time is dropped and the blast runs behind the clock, with the same steps
 const B = makeBlast(L), BLAST_MS = 8;
+// the destruction (wreck.js): chained into the blast's per-substep hook, so it sees every substep; it breaks the stoppings, the
+// seal and everything else at their thresholds, moves the machines and the conveyances by their loads, throws the debris and
+// chars what the hot gas reaches. The page only draws from its state.
+const WK = makeWreck(L, P, { sealKPa: () => sealKPa() });
+P.damage = WK.surf;
 // the mine has been working a while when you arrive: 10 min of shift, long enough for the air to carry the face's gas
 // out to the fan shaft, so the gas is settled; the tonnes start at nought
 function settle() { const t0 = performance.now(); for (let i = 0; i < 600; i++) SH.step(1, SW, V); SH.reset(); S.settleMs = performance.now() - t0; }
@@ -235,11 +244,14 @@ const PB_ONLY = { "pb-deck": 1 };
 function dressing() { return mineDressing(K, L, P).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })); }
 const CHUNKS = groupChunks(buildMine(), "mine").concat(groupChunks(dressing(), "dz"));
 CHUNKS.push({ key: "surf-plant", name: "surf-plant", hide: "", only: "", rev: 0, bb: [-63, YR - 8, 0, 36, 30, 42], parts: () => surfacePlant(K, L, P) });
-// a later stage marks breakables broken and calls this: the chunks they were in are rebuilt without them
-function rebuildDressing() {
-  const fresh = groupChunks(dressing(), "dz"), byName = new Map(fresh.map((c) => [c.name, c]));
-  for (const c of CHUNKS) { if (!c.key.startsWith("dz")) continue; const f = byName.get(c.name); c.parts = f ? f.parts : []; c.rev++; }
+// a later stage marks breakables broken and calls this: the chunks they were in are rebuilt without them (only, if it names
+// them: a set of breakable chunk names; otherwise every one)
+function rebuildDressing(only) {
+  const fresh = groupChunks(only ? mineDressing(K, L, P, only) : dressing(), "dz"), byName = new Map(fresh.map((c) => [c.name, c]));
+  for (const c of CHUNKS) { if (!c.key.startsWith("dz")) continue; if (only && !only.has(c.name.split("|")[0])) continue; const f = byName.get(c.name); c.parts = f ? f.parts : []; c.rev++; }
 }
+// the surface plant again (the headframe or the fan damaged, or mended by Reset)
+function rebuildSurface() { const c = CHUNKS.find((q) => q.key === "surf-plant"); if (c) c.rev++; }
 
 // ---------------- what moves: drawn each frame from the duty cycle's state ----------------
 const KIT = gertieKit("stand", 1);
@@ -262,11 +274,16 @@ function boomM(Mm) { const G = MINER_G; return xMul(Mm, xMul(xT(G.pivot[0], G.pi
 function drumM(Mm) { return xMul(boomM(Mm), xMul(xT(MINER_G.boom, 0, 0), xRy(ST0.miner.drum))); }
 function live(objs) {
   const st = ST0, add = (key, m, parts, p, r, rev) => { if (!p || inView(p, r)) objs.push({ cache: key, rev: rev || 0, m, parts }); };
+  // a part darkened by its char (five steps, each meshed once): burnt surfaces go towards soot black (the cracks and the soot
+  // itself are the blast's drawing)
+  const lvOf = (id) => (blastSeen ? Math.min(4, Math.round(WK.char(id) * 4)) : 0);
+  const addC = (key, m, parts, lv, p, r) => add(lv ? key + ":c" + lv : key, m, lv ? () => burnt(parts, lv) : parts, p, r);
   // the miner
   const Mm = P.byId.miner.m, mp = [Mm[9], Mm[10], Mm[11]];
   if (inView(mp, 8)) {
-    add("m-miner", Mm, MDL.miner); add("m-boom", boomM(Mm), MDL.minerBoom); add("m-drum", drumM(Mm), MDL.minerDrum);
-    for (const s of [-1, 1]) add("m-arm", xMul(Mm, xMul(xT(3.9, s * 0.85, 0.38), xRz(s * st.miner.gather))), MDL.gatherArm);
+    const lvM = lvOf("miner");
+    addC("m-miner", Mm, MDL.miner, lvM); addC("m-boom", boomM(Mm), MDL.minerBoom, lvM); addC("m-drum", drumM(Mm), MDL.minerDrum, lvM);
+    for (const s of [-1, 1]) addC("m-arm", xMul(Mm, xMul(xT(3.9, s * 0.85, 0.38), xRz(s * st.miner.gather))), MDL.gatherArm, lvM);
     // the on-board bolting rigs, up while the miner stands for the roof over it to be bolted: a mast each side of the deck, a
     // drill head riding up it and the drill steel going into the roof
     const Mn = st.miner;
@@ -285,7 +302,7 @@ function live(objs) {
   for (const C of st.cars) {
     const Mc = P.byId[C.id].m, cp = [Mc[9], Mc[10], Mc[11]];
     if (!inView(cp, 6)) continue;
-    add("m-car", Mc, MDL.shuttle);
+    addC("m-car", Mc, MDL.shuttle, lvOf(C.id));
     if (C.load > 0.02) add("m-heap", xMul(Mc, xMul(xT(0, 0, 0.72), xS(1, 1, Math.max(0.05, C.load)))), MDL.heap);
     for (const w of MDL.CAR_WHEELS) add("m-hub", xMul(Mc, xMul(xT(w[0], w[1], w[2]), xRy(C.wheel))), MDL.carHub);
     add("m-reel", xMul(Mc, xMul(xT(0, -MINE_SPEC.shuttle.W / 2 + 0.55, 1.62), xRy(C.reel))), MDL.carReel);
@@ -293,16 +310,16 @@ function live(objs) {
   // the bolter: its two drill heads riding up the masts, the drill steel going up into the roof
   const Mb = P.byId.bolter.m;
   if (inView([Mb[9], Mb[10], Mb[11]], 6)) {
-    add("m-bolter", Mb, MDL.bolter);
+    addC("m-bolter", Mb, MDL.bolter, lvOf("bolter"));
     const hl = MINE_SPEC.bolter.L / 2, zh = 0.68 + 1.85 * st.bolter.mast;
     for (const s of [-1, 1]) { add("m-dhead", xMul(Mb, xT(hl - 0.44, s * 1.0, zh)), MDL.drillHead); add("m-steel", xMul(Mb, xMul(xT(hl - 0.44, s * 1.0, zh + 0.44), xMul(xRz(st.bolter.head), xS(1, 1, 2.3)))), MDL.drillSteel); }
   }
   // the feeder, its breaker drum turning while it runs; the supply vehicle and its beacon
   const Mf = P.byId.feeder.m;
-  add("m-feeder", Mf, MDL.feeder, [Mf[9], Mf[10], Mf[11]], 7);
+  addC("m-feeder", Mf, MDL.feeder, lvOf("feeder"), [Mf[9], Mf[10], Mf[11]], 7);
   add("m-fdrum", xMul(Mf, xMul(xT(-0.7, 0, 1.05), xRy(st.feeder.drum))), MDL.feederDrum, [Mf[9], Mf[10], Mf[11]], 7);
   const Ms = P.byId.supply.m, bOn = Math.sin(st.beacon) > 0.2;
-  add("m-supply", Ms, MDL.supply, [Ms[9], Ms[10], Ms[11]], 5);
+  addC("m-supply", Ms, MDL.supply, lvOf("supply"), [Ms[9], Ms[10], Ms[11]], 5);
   add(bOn ? "m-beacon1" : "m-beacon0", xMul(Ms, xT(MINE_SPEC.supply.L / 2 - 0.9, 0, 1.83)), () => MDL.beacon(bOn), [Ms[9], Ms[10], Ms[11]], 5);
   // coal on the belt: lumps on the slots that carry any, and the splice marks every 12 m, all moving with the belt
   const off = E.view.off || E.goal.off, span = (D.REF / E.view.zoom) * 0.8, B = st.belt, X1 = P.beltX[1], NS = B.load.length, RL = NS * B.du;
@@ -320,8 +337,8 @@ function live(objs) {
   // (drawn from each skip's own transform, so a later stage can take a skip over; a released skip has lost its rope)
   for (const [id, k] of [["skipA", 0], ["skipB", 1]]) {
     const it = P.byId[id], m = it.m, x = m[9], y = m[10], z = m[11], sv = P.sheaves[k], top = z + MINE_SPEC.skip.H;
-    add("m-skip", m, MDL.skip, [x, y, z + 4.5], 6);
-    if (it.free) continue;
+    addC("m-skip", m, MDL.skip, lvOf(id), [x, y, z + 4.5], 6);
+    if (WK.byId[id] && WK.byId[id].gone) continue; // through its rope and down the shaft
     const len = sv.z - top;
     if (len > 0) objs.push({ cache: "rope", rev: 0, m: xMul(xT(x, y, top), xS(1, 1, len)), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
     // pale marks on the rope every 3 m: the rope runs with its skip, so they show the rope moving even when the skip is out of sight
@@ -329,8 +346,9 @@ function live(objs) {
   }
   P.sheaves.forEach((sv, k) => add("m-sheave", xMul(xT(sv.x, sv.y, sv.z), xRy(k === 0 ? W.sheave : k === 1 ? -W.sheave : 0)), () => MDL.sheave(sv.r), [sv.x, sv.y, sv.z], 4));
   const Mg = P.byId.cage.m;
-  add("m-cage", Mg, MDL.cage, [Mg[9], Mg[10], Mg[11] + 2], 4);
-  objs.push({ cache: "rope", rev: 0, m: xMul(xT(SX, 1.4, F + MINE_SPEC.cage.H + 0.6), xS(1, 1, P.sheaves[2].z - (F + MINE_SPEC.cage.H + 0.6))), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
+  addC("m-cage", Mg, MDL.cage, lvOf("cage"), [Mg[9], Mg[10], Mg[11] + 2], 4);
+  const cTop = Mg[11] + MINE_SPEC.cage.H + 0.6;
+  if (!(WK.byId.cage && WK.byId.cage.gone) && P.sheaves[2].z > cTop) objs.push({ cache: "rope", rev: 0, m: xMul(xT(SX, 1.4, cTop), xS(1, 1, P.sheaves[2].z - cTop)), parts: () => [cyl(0, 0, 0.035, 0, 1, MC.rope, 6, { mat: "steel", bevel: 0 })] });
   const wp = A.phase(W), loading = wp === "load" || wp === "load2", slide = loading ? (W.t < 1.5 ? 1 - ease(W.t / 1.5) : W.t > MINE_RUN.windDwell - 1.5 ? ease((W.t - MINE_RUN.windDwell + 1.5) / 1.5) : 0) : 1;
   add("m-chute", xT(5.0 * slide, 0, 0), () => [prism([[-4.6, F - 5.62], [1.6, F - 5.3], [1.6, F - 5.05], [-4.6, F - 5.4]], "y", -2.2, -0.7, "#6a6f74", { mat: "steel", bevel: 0 }), box(1.2, 1.6, -2.2, -0.7, F - 5.3, F - 5.0, "#e0b329", { mat: "paint", bevel: 0 })], [0, -1.45, F - 5.3], 6);
   // the fan rotor, seen through the window in its casing
@@ -339,12 +357,32 @@ function live(objs) {
   const Gm = P.byId.gertie.m;
   add("gertie", Gm, () => KIT.parts(null, 0).concat(gertieTail(gertieTailRest(KIT), 1)), [Gm[9], Gm[10], Gm[11] + 1], 3);
   add("g-hat", xMul(Gm, gertieHatM(KIT)), () => gertieHat(1), [Gm[9], Gm[10], Gm[11] + 1], 3);
+  // the wreck: the debris (each piece a box, by what it came from), the explosion doors' leaves on their hinges
+  for (const f of WK.debris) {
+    if (!inView(f.pos, f.h[0] + f.h[1] + f.h[2])) continue;
+    if (!f.key) f.key = "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(",");
+    const lv = Math.min(4, Math.round((1 - Math.exp(-f.I / WK.consts.charI0)) * 4)), col = DEB_COL[f.kind] || "#6d6a64";
+    objs.push({ cache: f.key + ":c" + lv, rev: 0, m: WK.matrix(f), parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
+  }
+  for (let k = 0; k < 2; k++) { const sg = k ? -1 : 1; add("m-door" + k, xMul(xT(SX, YR - sg * 3.6, 1.5), xRx(sg * WK.doors.a[k])), () => DOOR_LEAF(sg), [SX, YR, 2], 6); }
 }
+// charring: a colour taken towards soot (k 0 to 1); a part list (or a function giving one) with every colour so taken, lamps out
+const SOOT = "#1c1a18";
+const mixHex = (a, b, k) => { const p = (h, i) => parseInt(h.slice(i, i + 2), 16), c = [1, 3, 5].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k)); return "#" + c.map((v) => (v < 16 ? "0" : "") + v.toString(16)).join(""); };
+function burnt(parts, lv) {
+  const k = (lv / 4) * 0.85, list = typeof parts === "function" ? parts() : parts, dk = (c) => (typeof c === "string" && c.length === 7 ? mixHex(c, SOOT, k) : c);
+  return [].concat(list).map((q) => (!q ? q : q.parts ? Object.assign({}, q, { parts: burnt(q.parts, lv) }) : Object.assign({}, q, { col: dk(q.col), cap: dk(q.cap), emit: undefined })));
+}
+// the debris's colours and finishes, by what it came from
+const DEB_COL = { stopping: MC.block, seal: "#9c968a", beltBay: "#3d4046", rollers: MC.galv, light: MC.lampBody, cable: MC.cableHV, ventTube: MC.vent, mesh: MC.mesh, support: "#5d6d78", binPlate: "#6f757b", deckPlate: "#a8452f", fanPlate: "#8e959b" };
+const DEB_MAT = { stopping: "concrete", seal: "concrete", beltBay: "rubber", rollers: "steel", cable: "rubber", ventTube: "plastic", mesh: "steel", support: "paint", binPlate: "steel", deckPlate: "paint", fanPlate: "steel", light: "plastic" };
+// one leaf of the upcast's explosion doors, in its hinge's frame (sg 1: hinged on the -y side, lying towards +y)
+const DOOR_LEAF = (sg) => [box(-3.6, 3.6, sg > 0 ? 0 : -3.6, sg > 0 ? 3.6 : 0, -0.5, 0, "#6c7378", { mat: "steel", bevel: 0 }), box(-3.3, 3.3, sg > 0 ? 0.3 : -3.3, sg > 0 ? 3.3 : -0.3, 0, 0.2, "#5d656c", { mat: "steel", bevel: 0 })];
 // glows, beacons, status lights and the dust: sprites, drawn every frame (they don't cast or take shadows)
 function sprites() {
   if (window.__mk2skip) return;
   const glow = lightTheme ? 0.35 : 0.55;
-  for (const b of LIGHTS) if (inView(b.pos, 1)) E.sprite([b.pos[0], b.pos[1] + 0.25, b.pos[2]], 0.9, "#ffe6bf", glow, true, 1);
+  for (const b of LIGHTS) if (!b.broken && inView(b.pos, 1)) E.sprite([b.pos[0], b.pos[1] + 0.25, b.pos[2]], 0.9, "#ffe6bf", glow, true, 1);
   const Ms = P.byId.supply.m;
   if (Math.sin(ST0.beacon) > 0.2 && inView([Ms[9], Ms[10], Ms[11]], 4)) E.sprite(xApply(Ms, [MINE_SPEC.supply.L / 2 - 0.9, 0, 1.95]), 1.2, "#ffa21a", 0.7, true, 1);
   // the methane monitor's lamps (on the rib by the face and on the miner's head): green blinking when all is well, red
@@ -468,7 +506,7 @@ const CALLOUTS = {
   shaft: [{ p: () => [P.skipX[0], P.skipY, ST0.winder.zA + 5], text: "Skip", sub: "15 t of coal a trip" }, { p: [SX + SR, -0.2, -96], text: "Buntons and guides", sub: "keep the skips on line" }, { p: [SX - 2.6, -1.2, -104], text: "Cables and pipes" }],
   pitbottom: [{ p: L.points.refuge.map((v, i) => v + (i === 2 ? 2.4 : 0)), text: "Refuge chamber" }, { p: [SX, 1.4, F + 3.6], text: "Cage", sub: "for people and gear" }, { p: [2.6, -1.4, F - 3], text: "Skip loading pocket" }, { p: mpos("gertie", 1.6), text: "Gertie", sub: "chief safety officer" }],
   haulage: [{ p: [214, P.beltY, F + 1.1], text: "Belt conveyor", sub: "3.5 m/s to pit bottom" }, { p: mpos("supply", 1.9), text: "Supply vehicle" }, { p: [DM.cuts[2], (YI + YR) / 2, F + 2.6], text: "Stopping", sub: "keeps the air on its way" }, { p: [230, -2.3, F + 2.85], text: "Vent tubing" }],
-  sealed: [{ p: [DM.old.x0 + 0.8, YR, F + RH + 0.4], text: "Seal", sub: "concrete plug, 120 psi" }, { p: [DM.old.x0 + 31, YR, F + 2.2], text: "Roof fall" }, { p: [DM.old.x0 + 22, (YR + DM.old.yB) / 2, F + RH], text: "Old pillar", sub: "coal, never stone-dusted" }, { p: [DM.old.x0 + 3, DM.old.yB, F + 2], text: "Dead end" }],
+  sealed: [{ p: [DM.old.x0 + 0.8, YR, F + RH + 0.4], text: "Seal", sub: () => "concrete plug, " + sealPsi() }, { p: [DM.old.x0 + 31, YR, F + 2.2], text: "Roof fall" }, { p: [DM.old.x0 + 22, (YR + DM.old.yB) / 2, F + RH], text: "Old pillar", sub: "coal, never stone-dusted" }, { p: [DM.old.x0 + 3, DM.old.yB, F + 2], text: "Dead end" }],
   face: [{ p: mpos("miner", 2.2), text: "Continuous miner", sub: "61 t, cutting 3.3 m wide" }, { p: mpos("car1", 1.6), text: "Shuttle car" }, { p: mpos("bolter", 2.4), text: "Roof bolter" }, { p: mpos("feeder", 1.8), text: "Feeder-breaker", sub: "the belt starts here" }, { p: [390, -2.1, F + 2.8], text: "Brattice" }, { p: [397, -2.6, F + 2.8], text: "Methane monitor" }],
 };
 const inList = (list, a) => !!list && (" " + list + " ").indexOf(" " + a + " ") >= 0; // hide and only name one area or several, space separated
@@ -483,8 +521,8 @@ function draw() {
   let svg = E.render(objs);
   sprites();
   svg += depthLabels();
-  if (blastSeen) svg += blastOverlay();
-  if (E.xray > 0.02) svg += E.callouts((CALLOUTS[S.area] || []).map((c) => (typeof c.p === "function" ? Object.assign({}, c, { p: c.p() }) : c)).filter((c) => { const q = E.project(c.p); return q[0] > 20 && q[0] < D.W - 20 && q[1] > 20 && q[1] < D.H - 20; }), E.xray, E.fs < 0.62 ? {} : { topL: 70 });
+  if (blastSeen && S.overlay !== false) svg += blastOverlay();
+  if (E.xray > 0.02) svg += E.callouts((CALLOUTS[S.area] || []).map((c) => (typeof c.p === "function" || typeof c.sub === "function" ? Object.assign({}, c, { p: typeof c.p === "function" ? c.p() : c.p, sub: typeof c.sub === "function" ? c.sub() : c.sub }) : c)).filter((c) => { const q = E.project(c.p); return q[0] > 20 && q[0] < D.W - 20 && q[1] > 20 && q[1] < D.H - 20; }), E.xray, E.fs < 0.62 ? {} : { topL: 70 });
   if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
   S.drawn = nStatic; S.objs = objs.length;
 }
@@ -512,7 +550,7 @@ function syncUi() {
   // on the floor of the mine it's the depth of pit bottom (200 m), in the shaft the depth of the camera's target
   const z = L.areas[S.area].camera.target[2], down = z < DM.floor + 5 ? -DM.floor : Math.round(-z), text = L.areas[S.area].label + (z < -5 ? " · " + down + " m down" : "");
   if (readout.textContent !== text) readout.textContent = text;
-  if (realT >= holdUntil) say(AREA_SAY[S.area]);
+  if (realT >= holdUntil) say(areaSay(S.area));
   syncSw();
 }
 // ---------------- the switches: what is set, and what the shift says back ----------------
@@ -570,7 +608,7 @@ function swLine(k, v) {
   if (k === "pocket") return v ? "A gas pocket at the face: a blower giving off 0.25 m³/s of methane." : "The gas pocket is spent.";
   if (k === "sandstone") return v ? "Sandstone in the roof: the miner's picks strike sparks off it while it cuts." : "No more sandstone: the picks cut only coal.";
   if (k === "enclosure") return v ? "A damaged flameproof enclosure on the miner: a spark inside can now get out while it has power." : "The enclosure is repaired.";
-  if (k === "seal50") return v ? "The old workings behind a 50 psi seal, and nobody keeping them inert or checking them. A 50 psi seal is only allowed where the sealed area is monitored and kept inert; this one has an explosive atmosphere behind it." : "The old workings behind a 120 psi seal, the rating the rule asks for when a sealed area is not kept inert.";
+  if (k === "seal50") return v ? "The old workings behind a 50 psi seal, and nobody keeping them inert or checking them. A 50 psi seal is only allowed where the sealed area is monitored and kept inert; this one has an explosive atmosphere behind it." : "The old workings behind a 120 psi seal, the minimum the rule asks for when a sealed area is not kept inert.";
   return "";
 }
 // set a switch (the panel, the demo and the tests all come through here); the air re-solves itself if it needs to
@@ -613,24 +651,42 @@ function onEvents1(evs) {
   }
 }
 // the blast: one ignition starts it; the shift (air, gas, machines) stands still while it runs; when it is over the gas left
-// unburnt goes back to the ventilation and the sources can light again. Stoppings: a placeholder rule through the blast's
-// per-substep hook (blown at their 52 kPa across them) until the destruction stage breaks things.
+// unburnt goes back to the ventilation and the sources can light again. What breaks and what moves is the wreck's (WK,
+// through the blast's per-substep hook): the page tells the ventilation which stoppings went, rebuilds the dressing round
+// what broke (batched: at most every 0.15 s) and draws the rest from WK's state. The machines are handed to the wreck for
+// good when the blast starts (Reset gives them back to the shift).
 let blastSeen = false;
 // the seal: sealGone once it has failed (it stays open, and the old workings hold air, for any later blast until Reset);
 // sealFail, the pressure across it when it went; sealPeak, the most it has had across it in this blast; the story lines
 // told once each
 let sealGone = false, sealFail = 0, sealPeak = 0, sealTold = false, detTold = false;
-function startBlast(cell) { B.load(V.ch4, SW, sealGone ? { sealGone: true } : undefined); B.ignite(cell); blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; sealPeak = 0; sealTold = sealGone; detTold = false; }
-function stoppings() { for (const b of P.breakables) if (b.kind === "stopping" && !B.stopOpen[b.n - 1] && B.stopDp(b.n) >= b.kPa * 1000) { B.openStopping(b.n); V.blowStopping(b.n); } }
-// the seal goes the moment the pressure across it reaches its rating (120 psi, or 50 psi with the switch)
-function seals() { if (!SEAL || B.sealOpen[0]) return; const dp = B.sealDp(1); if (dp > sealPeak) sealPeak = dp; if (dp >= sealKPa() * 1000) { B.openSeal(1); sealFail = dp / 1000; } }
-function onSub() { stoppings(); seals(); }
-B.onSub = onSub; // checked after every substep, so a stopping or the seal goes the moment its figure is reached
+const WK_IDS = P.items.filter((it) => (it.vehicle || it.kind === "feeder") && it.mass > 0).map((it) => it.id);
+function startBlast(cell) {
+  B.load(V.ch4, SW, sealGone ? { sealGone: true } : undefined); B.ignite(cell); WK.start(B);
+  for (const id of WK_IDS) A.release(id);
+  blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; sealPeak = 0; sealTold = sealGone; detTold = false;
+}
+// the seal goes the moment the pressure across it reaches its rating (120 psi, or 50 psi with the switch): the wreck checks
+// it after every substep, with the stoppings and everything else
+B.onSub = (b, h) => WK.onSub(b, h);
+// what the wreck reports: a stopping down (the ventilation is told), the seal's failure, the plant damaged; the dressing rebuilt
+// round what has broken, at most every 0.15 s (each rebuild costs a frame tens of milliseconds)
+let lastRebuild = -1;
+function wreckEvents(evs, force) {
+  for (const e of evs) {
+    if (e.kind === "stopping") { const b = P.breakables.find((q) => q.id === e.id); if (b) V.blowStopping(b.n); }
+    else if (e.kind === "seal") sealFail = e.kPa;
+    else if (e.kind === "fan" || e.kind === "headframe") rebuildSurface();
+  }
+  if (WK.seal.kPa * 1000 > sealPeak) sealPeak = WK.seal.kPa * 1000;
+  if (WK.brokeChunks.size && (force || realT - lastRebuild > 0.15)) { rebuildDressing(WK.brokeChunks); WK.brokeChunks.clear(); lastRebuild = realT; }
+}
 const inOld = (cell) => cell >= 0 && L.cells[cell].area === "sealed";
 function stepBlast(dt, work, ms) {
   B.step(dt, work, ms);
+  wreckEvents(WK.update(B, dt));
   if (B.sealOpen[0] && !sealTold) {
-    sealTold = true; sealGone = true; SEAL.broken = true; rebuildDressing(); lastRead = -1;
+    sealTold = true; sealGone = true; lastRead = -1;
     tell("The seal on the old workings has failed: " + sealFail.toFixed(0) + " kPa across it, against its " + sealKPa() + " kPa (" + sealPsi() + "). The flame is going into 344 m of methane in its explosive range.", 9);
   }
   if (!detTold && B.ddt && inOld(B.ddt.cell)) {
@@ -640,7 +696,7 @@ function stepBlast(dt, work, ms) {
   if (!B.active) endBlast();
 }
 function endBlast() {
-  B.methaneLeft(V.ch4); SH.rearm(); lastRead = -1;
+  B.methaneLeft(V.ch4); SH.rearm(); lastRead = -1; wreckEvents([], true);
   if (SEAL && !B.sealOpen[0] && sealPeak > 20e3) tell("The seal held: at most " + (sealPeak / 1000).toFixed(0) + " kPa across it, against its " + sealKPa() + " kPa (" + sealPsi() + "). The old workings never joined in.", 8);
 }
 function blastFF(sec) { let left = +sec || 0; while (left > 1e-9 && B.active) { const h = Math.min(0.05, left); stepBlast(h, Infinity); left -= h; } S.dirty = true; run(); }
@@ -676,7 +732,7 @@ function tourCue(a) {
 }
 // fast-forward the shift by simulated seconds, without drawing
 function ff(sec) { let left = +sec || 0; while (left > 1e-9 && !B.active) { const h = Math.min(1, left); onEvents(SH.step(h, SW, V)); left -= h; } lastRead = -1; S.dirty = true; run(); }
-function resetMine() { S.speed = 1; B.reset(); blastSeen = false; if (sealGone) { sealGone = false; SEAL.broken = false; rebuildDressing(); } sealFail = 0; sealPeak = 0; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; holdUntil = 0; lastRead = -1; syncUi(); }
+function resetMine() { S.speed = 1; WK.reset(); B.reset(); for (const id of WK_IDS) A.reclaim(id); blastSeen = false; sealGone = false; rebuildDressing(WK.brokeChunks); WK.brokeChunks.clear(); rebuildSurface(); sealFail = 0; sealPeak = 0; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); FLASH.length = 0; holdUntil = 0; lastRead = -1; syncUi(); }
 
 // ---------------- the demo tour (for now it only visits the areas, top to bottom) ----------------
 const TOUR = L.order.map((a) => ({ area: a, acts: [[0, () => look(a)], [7, null]] }));
@@ -696,9 +752,9 @@ function tick(t) {
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
   if (B.active) { const b0 = performance.now(); stepBlast(sdt, Infinity, BLAST_MS); const bm = performance.now() - b0; S.blastMs = S.blastMs ? S.blastMs * 0.9 + bm * 0.1 : bm; S.blastMsMax = Math.max(S.blastMsMax || 0, bm); }
-  else onEvents(SH.step(sdt * S.speed, SW, V));
+  else { onEvents(SH.step(sdt * S.speed, SW, V)); if (WK.moving()) wreckEvents(WK.update(B, sdt)); else if (WK.brokeChunks.size) wreckEvents([], true); }
   stepMotes(sdt);
-  if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(AREA_SAY[S.area]); }
+  if (realT >= holdUntil && holdUntil > 0) { holdUntil = 0; say(areaSay(S.area)); }
   readouts();
   S.dirty = false; draw();
   const ms = performance.now() - t0; S.ms = S.ms ? S.ms * 0.9 + ms * 0.1 : ms; S.msMax = Math.max(S.msMax || 0, ms);
@@ -710,6 +766,7 @@ const act = (fn) => (...a) => { takeOver(); fn(...a); syncUi(); run(); };
 function set(o) {
   if (o.tour !== undefined) tour(o.tour);
   if (o.slow !== undefined) { S.slow = !!o.slow; }
+  if (o.overlay !== undefined) S.overlay = !!o.overlay; // (the blast's strip chart, for checking; off for a clean look)
   if (o.area) look(o.area);
   if (o.run) { for (let i = 0; i < o.run * 30; i++) { onEvents(SH.step(1 / 30, SW, V)); stepMotes(1 / 30); } }
   if (o.sw) for (const k in o.sw) setSw(k, o.sw[k]);
@@ -718,6 +775,7 @@ function set(o) {
   if (o.light) lightIt();
   if (o.lightAt !== undefined) lightAt(o.lightAt);
   if (o.blastFF) blastFF(o.blastFF);
+  if (o.settleWreck) { for (let i = 0; i < 900 && !B.active && WK.moving(); i++) wreckEvents(WK.update(B, 0.1)); wreckEvents([], true); }
   if (o.cue) A.cue(o.cue[0], o.cue[1], o.cue[2]);
   if (o.az !== undefined) E.goal.az = o.az;
   if (o.el !== undefined) E.goal.el = o.el;
@@ -759,7 +817,7 @@ stage.addEventListener("keydown", (ev) => {
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;
 window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
-  SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, blastFF, light: lightAt, monState, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
+  SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, WK, blastFF, light: lightAt, monState, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi(); readouts();
 `;
@@ -792,8 +850,8 @@ const CSS = `.ctl-note{color:var(--anatomy-muted);font-size:11.5px;flex:1}.sw{di
 
 const foot = footHtml({
   theme, slug: "coal-mine",
-  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible. The explosion is solved as gas dynamics along the roadways and shafts, with methane's heat and burning velocity, coal dust's lean limit and heat, and checked against full-scale tests: a methane ignition at a face (about 65 m of flame, about 100 kPa), coal dust explosions in a test mine (about 170 to 600 kPa as the coal goes from none to 200 g/m³, about 100 kPa with two thirds stone dust), detonations in a 73 m tube (1,512 to 1,863 m/s, 1.2 to 1.7 MPa), the run-up a flame needs before it can detonate, and the stone dust that stops a dust flame. The seal on the old workings is rated as the rule asks: 120 psi (827 kPa) where the sealed area is not kept inert, 50 psi (345 kPa) only where it is monitored and kept inert; sealed areas pass through methane's explosive range as they fill.",
-  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³. The old workings: their size, their roof falls (rubble taking 30 % and 60 % of the section, every 12 m), no stone dust in them, and the 9.5 % methane behind the seal. In the explosion, tuned to those tests (README): how fast the flame's turbulence grows, the heat lost to the walls, how the dust lifts and how much the stone dust soaks up, and when a fast flame turns into a detonation.",
+  real: "the shape of a bord and pillar coal mine: two shafts, an intake and a return side by side with pillars and cut-throughs between them, stone-dusted roadways about 5.5 m by 3.2 m; the machines' masses and sizes, from makers' figures (a continuous miner of 61 t cutting 3.3 m wide, shuttle cars of 25 t, a roof bolter of 27 t); the air solved round the mine's network (Hardy Cross), with a measured stopping leakage; methane's flammable range, 4.4 to 17 %; a machine methane monitor warning at 1 % and cutting power at 2 %; no shot fired in 1 % methane or more; stone dust at 80 % incombustible. The explosion is solved as gas dynamics along the roadways and shafts, with methane's heat and burning velocity, coal dust's lean limit and heat, and checked against full-scale tests: a methane ignition at a face (about 65 m of flame, about 100 kPa), coal dust explosions in a test mine (about 170 to 600 kPa as the coal goes from none to 200 g/m³, about 100 kPa with two thirds stone dust), detonations in a 73 m tube (1,512 to 1,863 m/s, 1.2 to 1.7 MPa), the run-up a flame needs before it can detonate, and the stone dust that stops a dust flame. The seal on the old workings is rated as the rule asks: 120 psi (827 kPa) where the sealed area is not kept inert, 50 psi (345 kPa) only where it is monitored and kept inert; sealed areas pass through methane's explosive range as they fill. What breaks follows the explosion: a dry-stacked block stopping goes at about 52 kPa across it; the machines and the cage are moved by the pressure across them and the drag of the gas, against their friction, and fall where they go over an edge; the pieces of what breaks are carried by the gas; surfaces char by how long the hot gas round them stayed over 600 K.",
+  made: "this mine, its depth, its lengths and where everything is; the machines' heights and shapes; the supply vehicle, feeder, skips and cage; the duty cycle's timings; how much of the roadway each machine blocks; the fan, the roadway friction, the brattice's share of the air; how much methane the face, the ribs and the coal give off, and how much drainage takes; a stone shot an hour into the shift and every 2 h after; the shift's rates, all ours: the miner fills a car at 10.9 t/min and stands 4.5 min to bolt after every two cars, so the mine hoists about 218 t an hour; the coal density, 1.35 t/m³. The old workings: their size, their roof falls (rubble taking 30 % and 60 % of the section, every 12 m), no stone dust in them, and the 9.5 % methane behind the seal. In the explosion, tuned to those tests (README): how fast the flame's turbulence grows, the heat lost to the walls, how the dust lifts and how much the stone dust soaks up, and when a fast flame turns into a detonation. In the wreck: which general blast damage figures go with the lights, tubing, cables, mesh, belt and steel sets, the fan and the headframe; the pieces' sizes and masses; the cage's keeps and the skips' ropes giving way at 5 m/s; and how much heat chars a surface.",
 });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

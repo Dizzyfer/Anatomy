@@ -602,8 +602,9 @@ function mineModels(K) {
 
 // ---------------- the fixed dressing: the belt road, pit bottom, the face, the shaft furniture and the surface plant ----------------
 // Returns pieces { bb, part, chunk }: the page groups them by chunk and caches each chunk's mesh. Breakables are built from
-// P.breakables (skipping broken ones), so a later stage can mark one broken and rebuild its chunk.
-function mineDressing(K, L, P) {
+// P.breakables (skipping broken ones), so a later stage can mark one broken and rebuild its chunk: with only (a set of chunk
+// names), just the breakables in those chunks (their chunks hold nothing else).
+function mineDressing(K, L, P, only) {
   const { box, prism, cyl, circle, lathe, tube, mesh } = K;
   const D = L.dims, F = D.floor, TOP = F + D.roadH, HW = D.roadW / 2, SX = D.shaftX, SR = D.shaftR, YI = D.yIntake, YR = D.yReturn;
   const out = [], ST = { mat: "steel", bevel: 0 }, B0 = { bevel: 0 }, BY = P.beltY;
@@ -709,7 +710,8 @@ function mineDressing(K, L, P) {
       return o;
     },
   };
-  for (const b of P.breakables) if (!b.broken && BUILD[b.kind]) put(b.chunk, BUILD[b.kind](b));
+  for (const b of P.breakables) if (!b.broken && BUILD[b.kind] && (!only || only.has(b.chunk))) put(b.chunk, BUILD[b.kind](b));
+  if (only) return out; // (a rebuild of the named breakables' chunks only: nothing else in them)
 
   // ---- the belt's ends: the drive head at pit bottom over the pocket, the tail under the feeder ----
   const X0 = P.beltX[0], X1 = P.beltX[1];
@@ -803,8 +805,11 @@ function mineDressing(K, L, P) {
 
 // ---------------- the surface plant ----------------
 // The headframe over the winding shaft, the winder house behind it, the fan and its evasé on the upcast, the bin, the
-// conveyor and the stockpile. Built in place; the sheaves and the fan rotor turn, so they are drawn by the page.
+// conveyor and the stockpile. Built in place; the sheaves and the fan rotor turn, so they are drawn by the page, and so are
+// the explosion doors' two leaves (they are flung open). P.damage (the destruction stage's W.surf): a damaged headframe has
+// lost its bin's panels and its sheave deck's plating, a damaged fan its casing (the pieces are debris, drawn by the page).
 function surfacePlant(K, L, P) {
+  const dmg = P.damage || {};
   const { box, prism, cyl, circle, lathe, tube } = K;
   const D = L.dims, SX = D.shaftX, YI = D.yIntake, YR = D.yReturn, o = [], RED = "#a8452f", PT = { mat: "paint" }, ST = { mat: "steel", bevel: 0 };
   const beam = (a, b, r, col) => tube([a, b], r || 0.22, col || RED, { seg: 6, mat: "paint" });
@@ -816,17 +821,19 @@ function surfacePlant(K, L, P) {
     for (const y of ly) { o.push(beam([lx[0], y, z], [lx[1], y, z2]), beam([lx[1], y, z], [lx[0], y, z2]), beam([lx[0], y, z2], [lx[1], y, z2], 0.25)); }
     for (const x of lx) { o.push(beam([x, ly[0], z], [x, ly[1], z2]), beam([x, ly[1], z], [x, ly[0], z2]), beam([x, ly[0], z2], [x, ly[1], z2], 0.25)); }
   }
-  o.push(box(SX - 5.4, SX + 5.4, YI - 5.4, YI + 5.4, H1, H1 + 1, RED, PT));
+  if (!dmg.headframe) o.push(box(SX - 5.4, SX + 5.4, YI - 5.4, YI + 5.4, H1, H1 + 1, RED, PT));
+  else for (const y of ly) o.push(box(SX - 5.4, SX + 5.4, y - 0.4, y + 0.4, H1, H1 + 1, RED, PT)); // the deck's girders are left
   for (const y of ly) o.push(tube([[SX - 4.5, y, H1 - 1], [SX - 26, y, 1]], 0.55, RED, { seg: 8, mat: "paint" }));
   for (const y of ly) for (const f of [0.3, 0.6]) { const x = SX - 4.5 - 21.5 * f, z = H1 - 1 - (H1 - 2) * f; o.push(beam([x, y, z], [x, y, 0.5], 0.25)); }
   // sheave supports on the deck (the sheaves themselves turn: drawn by the page)
   for (const sv of P.sheaves) for (const s of [-1, 1]) o.push(box(sv.x - 0.3, sv.x + 0.3, sv.y + s * 0.45 - 0.1, sv.y + s * 0.45 + 0.1, H1 + 1, sv.z, "#7d848b", ST));
-  o.push(box(SX - 5.2, SX + 5.2, YI - 2.6, YI - 0.3, H1 + 1, H1 + 1.25, "#6c7378", ST));
+  if (!dmg.headframe) o.push(box(SX - 5.2, SX + 5.2, YI - 2.6, YI - 0.3, H1 + 1, H1 + 1.25, "#6c7378", ST));
   // floodlights on the deck and a lit control cabin at the collar
   for (const y of ly) o.push(box(SX + 5.4, SX + 5.6, y - 0.4, y + 0.4, H1 + 0.2, H1 + 0.8, MC.lamp, LIT(1.3)));
   o.push(box(SX + 4.2, SX + 8.4, YI + 5.2, YI + 8.2, 0, 3.2, "#cfc8bb", PT), box(SX + 4.15, SX + 8.45, YI + 5.15, YI + 8.25, 3.2, 3.4, "#5c6670", PT), box(SX + 8.42, SX + 8.46, YI + 5.6, YI + 7.8, 1.3, 2.5, MC.glass, LIT(0.7)));
   // the headframe bin the skips dump into, on legs over the conveyor's tail
-  o.push(box(SX + 1.6, SX + 6.4, YI - 3.8, YI + 0.6, 9, 15, "#6f757b", { mat: "steel", bevel: 0 }));
+  if (!dmg.headframe) o.push(box(SX + 1.6, SX + 6.4, YI - 3.8, YI + 0.6, 9, 15, "#6f757b", { mat: "steel", bevel: 0 }));
+  else o.push(box(SX + 1.6, SX + 6.4, YI - 3.8, YI + 0.6, 9, 9.4, "#4f5459", { mat: "steel", bevel: 0 })); // only its floor is left
   o.push(prism([[SX + 1.6, 9], [SX + 6.4, 9], [SX + 4.6, 7.2], [SX + 3.4, 7.2]], "y", YI - 3.4, YI + 0.2, "#5f656b", ST));
   for (const x of [SX + 1.9, SX + 6.1]) for (const y of [YI - 3.5, YI + 0.3]) o.push(box(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0, 9, "#5f656b", ST));
   o.push(prism([[SX + 0.5, 16.9], [SX + 2.0, 15.0], [SX + 2.0, 15.5], [SX + 0.5, 17.4]], "y", YI - 2.3, YI - 0.6, "#6a6f74", ST)); // the dump chute under the skip at the top
@@ -845,11 +852,12 @@ function surfacePlant(K, L, P) {
   for (const sv of P.sheaves) o.push(tube([[sv.x - 0.2, sv.y, sv.z + sv.r - 0.02], [-37.5, sv.y * 0.8, 10.5]], 0.045, MC.rope, { seg: 4 }));
   // the fan: a drift from the upcast collar to the fan casing, the fan, a bend and the evasé; explosion doors on the collar
   o.push(box(SX - 12, SX - 3.2, YR - 2, YR + 2, 0, 4.2, "#b8b1a4", PT));
-  o.push(box(SX - 3.6, SX + 3.6, YR - 3.6, YR + 3.6, 1, 1.5, "#6c7378", { mat: "steel", bevel: 0 }), box(SX - 3.3, SX + 3.3, YR - 3.3, YR + 3.3, 1.5, 1.7, "#5d656c", ST));
+  // (the doors' two leaves, hinged on the posts, are drawn by the page: DOOR_LEAF)
   for (const s of [-1, 1]) o.push(box(SX - 0.5, SX + 0.5, YR + s * 3.4 - 0.2, YR + s * 3.4 + 0.2, 1.5, 2.6, "#e0b329", { mat: "paint", bevel: 0 }));
   // the fan casing along x, with a window cut in the near side so the rotor shows (the rotor is drawn by the page)
   const fx0 = SX - 20.5, fx1 = SX - 12, fz = 2.3, fr = 2.0;
-  o.push(lathe([[fr, 0], [fr + 0.12, 0], [fr + 0.12, fx1 - fx0], [fr, fx1 - fx0], [fr, 0]], "#8e959b", { c: [fx0, YR, fz], axis: "x", seg: 28, a0: 1.35, a1: 6.13, closed: true, mat: "steel" }));
+  if (!dmg.fan) o.push(lathe([[fr, 0], [fr + 0.12, 0], [fr + 0.12, fx1 - fx0], [fr, fx1 - fx0], [fr, 0]], "#8e959b", { c: [fx0, YR, fz], axis: "x", seg: 28, a0: 1.35, a1: 6.13, closed: true, mat: "steel" }));
+  else o.push(lathe([[fr, 0], [fr + 0.12, 0], [fr + 0.12, fx1 - fx0], [fr, fx1 - fx0], [fr, 0]], "#5a5e62", { c: [fx0, YR, fz], axis: "x", seg: 28, a0: 3.6, a1: 6.13, closed: true, mat: "steel" })); // torn open
   for (const x of [fx0, fx1 - 0.3]) o.push(lathe([[fr + 0.12, 0], [fr + 0.35, 0], [fr + 0.35, 0.3], [fr + 0.12, 0.3], [fr + 0.12, 0]], "#6c7378", { c: [x, YR, fz], axis: "x", seg: 28, closed: true, mat: "steel" }));
   o.push(lathe([[0, 0], [0.9, 0], [0.9, 2.8], [0, 2.8]], "#3f6fb2", { c: [fx0 - 2.8, YR, fz], axis: "x", seg: 18, mat: "paint" })); // motor
   o.push(box(fx0 - 3.2, fx1, YR - 1.6, YR + 1.6, 0, 0.3, "#8e8a80", { mat: "concrete", bevel: 0 }));

@@ -32,9 +32,11 @@ function pageCase([sw, ff], o = {}) {
   B.load(V.ch4, SW); B.ignite(ig.cell);
   const seal = L.seals.length ? (SW.seal50 ? 345 : 827) : null;
   let peak = 0;
-  runBlast(B, 60, { sealKPa: seal, sub: (b) => { if (b.seals.length && !b.sealOpen[0]) peak = Math.max(peak, b.sealDp(1)); if (o.sub) o.sub(b); }, each: o.each });
+  // (and the fresh gas's ignition integral in the old workings, before the flame got to each cell: the shock alone mustn't light it)
+  let ind = 0; const sc = B.cells.sealed, C = B.cells;
+  runBlast(B, 60, { sealKPa: seal, sub: (b) => { if (b.seals.length && !b.sealOpen[0]) peak = Math.max(peak, b.sealDp(1)); for (let k = 0; k < b.N; k++) if (sc[k] && C.btF[k] === Infinity && C.ind[k] > ind) ind = C.ind[k]; if (o.sub) o.sub(b); }, each: o.each });
   assert.equal(B.bal.fixes, 0, "no pressure or density floors used");
-  return { L, B, V, SW, peak, ig: ig.cell };
+  return { L, B, V, SW, peak, ig: ig.cell, ind };
 }
 const oldCells = (L) => L.cells.map((c, i) => i).filter((i) => L.cells[i].area === "sealed");
 // distance from the seal along the old workings (entry A, the cross-cut, entry B), per layout cell
@@ -84,9 +86,12 @@ test("every side port, and the seal, has all four neighbour entries (the flame c
 
 test("the flame lights cut 5 right up to r5 in a full-dust page case (it couldn't before the neighbour fix)", () => {
   const ever = new Set();
-  const L0 = M.makeLayout(), cut5 = L0.segs.find((s) => s.name === "cut5");
+  // (on the mine without the old workings: with them, the old 2 NF sizing happens to drop other entries than cut 5's, and
+  // this test passes even with the bug back in; without them it fails with it, checked, so this is the run that catches a
+  // revert of the fix)
+  const L0 = M.makeLayout({ sealed: false }), cut5 = L0.segs.find((s) => s.name === "cut5");
   // (every substep: a cell can light and burn out within one frame)
-  const r = pageCase(BRATTICE, { sub: (b) => { for (const i of cut5.cells.slice(-12)) if (b.cells.lit[b.map[i]]) ever.add(b.map[i]); } });
+  const r = pageCase(BRATTICE, { layout: { sealed: false }, sub: (b) => { for (const i of cut5.cells.slice(-12)) if (b.cells.lit[b.map[i]]) ever.add(b.map[i]); } });
   const ends = new Set(cut5.cells.slice(-12).map((i) => r.B.map[i]));
   assert.equal(ever.size, ends.size, "lit: " + ever.size + " of the last " + ends.size + " blast cells of cut 5");
 });
@@ -141,21 +146,22 @@ function chain(r, label, canonical) {
   // detonation came from the DDT criterion)
   const o = orderHolds(L, B, r.ig);
   assert.equal(o.bad, 0, label + ": the pressure came first in every burnt cell outside the detonation and the kernel (" + o.n + ")");
-  return { D, x0, behind, endP, det: det.length };
+  assert.ok(r.ind < 1, label + ": the ignition integral before the flame reached " + r.ind.toFixed(4) + " at most in the old workings");
+  return { D, x0, behind, endP, det: det.length, ind: r.ind };
 }
 
 test("the 50 psi seal with its inerting lapsed, fan off 1 h, full dust (the demo's detonation): it breaches on both grids and the old workings detonate", () => {
   const out = [];
   for (const dx of [2, 1]) {
     const r = pageCase(FAN_OFF, { dx, sw: { seal50: true } }), c = chain(r, dx + " m", dx === 2);
-    out.push(dx + " m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end");
+    out.push(dx + " m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end, ignition integral before the flame " + c.ind.toFixed(4) + " at most");
   }
   console.log("# fan off, 50 psi lapsed: " + out.join("; "));
 });
 
 test("the 50 psi seal with its inerting lapsed, brattice down 20 min, full dust: it breaches on the canonical 2 m grid (canonical-only, Ruling 20)", () => {
   const r = pageCase(BRATTICE, { sw: { seal50: true } }), c = chain(r, "2 m", true);
-  console.log("# brattice down, 50 psi lapsed, 2 m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end");
+  console.log("# brattice down, 50 psi lapsed, 2 m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end, ignition integral before the flame " + c.ind.toFixed(4) + " at most");
 });
 
 test("reset restores the seal; a load after a failure keeps it open with air behind it; clone carries it", () => {

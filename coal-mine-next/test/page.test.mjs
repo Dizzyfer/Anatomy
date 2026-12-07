@@ -442,3 +442,39 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.close();
   });
 }
+
+// the wreck on the page (Task 5): fan off an hour, 50 psi seal lapsed, full dust (the demo's case), lit, the camera in the
+// belt road; page JS per frame through the wreck, the triangles mid-blast; then Reset pressed mid-wreck puts everything back
+// and the mine lights again
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test("the wreck on the page at " + viewport.width + " px: things break, move and fly as the blast gets to them; the frame cost; Reset mid-wreck restores it all", async () => {
+    const { page, errors } = await open("index.html", viewport);
+    const r = await page.evaluate(async () => {
+      const F = window.__fig, WK = F.WK, P = F.parts; F.tour(false); F.set({ area: "haulage", snap: true });
+      const m0 = Object.fromEntries(P.items.map((it) => [it.id, it.m.slice()])), b0 = F.layout.cells.map((c, i) => F.layout.blockage(i));
+      F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600);
+      await window.__frames(1);
+      const pre = Object.fromEntries(P.items.map((it) => [it.id, it.m.slice()])), preBlock = F.layout.cells.map((c, i) => F.layout.blockage(i));
+      F.lightIt(); F.look("haulage"); F.set({ snap: true });
+      const js = [], bl = [], tris = [], objs = [];
+      for (let i = 0; i < 150 && F.B.active; i++) { F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs); tris.push(F.E.triCount); objs.push(F.S.objs); }
+      const s = (a) => a.slice().sort((x, y) => x - y), n = js.length;
+      const mid = { t: F.B.t, lag: F.B.lagged, broken: P.breakables.filter((b) => b.broken).length, debris: WK.debris.length, events: WK.events.length, stopsVent: F.V.stopped().slice(0, 4).filter((v) => !v).length, nan: WK.debris.some((f) => !f.pos.every(Number.isFinite)) };
+      // Reset in the middle of it all
+      document.querySelector("#reset").click(); await window.__frames(2);
+      const back = { active: F.B.active, broken: P.breakables.filter((b) => b.broken).length, debris: WK.debris.length, events: WK.events.length, doors: WK.doors.a.slice(), fan: WK.surf.fan, head: WK.surf.headframe,
+        free: P.items.filter((it) => it.free).map((it) => it.id), stops: F.V.stopped().slice(0, 4).every((v) => v) };
+      // Reset gives the machines back to the shift, so they go on with their duty cycle; they start from where the blast found them
+      const moved = Object.keys(pre).filter((id) => pre[id].some((v, k) => Math.abs(v - m0[id][k]) > 1e-9));
+      F.setSw("brattice", false); F.ff(1200); F.lightIt(); await window.__frames(5);
+      const again = { active: F.B.active, t: F.B.t };
+      return { n, mid, back, again, moved, cost: { med: s(js)[n >> 1], p90: s(js)[Math.floor(n * 0.9)], max: s(js)[n - 1], bmed: s(bl)[n >> 1], bp90: s(bl)[Math.floor(n * 0.9)], tris: Math.max(...tris), objs: Math.max(...objs) } };
+    });
+    assert.ok(r.mid.broken > 400 && r.mid.debris > 400 && r.mid.stopsVent === 4 && !r.mid.nan, JSON.stringify(r.mid));
+    assert.ok(!r.back.active && r.back.broken === 0 && r.back.debris === 0 && r.back.events === 0 && r.back.doors.every((a) => a === 0) && !r.back.fan && !r.back.head && r.back.free.length === 0 && r.back.stops, JSON.stringify(r.back));
+    assert.ok(r.again.active, "it lights again after the reset");
+    console.log("# the wreck at " + viewport.width + " px (fan off, 50 psi lapsed, full dust, the belt road's camera, " + r.n + " frames): page JS " + r.cost.med.toFixed(1) + " ms median / " + r.cost.p90.toFixed(1) + " p90 / " + r.cost.max.toFixed(1) + " max; the blast with the wreck " + r.cost.bmed.toFixed(1) + " / " + r.cost.bp90.toFixed(1) + " ms; blast clock " + r.mid.t.toFixed(2) + " s (behind by " + r.mid.lag.toFixed(2) + " s); " + r.mid.broken + " things broken, " + r.mid.debris + " pieces; at most " + Math.round(r.cost.tris) + " triangles and " + r.cost.objs + " objects drawn");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+}
