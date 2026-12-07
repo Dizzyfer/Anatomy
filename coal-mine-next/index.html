@@ -6088,7 +6088,7 @@ const GO = makeOrbit(), G_SPOT = P.byId.gertie.m.slice(), G_BC = B.map[L.cellAt(
 const G_SHAFT = [SX, -1.2], G_LAND = [SX - 8, YI + 20, 0]; // up the winding shaft (clear of the cage), down beside the headframe
 const KIT_B = gertieKit("brace", 1), G_HARN = gertieHarness();
 // GS: whose clock her flight runs on, the camera's Gertie view and its log, what has been told; GCH: the views she was given
-const GS = { clock: "", view: "", follow: false, told: {}, tLand: Infinity }, GCH = { log: [] };
+const GS = { clock: "", view: "", follow: false, told: {} }, GCH = { log: [] };
 const G_SPACE = { c: [0, 0, 30000], k: 1e-5, lat: -26.1, lon: 29.2, span: 70, az: 270, el: 14 }; // the space view: the planet at 1:100,000, centred far above the mine; the launch point (the Mpumalanga coalfields, ours)
 const G_SCALE = 1.6; // drawn units a metre of her, in space (about 380 km long: not to scale, said so)
 const G_STARS = (() => { const o = []; for (let i = 0; i < 260; i++) { const a = hashN(i, 1) * Math.PI * 2, r = 30 + hashN(i, 2) * 170; o.push([Math.cos(a) * r, 25 + hashN(i, 3) * 40, Math.sin(a) * r, 0.35 + 0.65 * hashN(i, 4), hashN(i, 5) > 0.85 ? "#ffe9c8" : "#e8f0ff"]); } return o; })();
@@ -6101,10 +6101,16 @@ function gState() {
   G_RP.brace = !!rg && RP.t >= rg.tBrace || (!rg && GO.tBrace <= RP.t);
   return G_RP;
 }
-const gFlying = () => GO.launched && (GO.state.phase !== "landed" || vt() - GS.tLand < 1.5);
+// (each flight on its own clock: GO.now is on the clock she was launched on)
+// her hat, lying at pit bottom by her spot, is burnt once the solver's flame has reached her cell (by now, or by the replay's time)
+const gHatBurnt = () => blastSeen && GO.launched && bTF[G_BC] <= (RP ? RP.t : vt());
+const gFlying = () => GO.launched && (GO.state.phase !== "landed" || GO.now - (GO.tL + GO.sched.S5) < 1.5);
 // launched: by the blast's wind or a detonation (from the blast's substep hook), or by the launch tube
+// Only the blast's own launches (its wind, a detonation) are the blast's: on its clock, recorded for the replay and marked.
+// The launch tube is never part of the blast's story, whenever it is pressed: her own clock, no mark, no recording, and
+// the replay shows her where the solver had her
 function gertieLaunched(how) {
-  GS.clock = how === "tube" && !(blastSeen && (B.active || S.dead)) ? "own" : "blast"; GS.told = {}; GS.tLand = Infinity;
+  GS.clock = how === "tube" ? "own" : "blast"; GS.told = {};
   if (GS.clock === "blast") { REC.gertie = { t: GO.tL, v0: GO.v0, how, tBrace: GO.tBrace }; MARKS_EXTRA.push({ t: GO.tL, kind: "launch", id: "gertie", label: "Gertie launched (supercow: made up from here)", area: "pitbottom" }); }
   const q = (GO.qLaunch / 1000).toFixed(0), v = (GO.v0 / 1000).toFixed(1);
   tell(how === "tube" ? "Cow launch tube (made up, and it touches none of the physics): Gertie goes up the winding shaft and out of the collar at " + v + " km/s. Supercow. The only made-up part."
@@ -6127,14 +6133,13 @@ function gertieStep(dt) {
   if (ph === "orbit") { mk("orbit", "Gertie in space", "space"); tell("Gertie is in space: past 100 km up, at " + (st.v / 1000).toFixed(1) + " km/s, climbing to " + km(fl.hmax) + " km. Shown about " + Math.round(st.rate) + " times faster than real time. Her arc is worked out for real, from the Earth's gravity; her speed is the made-up part.", 9); }
   else if (ph === "reentry") { mk("reentry", "Gertie's re-entry", "space"); tell("Re-entry: she hits the air at " + (st.v / 1000).toFixed(1) + " km/s and glows. Her real arc would bring her down on the far side of the planet, about " + km(Math.abs(fl.range)) + " km round; she lands at home, because she is a supercow.", 9); }
   else if (ph === "chute") { mk("chute", "Gertie's parachute", "surface"); tell("Out comes the parachute from Fig 37: 2.4 m across, far too small for a cow. She is coming down at about " + Math.round(fl.vLand) + " m/s.", 8); }
-  else if (ph === "landed") { GS.tLand = at; mk("touchdown", "Gertie lands", "surface"); tell("Gertie is down beside the headframe, at " + Math.round(fl.vLand) + " m/s. Her hat didn't make it. She is fine.", 9); }
+  else if (ph === "landed") { mk("touchdown", "Gertie lands", "surface"); tell("Gertie is down beside the headframe, at " + Math.round(fl.vLand) + " m/s. Her hat didn't make it. She is fine.", 9); }
 }
 // the launch tube (Ruling 39): straight into the flight, whatever the blast did; nothing in the mine is touched
 function cowTube() {
   if (RP) endReplay();
   if (GO.launched) { tell(GO.state.phase === "landed" ? "Gertie has been to space already. Reset brings her back down the mine." : "She is already on her way.", 4); return false; }
-  const clock = blastSeen && (B.active || S.dead);
-  GO.launch(clock ? vt() : 0, GO.C.v0, "tube"); GO.qLaunch = 0;
+  GO.launch(0, GO.C.v0, "tube"); GO.qLaunch = 0;
   gertieLaunched("tube");
   if (!S.chase) { GS.follow = true; GS.view = ""; }
   return true;
@@ -6150,10 +6155,11 @@ function blastChaseDone() {
 }
 function gertieChase() {
   if (RP || !GO.launched || !(S.chase || GS.follow)) return false;
+  if (S.chase && !blastChaseDone()) return false; // (the blast chase has the camera until it has had the surface)
   const st = GO.state, s = st.s, sc = GO.sched;
   let want = null;
   if (st.phase === "up") want = GS.clock === "own" || GS.follow ? (s < sc.S1 + 0.3 ? "pitbottom" : "collar") : null;
-  else if (st.phase === "orbit" || st.phase === "reentry") want = blastChaseDone() ? "space" : null;
+  else if (st.phase === "orbit" || st.phase === "reentry") want = "space";
   else want = "landing";
   if (!want) return false;
   if (want !== GS.view) { GS.view = want; GCH.log.push({ view: want, t: GS.clock === "blast" ? vt() : GO.now, s }); gFrame(want, st, true); }
@@ -6202,7 +6208,7 @@ function gertieMine(objs, add) {
     return;
   }
   // the hat at pit bottom: in the air for GFLY.hatS, then flat on the floor
-  const h0 = xApply(xMul(G_SPOT, gertieHatM(KIT)), [0, 0, 0]), burnt3 = GS.clock === "blast" && blastSeen;
+  const h0 = xApply(xMul(G_SPOT, gertieHatM(KIT)), [0, 0, 0]), burnt3 = gHatBurnt();
   if (s < GO.C.hatS) { const u = s / GO.C.hatS, p = [h0[0] + 4.5 * u, h0[1] - 1.5 * u, h0[2] + 3.2 * u - 4.9 * u * u]; add("g-hatfly", xMul(xT(p[0], p[1], Math.max(F + 0.1, p[2])), xMul(xRz(u * 9), xRx(u * 6))), () => gertieHat(1, false), p, 2); }
   else { const p = [h0[0] + 4.5, h0[1] - 1.5, F + 0.03]; add(burnt3 ? "g-hatflat-c" : "g-hatflat", [1, 0, 0, 0, 1, 0, 0, 0, 0.22, p[0], p[1], p[2]], burnt3 ? () => burnt(gertieHat(1, false), 4) : () => gertieHat(1, false), p, 2); }
   if (st.leg === "shaft") {
@@ -6548,7 +6554,9 @@ function startBlast(cell) {
   for (const id of WK_IDS) A.release(id);
   blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; sealPeak = 0; sealTold = sealGone; detTold = false;
   S.dead = true; S.after = 0; S.chase = true; S.autoReplayed = false; CH.log = []; CH.done = new Set(); CH.ev = 0; CH.lastIn = {}; clatSeen = 0; gasLive = -1;
-  MARKS_EXTRA.length = 0; GCH.log = []; if (!GO.launched) { GS.view = ""; GS.follow = false; }
+  MARKS_EXTRA.length = 0; GCH.log = [];
+  // (a blast lit after the launch tube finds her back at pit bottom with her hat: the solver decides what happens to her in it)
+  GO.reset(); GS.clock = ""; GS.view = ""; GS.follow = false; GS.told = {}; GS.lines = null; S.gview = "";
   for (const c of COLLARS) Object.assign(c, { fire: Infinity, tmixMax: 0, cmixMax: 0, ymixMax: 0, burned: false, burning: false, Q: 0, fireV: 0 });
   resetPlumes(0); quietFx(); clearSkins();
 }
@@ -6686,7 +6694,7 @@ function resetMine() {
   const was = blastSeen;
   S.speed = 1; WK.reset(); B.reset(); REC.clear(); for (const id of WK_IDS) A.reclaim(id); blastSeen = false; sealGone = false; S.dead = false; S.chase = false; S.after = 0; CH.log = []; CH.done = new Set();
   dressQ.clear(); if (was) rebuildDressing(); else rebuildDressing(WK.brokeChunks); WK.brokeChunks.clear(); rebuildSurface(); clearSkins(); resetPlumes(0); quietFx();
-  GO.reset(); MARKS_EXTRA.length = 0; GS.clock = ""; GS.view = ""; GS.follow = false; GS.told = {}; GS.tLand = Infinity; GS.lines = null; GCH.log = []; S.gview = "";
+  GO.reset(); MARKS_EXTRA.length = 0; GS.clock = ""; GS.view = ""; GS.follow = false; GS.told = {}; GS.lines = null; GCH.log = []; S.gview = "";
   sealFail = 0; sealPeak = 0; Object.assign(SW, defaultSwitches()); V.reset(); V.solve(SW); SH.reset(); for (const id of ["miner", "car1", "car2"]) A.hold(id, false); settle(); holdUntil = 0; lastRead = -1; syncUi();
 }
 
@@ -6801,7 +6809,7 @@ new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; i
 if (still.matches) S.touring = false;
 window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
   SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, WK, blastFF, light: lightAt, monState,
-  marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, gertie: GO, gertieView: () => ({ view: S.gview, gv: GS.view, follow: GS.follow, clock: GS.clock, log: GCH.log.slice(), m: P.byId.gertie.m.slice(), spot: G_SPOT.slice() }), tube: () => cowTube(), readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
+  marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, gertie: GO, gertieView: () => ({ hatBurnt: gHatBurnt(), rec: REC.gertie, view: S.gview, gv: GS.view, follow: GS.follow, clock: GS.clock, log: GCH.log.slice(), m: P.byId.gertie.m.slice(), spot: G_SPOT.slice() }), tube: () => cowTube(), readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi(); readouts();
 </script></body></html>
