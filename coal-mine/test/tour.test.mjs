@@ -16,7 +16,7 @@ const FAKE = () => {
   window.__frames = async (n, ms) => { for (let i = 0; i < n; i++) { t += ms || 1000 / 60; const run = q; q = []; for (const f of run) f(t); await new Promise((ok) => setTimeout(ok, 0)); } };
 };
 let browser = null;
-async function open(file, viewport = { width: 1280, height: 900 }, o = {}) {
+async function open(file, viewport = { width: 1280, height: 900 }, o = {}, frames = 3) {
   if (!browser) { const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright"); browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
   const page = await browser.newPage(Object.assign({ viewport }, o));
   const errors = [];
@@ -25,7 +25,7 @@ async function open(file, viewport = { width: 1280, height: 900 }, o = {}) {
   await page.addInitScript(FAKE);
   await page.goto(pathToFileURL(join(FIG, file)).href, { waitUntil: "load" });
   await page.waitForFunction(() => window.__fig && window.__fig.E.ok, null, { timeout: 20000 });
-  await page.evaluate(() => window.__frames(3));
+  if (frames) await page.evaluate((n) => window.__frames(n), frames);
   return { page, errors };
 }
 test.after(async () => { if (browser) await browser.close(); });
@@ -43,7 +43,7 @@ test("the tour plays A to D and loops twice: each scenario starts from a clean m
   const { page, errors } = await open("index.html");
   assert.equal(await page.getAttribute("#tour", "aria-pressed"), "true", "on by default");
   const { s, log } = await runTour(page, 8, 1200);
-  console.log("# tour, two loops in " + s + " s of emulated time: " + log.map((o) => o.id + " (" + [o.lit || "no ignition", o.seal ? "seal failed" : "", o.ddt ? "DDT in " + o.ddt : "", o.launched ? "Gertie " + o.phase : o.braced ? "Gertie braced" : "", o.broken + " broken", (o.tonnes - o.tonnes0).toFixed(1) + " t", "flame in " + (o.flameIn.join("/") || "none")].filter(Boolean).join(", ") + ")").join("; "));
+  console.log("# tour, two loops in " + s + " s of emulated time: " + log.map((o) => o.id + " (" + [o.lit || "no ignition", o.seal ? "seal failed" : "", o.ddt ? "DDT in " + o.ddt : "", o.launched ? "Gertie " + o.phase : o.braced ? "Gertie braced" : "", o.broken + " broken", (o.tonnes - o.tonnes0).toFixed(1) + " t", "flame in " + (o.flameIn.join("/") || "none"), o.sealAt >= 0 ? "seal failed at " + o.sealAt.toFixed(3) + " s" : "", o.ddtT >= 0 ? "DDT at " + o.ddtT.toFixed(3) + " s" : "", o.tLaunch >= 0 ? "launched by the " + o.how + " at " + o.tLaunch.toFixed(3) + " s, " + (o.qLaunch / 1000).toFixed(1) + " kPa" : o.braced ? "wind at her at most " + (o.qMax / 1000).toFixed(1) + " kPa" : "", o.lit ? "face " + (100 * o.ch4Face).toFixed(0) + " % CH4" : ""].filter(Boolean).join(", ") + ")").join("; "));
   assert.deepEqual(log.map((o) => o.id), ["A", "B", "C", "D", "A", "B", "C", "D"], "the order, twice round");
   assert.ok(s < 1200, "no scenario hangs");
   for (const o of log) assert.equal(o.clean, true, o.id + " starts from a clean mine (switches, gas, wreck, Gertie as Reset leaves them)");
@@ -107,10 +107,10 @@ test("off if you prefer reduced motion", async () => {
 // Review Focus 2: every control pressed mid-blast (the demo's full-dust case), more than once, in a jumble; no page error, no
 // NaN, nothing stuck; then Reset gives the mine back exactly as it starts, and it lights again
 test("every control mashed mid-blast, then Reset: a clean mine", async () => {
-  const { page, errors } = await open("index.html");
+  const { page, errors } = await open("index.html", undefined, undefined, 0); // (no frames yet: the mine exactly as the page starts it)
   // (the duty cycle and the gas as the page started them: Reset gives back exactly that mine)
   const duty = () => { const F = window.__fig, st = F.alive.st, m = (q) => [q.k, +q.t.toFixed(9)]; return JSON.stringify({ miner: m(st.miner), stand: st.miner.stand || 0, cars: st.cars.map(m).concat(st.cars.map((c) => +c.load.toFixed(9))), bolter: m(st.bolter), winder: m(st.winder), supply: m(st.supply), pocket: +st.pocket.toFixed(6), belt: +Array.from(st.belt.load).reduce((a, v) => a + v, 0).toFixed(3), feeder: +st.feeder.store.toFixed(6), ch4: +Array.from(F.V.ch4).reduce((a, v) => a + v, 0).toFixed(9) }); };
-  const clean0 = await page.evaluate((duty) => { const F = window.__fig; F.tour(false); F.resetMine(); return { sw: Object.assign({}, F.SW), duty: (0, eval)("(" + duty + ")")() }; }, duty.toString());
+  const clean0 = await page.evaluate((duty) => { const F = window.__fig; F.tour(false); return { sw: Object.assign({}, F.SW), duty: (0, eval)("(" + duty + ")")() }; }, duty.toString());
   await page.evaluate(async () => { const F = window.__fig; F.tour(true); await window.__frames(2); F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600); F.lightIt(); window.__mk2skip = true; await window.__frames(25, 1000 / 30); });
   const sels = ['[data-area="surface"]', '[data-area="shaft"]', '[data-area="pitbottom"]', '[data-area="haulage"]', '[data-area="face"]', '[data-area="sealed"]', "#slow", "#tour", "#replay", "#sound", "#light", "#tube",
     '[data-sw="fan"]', '[data-sw="brattice"]', '[data-sw="drainage"]', '[data-sw="monitor"][data-v="covered"]', '[data-sw="monitor"][data-v="bypassed"]', '[data-sw="explosive"][data-v="quarry"]', '[data-sw="pocket"]', '[data-sw="sandstone"]', '[data-sw="enclosure"]', '[data-sw="seal50"]',
@@ -132,7 +132,7 @@ test("every control mashed mid-blast, then Reset: a clean mine", async () => {
   await page.evaluate(() => { window.__fig.blastFF(90); });
   await page.click("#reset");
   const dutyAfter = await page.evaluate((duty) => (0, eval)("(" + duty + ")")(), duty.toString());
-  assert.equal(dutyAfter, clean0.duty, "the duty cycle and the gas exactly as a Reset at the start left them (the page's own start, less its first frames): whatever ran before doesn't carry over");
+  assert.equal(dutyAfter, clean0.duty, "the duty cycle and the gas exactly as the page starts them, before its first frame: whatever ran before doesn't carry over");
   const r = await page.evaluate(async () => {
     const F = window.__fig; await window.__frames(10, 1000 / 30);
     return { touring: F.S.touring, active: F.B.active, dead: F.S.dead, rp: !!F.replaying(), chase: F.S.chase, gview: F.S.gview, sw: Object.assign({}, F.SW), speed: F.S.speed, slow: F.S.slow, marks: F.marks().length, broken: F.parts.breakables.filter((b) => b.broken).length, debris: F.WK.debris.length, free: F.parts.items.filter((it) => it.free).map((it) => it.id), launched: F.gertie.launched, phase: F.gertie.state.phase, seal: F.B.sealOpen[0], replayOff: document.querySelector("#replay").disabled, ch4ok: F.V.ch4.every(Number.isFinite), shiftT: F.shift.S.t, lit: F.shift.lit };

@@ -1035,12 +1035,14 @@ function replayDebris(objs) {
 function replayLabel(below) {
   if (!RP) return "";
   const s = RP.shots[RP.k], ts = labelTs(), txt = "Replay · " + rpSpeed(s.rate) + " speed · " + RP.t.toFixed(2) + " s after it lit";
-  const w = (txt.length * 7.25 + 40) * ts, hh = 26 * ts, x = 14, y = phone() ? footY() - (below ? below + 8 * ts : 0) - hh : 12;
+  const w = (txt.length * 7.25 + 40) * ts, hh = 26 * ts, x = 14, y = phone() ? footY() - (below ? below + 8 * ts : 0) - hh : topY();
   return '<g class="cm-rp"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + (13 * ts).toFixed(1) + '" fill="#000000a0"/><circle cx="' + (x + 16 * ts).toFixed(1) + '" cy="' + (y + 13 * ts).toFixed(1) + '" r="' + (5 * ts).toFixed(1) + '" fill="#ff5a3c"/><text x="' + (x + 28 * ts).toFixed(1) + '" y="' + (y + 17 * ts).toFixed(1) + '" style="font-size:' + (12 * ts).toFixed(1) + 'px">' + txt + "</text></g>";
 }
 // the stage's text scale on a phone (labels drawn in the figure's 960 x 600 space would be too small to read), and the foot
 // of the stage in that space: 52 px above its bottom edge, over the tools
 const labelTs = () => (phone() ? Math.max(1, 0.8 / (E.fs || 1)) : 1);
+// on a wider stage the labels go top left, under the figure's number and title (34 px down the stage, whatever its scale)
+function topY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 - (ch / 2 - 34) / fs; }
 function footY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 + (ch / 2 - 52) / fs; }
 // ---------------- Gertie: launched, to orbit and back (gertie-orbit.js) ----------------
 // Supercow. The only made-up part. The solver decides whether she goes (the wind at her, or a detonation; short of that she
@@ -1261,7 +1263,7 @@ function gertieLabel() {
     : st.phase === "chute" ? "Parachute 2.4 m across: " + Math.round(st.v) + " m/s, " + Math.round(st.alt) + " m up"
     : "Down at " + Math.round(GO.flight().vLand) + " m/s. Hat lost. Gertie fine.";
   // (on a phone: bigger, by the stage's text scale, and at the foot of the figure, clear of the story line over its top)
-  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : RP ? 46 : 40;
+  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : topY() + (RP ? 34 : 0);
   G_LABEL_H = hh;
   return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The only made-up part.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
 }
@@ -1681,7 +1683,7 @@ function resetMine() {
 // Sound stops it (Ruling 31).
 const tsw = (o, line, secs) => { for (const k in o) setSw(k, o[k]); if (line) tell(line, secs || 7); };
 const lapse = (n, line) => { S.speed = n; syncSw(); if (line) tell(line, 9); };
-const hourIn = (sec, line) => { S.speed = 1; ff(sec - SH.S.t); if (line) tell(line, 7); };
+const hourIn = (sec, line) => { S.speed = 1; syncSw(); ff(sec - SH.S.t); if (line) tell(line, 7); };
 // A starts from a clean mine: it resets only if the mine is not as Reset leaves it (a blast, a switch, the time)
 function fresh() { const d = defaultSwitches(); if (S.dead || blastSeen || B.active || S.speed !== 1 || Object.keys(d).some((k) => SW[k] !== d[k])) resetMine(); }
 const TOUR = [
@@ -1718,7 +1720,7 @@ let tourStart = null;
 function tourClean() { const d = defaultSwitches(); return !S.dead && !blastSeen && !B.active && !RP && !GO.launched && !sealGone && !WK.debris.length && !P.breakables.some((b) => b.broken) && S.speed === 1 && Object.keys(d).every((k) => SW[k] === d[k]); }
 function tourOutcome() {
   const s = tourList[tourStep]; if (!s) return;
-  TLOG.push({ id: s.id, clean: tourStart ? tourStart.clean : null, tonnes0: tourStart ? tourStart.tonnes : 0, tonnes: SH.tonnes, simT: SH.S.t, lit: blastSeen ? (SH.lit ? SH.lit.source : "light") : "", seal: !!B.sealOpen[0], ddt: B.ddt ? L.cells[B.ddt.cell].area : "", launched: GO.launched, braced: GO.braced, phase: GO.state.phase, replays: S.replays - (tourStart ? tourStart.replays : 0), broken: P.breakables.filter((b) => b.broken).length, dead: S.dead, flameIn: blastSeen ? Object.keys(arrivals()).filter((a) => VIEWCELLS[a].some((b) => bTF[b] < Infinity)) : [], clock: tourClock });
+  TLOG.push({ id: s.id, clean: tourStart ? tourStart.clean : null, tonnes0: tourStart ? tourStart.tonnes : 0, tonnes: SH.tonnes, simT: SH.S.t, lit: blastSeen ? (SH.lit ? SH.lit.source : "light") : "", seal: !!B.sealOpen[0], ddt: B.ddt ? L.cells[B.ddt.cell].area : "", launched: GO.launched, braced: GO.braced, phase: GO.state.phase, replays: S.replays - (tourStart ? tourStart.replays : 0), sealAt: B.sealOpen[0] ? B.sealAt[0] : -1, ddtT: B.ddt ? B.ddt.t : -1, how: GO.how, qLaunch: GO.qLaunch || 0, tLaunch: GO.launched ? GO.tL : -1, qMax: GO.qMax, ch4Face: V.ch4[SH.faceCell], broken: P.breakables.filter((b) => b.broken).length, dead: S.dead, flameIn: blastSeen ? Object.keys(arrivals()).filter((a) => VIEWCELLS[a].some((b) => bTF[b] < Infinity)) : [], clock: tourClock });
   if (TLOG.length > 40) TLOG.shift();
 }
 function tourTick() {
@@ -1842,7 +1844,7 @@ stage.addEventListener("keydown", (ev) => {
 });
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
 if (still.matches) S.touring = false;
-window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, tourLog: TLOG, tourState: () => ({ step: tourStep, id: tourStep >= 0 ? tourList[tourStep].id : "", clock: tourClock, busy: tourBusy(), left: actions.length }), chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
+window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, counts: () => ({ chunks: CHUNKS.length, bake: BAKE.size, dressQ: dressQ.size, events: EVENTS.length, wkEvents: WK.events.length, debris: WK.debris.length, marks: marks().length, marksExtra: MARKS_EXTRA.length, gch: GCH.log.length, chase: CH.log.length, rec: REC.n(), recBytes: REC.bytes(), puffs: COLLARS.reduce((a, c) => a + c.puffs.length, 0), tlog: TLOG.length, objs: S.objs, sceneLen: sceneG.innerHTML.length, debKeys: new Set(WK.debris.map((f) => f.key || "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(","))).size }), tourLog: TLOG, tourState: () => ({ step: tourStep, id: tourStep >= 0 ? tourList[tourStep].id : "", clock: tourClock, busy: tourBusy(), left: actions.length }), chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
   SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, WK, blastFF, light: lightAt, monState,
   marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, gertie: GO, gertieView: () => ({ hatBurnt: gHatBurnt(), rec: REC.gertie, drawn: (({ phase, brace }) => ({ phase, brace }))(gState()), view: S.gview, gv: GS.view, follow: GS.follow, clock: GS.clock, log: GCH.log.slice(), m: P.byId.gertie.m.slice(), spot: G_SPOT.slice() }), tube: () => cowTube(), readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look("face"); snap();

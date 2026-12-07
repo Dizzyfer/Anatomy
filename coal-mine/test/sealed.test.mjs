@@ -159,6 +159,31 @@ test("the 50 psi seal with its inerting lapsed, fan off 1 h, full dust (the demo
   console.log("# fan off, 50 psi lapsed: " + out.join("; "));
 });
 
+// the demo tour's own cases (Ruling 40): scenario B is the fan-off case above with the methane monitor bypassed as well (the
+// miner cuts on, so the face's gas goes higher); scenario C is the same with the stone dust left at 85 %
+const TOUR_B = [{ fan: 0, drainage: false, dustOut: 0.5, dustIn: 0.5, monitor: "bypassed", seal50: true }, 3600], TOUR_C = [{ fan: 0, drainage: false, monitor: "bypassed", seal50: true }, 3600];
+test("the tour's scenario B (fan off 1 h, monitor bypassed, drainage off, full dust, 50 psi lapsed): it breaches on both grids and the old workings detonate", () => {
+  const out = [];
+  for (const dx of [2, 1]) {
+    const r = pageCase(TOUR_B, { dx }), c = chain(r, "B, " + dx + " m", dx === 2), face = r.V.ch4[r.L.segs.find((s) => s.kind === "heading").cells.slice(-1)[0]];
+    out.push(dx + " m: lit in " + (100 * r.V.ch4[r.ig]).toFixed(1) + " % (face " + (100 * face).toFixed(0) + " %), seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end");
+  }
+  console.log("# tour B: " + out.join("; "));
+});
+
+test("the tour's scenario C (the same, stone dust at 85 %): a methane flash; the 50 psi seal holds on both grids and nothing burns behind it", () => {
+  const out = [];
+  for (const dx of [2, 1]) {
+    const r = pageCase(TOUR_C, { dx });
+    assert.ok(!r.B.sealOpen[0] && r.peak < 345e3, "C, " + dx + " m: " + kPa(r.peak) + " kPa across the seal");
+    assert.ok(oldCells(r.L).every((i) => r.B.tFlame[i] === Infinity) && !r.B.ddt, "C, " + dx + " m: nothing burnt in the old workings, no DDT");
+    const reach = r.L.cells.filter((c, i) => r.B.tFlame[i] < Infinity && c.area !== "face" && c.area !== "haulage").length;
+    assert.equal(reach, 0, "C, " + dx + " m: no flame outside the face and the belt road's inbye end");
+    out.push(dx + " m: " + kPa(r.peak) + " kPa across the seal, flame " + r.L.cells.filter((c, i) => r.B.tFlame[i] < Infinity).length + " cells");
+  }
+  console.log("# tour C: " + out.join("; "));
+});
+
 test("the 50 psi seal with its inerting lapsed, brattice down 20 min, full dust: it breaches on the canonical 2 m grid (canonical-only, Ruling 20)", () => {
   const r = pageCase(BRATTICE, { sw: { seal50: true } }), c = chain(r, "2 m", true);
   console.log("# brattice down, 50 psi lapsed, 2 m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end, ignition integral before the flame " + c.ind.toFixed(4) + " at most");

@@ -15,6 +15,10 @@ const CASES = {
   brattice: [{ brattice: false, dustOut: 0.5, dustIn: 0.5 }, 1200],
   stoneBrattice: [{ brattice: false, dustOut: 0.8, dustIn: 0.8 }, 1200],
   stoneFan: [{ fan: 0, drainage: false, dustOut: 0.8, dustIn: 0.8 }, 3600],
+  // the demo tour's scenarios B and C (Ruling 40): the fan-off case with the monitor bypassed too; and that with the stone
+  // dust left at 85 %
+  tourB: [{ fan: 0, drainage: false, dustOut: 0.5, dustIn: 0.5, seal50: true, monitor: "bypassed" }, 3600],
+  tourC: [{ fan: 0, drainage: false, seal50: true, monitor: "bypassed" }, 3600],
 };
 // the page's mine, its case set, lit, and the blast run to its end with the wreck on its substep hook (as the page has it),
 // and Gertie watching her cell after every substep
@@ -48,7 +52,7 @@ test("no launch without a blast at her: a mine at rest, her clock running, and n
 
 test("full dust launches her, on the wind at her (both grids, the demo; and the brattice-down case on 2 m)", () => {
   const out = [];
-  for (const [name, dx] of [["demo", 2], ["demo", 1], ["brattice", 2]]) {
+  for (const [name, dx] of [["demo", 2], ["demo", 1], ["brattice", 2], ["tourB", 2], ["tourB", 1]]) {
     const r = run(name, dx), O = r.O;
     out.push(name + " " + dx + " m: launched at " + O.tL.toFixed(3) + " s by the " + O.how + " (" + k(O.qLaunch) + " kPa of wind; at most " + k(O.qMax) + " kPa wind and " + k(O.pMax) + " kPa static before she went), the pressure there at " + r.tP.toFixed(3) + " s, the flame at " + r.tF.toFixed(3) + " s");
     assert.ok(O.launched && O.how === "wind", name + " " + dx + ": launched by the wind");
@@ -62,7 +66,7 @@ test("full dust launches her, on the wind at her (both grids, the demo; and the 
 
 test("80 % stone dust: no launch; the pressure reaches her and she braces (no flame gets there)", () => {
   const out = [];
-  for (const [name, dx] of [["stoneBrattice", 2], ["stoneFan", 2], ["stoneFan", 1]]) {
+  for (const [name, dx] of [["stoneBrattice", 2], ["stoneFan", 2], ["stoneFan", 1], ["tourC", 2], ["tourC", 1]]) {
     const r = run(name, dx), O = r.O;
     out.push(name + " " + dx + " m: braced at " + O.tBrace.toFixed(3) + " s; at most " + k(O.qMax) + " kPa wind and " + k(O.pMax) + " kPa static at her; flame " + (r.tF < Infinity ? "at " + r.tF.toFixed(2) + " s" : "never"));
     assert.ok(!O.launched && O.state.phase === "ground" && O.state.hat === "on", name + " " + dx + ": she stays");
