@@ -800,7 +800,7 @@ function replayShots() {
   if (tl !== undefined) shot("pitbottom", tl - 0.9, tl + 0.4, 0.4, "The cage comes back down the shaft onto the carrier.");
   const tf = Math.min(COLLARS[0].fire, COLLARS[1].fire), tsu = AR.surface === undefined ? Infinity : AR.surface;
   if (tsu < end) shot("surface", tsu - 0.05, (tf < end ? tf : tsu) + 1.2, 0.4, "Out of both collars: the doors and the fan casing go, the blast throws debris up the winding shaft, then the hot gas comes out.");
-  return sh;
+  return sh.sort((a, b) => a.t0 - b.t0);
 }
 function replay(o) {
   if (RP) return true;
