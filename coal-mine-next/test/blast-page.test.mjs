@@ -38,10 +38,17 @@ test.after(async () => { if (browser) await browser.close(); });
 test("the chase camera visits each area the blast reaches, in the order it reaches them (a detonation in view first); the marks are in order, each once; the mine stays dead until Reset", async () => {
   const { page, errors } = await open("index.html");
   const r = await page.evaluate(async () => {
-    const F = window.__fig; window.__mk2skip = true; // (the chase doesn't need the drawing)
+    // (drawn frames, so the camera is checked where it really is: settled on its goal, frame by frame, in every area)
+    const F = window.__fig;
     F.lightIt();
-    const seen = [F.S.area];
-    for (let i = 0; i < 900 && F.B.t < 1.8; i++) { await window.__frames(1, 1000 / 30); if (F.S.area !== seen[seen.length - 1]) seen.push(F.S.area); }
+    const seen = [F.S.area], settled = {};
+    for (let i = 0; i < 900 && F.B.t < 2.0; i++) {
+      await window.__frames(1, 1000 / 30);
+      if (F.S.area !== seen[seen.length - 1]) seen.push(F.S.area);
+      const v = F.E.view.off, g = F.E.goal.off, ok = Math.hypot(v[0] - g[0], v[1] - g[1], v[2] - g[2]) < 0.05 && Math.abs(F.E.view.zoom - F.E.goal.zoom) < 1e-3;
+      if (ok) settled[F.S.area] = (settled[F.S.area] || 0) + 1;
+    }
+    const collars = F.COLLARS.map((c) => ({ name: c.name, tmix: c.tmixMax, cmix: c.cmixMax, burned: c.burned }));
     const arr = F.arrivals(), log = F.chase.log.map((c) => Object.assign({}, c)), t = F.B.t;
     F.blastFF(90); F.set({ settleWreck: true });
     const marks = F.marks();
@@ -53,16 +60,20 @@ test("the chase camera visits each area the blast reaches, in the order it reach
     const dead = { lights: lightsDead, shift: F.shift.S.t - st0, fan: F.alive.st.fan.ang - fan0, light: (F.lightIt(), F.events.slice(-1)[0].kind), dead: F.S.dead, mon: F.readouts().mon };
     document.querySelector("#reset").click(); await window.__frames(2);
     const back = { dead: F.S.dead, lights: await glow(), marks: F.marks().length };
-    return { seen, arr, log, t, marks, dead, back };
+    return { seen, settled, collars, arr, log, t, marks, dead, back };
   });
-  console.log("# chase: " + r.log.map((c) => c.area + " at " + c.t.toFixed(2) + " s (reached " + c.arr.toFixed(2) + ")").join(", "));
+  console.log("# chase: " + r.log.map((c) => c.area + (c.skip ? " passed over" : "") + " at " + c.t.toFixed(2) + " s (reached " + c.arr.toFixed(2) + ")").join(", ") + "; frames settled " + JSON.stringify(r.settled));
+  console.log("# collars: " + r.collars.map((c) => c.name + " mixed at most " + c.tmix.toFixed(0) + " K, " + (1000 * c.cmix).toFixed(1) + " g/m3" + (c.burned ? ", BURNS" : "")).join("; "));
+  assert.ok(r.collars.every((c) => !c.burned && c.cmix < 0.08), "the demo's collar gas does not afterburn (too little coal dust once mixed)");
   console.log("# marks: " + r.marks.map((m) => m.t.toFixed(3) + " " + m.kind + (m.id ? ":" + m.id : "")).join(", "));
   // every area the blast reached by the last move is visited, once, in the order it was reached, never before it was reached
   const reached = Object.keys(r.arr).filter((a) => r.arr[a] <= r.log[r.log.length - 1].t).sort((a, b) => r.arr[a] - r.arr[b]);
   assert.deepEqual(r.log.map((c) => c.area), reached, "visited in the order reached");
   assert.ok(r.log.every((c) => c.t >= c.arr), "never before it got there");
   assert.deepEqual([...reached].sort(), ["face", "haulage", "pitbottom", "sealed", "shaft", "surface"], "the demo's blast reaches all six");
-  assert.deepEqual(r.seen, r.log.map((c) => c.area), "and the camera went there, in that order: " + r.seen.join(" "));
+  const shown = r.log.filter((c) => !c.skip).map((c) => c.area);
+  assert.deepEqual(r.seen, shown, "and the camera went there, in that order: " + r.seen.join(" "));
+  for (const a of shown) assert.ok(r.settled[a] >= 3, a + ": the camera settled there for " + (r.settled[a] || 0) + " frames");
   // the marks
   const keys = r.marks.map((m) => m.kind + ":" + m.id);
   assert.equal(new Set(keys).size, keys.length, "no duplicates");

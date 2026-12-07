@@ -115,7 +115,8 @@ function makeRecorder(B, WK, P, o) {
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T[mid] <= t) lo = mid; else hi = mid; }
     return [lo, hi, (t - T[lo]) / Math.max(1e-9, T[hi] - T[lo])];
   }
-  R.tEnd = () => tEnd;
+  // (once the gas has filled its buffer, the recording ends at its last snapshot)
+  R.tEnd = () => (R.full.gas && nG ? Math.min(tEnd, gT[nG - 1]) : tEnd);
   R.n = () => ({ gas: nG, body: nB, deb: nD, pieces: tracks.length });
   // memory held, bytes: the buffers as taken, and the debris's tracks as they have grown
   R.bytes = function () { let d = 0; for (const tr of tracks) if (tr) d += tr.a.byteLength; return (gas ? gas.byteLength + gT.byteLength : 0) + (body ? body.byteLength + bT.byteLength : 0) + d; };

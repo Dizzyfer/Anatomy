@@ -246,14 +246,17 @@ function groupChunks(pieces, prefix) {
 }
 // pit bottom's own pieces of dressing (its deck over the cut) are drawn only for its camera; the rest everywhere
 const PB_ONLY = { "pb-deck": 1 };
-function dressing() { return mineDressing(K, L, P).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })); }
+// (the lamps' lenses are taken out of the dressing: each is its own object, lit or dark by the power where it hangs, chosen
+// every frame: live() and LENS below)
+const isLens = (p) => p.part && p.part.emit && p.part.col === MC.lamp;
+function dressing() { return mineDressing(K, L, P).filter((p) => !isLens(p)).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })); }
 const CHUNKS = groupChunks(buildMine(), "mine").concat(groupChunks(dressing(), "dz"));
 CHUNKS.push({ key: "surf-plant", name: "surf-plant", hide: "", only: "", rev: 0, bb: [-63, YR - 8, 0, 36, 30, 42], parts: () => surfacePlant(K, L, P) });
 // a later stage marks breakables broken and calls this: the chunks they were in are rebuilt without them (only, if it names
 // them: a set of breakable chunk names; otherwise every one)
 // (each chunk as the blast has left it: charred where it stands, its lamps dark once it is over; the blast's drawing, below)
 function rebuildDressing(only) {
-  const fresh = groupChunks(only ? mineDressing(K, L, P, only).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })) : dressing(), "dz"), byName = new Map(fresh.map((c) => [c.name, c]));
+  const fresh = groupChunks(only ? mineDressing(K, L, P, only).filter((p) => !isLens(p)).map((p) => Object.assign(p, { only: PB_ONLY[p.chunk] ? "pitbottom" : "" })) : dressing(), "dz"), byName = new Map(fresh.map((c) => [c.name, c]));
   for (const c of CHUNKS) {
     if (!c.key.startsWith("dz")) continue;
     const nm = c.name.split("|")[0]; if (only && !only.has(nm)) continue;
@@ -379,10 +382,18 @@ function live(objs) {
     if (f.baked || !inView(f.pos, f.h[0] + f.h[1] + f.h[2])) continue;
     if (!f.key) f.key = "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(",");
     const lv = Math.min(4, Math.round((1 - Math.exp(-f.I / WK.consts.charI0)) * 4)), col = DEB_COL[f.kind] || "#6d6a64";
-    objs.push({ cache: f.key + ":c" + lv, rev: 0, m: WK.matrix(f), parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
+    objs.push({ cache: f.key + ":c" + lv, rev: 0, m: debScale(WK.matrix(f), f), parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
   }
   skinDraw(objs);
+  // the lamps' lenses: lit while the power is on where they hang (a key swap, not a re-mesh)
+  for (const b of LIGHTS) if (!b.broken && inView(b.pos, 1)) { const sd = b.pos[1] < 0 ? 1 : -1, on = powered(b.cell); objs.push({ cache: "lens-" + (on ? "on" : "off") + (sd > 0 ? "+" : "-"), rev: 0, m: xT(b.pos[0], b.pos[1], b.pos[2]), parts: () => [box(-0.55, 0.55, Math.min(0.06 * sd, 0.08 * sd), Math.max(0.06 * sd, 0.08 * sd), -0.05, 0.04, on ? MC.lamp : "#4d4b45", on ? { mat: "plastic", bevel: 0, emit: ["#ffe2b0", 1.25] } : { mat: "plastic", bevel: 0 })] }); }
   for (let k = 0; k < 2; k++) { const sg = k ? -1 : 1; add("m-door" + k, xMul(xT(SX, YR - sg * 3.6, 1.5), xRx(sg * WK.doors.a[k])), () => DOOR_LEAF(sg), [SX, YR, 2], 6); }
+}
+// a flying piece on a phone's small stage is drawn at least about 3 px across (scaled up to 2.5 times: drawn, not physics)
+function debScale(m, f) {
+  if (!phone()) return m;
+  const fs = (stage.clientWidth || D.W) / D.W, px = 2 * Math.max(f.h[0], f.h[1], f.h[2]) * E.px() * fs, k = clamp(3 / Math.max(1e-3, px), 1, 2.5);
+  return k > 1.01 ? xMul(m, xS(k, k, k)) : m;
 }
 // charring: a colour taken towards soot (k 0 to 1); a part list (or a function giving one) with every colour so taken, lamps out
 const SOOT = "#1c1a18";
@@ -465,7 +476,8 @@ const BN = B.N, BSEG = B.cells.seg, bTP = B.cells.btP, bTF = B.cells.btF, bTD = 
 const BC = [];
 for (let b = 0; b < BN; b++) {
   const sg = L.segs[BSEG[b]], sh = sg.kind === "shaft", ax = sh ? "z" : Math.abs(sg.p1[0] - sg.p0[0]) > 1 ? "x" : "y";
-  BC.push({ p: sh ? [B.bx[b], B.by[b], B.bz[b]] : [B.bx[b], B.by[b], F + RH * 0.5], kind: sg.kind, ax, area: L.cells[B.members[b][0]].area, seg: BSEG[b], sh, sealed: !!sg.sealed });
+  const dir = Math.sign(ax === "x" ? sg.p1[0] - sg.p0[0] : ax === "y" ? sg.p1[1] - sg.p0[1] : sg.p1[2] - sg.p0[2]) || 1; // (the segment's way along its axis: the gas's u is along it)
+  BC.push({ p: sh ? [B.bx[b], B.by[b], B.bz[b]] : [B.bx[b], B.by[b], F + RH * 0.5], kind: sg.kind, ax, dir, area: L.cells[B.members[b][0]].area, seg: BSEG[b], sh, sealed: !!sg.sealed });
 }
 const SPR_CAP = () => (phone() ? 420 : 900);
 // the gas's glow by its temperature, from dull red to white (one colour per 20 K, from 600 K)
@@ -499,13 +511,13 @@ function frameGas() {
 const VIEW = { pmax: 0, flame: 0, det: 0, n: 0 };
 function blastSprites() {
   const v = vt(), cap = SPR_CAP(), ph = phone(), after = !RP && !B.active ? Math.exp(-S.after / 8) : 1; // (the glow fades once the solver stops: drawn)
-  let n = 0; VIEW.pmax = 0; VIEW.flame = 0; VIEW.det = 0; VIEW.n = 0;
+  let n = 0; VIEW.pmax = 0; VIEW.flame = 0; VIEW.det = 0; VIEW.n = 0; VIEW.pcell = null; VIEW.fcell = null; VIEW.dcell = null;
   for (let b = 0; b < BN; b++) {
     const c = BC[b], p = c.p;
     if (!inView(p, 4)) continue;
     VIEW.n++;
     const dp = G.dp[b], T = G.T[b], fl = G.flame[b], dt = G.det[b], bu = G.burnt[b], du = G.dust[b], X = G.X[b], odd = b & 1;
-    if (reachedAt(b, v) && dp > VIEW.pmax) VIEW.pmax = dp;
+    if (reachedAt(b, v) && dp > VIEW.pmax) { VIEW.pmax = dp; VIEW.pcell = p; }
     if (fl > 0.05) VIEW.flame = 1;
     if (dt > 0.05) VIEW.det = 1;
     if (n > cap) continue;
@@ -519,20 +531,28 @@ function blastSprites() {
     // orange wash on the rock round them, and soot rolling off a deflagration and a coal flame
     const heat = Math.max(fl > 0.05 ? 0.75 + 0.25 * fl : 0, bu > 0.3 ? clamp((T - 900) / 900, 0, 1) * bu * after : 0);
     if (heat > 0.04 && dt <= 0.05) {
-      // (the colour goes by the temperature up to 2,100 K, so only a detonation's front is drawn white)
-      const fk = Math.floor(v * 40), Tc = Math.min(2100, Math.max(T, fl > 0.05 ? 1300 : 0)), col = tCol(Tc);
-      // (tongues where it is burning or over 1,400 K; cooler burnt gas only glows)
-      const tongue = fl > 0.05 || T > 1400 ? 2 : 1;
-      for (const s of [-1, 1]) { const j = hashN(b * 2 + (s > 0 ? 1 : 0), fk); E.sprite(across(c, s * (0.9 + 0.8 * j), -0.9 + 0.5 * j), 1.8 + 0.7 * j, col, (tongue === 2 ? 0.6 : 0.3) * heat, true, tongue); }
-      E.sprite(across(c, 0, -0.3), 1.3, tCol(Tc + 250), 0.35 * heat, true, 1);
-      if (!odd) E.sprite(p, 6.5, col, 0.08 * heat, true, 1);
-      if ((fl > 0.05 || du > 0.02) && dt < 0.5) E.sprite(across(c, 0, 1.0), 2.2, "#16120f", 0.45 * heat, false, 0);
-      n += 5;
+      if (!VIEW.fcell && fl > 0.05) VIEW.fcell = p;
+      // (the colour goes by the temperature up to 2,100 K, so only a detonation is drawn white; the flame's body is drawn
+      // over the scene, not added to it, with one small glowing core, so it keeps its colour; each tongue sits somewhere
+      // along its cell (no picket), sized by how hot it is and whether it is burning, with two smaller, dimmer ones trailing
+      // downstream where the gas carries them in 4 and 10 ms)
+      const fk = Math.floor(v * 40), burning = fl > 0.05, Tc = Math.min(2100, Math.max(T, burning ? 1300 : 0)), col = tCol(Tc);
+      const tongue = burning || T > 1400 ? 2 : 1, sz = (1.2 + 0.9 * clamp((T - 900) / 1200, 0, 1)) * (burning ? 1.15 : 0.85), uu = G.u[b] * c.dir;
+      for (let k = 0; k < 2; k++) {
+        const sd = k ? 1 : -1, j = hashN(b * 2 + k, fk), a = (hashN(b, fk + k) - 0.5) * B.dxc[b], w = sd * (0.9 + 0.8 * j);
+        E.sprite(at(c, a, w, -0.9 + 0.5 * j), sz * (0.85 + 0.3 * j), col, (tongue === 2 ? 0.75 : 0.4) * heat, false, tongue);
+        if (Math.abs(uu) > 20 && !(ph && k)) for (const [tau, f] of [[0.004, 0.7], [0.01, 0.45]]) E.sprite(at(c, a + uu * tau, w * 0.8, -0.6), sz * f, col, (tongue === 2 ? 0.55 : 0.3) * heat * f, false, tongue);
+      }
+      E.sprite(at(c, 0, 0, -0.3), 0.9, col, 0.4 * heat, true, 1);
+      if ((burning || du > 0.02) && dt < 0.5) E.sprite(at(c, -0.4 * Math.sign(uu || 1), 0, 1.0), 2.2, "#16120f", 0.45 * heat, false, 0);
+      n += 8;
     }
-    // a detonation: a thin, white-hot front (its ring is drawn with the pressure fronts)
-    if (dt > 0.05) { E.sprite(p, 3.2, "#f6f8ff", dt, true, 1); E.sprite(p, 6.5, "#a9c4ff", 0.45 * dt, true, 1); for (const s of [-1, 1]) E.sprite(across(c, s * 1.5, 0), 2.2, "#ffffff", 0.8 * dt, true, 2); n += 4; }
+    // a detonation: a thin front of its own hue, blue-white (its thick ring is drawn with the pressure fronts)
+    if (dt > 0.05) { if (!VIEW.dcell) VIEW.dcell = p; E.sprite(p, 3.0, "#e4f0ff", dt, true, 1); E.sprite(p, 6, "#8fb6ff", 0.4 * dt, true, 1); for (const sd of [-1, 1]) E.sprite(across(c, sd * 1.5, 0), 2.0, "#cfe3ff", 0.8 * dt, false, 2); n += 4; }
     // smoke and afterdamp: the burnt gas as it cools, darker where coal burnt; it stays (once it is over nothing moves the air)
-    if (bu > 0.12 && heat < 0.6 && !(ph && odd)) { E.sprite(roof, 3.2 * (ph ? 1.3 : 1), G.coke[b] > 0.05 || du > 0.02 ? "#1d1916" : "#4a443d", Math.min(0.7, 0.8 * bu) * (1 - heat), false, 0); n++; }
+    // (in a shaft, seen against the dark, a paler smoke up its axis, with a faint glow where it is over 700 K)
+    if (bu > 0.12 && heat < 0.6 && !(ph && odd)) { E.sprite(roof, (c.sh ? 3.6 : 3.2) * (ph ? 1.3 : 1), c.sh ? "#6a6058" : G.coke[b] > 0.05 || du > 0.02 ? "#1d1916" : "#4a443d", Math.min(0.7, 0.8 * bu) * (1 - heat), false, 0); n++; }
+    if (c.sh && bu > 0.12 && T > 700 && heat < 0.3) { E.sprite(p, 3.2, tCol(T), Math.min(0.3, (T - 700) / 1500) * after, true, 1); n++; }
   }
   S.sprBlast = n;
   shockRings(v);
@@ -540,6 +560,8 @@ function blastSprites() {
   // where it lit: a flash in the first quarter second of the blast
   if (B.ignited >= 0 && v < 0.25) { const p = BC[B.map[B.ignited]].p, u = v / 0.25; E.sprite(p, 1.5 + 8 * Math.sqrt(u), "#ffd27a", 0.95 * (1 - u), true, 1); E.sprite(p, 1 + 3 * u, "#fff6dc", 0.9 * (1 - u) * (1 - u), true, 1); }
 }
+// a point in a cell: a metres along its axis, s across, dz up from its middle
+function at(c, a, s, dz) { const q = across(c, s, dz); if (c.ax === "x") q[0] += a; else if (c.ax === "y") q[1] += a; else q[2] += a; return q; }
 // a point in a cell's section: s metres across it (sideways in a roadway, along y in a shaft) and dz up from its middle
 function across(c, s, dz) { const p = c.p; return c.sh ? [p[0] + s, p[1], p[2] + dz] : c.ax === "x" ? [p[0], p[1] + s, p[2] + dz] : [p[0] + s, p[1], p[2] + dz]; }
 // the section's outline across a cell: a rectangle across a roadway, a circle across a shaft
@@ -558,16 +580,45 @@ function shockRings(v) {
     if (!((nx >= 0 && !(bTP[nx] <= v)) || (pv >= 0 && !(bTP[pv] <= v)))) continue;
     const k = bandOf(G.dp[b]); if (!k || !inView(c.p, 6)) continue;
     const det = G.det[b] > 0.05 || (bTD[b] <= v && v - bTD[b] < 0.004), fade = 1 - (v - t) / 0.03;
-    ring(c, det ? "#ffffff" : "#e2ecff", det ? 4 : 1.2 + 0.6 * k, Math.min(1, (det ? 1 : 0.4 + 0.15 * k) * fade));
-    // (and a pale sheet across the section, and the ripple behind it: the cells it reached in the last 30 ms, fading)
+    // (2 to 4 stage pixels by the band, more on a phone's small stage; a detonation's 5, in its own blue-white)
+    const wk = phone() ? 1.6 : 1;
+    ring(c, det ? "#dcebff" : "#e2ecff", det ? 5 * wk : Math.max(2, 1.4 + 0.6 * k) * wk, Math.min(1, (det ? 1 : 0.45 + 0.15 * k) * fade));
+    // (and a pale sheet across the section, and the ripple behind it: the cells it reached in the last 30 ms, fading, with the
+    // dust the flow behind the front has lifted off the floor, from the cells' lifted dust: what you would actually see)
     for (const s of [-1, 1]) E.sprite(across(c, s * 1.2, 0), 2.4, "#dce6f4", 0.07 * k * fade, true, 0);
     const back = nx >= 0 && !(bTP[nx] <= v) ? -1 : 1;
-    for (let j = 1; j <= 3; j++) { const o = b + back * j * 2; if (o < 0 || o >= BN || BSEG[o] !== c.seg || !(bTP[o] <= v)) break; ring(BC[o], "#e2ecff", 1, (0.3 + 0.1 * k) * fade * (1 - j / 4)); }
+    for (let j = 1; j <= 3; j++) {
+      const o = b + back * j * 2; if (o < 0 || o >= BN || BSEG[o] !== c.seg || !(bTP[o] <= v)) break;
+      ring(BC[o], "#e2ecff", 1.2 * wk, (0.3 + 0.1 * k) * fade * (1 - j / 4));
+      if (G.dust[o] > 0.004) for (const s of [-1, 1]) E.sprite(at(BC[o], 0, s * 1.3, -1.0), 1.9, lightTheme ? "#5a4c3c" : "#6e604f", Math.min(0.75, G.dust[o] / 0.05), false, 0);
+    }
     if (++n > 24) break;
   }
 }
 // ---- the collars: what the gas leaving each one carries up ----
-const COLLARS = ["shaftW", "shaftF"].map((nm) => { const sg = L.segs.find((q) => q.name === nm); return { name: nm, label: nm === "shaftW" ? "winding shaft" : "upcast", b: B.map[sg.cells[sg.n - 1]], x: sg.p1[0], y: sg.p1[1], fire: Infinity, puffs: [], acc: 0, seq: 0 }; });
+const COLLARS = ["shaftW", "shaftF"].map((nm) => { const sg = L.segs.find((q) => q.name === nm); return { name: nm, label: nm === "shaftW" ? "winding shaft" : "upcast", b: B.map[sg.cells[sg.n - 1]], x: sg.p1[0], y: sg.p1[1], fire: Infinity, puffs: [], acc: 0, seq: 0, tmixMax: 0, cmixMax: 0, burned: false, burning: false, Q: 0, fireV: 0 }; });
+// Does what comes out of a collar burn once it meets the air outside (an afterburn: the collar fireball)? The solver stops at
+// the collar, so this is checked here, per collar and frame, from the gas leaving it (ours, from the solver's state):
+//   Yc, the unburnt coal dust per kg of gas; bu, its burnt share; T, its temperature
+//   r = max(0, 10.5 Yc - (1 - bu)): the kg of outside air per kg of gas the coal still needs (10.5 kg of air burns a kg of
+//     coal, about: ours); Tmix = (T + 293 r) / (1 + r) once it has taken that in; cmix = Yc / (1 + r) x rho(Tmix), the coal
+//     dust in the mixture, kg/m3
+//   it burns only if both: Tmix at least 833 K (560 C, a Pittsburgh coal dust cloud's autoignition temperature in the
+//   1.2 L furnace: Conti, Cashdollar, Hertzberg and Liebman 1983, USBM RI 8798) and cmix at least the solver's lean limit
+//   for coal (BLAST.mec). If it burns, the heat is the coal's mass flow times the solver's heat per kg of coal (B.qc), the
+//   puffs are drawn burning at the mixture's adiabatic temperature, and the volume of the fireball is kept (all ours).
+const AUTO_IGN = 833, CP_GAS = (B.consts.gamma * B.consts.R) / (B.consts.gamma - 1);
+function collarBurn(c, dv) {
+  const b = c.b, T = G.T[b], rho = (B.consts.p0 + G.dp[b]) / (B.consts.R * T), Yc = G.dust[b] / rho, bu = G.burnt[b];
+  const r = Math.max(0, 10.5 * Yc - (1 - bu)), Tmix = (T + 293 * r) / (1 + r), rhoM = B.consts.p0 / (B.consts.R * Tmix), cmix = (Yc / (1 + r)) * rhoM;
+  if (Yc > 1e-4) { c.tmixMax = Math.max(c.tmixMax, Tmix); c.cmixMax = Math.max(c.cmixMax, cmix); }
+  c.burning = Tmix >= AUTO_IGN && cmix >= B.consts.mec;
+  if (!c.burning) return 0;
+  c.burned = true;
+  const mdot = Yc * rho * Math.max(0, G.u[b]) * DM.A0shaft;
+  c.Q = Math.max(c.Q, mdot * B.qc); c.fireV += Math.max(0, G.u[b]) * DM.A0shaft * dv * (1 + r);
+  return Tmix + ((cmix / rhoM) * B.qc) / CP_GAS;
+}
 const PUFF_V = 25, JET_L = 6 * DM.shaftD; // m3 of gas a puff stands for (ours); the jet's core length, 6 diameters (as wreck.js)
 let plumeT = 0;
 function resetPlumes(t) { plumeT = t; for (const c of COLLARS) { c.puffs.length = 0; c.acc = 0; c.seq = 0; } }
@@ -580,11 +631,12 @@ function stepPlumes(v) {
   for (const c of COLLARS) {
     const b = c.b, u = G.u[b];
     if (u > 5 && reachedAt(b, v)) {
+      const Tad = collarBurn(c, dv);
       c.acc += (u * DM.A0shaft * dv) / PUFF_V;
       while (c.acc >= 1) {
         c.acc -= 1; if (c.puffs.length >= cap) c.puffs.shift(); // (the oldest, highest one makes room)
         const s = c.seq++, h1 = hashN(s, 1), h2 = hashN(s, 2), h3 = hashN(s, 3);
-        c.puffs.push({ z: 0.5 + u * dv * h3, u0: u, T0: G.T[b], bu: G.burnt[b], du: G.dust[b], fl: G.flame[b], ox: h1 - 0.5, oy: h2 - 0.5, age: 0, h: h3 });
+        c.puffs.push({ z: 0.5 + u * dv * h3, u0: u, T0: Tad || G.T[b], bu: G.burnt[b], du: G.dust[b], fl: Tad ? 1 : G.flame[b], ox: h1 - 0.5, oy: h2 - 0.5, age: 0, h: h3 });
       }
     }
     for (let k = c.puffs.length - 1; k >= 0; k--) {
@@ -601,7 +653,8 @@ function plumeSprites(v) {
     if (!inView(p, r)) continue;
     const dil = Math.min(1, JET_L / Math.max(JET_L, q.z)), T = 293 + (q.T0 - 293) * dil, fade = Math.max(0, 1 - q.age / 7), R = 1.5 * r;
     const smoke = q.bu > 0.5 ? (q.du > 0.005 ? "#1f1a16" : "#3b3530") : q.du > 0.003 ? "#6a5a48" : "#b9b5ab";
-    E.sprite(p, R, smoke, (q.bu > 0.5 ? 0.4 : q.du > 0.003 ? 0.3 : 0.1) * fade, false, 0);
+    // (thicker near the collar, where the jet is still narrow and dense)
+    E.sprite(p, R, smoke, Math.min(0.85, (q.bu > 0.5 ? 0.4 : q.du > 0.003 ? 0.3 : 0.1) * (1 + 1.2 * Math.max(0, 1 - q.z / 30))) * fade, false, 0);
     // (glowing by its temperature: the gas leaves the collars at 700 to 950 K, a dull red in black smoke; flame only if the
     // solver has it burning at the collar)
     if (q.fl > 0.05) E.sprite(p, R * 0.8, tCol(Math.max(T, 1300)), 0.5 * fade, true, 2);
@@ -613,20 +666,23 @@ const flashEl = document.createElement("div");
 flashEl.className = "cm-flash"; stage.appendChild(flashEl);
 const shakeEls = [stage.querySelector(".mk-gl"), stage.querySelector(".mk-over")].filter(Boolean);
 const VF = { key: "", band: 0, flame: 0, det: 0, ft: -1, fk: 0, fcol: "", st: -1, sk: 0, shaking: false };
-const FLASH_A = [0, 0.05, 0.1, 0.18, 0.3, 0.42], SHAKE_PX = [0, 1, 2, 4, 7, 11];
+// (the flash: at most 0.25, a radial glow centred on where it came from on the stage, gone in about 40 ms of the blast's
+// clock; in the replay its time is scaled by the shot's speed, so it is as quick to the eye as it is live)
+const FLASH_A = [0, 0.04, 0.08, 0.13, 0.19, 0.25], SHAKE_PX = [0, 1, 2, 4, 7, 11];
 function viewFx() {
   if (!blastSeen && !RP) return;
   const v = vt(), key = S.area + (RP ? ":r" + RP.k : ""), k = bandOf(VIEW.pmax), area = S.area;
   // (a new look starts from what is there already: arriving somewhere the blast has been isn't a new blast)
   if (VF.key !== key) { VF.key = key; VF.band = k; VF.flame = VIEW.flame; VF.det = VIEW.det; }
   const delay = area === "surface" ? Math.hypot(SX - L.areas.surface.camera.target[0], (YI + YR) / 2 - L.areas.surface.camera.target[1]) / 343 : 0;
-  if (k > VF.band) { VF.band = k; VF.ft = v; VF.fk = FLASH_A[k] * 0.6; VF.fcol = "#e8eef8"; VF.st = v; VF.sk = SHAKE_PX[k]; SND.boom(k, delay); }
-  if (VIEW.flame && !VF.flame) { VF.flame = 1; VF.ft = v; VF.fk = Math.max(FLASH_A[Math.max(2, k)], 0.15); VF.fcol = "#ffb35c"; }
-  if (VIEW.det && !VF.det) { VF.det = 1; VF.ft = v; VF.fk = FLASH_A[5]; VF.fcol = "#f4f7ff"; VF.st = v; VF.sk = SHAKE_PX[5]; SND.crack(delay); }
-  const fa = VF.ft >= 0 ? VF.fk * Math.exp(-Math.max(0, v - VF.ft) / 0.06) : 0;
+  const from = (p) => { if (!p) return; const q = E.project(p); VF.fx = clamp((100 * q[0]) / D.W, 0, 100); VF.fy = clamp((100 * q[1]) / D.H, 0, 100); };
+  if (k > VF.band) { VF.band = k; VF.ft = v; VF.fk = FLASH_A[k] * 0.7; VF.fcol = "#e8eef8"; from(VIEW.pcell); VF.st = v; VF.sk = SHAKE_PX[k]; SND.boom(k, delay); }
+  if (VIEW.flame && !VF.flame) { VF.flame = 1; VF.ft = v; VF.fk = Math.max(FLASH_A[Math.max(3, k)], 0.13); VF.fcol = "#ffb35c"; from(VIEW.fcell); }
+  if (VIEW.det && !VF.det) { VF.det = 1; VF.ft = v; VF.fk = FLASH_A[5]; VF.fcol = "#dcebff"; from(VIEW.dcell); VF.st = v; VF.sk = SHAKE_PX[5]; SND.crack(delay); }
+  const rate = RP ? RP.shots[RP.k].rate : 1, fa = VF.ft >= 0 ? VF.fk * Math.exp(-Math.max(0, v - VF.ft) / (0.04 * rate)) : 0;
   flashEl.style.opacity = fa > 0.01 ? fa.toFixed(3) : "0";
-  if (fa > 0.01) flashEl.style.background = VF.fcol;
-  const amp = still.matches || VF.st < 0 ? 0 : VF.sk * Math.exp(-Math.max(0, v - VF.st) / 0.25);
+  if (fa > 0.01) flashEl.style.background = "radial-gradient(circle at " + (VF.fx || 50).toFixed(0) + "% " + (VF.fy || 50).toFixed(0) + "%, " + VF.fcol + " 0%, " + VF.fcol + "99 25%, transparent 75%)";
+  const amp = still.matches || VF.st < 0 ? 0 : VF.sk * Math.exp(-Math.max(0, v - VF.st) / (0.25 * rate));
   if (amp > 0.3) { VF.shaking = true; const j = (frame * 7919) % 1000, tx = (hashN(j, 1) - 0.5) * 2 * amp, ty = (hashN(j, 2) - 0.5) * 2 * amp; for (const el of shakeEls) el.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px)"; }
   else if (VF.shaking) { VF.shaking = false; for (const el of shakeEls) el.style.transform = ""; }
 }
@@ -674,58 +730,69 @@ function ribSides(b) {
   if (c.kind === "return") return gap ? [-1] : [-1, 1];
   return gap || (x > 23.5 && x < 32.5) ? [] : [-1];
 }
-function skinParts(ch) {
-  const o = [], ZB = TOP - 1.1;
-  for (const b of ch.cells) {
-    const lc = lv4(G.char[b]), lk = lv4(G.coke[b]);
-    if (!lc && !lk) continue;
-    const c = BC[b], h = B.dxc[b] / 2, x = B.bx[b], y = B.by[b], X = c.ax === "x";
-    const fl = mixHex(COL.floor, "#121110", Math.min(0.92, 0.17 * lc + 0.06 * lk)), fo = { mat: lk >= 2 ? "satin" : "matte", bevel: 0 };
-    o.push(X ? box(x - h, x + h, y - HW + 0.05, y + HW - 0.05, F + 0.004, F + 0.03, fl, fo) : box(x - HW + 0.05, x + HW - 0.05, y - h, y + h, F + 0.004, F + 0.03, fl, fo));
-    if (!lc) continue;
-    const lo = mixHex(COL.dust, SOOT, 0.18 * lc), hi = mixHex(COL.dust, SOOT, Math.min(0.95, 0.22 * lc + 0.1)), ro = { mat: "matte", bevel: 0 };
-    for (const s of ribSides(b)) {
-      const w0 = s * (HW - 0.035), w1 = s * (HW - 0.012);
-      const rb = (z0, z1, col, u0, u1) => o.push(X ? box(u0, u1, y + Math.min(w0, w1), y + Math.max(w0, w1), z0, z1, col, ro) : box(x + Math.min(w0, w1), x + Math.max(w0, w1), u0, u1, z0, z1, col, ro));
-      const a0 = (X ? x : y) - h, a1 = (X ? x : y) + h;
-      rb(F, ZB, lo, a0, a1); rb(ZB, TOP - 0.02, hi, a0, a1);
-      // cracks, where it burnt longest: a jagged line or two down the rib (ours: where, from a hash of the cell)
-      if (lc >= 3) for (let j = 0; j < lc - 1; j++) {
-        let u = a0 + 0.3 + hashN(b * 7 + j, s + 3) * (2 * h - 0.6), z = TOP - 0.1 - hashN(b * 7 + j, s + 9) * 0.6, w0c = s * (HW - 0.04), w1c = s * (HW - 0.03);
-        for (let q = 0; q < 4 && z > F + 0.3; q++) {
-          const dz = 0.3 + 0.35 * hashN(b + q, j + 17), du2 = (hashN(b + q, j + 29) - 0.5) * 0.5;
-          o.push(X ? box(u - 0.025, u + 0.025, y + Math.min(w0c, w1c), y + Math.max(w0c, w1c), z - dz, z, "#0b0a09", ro) : box(x + Math.min(w0c, w1c), x + Math.max(w0c, w1c), u - 0.025, u + 0.025, z - dz, z, "#0b0a09", ro));
-          z -= dz;
-          o.push(X ? box(Math.min(u, u + du2) - 0.02, Math.max(u, u + du2) + 0.02, y + Math.min(w0c, w1c), y + Math.max(w0c, w1c), z - 0.025, z + 0.025, "#0b0a09", ro) : box(x + Math.min(w0c, w1c), x + Math.max(w0c, w1c), Math.min(u, u + du2) - 0.02, Math.max(u, u + du2) + 0.02, z - 0.025, z + 0.025, "#0b0a09", ro));
-          u += du2;
-        }
+// Each charred cell is drawn as shared unit pieces placed by a matrix (a floor plate, a rib on either side), meshed once per
+// char step, coke step and crack pattern (skin:floor:{char}:{coke}, skin:rib:{char}:{cracks}): nothing is re-meshed as the
+// char spreads, the right pieces are picked each frame
+const SKIN_PARTS = new Map();
+function skinUnit(key) {
+  let o = SKIN_PARTS.get(key); if (o) return o;
+  const q = key.split(":"), lc = +q[2], ro = { mat: "matte", bevel: 0 };
+  o = [];
+  if (q[1] === "floor") {
+    const lk = +q[3], fl = mixHex(COL.floor, "#121110", Math.min(0.92, 0.17 * lc + 0.06 * lk));
+    o.push(box(-1, 1, -HW + 0.05, HW - 0.05, 0.004, 0.03, fl, { mat: lk >= 2 ? "satin" : "matte", bevel: 0 }));
+  } else {
+    // a rib on the +y side of a 2 m unit cell, x -1 to 1, z from the floor: the lower part and the top metre (soot heaviest at
+    // the roof), and crack pattern q[3] (0: none; 1 to 3: one to three jagged lines, where from a hash of the pattern: ours)
+    const cr = +q[3], ZB = RH - 1.1, y0 = HW - 0.035, y1 = HW - 0.012;
+    o.push(box(-1, 1, y0, y1, 0, ZB, mixHex(COL.dust, SOOT, 0.18 * lc), ro), box(-1, 1, y0, y1, ZB, RH - 0.02, mixHex(COL.dust, SOOT, Math.min(0.95, 0.22 * lc + 0.1)), ro));
+    for (let j = 0; j < cr; j++) {
+      let u = -0.7 + hashN(cr * 7 + j, 3) * 1.4, z = RH - 0.1 - hashN(cr * 7 + j, 9) * 0.6;
+      for (let k = 0; k < 4 && z > 0.3; k++) {
+        const dz = 0.3 + 0.35 * hashN(cr + k, j + 17), du = (hashN(cr + k, j + 29) - 0.5) * 0.5;
+        o.push(box(u - 0.025, u + 0.025, y0 - 0.008, y0, z - dz, z, "#0b0a09", ro)); z -= dz;
+        o.push(box(Math.min(u, u + du) - 0.02, Math.max(u, u + du) + 0.02, y0 - 0.008, y0, z - 0.025, z + 0.025, "#0b0a09", ro)); u += du;
       }
     }
   }
-  return o;
+  SKIN_PARTS.set(key, o); return o;
 }
-// each frame: the skins on screen whose levels have changed are re-meshed (two a frame at most), then drawn
+// per blast cell: its floor's matrix and its ribs' (by side), fixed
+const SKIN_M = new Map();
+function skinMats(b) {
+  let o = SKIN_M.get(b); if (o) return o;
+  const c = BC[b], X = c.ax === "x", sc = xS(B.dxc[b] / 2, 1, 1), base = xT(B.bx[b], B.by[b], F);
+  o = { floor: xMul(base, xMul(xRz(X ? 0 : Math.PI / 2), sc)), ribs: ribSides(b).map((sd) => xMul(base, xMul(xRz(X ? (sd > 0 ? 0 : Math.PI) : sd > 0 ? -Math.PI / 2 : Math.PI / 2), sc))) };
+  SKIN_M.set(b, o); return o;
+}
 function skinDraw(objs) {
   if (!blastSeen && !RP) return;
-  let budget = 2;
   for (const ch of SKIN) {
     if (!onScreen(ch.bb)) continue;
-    if (budget > 0) { let sig = ""; for (const b of ch.cells) sig += lv4(G.char[b]) + "" + lv4(G.coke[b]); if (sig !== ch.sig) { ch.sig = sig; ch.parts = skinParts(ch); ch.rev++; budget--; } }
-    if (ch.parts.length) objs.push({ cache: ch.key, rev: (lightTheme ? "l" : "d") + ch.rev, parts: ch.parts });
+    for (const b of ch.cells) {
+      const lc = lv4(G.char[b]), lk = lv4(G.coke[b]); if (!lc && !lk) continue;
+      const M = skinMats(b), fk = "skin:floor:" + lc + ":" + lk;
+      objs.push({ cache: fk, rev: 0, m: M.floor, parts: () => skinUnit(fk) });
+      if (!lc) continue;
+      const rk = "skin:rib:" + lc + ":" + (lc >= 3 ? Math.min(3, lc - 2 + (b % 2)) : 0);
+      for (const m of M.ribs) objs.push({ cache: rk, rev: 0, m, parts: () => skinUnit(rk) });
+    }
   }
 }
-function clearSkins() { for (const ch of SKIN) { if (ch.parts.length) ch.rev++; ch.parts = []; ch.sig = ""; } }
+function clearSkins() {}
 // the dressing round the roadways (belt, supports, fittings, the brattice): darkened by the char where it stands (in three
 // steps, so a chunk is re-meshed at most twice as the blast goes through), and with its lamps dark once the blast is over
 const DZ_CELL = new Map();
 for (const b of P.breakables) if (b.cell >= 0 && !DZ_CELL.has(b.chunk)) DZ_CELL.set(b.chunk, b.cell);
-function dressLv(name) { const c = DZ_CELL.get(name); if (!(blastSeen || RP) || c === undefined) return 0; const v = G.char[B.map[c]]; return v > 0.8 ? 4 : v > 0.3 ? 2 : 0; }
+// (from the wreck's own char, which in a replay is the final one: the replay doesn't re-mesh the dressing for char)
+function dressLv(name) { const c = DZ_CELL.get(name); if (!(blastSeen || RP) || c === undefined) return 0; const v = WK.char(c); return v > 0.8 ? 4 : v > 0.3 ? 2 : 0; }
 const dressDead = () => S.dead && !B.active && !RP;
-function deadParts(list) { return [].concat(list).filter((q) => q && !q.blob).map((q) => (q.parts ? Object.assign({}, q, { parts: deadParts(q.parts) }) : q.emit ? Object.assign({}, q, { emit: undefined }) : q)); }
+// (dead: the pools of light the lamps threw on the floor go; the refuge chamber's light is battery-backed and stays, Ruling 31)
+function deadParts(list) { return [].concat(list).filter((q) => q && !q.blob).map((q) => (q.parts ? Object.assign({}, q, { parts: deadParts(q.parts) }) : q)); }
 function dressLook(parts, name) { const lv = dressLv(name), dead = dressDead(); let o = parts; if (dead) o = deadParts(o); if (lv) o = burnt(o, lv); return { parts: o, lv, dead }; }
 // (checked a few chunks a frame: a chunk on screen whose char step or lamps have changed goes into the rebuild queue)
 function dressCheck() {
-  if (!blastSeen && !RP) return;
+  if (!blastSeen || RP) return;
   for (const c of CHUNKS) { if (!c.key.startsWith("dz") || !c.shown) continue; const nm = c.name.split("|")[0]; if (dressLv(nm) !== (c.lv || 0) || dressDead() !== !!c.dead) dressQ.add(nm); }
 }
 // ---------------- the chase camera, the marks and the replay ----------------
@@ -733,7 +800,7 @@ function dressCheck() {
 // pressure or its flame in what the area's camera looks at), holding each for at least CH_DWELL of the blast's clock (but a
 // detonation in view somewhere not yet visited takes it at once), so it ends at the surface for what comes out of the
 // collars. Any hand on the view (an area button, a drag, the keys) stops it.
-const CH_DWELL = 0.2, CH = { log: [], done: new Set() };
+const CH_DWELL = 0.2, CH = { log: [], done: new Set(), ev: 0, lastIn: {} };
 // what each area's camera looks at: the area's own cells within about half its span of its target (all of them where none
 // is that close: the surface, whose cells are the shafts' top 10 m)
 const VIEWCELLS = {};
@@ -748,18 +815,61 @@ function arrivals() {
   for (const a in VIEWCELLS) { let x = Infinity; for (const b of VIEWCELLS[a]) x = Math.min(x, bTP[b], bTF[b]); if (x < Infinity) t[a] = x; }
   return t;
 }
-// (a detonation comes first: an area not yet visited where one is running in view takes the camera at once)
+// The chase cuts (no glide: a glide runs on the page's clock and would arrive after the blast had gone). An area holds at
+// least CH_DWELL, and while what happens there is still happening: a machine or conveyance in its view still moving, or
+// one of its marks in the last CH_AFTER; at most CH_HOLD. A detonation in view somewhere not yet visited takes the camera
+// at once. The shaft is passed over unless a machine, a conveyance or a flame is in its view.
+const CH_HOLD = 0.8, CH_AFTER = 0.3, MARK_KINDS = { stopping: 1, seal: 1, shaft: 1, thrown: 1, moved: 1, lifted: 1, landed: 1, doors: 1, fan: 1, headframe: 1 };
+const inViewOf = (a, p) => { const cam = L.areas[a].camera, tg = cam.target; return Math.hypot(p[0] - tg[0], p[1] - tg[1], p[2] - tg[2]) < 0.55 * cam.dist; };
+function bodyBusy(a) {
+  for (const bd of WK.bodies) {
+    const m = P.byId[bd.id].m; if (!inViewOf(a, [m[9], m[10], m[11]])) continue;
+    if (bd.mode === "free" ? !bd.free.sleep && Math.hypot(bd.free.vel[0], bd.free.vel[1], bd.free.vel[2]) > 0.5 : Math.abs(bd.v || 0) > 0.3) return true;
+  }
+  return false;
+}
+function bodyIn(a) { for (const bd of WK.bodies) { const m = P.byId[bd.id].m; if (inViewOf(a, [m[9], m[10], m[11]])) return true; } return false; }
+// the latest mark in each area so far (from the wreck's events as they come)
+function markAreas() {
+  for (; CH.ev < WK.events.length; CH.ev++) {
+    const e = WK.events[CH.ev]; if (!MARK_KINDS[e.kind]) continue;
+    const it = P.byId[e.id], br = it ? null : P.breakables.find((q) => q.id === e.id);
+    const area = it ? (L.cells[L.cellAt(it.m[9], it.m[10], DM.zc)] || { area: "pitbottom" }).area : br ? br.area : "surface";
+    CH.lastIn[area] = Math.max(CH.lastIn[area] || 0, e.t);
+  }
+}
 function chaseStep() {
   if (!S.chase || RP || !blastSeen || !B.active) return;
-  const v = B.t, last = CH.log[CH.log.length - 1];
-  const arr = arrivals();
+  markAreas();
+  const v = B.t, last = CH.log.filter((q) => !q.skip).pop(), arr = arrivals();
   let best = null;
   for (const a in VIEWCELLS) if (!CH.done.has(a) && arr[a] <= v && VIEWCELLS[a].some((b) => bTD[b] <= v)) best = a;
-  if (!best && last && v - last.t < CH_DWELL) return;
-  if (!best) for (const a of Object.keys(arr)) if (!CH.done.has(a) && arr[a] <= v && (best === null || arr[a] < arr[best])) best = a;
-  if (!best) return;
-  CH.done.add(best); CH.log.push({ area: best, t: v, arr: arr[best] });
-  if (S.area !== best) look(best);
+  if (!best && last) {
+    const held = v - last.t, lm = CH.lastIn[last.area];
+    let hold = CH_DWELL;
+    if (lm >= last.t - CH_AFTER) hold = Math.max(hold, lm + CH_AFTER - last.t);
+    if (bodyBusy(last.area)) hold = Math.max(hold, held + 0.01);
+    if (held < Math.min(CH_HOLD, hold)) return;
+  }
+  for (;;) {
+    if (!best) for (const a of Object.keys(arr)) if (!CH.done.has(a) && arr[a] <= v && (best === null || arr[a] < arr[best])) best = a;
+    if (!best) return;
+    CH.done.add(best);
+    if (best === "shaft" && !bodyIn("shaft") && !VIEWCELLS.shaft.some((b) => G.flame[b] > 0.05)) { CH.log.push({ area: best, t: v, arr: arr[best], skip: true }); best = null; continue; }
+    break;
+  }
+  CH.log.push({ area: best, t: v, arr: arr[best] });
+  frameArea(best);
+}
+// a hard cut to an area's camera; on the surface during a blast, pulled back and tilted up for the collar jets (about 26 m
+// wide at 100 m up, by Pope's spread)
+const CAM_COLLARS = { target: [SX - 6, (YI + YR) / 2, 48], dist: 190, pitch: 14 };
+function frameArea(a, o) {
+  look(a);
+  const c = a === "surface" && blastSeen ? CAM_COLLARS : null, g = E.goal;
+  if (c) { g.off = c.target.slice(); g.el = c.pitch; g.zoom = (D.REF / c.dist) * (phone() ? 1.3 : 1); }
+  if (o && o.dz) { g.off[2] += o.dz; g.zoom /= o.wide || 1; }
+  snap();
 }
 // the marks: when each thing happened, on the blast's clock, in order, each once
 const MARKS_EXTRA = []; // (the next stage adds Gertie's launch and landing here: { t, kind, id, label, area })
@@ -792,7 +902,7 @@ let RP = null;
 const pick = (kind, id) => { const m = marks().filter((q) => q.kind === kind && (id === undefined || q.id === id)); return m.length ? m[0].t : undefined; };
 function replayShots() {
   const end = REC.tEnd(), arr = arrivals(), sh = [];
-  const shot = (area, t0, t1, rate, say) => { t0 = Math.max(0, t0); t1 = Math.min(end, t1); if (t1 - t0 > 0.05) sh.push({ area, t0, t1, rate, say }); };
+  const shot = (area, t0, t1, rate, say, cam) => { t0 = Math.max(0, t0); t1 = Math.min(end, t1); if (t1 - t0 > 0.05) sh.push({ area, t0, t1, rate, say, cam }); };
   const ig = B.ignited >= 0 ? L.cells[B.ignited].area : "face";
   shot(ig, 0, Math.min(0.55, (arr.haulage || 0.6) + 0.05), 0.3, "It lights at the face. The flame runs up the heading, pushing the gas and the dust ahead of it.");
   const AR = arr, th = AR.haulage === undefined ? Infinity : AR.haulage;
@@ -800,9 +910,9 @@ function replayShots() {
   const ts = pick("seal"), td = pick("ddt");
   if (ts !== undefined) shot("sealed", ts - 0.03, (td !== undefined ? td : ts) + 0.25, 0.1, "The seal fails. The flame gets into the old workings' methane and turns into a detonation, running at about 1,500 m/s.");
   const tp = AR.pitbottom === undefined ? Infinity : AR.pitbottom, tc = pick("shaft", "carrier");
-  if (tp < end) shot("pitbottom", tp - 0.05, tc !== undefined ? tc + 0.6 : tp + 0.7, 0.3, tc !== undefined ? "Pit bottom: the blast shoves the personnel carrier over the lip and into the shaft, and blows the cage up the shaft." : "Pit bottom: the blast comes out of the roadway and up the shaft.");
+  if (tp < end) shot("pitbottom", tp - 0.05, tc !== undefined ? tc + 0.6 : tp + 0.7, 0.3, tc !== undefined ? "Pit bottom: the blast shoves the personnel carrier over the lip and into the shaft, and blows the cage up the shaft." : "Pit bottom: the blast comes out of the roadway and up the shaft.", { dz: 4, wide: 1.35 });
   const tl = pick("landed", "cage");
-  if (tl !== undefined) shot("pitbottom", tl - 0.9, tl + 0.4, 0.4, "The cage comes back down the shaft onto the carrier.");
+  if (tl !== undefined) shot("pitbottom", tl - 0.9, tl + 0.4, 0.4, "The cage comes back down the shaft onto the carrier.", { dz: 4, wide: 1.35 });
   const tf = Math.min(COLLARS[0].fire, COLLARS[1].fire), tsu = AR.surface === undefined ? Infinity : AR.surface;
   if (tsu < end) shot("surface", tsu - 0.05, (tf < end ? tf : tsu) + 1.2, 0.4, "Out of both collars: the doors and the fan casing go, the blast throws debris up the winding shaft, then the hot gas comes out.");
   return sh.sort((a, b) => a.t0 - b.t0);
@@ -811,7 +921,7 @@ function replay(o) {
   if (RP) return true;
   if (!blastSeen || !REC.n().gas) return false;
   const shots = replayShots(); if (!shots.length) return false;
-  const save = { m: {}, broken: P.breakables.filter((b) => b.broken), surf: { fan: WK.surf.fan, headframe: WK.surf.headframe }, doors: WK.doors.a.slice(), area: S.area, chase: S.chase };
+  const save = { plumeT, plumes: COLLARS.map((c) => ({ puffs: c.puffs.map((q) => Object.assign({}, q)), acc: c.acc, seq: c.seq })), m: {}, broken: P.breakables.filter((b) => b.broken), surf: { fan: WK.surf.fan, headframe: WK.surf.headframe }, doors: WK.doors.a.slice(), area: S.area, chase: S.chase };
   for (const bd of WK.bodies) save.m[bd.id] = P.byId[bd.id].m;
   RP = { shots, k: -1, t: 0, save, auto: !!(o && o.auto), mats: {}, char: {}, said: -1, deb: { pos: [0, 0, 0], R: [1, 0, 0, 0, 1, 0, 0, 0, 1], I: 0 } };
   S.chase = false;
@@ -823,7 +933,7 @@ function nextShot() {
   RP.k++;
   if (RP.k >= RP.shots.length) { endReplay(); return; }
   const s = RP.shots[RP.k];
-  RP.t = s.t0; look(s.area); snap();
+  RP.t = s.t0; frameArea(s.area, s.cam);
   // the collars' puffs again, from 2 s before the shot (the recording stepped through, 20 ms at a time)
   resetPlumes(Math.max(0, s.t0 - 2));
   for (let t = Math.max(0, s.t0 - 2); t < s.t0; t += 0.02) { REC.gasAt(t, G); stepPlumes(t); }
@@ -852,7 +962,9 @@ function endReplay() {
   for (const b of sv.broken) if (!b.broken) { b.broken = true; dressQ.add(b.chunk); }
   WK.doors.a[0] = sv.doors[0]; WK.doors.a[1] = sv.doors[1];
   WK.surf.fan = sv.surf.fan; WK.surf.headframe = sv.surf.headframe; rebuildSurface();
-  S.replays++; gasLive = -1; resetPlumes(vt()); quietFx();
+  S.replays++; gasLive = -1; quietFx();
+  // (the collars' plumes as they were when it started)
+  plumeT = sv.plumeT; COLLARS.forEach((c, k) => { c.puffs = sv.plumes[k].puffs; c.acc = sv.plumes[k].acc; c.seq = sv.plumes[k].seq; });
   tell(B.active ? "Back to the blast, where it was." : "Back to the mine as the blast left it. Reset puts it back.", 6);
   syncUi(); run();
 }
@@ -864,7 +976,7 @@ function replayDebris(objs) {
     if (!inView(o.pos, f.h[0] + f.h[1] + f.h[2])) continue;
     if (!f.key) f.key = "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(",");
     const lv = Math.min(4, Math.round((1 - Math.exp(-o.I / WK.consts.charI0)) * 4)), col = DEB_COL[f.kind] || "#6d6a64", R = o.R;
-    objs.push({ cache: f.key + ":c" + lv, rev: 0, m: [R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], o.pos[0], o.pos[1], o.pos[2]], parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
+    objs.push({ cache: f.key + ":c" + lv, rev: 0, m: debScale([R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], o.pos[0], o.pos[1], o.pos[2]], f), parts: () => [box(-f.h[0], f.h[0], -f.h[1], f.h[1], -f.h[2], f.h[2], lv ? mixHex(col, SOOT, (lv / 4) * 0.85) : col, { mat: DEB_MAT[f.kind] || "matte", bevel: 0 })] });
   }
 }
 // a label on the stage while it plays
@@ -1114,8 +1226,8 @@ function startBlast(cell) {
   B.load(V.ch4, SW, sealGone ? { sealGone: true } : undefined); B.ignite(cell); WK.start(B); REC.start();
   for (const id of WK_IDS) A.release(id);
   blastSeen = true; S.blastMs = 0; S.blastMsMax = 0; sealPeak = 0; sealTold = sealGone; detTold = false;
-  S.dead = true; S.after = 0; S.chase = true; S.autoReplayed = false; CH.log = []; CH.done = new Set(); clatSeen = 0; gasLive = -1;
-  for (const c of COLLARS) c.fire = Infinity;
+  S.dead = true; S.after = 0; S.chase = true; S.autoReplayed = false; CH.log = []; CH.done = new Set(); CH.ev = 0; CH.lastIn = {}; clatSeen = 0; gasLive = -1;
+  for (const c of COLLARS) Object.assign(c, { fire: Infinity, tmixMax: 0, cmixMax: 0, burned: false, burning: false, Q: 0, fireV: 0 });
   resetPlumes(0); quietFx(); clearSkins();
 }
 // the seal goes the moment the pressure across it reaches its rating (120 psi, or 50 psi with the switch): the wreck checks
@@ -1140,13 +1252,15 @@ function wreckEvents(evs, force) {
   // end, Reset), so no frame meshes many at once
   for (const c of WK.brokeChunks) dressQ.add(c);
   WK.brokeChunks.clear();
+  // (each frame re-meshes chunks one at a time until DRESS_MS of wall time is spent, at least one; all of them when forced)
   if (dressQ.size && (force || realT - lastRebuild > 0.05)) {
-    const now = new Set(); for (const c of dressQ) { now.add(c); if (!force && now.size >= 2) break; }
-    for (const c of now) dressQ.delete(c);
-    rebuildDressing(now); lastRebuild = realT;
+    const t0 = performance.now();
+    if (force) { const now = new Set(dressQ); dressQ.clear(); rebuildDressing(now); }
+    else { let k = 0; while (dressQ.size && (k++ === 0 || performance.now() - t0 < DRESS_MS)) { const c = dressQ.values().next().value; dressQ.delete(c); rebuildDressing(new Set([c])); } }
+    lastRebuild = realT; S.dressMs = performance.now() - t0;
   }
 }
-const dressQ = new Set();
+const dressQ = new Set(), DRESS_MS = 3;
 // the debris that has come to rest is baked into one mesh per 24 m of mine (by place, as the dressing is), so a heap of a few
 // hundred pieces draws as a handful of objects; at most one such chunk is rebuilt a frame, and a piece that wakes again is
 // taken out of its chunk and drawn on its own
@@ -1204,7 +1318,7 @@ function endBlast() {
 // camera was following it (a hand on the view stops both); once a blast
 function autoReplay() {
   if (RP || !S.chase || S.autoReplayed || !blastSeen || !REC.n().gas) return;
-  const over = !B.active || (B.stage === "out" && B.t > lastMarkT() + 1);
+  const over = !B.active || (B.stage === "out" && B.t > lastMarkT() + 1.5);
   if (over) { S.autoReplayed = true; replay({ auto: true }); }
 }
 function lastMarkT() { const m = marks(); let t = 0; for (const q of m) if (q.kind !== "landed") t = Math.max(t, q.t); return t; }

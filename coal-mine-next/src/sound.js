@@ -23,9 +23,11 @@ function makeSound() {
   function make() {
     const C = AC(); if (!C) return false;
     const c = (S.ctx = new C()); S.made++;
-    master = c.createGain(); master.gain.value = 0.8;
+    // (a compressor, then a hard limiter just under full scale, before the speakers: a detonation's crack can't clip)
+    master = c.createGain(); master.gain.value = 0.55;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 8;
-    master.connect(comp); comp.connect(c.destination);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+    master.connect(comp); comp.connect(lim); lim.connect(c.destination);
     noise = { w: noiseBuf(c, 2, false), b: noiseBuf(c, 3, true) };
     loops = {};
     // the hum: 50 Hz mains and its harmonic (the transformers), with the low roar of the air
