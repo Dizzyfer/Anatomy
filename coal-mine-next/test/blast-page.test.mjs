@@ -35,7 +35,7 @@ async function open(file, viewport = { width: 1280, height: 900 }) {
 }
 test.after(async () => { if (browser) await browser.close(); });
 
-test("the chase camera visits each area the blast reaches, in the order it reaches them; the marks are in order, each once; the mine stays dead until Reset", async () => {
+test("the chase camera visits each area the blast reaches, in the order it reaches them (a detonation in view first); the marks are in order, each once; the mine stays dead until Reset", async () => {
   const { page, errors } = await open("index.html");
   const r = await page.evaluate(async () => {
     const F = window.__fig; window.__mk2skip = true; // (the chase doesn't need the drawing)

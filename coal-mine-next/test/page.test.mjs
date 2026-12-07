@@ -295,7 +295,8 @@ test("sabotage on the page: brattice down builds gas at the face, the monitor tr
   const r = await page.evaluate(async () => {
     const F = window.__fig; F.tour(false); F.set({ area: "face", snap: true });
     // the gas drawn: the soft (smoke) sprites in a frame, summed by their opacity
-    const count = async () => { let n = 0; const o = F.E.sprite; F.E.sprite = (...a) => { if (!a[5]) n += a[3]; return o(...a); }; await window.__frames(1); F.E.sprite = o; return n; };
+    // (not the old workings' methane behind the seal, drawn since Task 6: it is there whatever the face does)
+    const count = async () => { let n = 0; const o = F.E.sprite; F.E.sprite = (...a) => { if (!a[5] && !(a[0][0] > 381 && a[0][1] < -28)) n += a[3]; return o(...a); }; await window.__frames(1); F.E.sprite = o; return n; };
     const before = await count(), safe = F.readouts();
     F.setSw("brattice", false); F.ff(240);
     const tripped = F.monState(), story = document.querySelector("#shot").textContent;
