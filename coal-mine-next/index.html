@@ -6344,7 +6344,7 @@ new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; i
 if (still.matches) S.touring = false;
 window.__fig = { E, S, layout: L, look: (a) => look(a), set, tour, chunks: CHUNKS, parts: P, alive: A, seen, rebuildDressing, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; },
   SW, V, shift: SH, setSw, setSpeed, ff, lightIt, resetMine, events: EVENTS, B, WK, blastFF, light: lightAt, monState,
-  marks, replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
+  marks, frameArea: (a, o) => frameArea(a, o), replay: (o) => replay(o), endReplay: () => { if (RP) endReplay(); }, replaying: () => (RP ? { k: RP.k, n: RP.shots.length, t: RP.t, area: S.area, shots: RP.shots } : null), REC, chase: CH, arrivals, sound: SND, G, VIEW, COLLARS, vt, MARKS_EXTRA, readouts: () => { lastRead = -1; readouts(); return { ch4: ui.ch4.textContent, mon: ui.mon.textContent, tonnes: ui.tonnes.textContent }; } };
 look(S.touring ? L.order[0] : "face"); snap();
 draw(); syncUi(); readouts();
 </script></body></html>
