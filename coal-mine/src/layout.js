@@ -103,15 +103,15 @@ function makeLayout(o) {
   // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
   // The old workings' roof falls are the floor of it (base): clearBlock goes back to them, not to nought.
   const block = new Float64Array(cells.length), base = new Float64Array(cells.length);
-  // drag area: the frontal area (m2) of the obstacles a cell holds, as the gas's drag on them is to be counted (Ruling 25): a
+  // drag area: the frontal area (m2) of the obstacles a cell holds, as the gas's drag on them is to be counted: a
   // body's drag 0.5 rho Cd A u|u| once, spread over the cells along its length, whatever the grid. Kept beside the blockage
   // (which sets the flow area). dragBase: the old workings' roof falls, each a 2 m body
   const drag = new Float64Array(cells.length), dragBase = new Float64Array(cells.length);
-  // movable bodies (the machines, the conveyances: Ruling 28) are not a step in the flow area: they are a drag sink on the gas,
+  // movable bodies (the machines, the conveyances) are not a step in the flow area: they are a drag sink on the gas,
   // 0.5 rho Cd A u|u| / (1 - beta)^2 with the gas's speed relative to theirs. Per cell: the share of their frontal area they
   // block (it still drives the flame's turbulence), their drag area (Cd and the duct-blockage correction in it), and their
   // speed along the cell's segment (weighted by drag area). And the share the floor machines take out of the cell's volume
-  // (Ruling 29: they keep their volume, though not a step in the faces' flow area)
+  // (they keep their volume, though not a step in the faces' flow area)
   const moveBlk = new Float64Array(cells.length), dragMov = new Float64Array(cells.length), velMov = new Float64Array(cells.length), moveVol = new Float64Array(cells.length);
   // roof falls in the old workings: rubble a blast cell (2 m) long every FALL.every metres, alternately taking FALL.br[0]
   // and FALL.br[1] of the section (ours: old workings are left unsupported and the roof comes in, in the 0.3 to 0.6 range

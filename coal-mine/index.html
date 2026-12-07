@@ -1088,15 +1088,15 @@ function makeLayout(o) {
   // blockage: the share of a cell's A0 taken up by things in it (0 = clear). Held below 1 so the flow area never reaches zero.
   // The old workings' roof falls are the floor of it (base): clearBlock goes back to them, not to nought.
   const block = new Float64Array(cells.length), base = new Float64Array(cells.length);
-  // drag area: the frontal area (m2) of the obstacles a cell holds, as the gas's drag on them is to be counted (Ruling 25): a
+  // drag area: the frontal area (m2) of the obstacles a cell holds, as the gas's drag on them is to be counted: a
   // body's drag 0.5 rho Cd A u|u| once, spread over the cells along its length, whatever the grid. Kept beside the blockage
   // (which sets the flow area). dragBase: the old workings' roof falls, each a 2 m body
   const drag = new Float64Array(cells.length), dragBase = new Float64Array(cells.length);
-  // movable bodies (the machines, the conveyances: Ruling 28) are not a step in the flow area: they are a drag sink on the gas,
+  // movable bodies (the machines, the conveyances) are not a step in the flow area: they are a drag sink on the gas,
   // 0.5 rho Cd A u|u| / (1 - beta)^2 with the gas's speed relative to theirs. Per cell: the share of their frontal area they
   // block (it still drives the flame's turbulence), their drag area (Cd and the duct-blockage correction in it), and their
   // speed along the cell's segment (weighted by drag area). And the share the floor machines take out of the cell's volume
-  // (Ruling 29: they keep their volume, though not a step in the faces' flow area)
+  // (they keep their volume, though not a step in the faces' flow area)
   const moveBlk = new Float64Array(cells.length), dragMov = new Float64Array(cells.length), velMov = new Float64Array(cells.length), moveVol = new Float64Array(cells.length);
   // roof falls in the old workings: rubble a blast cell (2 m) long every FALL.every metres, alternately taking FALL.br[0]
   // and FALL.br[1] of the section (ours: old workings are left unsupported and the roof comes in, in the 0.3 to 0.6 range
@@ -1163,7 +1163,7 @@ const MINE_SPEC = {
   shuttle: { mass: 24900, L: 9.0, W: 3.43, H: 1.55, blockA: 4.9, payload: 13600 }, // typical shuttle car: 55,000 lb, 29 ft 6 in, 135 in, 15 short tons
   bolter: { mass: 27200, L: 7.6, W: 3.0, H: 1.9, blockA: 5.4 },   // typical dual-boom roof bolter: 60,000 lb, 7.5 to 8.2 m long, 2.6 to 3.35 m wide
   supply: { mass: 11000, L: 6.2, W: 2.2, H: 1.9, blockA: 3.8 },   // ours: a diesel supply vehicle
-  carrier: { mass: 9000, L: 6.5, W: 2.2, H: 2.05, blockA: 4.5 },  // ours: a diesel personnel carrier for about 12, of the size such machines come in (Ruling 26)
+  carrier: { mass: 9000, L: 6.5, W: 2.2, H: 2.05, blockA: 4.5 },  // ours: a diesel personnel carrier for about 12, of the size such machines come in
   feeder: { mass: 38000, L: 10.5, W: 3.3, H: 1.6, blockA: 4.6 },  // ours: a feeder-breaker
   skip: { mass: 12000, payload: 15000, L: 1.5, W: 1.7, H: 9.0, blockA: 2.6 }, // ours: a 15 t bottom-dump skip
   cage: { mass: 9000, L: 3.2, W: 1.8, H: 3.6, blockA: 5.8 },       // ours
@@ -1201,7 +1201,7 @@ const hashN = (i, j) => { let h = ((i * 374761393) ^ (j * 668265263)) >>> 0; h =
 
 // a movable body's drag coefficient: a sharp-edged box (a cube face on is 1.05 in Hoerner 1965, Fluid-Dynamic Drag; ours to
 // take 1.0 for these), with the duct-blockage correction 1 / (1 - beta)^2 for the gas speeding up through the gap beside it
-// (continuity: 1 / (1 - beta) times the approach speed; Ruling 28)
+// (continuity: 1 / (1 - beta) times the approach speed)
 const BODY_CD = 1.0;
 // the miner's own geometry, shared by the model and the duty cycle
 const MINER_G = { tail: -6.8, pivot: [2.6, 0, 1.25], boom: 2.05, drumR: 0.56, pickR: 0.68, drumW: 3.3, aTop: 0.733, aLow: -0.33, x0: 394.03, sump: 0.7, front: 5.3 };
@@ -1213,17 +1213,17 @@ const CAR_G = { load: [386.1, 0], feed: [369.6, 0], bay: [380, -10.5] };
 function makeParts(L) {
   const S = MINE_SPEC, D = L.dims, F = D.floor, ZC = D.zc, items = [], byId = {}, breakables = [];
   const cellUsers = new Map(); // cell -> the items standing in it
-  // a cell's blockage (its flow area) and its drag area (Ruling 25): a body's frontal area counts once for the drag, spread
+  // a cell's blockage (its flow area) and its drag area: a body's frontal area counts once for the drag, spread
   // evenly over the cells along it; the belt structure is a lattice along the roadway, so its drag goes by the metre: one bay's
   // frontal area per 2 m (DRAG_PER_M; fixed at what the canonical 2 m grid gave it before, so the canonical runs barely move)
-  // A movable body (Ruling 28) is no step in the flow area: its frontal area goes to the movable table, with its drag area
+  // A movable body is no step in the flow area: its frontal area goes to the movable table, with its drag area
   // Cd A / (1 - beta)^2 (beta its own share of the section) spread evenly over its cells
   function refresh(i) {
     const set = cellUsers.get(i), A0 = L.cells[i].A0; let a = 0, d = 0, am = 0, dm = 0, av = 0;
     if (set) for (const it of set) {
       if (it.movable && L.setMove) {
         dm += movDrag(it, i);
-        if (it.freeDrag === undefined) { am += it.blockA; if (it.axis !== "z") av += it.blockA; } // (a free machine: its drag only; a conveyance: no volume, Ruling 29)
+        if (it.freeDrag === undefined) { am += it.blockA; if (it.axis !== "z") av += it.blockA; } // (a free machine: its drag only; a conveyance: no volume)
         continue;
       }
       a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length);
@@ -1252,7 +1252,7 @@ function makeParts(L) {
   // a movable body's drag area in one of its cells (its share of Cd A / (1 - beta)^2)
   function movDrag(it, i) { if (it.freeDrag !== undefined) return it.freeDrag; const beta = Math.min(0.8, it.blockA / L.cells[i].A0); return (BODY_CD * it.blockA) / ((1 - beta) * (1 - beta)) / Math.max(1, it.cells.length); }
   // a machine gone free (over the lip): in the movable drag table at one cell (-1 for none), with its drag area there, so the
-  // gas pays for the drag on it (Ruling 29); no volume, no turbulence. setFree(it, null) takes it back out of that
+  // gas pays for the drag on it; no volume, no turbulence. setFree(it, null) takes it back out of that
   function setFree(it, cell, dA) {
     const was = it.cells || [];
     if (cell === null) { delete it.freeDrag; for (const c of was) { const q = cellUsers.get(c); if (q) q.delete(it); refresh(c); } it.cells = []; it.cellKey = ""; it.lastP = null; return; }
@@ -1285,7 +1285,7 @@ function makeParts(L) {
   }
   // the cell an item is in: for a shaft conveyance beyond the shaft's cells (in the sump, or up in the headframe), the nearest end cell
   function cellAtItem(it) { const m = it.m, z = it.axis === "z" ? Math.min(-1, Math.max(F + 1, m[11] + it.dims[2] / 2)) : ZC; return L.cellAt(m[9], m[10], z); }
-  // add an item. dims = [length, width, height] of its hull, in its own frame (for the solver's blockage and T5's bodies)
+  // add an item. dims = [length, width, height] of its hull, in its own frame (for the solver's blockage and the wreck's bodies)
   function add(o) {
     const it = Object.assign({ cell: -1, cells: [], cellKey: "", mass: 0, blockA: 0, axis: "x", moving: false }, o);
     it.group = o.group || it.id;
@@ -1305,7 +1305,7 @@ function makeParts(L) {
   // the haulage: a supply vehicle parked in the travelling road beside the belt
   veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { moving: true, area: "haulage" });
   // pit bottom: a personnel carrier parked in the bay on the intake's travelling side, nose to the shaft, its near end 5 m
-  // from the lip, waiting for the shift (Ruling 26); its lights on
+  // from the lip, waiting for the shift; its lights on
   veh("carrier", "carrier", S.carrier, xPose(5 + S.carrier.L / 2, 1.05, F, Math.PI), { area: "pitbottom" });
   // the winding shaft: two skips in balance, and the cage parked at pit bottom
   const SX = D.shaftX, skipX = [SX - 1.05, SX + 1.05], skipY = -1.45;
@@ -2141,8 +2141,8 @@ function makeVent(L) {
       if (!b.seg) continue;
       const s = b.seg, k = s.kind === "shaft" ? C.kShaft : C.kRoad, P = per(s);
       let R = 0;
-      // (every obstacle in the airway, the machines too: in the blast they are a drag sink, not a step in the flow area, Ruling
-      // 28, but to the steady ventilation they are the same resistance as before)
+      // (every obstacle in the airway, the machines too: in the blast they are a drag sink, not a step in the flow area,
+      // but to the steady ventilation they are the same resistance as before)
       for (const i of s.cells) { const A = s.A0 * (1 - (L.turbBlockage ? L.turbBlockage(i) : L.blockage(i))); R += (k * P * s.dx) / (A * A * A); }
       if (s.kind === "cut") { const n = cuts.indexOf(s); if (stop[n]) R += C.rStop; }
       b.R = R;
@@ -2505,7 +2505,7 @@ function makeShift(L, P, A) {
 //
 // 1. The gas dynamics: the quasi-1D Euler equations along every roadway and shaft, with the flow area A = A0 (1 - blockage)
 //    cell by cell (the static obstacles' blockage: the movable bodies, the machines and conveyances, are a drag sink on the
-//    gas instead, with the gas's speed relative to theirs, and only count in the blockage ratio the flame sees: Ruling 28):
+//    gas instead, with the gas's speed relative to theirs, and only count in the blockage ratio the flame sees):
 //                    d(rho A)/dt + d(rho u A)/dx = 0
 //                    d(rho u A)/dt + d((rho u^2 + p) A)/dx = p dA/dx - (wall friction + obstacle drag + movable drag)
 //                    d(E A)/dt + d(u (E + p) A)/dx = heat released - heat lost to the walls
@@ -2607,7 +2607,7 @@ const BLAST = {
   kRoad: 0.012, kShaft: 0.025, // Atkinson friction factors, kg/m3, as in the ventilation (VENT): wall shear = k u|u|
   portStag: 0.2,     // a cut-through's port sees the junction's pressure raised this share of the way to the main flow's stagnation pressure (ours, tested)
   Cd: 1.0,           // drag coefficient of an obstacle's frontal area (a bluff body, ours); each body's drag counts once, spread
-                     // along it (the layout's drag table, Ruling 25), not once per cell it spans
+                     // along it (the layout's drag table), not once per cell it spans
   Kh: 0.1,           // convective heat loss as a multiple of Reynolds' analogy, h = Kh k cp |u| (ours; tuned, README)
   eps: 0.1,          // wall radiation: emissivity of the hot gas and soot against the rock (ours)
   doorsKPa: 5,       // the upcast collar's explosion doors lift at this overpressure, kPa (ours)
@@ -2752,7 +2752,7 @@ function makeBlast(L, opt) {
     // per layout cell, for the stages that draw and break things
     p: new Float64Array(NC), u: new Float64Array(NC), rho: new Float64Array(NC), T: new Float64Array(NC), Y: new Float64Array(NC), dust: new Float64Array(NC),
     flame: new Uint8Array(NC), det: new Uint8Array(NC), pMax: new Float64Array(NC), qMax: new Float64Array(NC), tFlame: new Float64Array(NC), tP: new Float64Array(NC), tDet: new Float64Array(NC),
-    onSub: null, // a function (B, dt) called after every substep: Task 5 checks what has failed there
+    onSub: null, // a function (B, dt) called after every substep: the wreck checks what has failed there
     t: 0, active: false, stage: "out", cj: 0, doorsOpen: false, ignited: -1, ddt: null, frontV: 0, steps: 0, lagged: 0, owed: 0,
     bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, body: 0, fixes: 0, clip: 0, clipKg: 0 },
     N, map, members, bx: bX, by: bY, bz: bZ, dxc, consts: C, cjOf, qc, hr, qLean, faces: { fc1, fc2, ft, stopFace }, host,
@@ -2760,7 +2760,7 @@ function makeBlast(L, opt) {
   const U = () => [U0, U1, U2].concat(Us);
 
   // the areas: each face's flow area from the static obstacles alone (Asf), each cell's own area A (its volume per metre, the
-  // area its state is held over) from those and the floor machines (Ruling 29: a machine keeps its volume, but it is no step in
+  // area its state is held over) from those and the floor machines (a machine keeps its volume, but it is no step in
   // the faces' area, so no momentum contraction; the per-face area source still keeps a gas at rest at rest). The conveyances
   // are left out of the volume (no fuel in the shafts, and a 2 m volume step would jump the pressure there)
   function areas() {
@@ -2769,7 +2769,7 @@ function makeBlast(L, opt) {
       blk /= members[b].length; BR[b] = blk; Asf[b] = bA0[b] * (1 - blk); Ablk[b] = bA0[b] * blk;
       if (L.volBlockage) { let vb = 0; for (const i of members[b]) vb += L.volBlockage(i); A[b] = bA0[b] * (1 - vb / members[b].length); } else A[b] = Asf[b];
       // the obstacles' drag area: from the layout's drag table where it has one (each body's frontal area once, spread along
-      // it, Ruling 25); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
+      // it); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
       if (L.dragArea) { let d = 0; for (const i of members[b]) d += L.dragArea(i); CdA[b] = d; } else CdA[b] = Ablk[b];
     }
     movers();
@@ -2779,7 +2779,7 @@ function makeBlast(L, opt) {
     rA.fill(1);
     for (let f = 0; f < NF; f++) for (const c of [fc1[f], fc2[f], fh2[f]]) if (c >= 0 && fA[f] > A[c]) rA[c] = Math.max(rA[c], fA[f] / A[c]);
   }
-  // the movable bodies (Ruling 28): no step in the flow area; their blockage counts in the blockage ratio that drives the
+  // the movable bodies: no step in the flow area; their blockage counts in the blockage ratio that drives the
   // flame's turbulence (BR), and they take drag from the gas (CdM, their drag area, and VM, their speed along the segment,
   // weighted by drag area). Only where the layout has the movable tables (the test tubes have none: nothing changes there)
   function movers(only) {
@@ -3273,7 +3273,7 @@ function makeBlast(L, opt) {
   function anyLit() { for (let b = 0; b < N; b++) if (lit[b]) return true; return false; }
 
   // wall friction and obstacle drag: momentum to the walls, its kinetic energy to heat (implicit, so it can't reverse the flow)
-  // Then the movable bodies' drag (Ruling 28), with the gas's speed relative to theirs, F = 0.5 rho (Cd A / (1 - beta)^2)
+  // Then the movable bodies' drag, with the gas's speed relative to theirs, F = 0.5 rho (Cd A / (1 - beta)^2)
   // (u - v)|u - v| (the drag area from the layout's table): the gas loses that momentum (booked with the walls' in bal.imp)
   // and the work F v it does on them (bal.body, J); the rest of its kinetic energy lost goes to heat. FM: the force on the
   // bodies in each cell over this substep (N, along the segment), for the destruction stage to hand to them
@@ -3455,8 +3455,8 @@ function makeBlast(L, opt) {
 // is still moving come to rest.
 //
 // 1. Machines (the miner, the shuttle cars, the bolter, the feeder, the supply vehicle, the carrier): rigid bodies that slide
-//    along their own axis on the floor. They are no step in the solver's faces' flow area (Ruling 28), though they keep their
-//    volume (Ruling 29: their cells' own area is less by their share, the gas squeezed or let out as they move; a machine over
+//    along their own axis on the floor. They are no step in the solver's faces' flow area, though they keep their
+//    volume (their cells' own area is less by their share, the gas squeezed or let out as they move; a machine over
 //    the lip frees it, and stays in the drag table while it is in a cell): the solver takes a drag sink
 //    from the gas for them,
 //        F = 0.5 rho Cd (u - v)|u - v| blockA / (1 - beta)^2
@@ -3505,11 +3505,11 @@ const WRECK = {
   // pressure 0.5 rho u^2 in its cell (q, Pa), counted only once the blast's pressure or flame has got there. The fittings are
   // made for a coal mine (the lights are flameproof fittings with thick glass, type-tested far beyond these pressures; they are
   // torn off their brackets, not shattered). Every figure is ours, an estimate of the drag that pulls the thing off its
-  // fixings; every one is under 0.05 MPa dynamic, the band that holds on both grids (Ruling 20).
+  // fixings; every one is under 0.05 MPa dynamic, the band that holds on both grids.
   brk: {
     stopping: { kPa: 52, src: "NIOSH RI 9676 (Weiss et al. 2008): dry-stacked solid block, across it (B.stopDp)" },
     seal: { src: "its rating across it (B.sealDp): 827 kPa (120 psi) or 345 kPa (50 psi), 30 CFR 75.335; above the 0.3 MPa band" },
-    ventTube: { q: 5000, src: "ours: flexible tubing on wire clips, at the cables' level (Ruling 27)" },
+    ventTube: { q: 5000, src: "ours: flexible tubing on wire clips, at the cables' level" },
     cable: { q: 5000, src: "ours: lifted off its hooks" },
     light: { q: 10000, src: "ours: a flameproof fitting torn off its rib brackets (not shattered)" },
     beltBay: { q: 15000, src: "ours: belt stands and stringers pulled apart and off the floor" },
@@ -3751,7 +3751,7 @@ function makeWreck(L, P, opt) {
 
   // ---- the machines along the floor ----
   const lastB = { lo: -1, hi: -1 };
-  // the load along a body's axis, exactly as the solver took it from the gas over the last substep (Ruling 28): in each cell it
+  // the load along a body's axis, exactly as the solver took it from the gas over the last substep: in each cell it
   // stands in, its share (by drag area) of the movable drag there (B.cells.FM, along the segment), turned onto its own axis.
   // Nothing else: no end faces, no other drag. bd.q: the dynamic pressure of the gas's speed relative to its own over its
   // cells (for the force coefficient seen, F / (q blockA)). Null where it is in no cell (a skip in the sump or the loading
@@ -3852,7 +3852,7 @@ function makeWreck(L, P, opt) {
     const m = bd.item.m, it = bd.item;
     if (bd.mode === "guide") { const mm = bd.m0.slice(); mm[11] = bd.z; P.place(it, mm); }
     else { const mm = bd.m0.slice(); mm[9] = bd.c0[0] + bd.ax[0] * bd.s; mm[10] = bd.c0[1] + bd.ax[1] * bd.s; P.place(it, mm); }
-    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= bd.mode === "guide" ? 2 : 1; } // (a floor machine's volume moved with it, Ruling 29)
+    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= bd.mode === "guide" ? 2 : 1; } // (a floor machine's volume moved with it)
     return m;
   }
   // the most a body has felt (its force per blocked area, in g against its weight) and the force coefficient then, F / (q blockA)
@@ -3970,7 +3970,7 @@ function makeWreck(L, P, opt) {
       if (kq * rm > C.mu * g * 1.05) { f.sleep = false; f.still = 0; } else { if (f.Jg) { f.Jg[0] = 0; f.Jg[1] = 0; f.Jg[2] = 0; } return; } // (asleep, its contacts take the gas's load)
     }
     // implicit in the drag (stable for light pieces in a fast flow), then gravity. A free machine in a cell takes the drag along
-    // the roadway or shaft from the solver instead (f.Jg, the gas's own momentum given up for it: Ruling 29), and only the part
+    // the roadway or shaft from the solver instead (f.Jg, the gas's own momentum given up for it), and only the part
     // across it here (there is no gas momentum across a roadway to give up)
     const kk = kq * dt, fac = kk / (1 + kk);
     if (f.Jg && gs.cell >= 0) {
@@ -4149,7 +4149,7 @@ function makeWreck(L, P, opt) {
     speeds();
     if (areaDirty) refresh();
   };
-  // a free machine in the movable drag table (Ruling 29): at the layout cell its middle is in, with its area projected along
+  // a free machine in the movable drag table: at the layout cell its middle is in, with its area projected along
   // that cell's roadway or shaft, A_p = 4 (h1 h2 |d.e0| + h0 h2 |d.e1| + h0 h1 |d.e2|), as Cd A_p / (1 - beta)^2; none where it
   // is in no cell (the sump, the open air)
   function freeDrag(bd) {
@@ -4188,7 +4188,7 @@ function makeWreck(L, P, opt) {
   }
   // the blockage changed: the solver's own area update, with every cell keeping its mass, momentum and energy. A blockage taken
   // away (something broke, a machine went over the lip) frees its volume and the gas expands into it; a floor machine that moved
-  // takes volume ahead of it and frees it behind (Ruling 29), so the gas there is squeezed or let out; nothing is added or
+  // takes volume ahead of it and frees it behind, so the gas there is squeezed or let out; nothing is added or
   // taken away (W.ledger books it: nothing, to round-off). A conveyance that moved changes no area at all: only its drag and the
   // blockage ratio the flame sees (B.refreshMov)
   function refresh() {
@@ -4909,10 +4909,10 @@ function gertieHarness() {
 }
 
 
-// Fig 38 Coal mine v2: Gertie to orbit and back (Task 7). Plain script (no imports, no exports): the page inlines it after
+// Fig 38 Coal mine v2: Gertie to orbit and back. Plain script (no imports, no exports): the page inlines it after
 // gertie.js and the tests load it with new Function.
 //
-// Supercow. The only made-up part. Everything before her launch is the solver's: she is launched when the blast's wind at
+// Supercow. The one made-up joke. Everything before her launch is the solver's: she is launched when the blast's wind at
 // her (the dynamic pressure 0.5 rho u^2 in her blast cell) reaches GFLY.launchQ, or when a detonation reaches her; short of
 // that she braces when the blast's pressure front gets to her. From the launch on it is made up: she goes up the winding
 // shaft and out of the collar at GFLY.v0 (orbit needs about 7.8 km/s; the blast gives her about 100 m/s at most), round a
@@ -5875,7 +5875,7 @@ for (const b of P.breakables) if (b.cell >= 0 && !DZ_CELL.has(b.chunk)) DZ_CELL.
 // (from the wreck's own char, which in a replay is the final one: the replay doesn't re-mesh the dressing for char)
 function dressLv(name) { const c = DZ_CELL.get(name); if (!(blastSeen || RP) || c === undefined) return 0; const v = WK.char(c); return v > 0.8 ? 4 : v > 0.3 ? 2 : 0; }
 const dressDead = () => S.dead && !B.active && !RP;
-// (dead: the pools of light the lamps threw on the floor go; the refuge chamber's light is battery-backed and stays, Ruling 31)
+// (dead: the pools of light the lamps threw on the floor go; the refuge chamber's light is battery-backed and stays)
 function deadParts(list) { return [].concat(list).filter((q) => q && !q.blob).map((q) => (q.parts ? Object.assign({}, q, { parts: deadParts(q.parts) }) : q)); }
 function dressLook(parts, name) { const lv = dressLv(name), dead = dressDead(); let o = parts; if (dead) o = deadParts(o); if (lv) o = burnt(o, lv); return { parts: o, lv, dead }; }
 // (checked a few chunks a frame: a chunk on screen whose char step or lamps have changed goes into the rebuild queue)
@@ -5943,7 +5943,7 @@ function chaseStep() {
     best = a;
   }
   // (a detonation that cuts away from an area shown for less than CH_DWELL gives it back: the chase comes back to it next)
-  // (Ruling 37: never one that was itself a detonation's pre-emptor: it has its CH_DWELL first, so two detonations in view
+  // (never one that was itself a detonation's pre-emptor: it has its CH_DWELL first, so two detonations in view
   // can't take the camera from each other every frame)
   if (best && last && v - last.t < CH_DWELL) { if (last.det) return; last.preempted = true; CH.done.delete(last.area); }
   let byDet = !!best;
@@ -6107,12 +6107,12 @@ function replayLabel(below) {
 }
 // the stage's text scale on a phone (labels drawn in the figure's 960 x 600 space would be too small to read), and the foot
 // of the stage in that space: 52 px above its bottom edge, over the tools
-const labelTs = () => (phone() ? Math.max(1, 0.8 / (E.fs || 1)) : 1);
+const labelTs = () => Math.max(1, 0.8 / (E.fs || 1)); // (1 on a full-size stage; bigger on a phone or a narrow one)
 // on a wider stage the labels go top left, under the figure's number and title (34 px down the stage, whatever its scale)
 function topY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 - (ch / 2 - 34) / fs; }
 function footY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 + (ch / 2 - 52) / fs; }
 // ---------------- Gertie: launched, to orbit and back (gertie-orbit.js) ----------------
-// Supercow. The only made-up part. The solver decides whether she goes (the wind at her, or a detonation; short of that she
+// Supercow. The one made-up joke. The solver decides whether she goes (the wind at her, or a detonation; short of that she
 // braces); from the launch on it is made up and drawn from her flight's state alone (GO.state, a function of the page seconds
 // since the launch: on the blast's clock vt() for a launch by the blast, so the replay plays the same flight; on her own clock
 // for the launch tube). Her small block stays in the solver where she stood: nothing she does feeds back into the physics.
@@ -6146,9 +6146,9 @@ function gertieLaunched(how) {
   GS.clock = how === "tube" ? "own" : "blast"; GS.told = {};
   if (GS.clock === "blast") { REC.gertie = { t: GO.tL, v0: GO.v0, how, tBrace: GO.tBrace }; MARKS_EXTRA.push({ t: GO.tL, kind: "launch", id: "gertie", label: "Gertie launched (supercow: made up from here)", area: "pitbottom" }); }
   const q = (GO.qLaunch / 1000).toFixed(0), v = (GO.v0 / 1000).toFixed(1);
-  tell(how === "tube" ? "Cow launch tube (made up, and it touches none of the physics): Gertie goes up the winding shaft and out of the collar at " + v + " km/s. Supercow. The only made-up part."
-    : how === "detonation" ? "A detonation reaches Gertie, and she goes: up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The only made-up part."
-    : "Gertie is launched: the blast's wind at her reaches " + q + " kPa (the solver's), and she goes up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The only made-up part.", 9);
+  tell(how === "tube" ? "Cow launch tube (made up, and it touches none of the physics): Gertie goes up the winding shaft and out of the collar at " + v + " km/s. Supercow. The one made-up joke."
+    : how === "detonation" ? "A detonation reaches Gertie, and she goes: up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The one made-up joke."
+    : "Gertie is launched: the blast's wind at her reaches " + q + " kPa (the solver's), and she goes up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The one made-up joke.", 9);
 }
 // each frame: her clock, the marks and the story as she goes
 function gertieStep(dt) {
@@ -6168,7 +6168,7 @@ function gertieStep(dt) {
   else if (ph === "chute") { mk("chute", "Gertie's parachute", "surface"); tell("Out comes the parachute from Fig 37: 2.4 m across, far too small for a cow. She is coming down at about " + Math.round(fl.vLand) + " m/s.", 8); }
   else if (ph === "landed") { mk("touchdown", "Gertie lands", "surface"); tell("Gertie is down beside the headframe, at " + Math.round(fl.vLand) + " m/s. Her hat didn't make it. She is fine.", 9); }
 }
-// the launch tube (Ruling 39): straight into the flight, whatever the blast did; nothing in the mine is touched
+// the launch tube: straight into the flight, whatever the blast did; nothing in the mine is touched
 function cowTube() {
   if (RP) endReplay();
   if (GO.launched) { tell(GO.state.phase === "landed" ? "Gertie has been to space already. Reset brings her back down the mine." : "She is already on her way.", 4); return false; }
@@ -6330,9 +6330,9 @@ function gertieLabel() {
     : st.phase === "chute" ? "Parachute 2.4 m across: " + Math.round(st.v) + " m/s, " + Math.round(st.alt) + " m up"
     : "Down at " + Math.round(GO.flight().vLand) + " m/s. Hat lost. Gertie fine.";
   // (on a phone: bigger, by the stage's text scale, and at the foot of the figure, clear of the story line over its top)
-  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : topY() + (RP ? 34 : 0);
+  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : topY() + (RP ? 34 * ts : 0);
   G_LABEL_H = hh;
-  return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The only made-up part.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
+  return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The one made-up joke.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
 }
 // the blast's debug view (off: set({ overlay: true }) shows it): a strip chart along the two ways out, top of the stage. Each row
 // runs from a collar down its shaft to pit bottom, then in along its roadway to the face. The line is the overpressure now
@@ -6743,16 +6743,17 @@ function resetMine() {
 // ---------------- the demo tour: four scenarios, looping ----------------
 // A: a normal shift, the coal coming out. B: the catastrophe: the fan stopped, the monitor bypassed, the drainage off, the
 // stone dust let go and the old workings behind a lapsed 50 psi seal, an hour of gas, then lit (the switches that breach the
-// seal and launch Gertie on the 2 m grid, Ruling 22). C: the same gas with the stone dust kept up: a methane flash. D: quarry
+// seal and launch Gertie on both grids, measured). C: the same gas with the stone dust kept up: a methane flash. D: quarry
 // explosive fired in gas at the face. Each act is [seconds into the scenario, what it does]; null ends the scenario. The
 // tour's clock stands still while a blast, Gertie's flight or the replay is playing (tourBusy), so it never cuts them short;
 // the gas builds at x100 (said so), and the rest of the hour is the shift's honest fast-forward. Any hand on the figure but
-// Sound stops it (Ruling 31).
+// Sound stops it.
 const tsw = (o, line, secs) => { for (const k in o) setSw(k, o[k]); if (line) tell(line, secs || 7); };
 const lapse = (n, line) => { S.speed = n; syncSw(); if (line) tell(line, 9); };
 const hourIn = (sec, line) => { S.speed = 1; syncSw(); ff(sec - SH.S.t); if (line) tell(line, 7); };
 // A starts from a clean mine: it resets only if the mine is not as Reset leaves it (a blast, a switch, the time)
-function fresh() { const d = defaultSwitches(); if (S.dead || blastSeen || B.active || S.speed !== 1 || Object.keys(d).some((k) => SW[k] !== d[k])) resetMine(); }
+// (Gertie away on a flight of the launch tube counts too: the tour's camera, not hers)
+function fresh() { const d = defaultSwitches(); if (S.dead || blastSeen || B.active || GO.launched || S.speed !== 1 || Object.keys(d).some((k) => SW[k] !== d[k])) resetMine(); }
 const TOUR = [
   { id: "A", cue: true, acts: [
     [0, () => { fresh(); look("face"); tell("The demo, 1 of 4: a normal shift. The coal comes out: cut at the face, carried out on the belt, wound up the shaft. The tonnes count it at the surface.", 7); }],
@@ -6809,7 +6810,7 @@ function tourBusy() {
   return S.chase && !S.autoReplayed && S.after < 30;
 }
 // tour(on, only): only, a list of scenario ids, runs just those (for the checks)
-function tour(on, only) { S.touring = !!on; tourStep = -1; tourClock = 0; actions = []; tourList = only ? TOUR.filter((s) => only.indexOf(s.id) >= 0) : TOUR; syncUi(); run(); }
+function tour(on, only) { S.touring = !!on; if (on) GS.follow = false; tourStep = -1; tourClock = 0; actions = []; tourList = only ? TOUR.filter((s) => only.indexOf(s.id) >= 0) : TOUR; syncUi(); run(); }
 
 let frame = 0, last = 0, visible = false;
 function tick(t) {
@@ -6891,7 +6892,7 @@ for (const b of ui.sw) {
 }
 for (const b of ui.speed) b.addEventListener("click", act(() => setSpeed(b.dataset.speed)));
 ui.light.addEventListener("click", act(lightIt));
-// the cow launch tube (Ruling 39): made up, labelled so, and it changes none of the physics
+// the cow launch tube: made up, labelled so, and it changes none of the physics
 if (ui.tube) ui.tube.addEventListener("click", act(cowTube));
 // any hand on the stage stops the tour: a drag, a pinch, a press on its tools (x-ray, zoom, home, full screen), a ctrl-wheel
 // zoom (a plain wheel only scrolls the page, so it doesn't count). The tools' clicks are caught too, for the keyboard.

@@ -7,8 +7,8 @@
 // is still moving come to rest.
 //
 // 1. Machines (the miner, the shuttle cars, the bolter, the feeder, the supply vehicle, the carrier): rigid bodies that slide
-//    along their own axis on the floor. They are no step in the solver's faces' flow area (Ruling 28), though they keep their
-//    volume (Ruling 29: their cells' own area is less by their share, the gas squeezed or let out as they move; a machine over
+//    along their own axis on the floor. They are no step in the solver's faces' flow area, though they keep their
+//    volume (their cells' own area is less by their share, the gas squeezed or let out as they move; a machine over
 //    the lip frees it, and stays in the drag table while it is in a cell): the solver takes a drag sink
 //    from the gas for them,
 //        F = 0.5 rho Cd (u - v)|u - v| blockA / (1 - beta)^2
@@ -57,11 +57,11 @@ const WRECK = {
   // pressure 0.5 rho u^2 in its cell (q, Pa), counted only once the blast's pressure or flame has got there. The fittings are
   // made for a coal mine (the lights are flameproof fittings with thick glass, type-tested far beyond these pressures; they are
   // torn off their brackets, not shattered). Every figure is ours, an estimate of the drag that pulls the thing off its
-  // fixings; every one is under 0.05 MPa dynamic, the band that holds on both grids (Ruling 20).
+  // fixings; every one is under 0.05 MPa dynamic, the band that holds on both grids.
   brk: {
     stopping: { kPa: 52, src: "NIOSH RI 9676 (Weiss et al. 2008): dry-stacked solid block, across it (B.stopDp)" },
     seal: { src: "its rating across it (B.sealDp): 827 kPa (120 psi) or 345 kPa (50 psi), 30 CFR 75.335; above the 0.3 MPa band" },
-    ventTube: { q: 5000, src: "ours: flexible tubing on wire clips, at the cables' level (Ruling 27)" },
+    ventTube: { q: 5000, src: "ours: flexible tubing on wire clips, at the cables' level" },
     cable: { q: 5000, src: "ours: lifted off its hooks" },
     light: { q: 10000, src: "ours: a flameproof fitting torn off its rib brackets (not shattered)" },
     beltBay: { q: 15000, src: "ours: belt stands and stringers pulled apart and off the floor" },
@@ -303,7 +303,7 @@ function makeWreck(L, P, opt) {
 
   // ---- the machines along the floor ----
   const lastB = { lo: -1, hi: -1 };
-  // the load along a body's axis, exactly as the solver took it from the gas over the last substep (Ruling 28): in each cell it
+  // the load along a body's axis, exactly as the solver took it from the gas over the last substep: in each cell it
   // stands in, its share (by drag area) of the movable drag there (B.cells.FM, along the segment), turned onto its own axis.
   // Nothing else: no end faces, no other drag. bd.q: the dynamic pressure of the gas's speed relative to its own over its
   // cells (for the force coefficient seen, F / (q blockA)). Null where it is in no cell (a skip in the sump or the loading
@@ -404,7 +404,7 @@ function makeWreck(L, P, opt) {
     const m = bd.item.m, it = bd.item;
     if (bd.mode === "guide") { const mm = bd.m0.slice(); mm[11] = bd.z; P.place(it, mm); }
     else { const mm = bd.m0.slice(); mm[9] = bd.c0[0] + bd.ax[0] * bd.s; mm[10] = bd.c0[1] + bd.ax[1] * bd.s; P.place(it, mm); }
-    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= bd.mode === "guide" ? 2 : 1; } // (a floor machine's volume moved with it, Ruling 29)
+    if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= bd.mode === "guide" ? 2 : 1; } // (a floor machine's volume moved with it)
     return m;
   }
   // the most a body has felt (its force per blocked area, in g against its weight) and the force coefficient then, F / (q blockA)
@@ -522,7 +522,7 @@ function makeWreck(L, P, opt) {
       if (kq * rm > C.mu * g * 1.05) { f.sleep = false; f.still = 0; } else { if (f.Jg) { f.Jg[0] = 0; f.Jg[1] = 0; f.Jg[2] = 0; } return; } // (asleep, its contacts take the gas's load)
     }
     // implicit in the drag (stable for light pieces in a fast flow), then gravity. A free machine in a cell takes the drag along
-    // the roadway or shaft from the solver instead (f.Jg, the gas's own momentum given up for it: Ruling 29), and only the part
+    // the roadway or shaft from the solver instead (f.Jg, the gas's own momentum given up for it), and only the part
     // across it here (there is no gas momentum across a roadway to give up)
     const kk = kq * dt, fac = kk / (1 + kk);
     if (f.Jg && gs.cell >= 0) {
@@ -701,7 +701,7 @@ function makeWreck(L, P, opt) {
     speeds();
     if (areaDirty) refresh();
   };
-  // a free machine in the movable drag table (Ruling 29): at the layout cell its middle is in, with its area projected along
+  // a free machine in the movable drag table: at the layout cell its middle is in, with its area projected along
   // that cell's roadway or shaft, A_p = 4 (h1 h2 |d.e0| + h0 h2 |d.e1| + h0 h1 |d.e2|), as Cd A_p / (1 - beta)^2; none where it
   // is in no cell (the sump, the open air)
   function freeDrag(bd) {
@@ -740,7 +740,7 @@ function makeWreck(L, P, opt) {
   }
   // the blockage changed: the solver's own area update, with every cell keeping its mass, momentum and energy. A blockage taken
   // away (something broke, a machine went over the lip) frees its volume and the gas expands into it; a floor machine that moved
-  // takes volume ahead of it and frees it behind (Ruling 29), so the gas there is squeezed or let out; nothing is added or
+  // takes volume ahead of it and frees it behind, so the gas there is squeezed or let out; nothing is added or
   // taken away (W.ledger books it: nothing, to round-off). A conveyance that moved changes no area at all: only its drag and the
   // blockage ratio the flame sees (B.refreshMov)
   function refresh() {

@@ -1,4 +1,4 @@
-// The recording for the replay (Task 6, replay.js): taken on the blast's own clock after every substep, so it is the same
+// The recording for the replay (replay.js): taken on the blast's own clock after every substep, so it is the same
 // whatever the frames; what it plays back matches the blast as it was, to the bytes it is kept in; its memory is capped.
 import test from "node:test";
 import assert from "node:assert/strict";

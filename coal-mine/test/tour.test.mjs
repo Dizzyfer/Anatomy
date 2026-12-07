@@ -1,12 +1,12 @@
-// The demo tour (Task 8): its four scenarios in emulated time, twice round; a click stops it; Sound doesn't; off if you prefer
-// reduced motion; and every control mashed mid-blast, then Reset, gives a clean mine (Review Focus 2). Pages from disk in
+// The demo tour: its four scenarios in emulated time, twice round; a click stops it; Sound doesn't; off if you prefer
+// reduced motion; and every control mashed mid-blast, then Reset, gives a clean mine . Pages from disk in
 // Chrome (swiftshader) with a fake requestAnimationFrame clock; the drawing is skipped where only the state is checked.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG } from "./build-pages.mjs";
+import { playwright, CHROME } from "./env.mjs";
 
 buildPages();
 const FAKE = () => {
@@ -17,7 +17,7 @@ const FAKE = () => {
 };
 let browser = null;
 async function open(file, viewport = { width: 1280, height: 900 }, o = {}, frames = 3) {
-  if (!browser) { const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright"); browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
+  if (!browser) { const { chromium } = playwright(); browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
   const page = await browser.newPage(Object.assign({ viewport }, o));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -75,7 +75,7 @@ test("a click stops the tour where it is (mid-scenario, and mid-blast); Sound do
   const before = await page.evaluate(() => ({ id: window.__fig.tourState().id, speed: window.__fig.S.speed }));
   assert.deepEqual(before, { id: "B", speed: 100 });
   await page.click("#sound");
-  assert.equal(await page.evaluate(() => window.__fig.S.touring), true, "Sound leaves the tour running (Ruling 31)");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), true, "Sound leaves the tour running");
   await page.click('[data-sw="brattice"]');
   const after = await page.evaluate(async () => { const F = window.__fig, t0 = F.shift.S.t; await window.__frames(600, 1000 / 30); return { touring: F.S.touring, pressed: document.querySelector("#tour").getAttribute("aria-pressed"), lit: F.B.active || F.S.dead, area: F.S.area, ran: F.shift.S.t - t0 }; });
   assert.ok(!after.touring && after.pressed === "false", "a switch stops it");
@@ -96,6 +96,33 @@ test("a click stops the tour where it is (mid-scenario, and mid-blast); Sound do
   await page.close();
 });
 
+// the cow launch tube, then the tour (mid-flight, and after she has landed): the tour's camera, not hers; she is back home
+test("the launch tube, then the tour: it starts from a clean mine at A's first stop, not on Gertie's camera", async () => {
+  const { page, errors } = await open("index.html");
+  for (const when of ["flying", "landed"]) {
+    const r = await page.evaluate(async (when) => {
+      const F = window.__fig; window.__mk2skip = true;
+      F.tour(false); F.resetMine(); F.set({ area: "surface", snap: true }); F.tube();
+      for (let i = 0; i < 2000; i++) { await window.__frames(1, 1000 / 30); const ph = F.gertie.state.phase; if (when === "flying" ? ph === "orbit" : ph === "landed" && i > 60) break; }
+      const before = { gview: F.S.gview, phase: F.gertie.state.phase };
+      document.querySelector("#tour").click();
+      await window.__frames(3, 1000 / 30);
+      const at = { gview: F.S.gview, area: F.S.area, id: F.tourState().id, launched: F.gertie.launched, phase: F.gertie.state.phase, goal: F.E.goal.off.slice(), cam: F.layout.areas.face.camera.target };
+      for (let i = 0; i < 8 * 30; i++) await window.__frames(1, 1000 / 30);
+      const later = { gview: F.S.gview, area: F.S.area, story: document.querySelector("#shot").textContent };
+      window.__mk2skip = false;
+      return { before, at, later };
+    }, when);
+    assert.ok(r.before.gview === "space" || r.before.gview === "landing" || r.before.phase === "landed", when + ": her camera had her: " + JSON.stringify(r.before));
+    assert.ok(r.at.gview === "" && r.at.area === "face" && r.at.id === "A", when + ": the tour at A's first stop, the face: " + JSON.stringify(r.at));
+    assert.deepEqual(r.at.goal, r.at.cam, when + ": the face camera's own target");
+    assert.ok(!r.at.launched && r.at.phase === "ground", when + ": Gertie back at pit bottom (A reset the mine)");
+    assert.ok(r.later.gview === "" && r.later.area === "haulage" && !/Gertie/.test(r.later.story), when + ": 8 s on it has moved to the belt road, on its own camera: " + JSON.stringify(r.later));
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("off if you prefer reduced motion", async () => {
   const { page, errors } = await open("index.html", { width: 1280, height: 900 }, { reducedMotion: "reduce" });
   const r = await page.evaluate(async () => { window.__mk2skip = true; await window.__frames(120, 1000 / 30); return { touring: window.__fig.S.touring, pressed: document.querySelector("#tour").getAttribute("aria-pressed"), area: window.__fig.S.area, t: window.__fig.shift.S.t }; });
@@ -104,7 +131,7 @@ test("off if you prefer reduced motion", async () => {
   await page.close();
 });
 
-// Review Focus 2: every control pressed mid-blast (the demo's full-dust case), more than once, in a jumble; no page error, no
+// every control pressed mid-blast (the demo's full-dust case), more than once, in a jumble; no page error, no
 // NaN, nothing stuck; then Reset gives the mine back exactly as it starts, and it lights again
 test("every control mashed mid-blast, then Reset: a clean mine", async () => {
   const { page, errors } = await open("index.html", undefined, undefined, 0); // (no frames yet: the mine exactly as the page starts it)

@@ -1,13 +1,13 @@
-// Gertie on the page (Task 7): her launch in the demo's blast, the chase following her flight after the blast's own run (space,
-// then the landing beside the headframe), her marks and her replay shots; the cow launch tube (Ruling 39: made up, labelled,
-// and it changes none of the physics); Reset bringing her back; and Ruling 37's guard on the chase (two detonations in view
+// Gertie on the page: her launch in the demo's blast, the chase following her flight after the blast's own run (space,
+// then the landing beside the headframe), her marks and her replay shots; the cow launch tube (made up, labelled,
+// and it changes none of the physics); Reset bringing her back; and the chase's guard (two detonations in view
 // never take the camera from each other every frame). Pages from disk in Chrome (swiftshader) with a fake rAF clock.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG } from "./build-pages.mjs";
+import { playwright, CHROME } from "./env.mjs";
 
 buildPages();
 const FAKE = () => {
@@ -18,7 +18,7 @@ const FAKE = () => {
 };
 let browser = null;
 async function open(file, viewport = { width: 1280, height: 900 }) {
-  if (!browser) { const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright"); browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
+  if (!browser) { const { chromium } = playwright(); browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
   const page = await browser.newPage({ viewport, deviceScaleFactor: viewport.width < 600 ? 2 : 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -56,7 +56,7 @@ test("the demo: the blast launches her at pit bottom; the chase keeps its order,
       window.__mk2skip = i % 8 !== 0;
       await window.__frames(1, 1000 / 30);
       const v = F.gertieView().view; if (v !== views[views.length - 1]) views.push(v);
-      if (!window.__mk2skip && document.querySelector('[data-part="scene"]').innerHTML.indexOf("Supercow. The only made-up part.") >= 0) label++;
+      if (!window.__mk2skip && document.querySelector('[data-part="scene"]').innerHTML.indexOf("Supercow. The one made-up joke.") >= 0) label++;
       if (F.gertie.state.heat > 0.5) glowSeen = true;
       if (F.replaying()) { rp = F.replaying(); break; }
     }
@@ -117,7 +117,7 @@ test("the cow launch tube (C, and its button): made up and labelled; straight to
       await window.__frames(1, 1000 / 30);
       const v = F.gertieView().gv; if (v !== views[views.length - 1]) views.push(v);
       const p = F.gertie.state.phase; if (p !== phases[phases.length - 1]) phases.push(p);
-      if (!window.__mk2skip && document.querySelector('[data-part="scene"]').innerHTML.indexOf("Supercow. The only made-up part.") >= 0) label++;
+      if (!window.__mk2skip && document.querySelector('[data-part="scene"]').innerHTML.indexOf("Supercow. The one made-up joke.") >= 0) label++;
       if (p === "landed" && F.gertie.state.s > F.gertie.sched.S5 + 1) break;
     }
     window.__mk2skip = false;
@@ -163,7 +163,7 @@ test("Reset brings her back to pit bottom, hat on, labelled again in the x-ray",
   await page.close();
 });
 
-test("Ruling 37: two detonations in view at once (synthetic) never take the camera from each other every frame: each has its dwell, then the chase moves on", async () => {
+test("two detonations in view at once (synthetic) never take the camera from each other every frame: each has its dwell, then the chase moves on", async () => {
   const { page, errors } = await open("index.html");
   await page.evaluate(demo);
   const r = await page.evaluate(async () => {

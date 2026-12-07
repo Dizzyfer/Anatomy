@@ -1,13 +1,13 @@
-// The sealed old workings (Task 4b, Rulings 10, 11 and 21-24): a 344 m panel of old entries behind one seal at r5, holding
+// The sealed old workings: a 344 m panel of old entries behind one seal at r5, holding
 // 9.5 % methane (ours), no stone dust, roof falls of 0.3 and 0.6 every 12 m (ours).
 // - The default seal is 120 psi (827 kPa, 30 CFR 75.335(a)(2)): it holds in every page case, on both grids.
 // - The sabotage "Seal: 50 psi, inerting and monitoring lapsed" (345 kPa, 75.335(a)(1)(i)): the fan-off case breaches it on
-//   both grids and the flame runs up to a detonation inside (the demo's detonation, Ruling 22); brattice down breaches it on
-//   the canonical 2 m grid only (canonical-only, Ruling 20). A methane flash (85 % stone dust) never breaches it.
+//   both grids and the flame runs up to a detonation inside (the demo's detonation); brattice down breaches it on
+//   the canonical 2 m grid only (canonical-only). A methane flash (85 % stone dust) never breaches it.
 // - The detonation stays in the old workings (the air and dust outside aren't detonable); the DDT criterion and run-up
-//   anchors are Task 4's, unchanged.
+//   anchors are the explosion's own, unchanged.
 // - Until it fails the seal changes nothing: the mine is bit-identical to one without the old workings (stopping behaviour
-//   included). Every side port has all four neighbour entries (the 2 NF bug, Ruling 23).
+//   included). Every side port has all four neighbour entries (the 2 NF bug).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
@@ -45,7 +45,7 @@ function along(L) {
   for (const n of ["oldA", "oldX", "oldB"]) { const s = L.segs.find((q) => q.name === n); s.cells.forEach((i, k) => (d[i] = d0 + (k + 0.5) * s.dx)); d0 += s.len; }
   return { d, len: d0 };
 }
-// the pressure ahead of the flame (Review Focus 4) in every burnt cell outside the detonation and the ignition kernel
+// the pressure ahead of the flame in every burnt cell outside the detonation and the ignition kernel
 function orderHolds(L, B, ign) {
   const c0 = L.cells[ign]; let bad = 0, n = 0;
   L.cells.forEach((c, i) => { if (B.tFlame[i] === Infinity || B.tDet[i] < Infinity || Math.hypot(c.x - c0.x, c.y - c0.y) < 4.5) return; n++; if (!(B.tP[i] <= B.tFlame[i])) bad++; });
@@ -133,10 +133,10 @@ function chain(r, label, canonical) {
   let sxt = 0, stt = 0; for (const a of P) { sxt += (a[0] - mx) * (a[1] - mt); stt += (a[1] - mt) ** 2; }
   const D = sxt / stt, behind = P.filter((a) => a[0] < len - 10).map((a) => a[2]).sort((a, b) => a - b), endP = Math.max(...P.map((a) => a[2]));
   assert.ok(D >= 1450 && D <= 1950, label + ": detonation " + D.toFixed(0) + " m/s");
-  // Ruling 13's window, 1.0 to 2.5 MPa, on the canonical grid; on 1 m the partial reflections ahead of the 0.6 falls and at
+  // the window for a detonation overdriven by its run-up, 1.0 to 2.5 MPa, on the canonical grid; on 1 m the partial reflections ahead of the 0.6 falls and at
   // the bend reach about 3 MPa (the spread, stated), so there only the median is held to it
   const pm = behind[behind.length >> 1];
-  if (canonical) assert.ok(behind[0] >= 1.0e6 && behind[behind.length - 1] <= 2.5e6, label + ": behind the shock " + (behind[0] / 1e6).toFixed(2) + " to " + (behind[behind.length - 1] / 1e6).toFixed(2) + " MPa (Ruling 13)");
+  if (canonical) assert.ok(behind[0] >= 1.0e6 && behind[behind.length - 1] <= 2.5e6, label + ": behind the shock " + (behind[0] / 1e6).toFixed(2) + " to " + (behind[behind.length - 1] / 1e6).toFixed(2) + " MPa");
   else assert.ok(behind[0] >= 1.0e6 && pm <= 2.5e6, label + ": behind the shock " + (behind[0] / 1e6).toFixed(2) + " MPa at least, median " + (pm / 1e6).toFixed(2));
   // it ran the old workings from the DDT to the dead end, and nothing outside them detonated (the gas there isn't detonable)
   assert.ok(det.length >= 0.9 * old.length * ((len - x0) / len), label + ": " + det.length + " of " + old.length + " cells detonated");
@@ -159,7 +159,7 @@ test("the 50 psi seal with its inerting lapsed, fan off 1 h, full dust (the demo
   console.log("# fan off, 50 psi lapsed: " + out.join("; "));
 });
 
-// the demo tour's own cases (Ruling 40): scenario B is the fan-off case above with the methane monitor bypassed as well (the
+// the demo tour's own cases: scenario B is the fan-off case above with the methane monitor bypassed as well (the
 // miner cuts on, so the face's gas goes higher); scenario C is the same with the stone dust left at 85 %
 const TOUR_B = [{ fan: 0, drainage: false, dustOut: 0.5, dustIn: 0.5, monitor: "bypassed", seal50: true }, 3600], TOUR_C = [{ fan: 0, drainage: false, monitor: "bypassed", seal50: true }, 3600];
 test("the tour's scenario B (fan off 1 h, monitor bypassed, drainage off, full dust, 50 psi lapsed): it breaches on both grids and the old workings detonate", () => {
@@ -184,7 +184,7 @@ test("the tour's scenario C (the same, stone dust at 85 %): a methane flash; the
   console.log("# tour C: " + out.join("; "));
 });
 
-test("the 50 psi seal with its inerting lapsed, brattice down 20 min, full dust: it breaches on the canonical 2 m grid (canonical-only, Ruling 20)", () => {
+test("the 50 psi seal with its inerting lapsed, brattice down 20 min, full dust: it breaches on the canonical 2 m grid (canonical-only)", () => {
   const r = pageCase(BRATTICE, { sw: { seal50: true } }), c = chain(r, "2 m", true);
   console.log("# brattice down, 50 psi lapsed, 2 m: seal failed at " + r.B.sealAt[0].toFixed(3) + " s (" + kPa(r.peak) + " kPa), DDT " + c.x0.toFixed(0) + " m in at " + r.B.ddt.t.toFixed(3) + " s, " + c.D.toFixed(0) + " m/s, " + (c.behind[0] / 1e6).toFixed(2) + "-" + (c.behind[c.behind.length - 1] / 1e6).toFixed(2) + " MPa behind the shock (median " + (c.behind[c.behind.length >> 1] / 1e6).toFixed(2) + "), " + (c.endP / 1e6).toFixed(2) + " MPa at the dead end, ignition integral before the flame " + c.ind.toFixed(4) + " at most");
 });

@@ -79,7 +79,7 @@ test("a long pipe of 9.5 %: the CJ speed (theory, 1,750-1,900 m/s), the solver's
   const pm = med(f.p);
   assert.ok(f.D >= 1512 && f.D <= 1863 && f.D >= 0.9 * cj.D, "detonation " + f.D.toFixed(0) + " m/s against CJ " + cj.D.toFixed(0));
   // CJ is 1.71 MPa over ambient (Zipf et al. measured 1.2 to 1.7 MPa); the window is 1.0 to 2.1 MPa at the canonical CFL,
-  // the top of it the von Neumann spike as 2 m cells catch it (Ruling 17)
+  // the top of it the von Neumann spike as 2 m cells catch it
   assert.ok(Math.min(...f.p) >= 1.0e6 && Math.max(...f.p) <= 2.1e6, "behind the shock " + (Math.min(...f.p) / 1e6).toFixed(2) + " to " + (Math.max(...f.p) / 1e6).toFixed(2) + " MPa");
   // the reflection: theory for a CJ detonation off a rigid wall is about 2.5 x p_CJ; Zipf et al. give about 2.54 x, 4.4 MPa
   const refl = B.pMax[end], k = refl / inc;
@@ -258,7 +258,7 @@ test("a tee conserves mass and energy to round-off while a shock goes through it
   }
 });
 
-test("one clock: the same blast takes the same steps whatever the frames, the slow motion or the work cap (Ruling 15)", () => {
+test("one clock: the same blast takes the same steps whatever the frames, the slow motion or the work cap", () => {
   const run = (frame, cap, ms) => {
     const L = tube(120, { endA: "end", endB: "collar" });
     const B = makeBlast(L, {});

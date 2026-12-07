@@ -1,14 +1,14 @@
-// The demo tour soaked (Review Focus 5): four full loops, about 18 minutes of emulated time, in Chrome (swiftshader) with a
+// The demo tour soaked : four full loops, about 18 minutes of emulated time, in Chrome (swiftshader) with a
 // fake requestAnimationFrame clock and the drawing skipped. At each loop's end (as scenario A starts again, after its Reset)
 // the JS heap is measured after a forced garbage collection, with the counts of everything that grows during a blast; and
 // the debris shapes each loop's blasts made (each one a mesh the engine keeps for good), to see they don't add up.
 // Nothing may grow from one loop to the next beyond noise.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG } from "./build-pages.mjs";
+import { playwright, CHROME } from "./env.mjs";
 
 buildPages();
 const FAKE = () => {
@@ -21,8 +21,8 @@ const FAKE = () => {
 };
 
 test("the tour soaked for four loops (about 18 min emulated): the heap and every growing structure the same at each loop's end", async () => {
-  const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright");
-  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const { chromium } = playwright();
+  const browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

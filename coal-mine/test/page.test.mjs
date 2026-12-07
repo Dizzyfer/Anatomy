@@ -4,11 +4,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, statSync, mkdtempSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG, KIT } from "./build-pages.mjs";
+import { playwright, CHROME } from "./env.mjs";
 
 const AREAS = ["surface", "shaft", "pitbottom", "haulage", "face", "sealed"], TOUR_AREAS = AREAS.slice(0, 5); // the tour visits the first five
 const scriptOf = (html) => {
@@ -28,7 +28,9 @@ test("the build writes index.html and light.html", () => {
     assert.match(html, /<title>Coal mine/);
     assert.match(html, /Fig 38/);
     assert.ok(!html.includes(String.fromCharCode(0x2014)), f + " has no em dash");
-    assert.ok(!/claude/i.test(html.replace(/https:\/\/github\.com\/wheresryan22\/anatomy/g, "")), f + " never mentions Claude");
+    // (no tool used to build it is named anywhere in the page; the name is spelt out by its letter codes so this file doesn't carry it)
+    const TOOL = new RegExp(String.fromCharCode(99, 108, 97, 117, 100, 101), "i");
+    assert.ok(!TOOL.test(html.replace(/https:\/\/github\.com\/wheresryan22\/anatomy/g, "")), f + " names no tool used to build it");
   }
   assert.match(readFileSync(join(FIG, "light.html"), "utf8"), /data-theme="light"/);
 });
@@ -69,8 +71,8 @@ const FAKE_RAF = () => {
 let browser = null;
 async function open(file, viewport = { width: 640, height: 560 }) {
   if (!browser) {
-    const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright");
-    browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const { chromium } = playwright();
+    browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   }
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -234,7 +236,7 @@ for (const [file, viewport] of [["index.html", { width: 1280, height: 900 }], ["
   });
 }
 
-// ---- the switches (Task 3): every control stops the tour and sets its switch; the shift answers on the page ----
+// ---- the switches: every control stops the tour and sets its switch; the shift answers on the page ----
 test("the switches panel: every switch, the time and Light it stop the tour and set what they say", async () => {
   const { page, errors } = await open("index.html", { width: 1280, height: 900 });
   await page.evaluate(() => { window.__mk2skip = true; });
@@ -295,7 +297,7 @@ test("sabotage on the page: brattice down builds gas at the face, the monitor tr
   const r = await page.evaluate(async () => {
     const F = window.__fig; F.tour(false); F.set({ area: "face", snap: true });
     // the gas drawn: the soft (smoke) sprites in a frame, summed by their opacity
-    // (not the old workings' methane behind the seal, drawn since Task 6: it is there whatever the face does)
+    // (not the old workings' methane behind the seal, drawn too: it is there whatever the face does)
     const count = async () => { let n = 0; const o = F.E.sprite; F.E.sprite = (...a) => { if (!a[5] && !(a[0][0] > 381 && a[0][1] < -28)) n += a[3]; return o(...a); }; await window.__frames(1); F.E.sprite = o; return n; };
     const before = await count(), safe = F.readouts();
     F.setSw("brattice", false); F.ff(240);
@@ -462,7 +464,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   });
 }
 
-// the wreck on the page (Task 5): fan off an hour, 50 psi seal lapsed, full dust (the demo's case), lit, the camera in the
+// the wreck on the page: fan off an hour, 50 psi seal lapsed, full dust (the demo's case), lit, the camera in the
 // belt road; page JS per frame through the wreck, the triangles mid-blast; then Reset pressed mid-wreck puts everything back
 // and the mine lights again
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

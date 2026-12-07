@@ -1,12 +1,12 @@
-// The blast you see and hear (Task 6), on the page: the chase camera, the marks, the replay, the sound, the dead mine, and
+// The blast you see and hear, on the page: the chase camera, the marks, the replay, the sound, the dead mine, and
 // the frame cost and triangles mid-blast. Pages from disk in Chrome (swiftshader) with a fake requestAnimationFrame clock.
 // Every case is the demo's: fan off an hour, the 50 psi seal with its inerting lapsed, full dust (50 % stone dust).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildPages, FIG } from "./build-pages.mjs";
+import { playwright, CHROME } from "./env.mjs";
 
 buildPages();
 const FAKE = () => {
@@ -20,7 +20,7 @@ const FAKE = () => {
 };
 let browser = null;
 async function open(file, viewport = { width: 1280, height: 900 }) {
-  if (!browser) { const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright"); browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
+  if (!browser) { const { chromium } = playwright(); browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); }
   const page = await browser.newPage({ viewport, deviceScaleFactor: viewport.width < 600 ? 2 : 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -99,7 +99,7 @@ test("the chase camera visits each area the blast reaches, in the order it reach
   await page.close();
 });
 
-// Ruling 38: a detonation in an empty shaft (made by hand) arrives while the chase has just cut to the belt road. The shaft is
+// A detonation in an empty shaft (made by hand) arrives while the chase has just cut to the belt road. The shaft is
 // passed over before it can pre-empt anything, so the belt road keeps its look and isn't logged twice in a row
 test("a detonation in an empty shaft (synthetic) doesn't cut the area in view short or log it twice", async () => {
   const { page, errors } = await open("index.html");

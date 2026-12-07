@@ -1,7 +1,7 @@
-// Fig 38 Coal mine v2: Gertie to orbit and back (Task 7). Plain script (no imports, no exports): the page inlines it after
+// Fig 38 Coal mine v2: Gertie to orbit and back. Plain script (no imports, no exports): the page inlines it after
 // gertie.js and the tests load it with new Function.
 //
-// Supercow. The only made-up part. Everything before her launch is the solver's: she is launched when the blast's wind at
+// Supercow. The one made-up joke. Everything before her launch is the solver's: she is launched when the blast's wind at
 // her (the dynamic pressure 0.5 rho u^2 in her blast cell) reaches GFLY.launchQ, or when a detonation reaches her; short of
 // that she braces when the blast's pressure front gets to her. From the launch on it is made up: she goes up the winding
 // shaft and out of the collar at GFLY.v0 (orbit needs about 7.8 km/s; the blast gives her about 100 m/s at most), round a

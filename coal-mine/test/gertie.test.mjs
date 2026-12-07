@@ -1,6 +1,6 @@
-// Gertie to orbit and back (Task 7). Supercow: the launch speed and everything after it is made up. What is not: whether she
+// Gertie to orbit and back. Supercow: the launch speed and everything after it is made up. What is not: whether she
 // goes. The solver decides that, at her blast cell at pit bottom: the wind there (the dynamic pressure 0.5 rho u^2) reaching
-// GFLY.launchQ, or a detonation, launches her; the pressure front reaching her makes her brace. Ruling 20: the threshold is in
+// GFLY.launchQ, or a detonation, launches her; the pressure front reaching her makes her brace. The threshold is in
 // the dynamic band (under 0.05 MPa), so it holds on both grids. The page's cases, run once each and shared:
 // - full dust (50 % stone dust): fan off an hour with the 50 psi seal lapsed (the demo) on both grids, brattice down on 2 m;
 // - 80 % stone dust: brattice down, and fan off an hour, on 2 m (and fan off on 1 m, the strongest of them at her).
@@ -15,7 +15,7 @@ const CASES = {
   brattice: [{ brattice: false, dustOut: 0.5, dustIn: 0.5 }, 1200],
   stoneBrattice: [{ brattice: false, dustOut: 0.8, dustIn: 0.8 }, 1200],
   stoneFan: [{ fan: 0, drainage: false, dustOut: 0.8, dustIn: 0.8 }, 3600],
-  // the demo tour's scenarios B and C (Ruling 40): the fan-off case with the monitor bypassed too; and that with the stone
+  // the demo tour's scenarios B and C: the fan-off case with the monitor bypassed too; and that with the stone
   // dust left at 85 %
   tourB: [{ fan: 0, drainage: false, dustOut: 0.5, dustIn: 0.5, seal50: true, monitor: "bypassed" }, 3600],
   tourC: [{ fan: 0, drainage: false, seal50: true, monitor: "bypassed" }, 3600],
@@ -56,7 +56,7 @@ test("full dust launches her, on the wind at her (both grids, the demo; and the 
     const r = run(name, dx), O = r.O;
     out.push(name + " " + dx + " m: launched at " + O.tL.toFixed(3) + " s by the " + O.how + " (" + k(O.qLaunch) + " kPa of wind; at most " + k(O.qMax) + " kPa wind and " + k(O.pMax) + " kPa static before she went), the pressure there at " + r.tP.toFixed(3) + " s, the flame at " + r.tF.toFixed(3) + " s");
     assert.ok(O.launched && O.how === "wind", name + " " + dx + ": launched by the wind");
-    assert.ok(O.qLaunch >= M.GFLY.launchQ && M.GFLY.launchQ <= 50e3, "on the threshold, in the dynamic band (Ruling 20)");
+    assert.ok(O.qLaunch >= M.GFLY.launchQ && M.GFLY.launchQ <= 50e3, "on the threshold, in the dynamic band");
     assert.ok(O.tL >= r.tP && O.tL < r.tP + 0.01, "within 10 ms of the pressure front reaching her: " + O.tL + " / " + r.tP);
     assert.ok(O.tL > 0.6 && O.tL < 1.0, "at " + O.tL);
     assert.deepEqual(r.evs.map((e) => e[0]), ["brace", "launch"], "she braces as the front reaches her, then goes");

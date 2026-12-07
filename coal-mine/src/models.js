@@ -18,7 +18,7 @@ const MINE_SPEC = {
   shuttle: { mass: 24900, L: 9.0, W: 3.43, H: 1.55, blockA: 4.9, payload: 13600 }, // typical shuttle car: 55,000 lb, 29 ft 6 in, 135 in, 15 short tons
   bolter: { mass: 27200, L: 7.6, W: 3.0, H: 1.9, blockA: 5.4 },   // typical dual-boom roof bolter: 60,000 lb, 7.5 to 8.2 m long, 2.6 to 3.35 m wide
   supply: { mass: 11000, L: 6.2, W: 2.2, H: 1.9, blockA: 3.8 },   // ours: a diesel supply vehicle
-  carrier: { mass: 9000, L: 6.5, W: 2.2, H: 2.05, blockA: 4.5 },  // ours: a diesel personnel carrier for about 12, of the size such machines come in (Ruling 26)
+  carrier: { mass: 9000, L: 6.5, W: 2.2, H: 2.05, blockA: 4.5 },  // ours: a diesel personnel carrier for about 12, of the size such machines come in
   feeder: { mass: 38000, L: 10.5, W: 3.3, H: 1.6, blockA: 4.6 },  // ours: a feeder-breaker
   skip: { mass: 12000, payload: 15000, L: 1.5, W: 1.7, H: 9.0, blockA: 2.6 }, // ours: a 15 t bottom-dump skip
   cage: { mass: 9000, L: 3.2, W: 1.8, H: 3.6, blockA: 5.8 },       // ours
@@ -56,7 +56,7 @@ const hashN = (i, j) => { let h = ((i * 374761393) ^ (j * 668265263)) >>> 0; h =
 
 // a movable body's drag coefficient: a sharp-edged box (a cube face on is 1.05 in Hoerner 1965, Fluid-Dynamic Drag; ours to
 // take 1.0 for these), with the duct-blockage correction 1 / (1 - beta)^2 for the gas speeding up through the gap beside it
-// (continuity: 1 / (1 - beta) times the approach speed; Ruling 28)
+// (continuity: 1 / (1 - beta) times the approach speed)
 const BODY_CD = 1.0;
 // the miner's own geometry, shared by the model and the duty cycle
 const MINER_G = { tail: -6.8, pivot: [2.6, 0, 1.25], boom: 2.05, drumR: 0.56, pickR: 0.68, drumW: 3.3, aTop: 0.733, aLow: -0.33, x0: 394.03, sump: 0.7, front: 5.3 };
@@ -68,17 +68,17 @@ const CAR_G = { load: [386.1, 0], feed: [369.6, 0], bay: [380, -10.5] };
 function makeParts(L) {
   const S = MINE_SPEC, D = L.dims, F = D.floor, ZC = D.zc, items = [], byId = {}, breakables = [];
   const cellUsers = new Map(); // cell -> the items standing in it
-  // a cell's blockage (its flow area) and its drag area (Ruling 25): a body's frontal area counts once for the drag, spread
+  // a cell's blockage (its flow area) and its drag area: a body's frontal area counts once for the drag, spread
   // evenly over the cells along it; the belt structure is a lattice along the roadway, so its drag goes by the metre: one bay's
   // frontal area per 2 m (DRAG_PER_M; fixed at what the canonical 2 m grid gave it before, so the canonical runs barely move)
-  // A movable body (Ruling 28) is no step in the flow area: its frontal area goes to the movable table, with its drag area
+  // A movable body is no step in the flow area: its frontal area goes to the movable table, with its drag area
   // Cd A / (1 - beta)^2 (beta its own share of the section) spread evenly over its cells
   function refresh(i) {
     const set = cellUsers.get(i), A0 = L.cells[i].A0; let a = 0, d = 0, am = 0, dm = 0, av = 0;
     if (set) for (const it of set) {
       if (it.movable && L.setMove) {
         dm += movDrag(it, i);
-        if (it.freeDrag === undefined) { am += it.blockA; if (it.axis !== "z") av += it.blockA; } // (a free machine: its drag only; a conveyance: no volume, Ruling 29)
+        if (it.freeDrag === undefined) { am += it.blockA; if (it.axis !== "z") av += it.blockA; } // (a free machine: its drag only; a conveyance: no volume)
         continue;
       }
       a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length);
@@ -107,7 +107,7 @@ function makeParts(L) {
   // a movable body's drag area in one of its cells (its share of Cd A / (1 - beta)^2)
   function movDrag(it, i) { if (it.freeDrag !== undefined) return it.freeDrag; const beta = Math.min(0.8, it.blockA / L.cells[i].A0); return (BODY_CD * it.blockA) / ((1 - beta) * (1 - beta)) / Math.max(1, it.cells.length); }
   // a machine gone free (over the lip): in the movable drag table at one cell (-1 for none), with its drag area there, so the
-  // gas pays for the drag on it (Ruling 29); no volume, no turbulence. setFree(it, null) takes it back out of that
+  // gas pays for the drag on it; no volume, no turbulence. setFree(it, null) takes it back out of that
   function setFree(it, cell, dA) {
     const was = it.cells || [];
     if (cell === null) { delete it.freeDrag; for (const c of was) { const q = cellUsers.get(c); if (q) q.delete(it); refresh(c); } it.cells = []; it.cellKey = ""; it.lastP = null; return; }
@@ -140,7 +140,7 @@ function makeParts(L) {
   }
   // the cell an item is in: for a shaft conveyance beyond the shaft's cells (in the sump, or up in the headframe), the nearest end cell
   function cellAtItem(it) { const m = it.m, z = it.axis === "z" ? Math.min(-1, Math.max(F + 1, m[11] + it.dims[2] / 2)) : ZC; return L.cellAt(m[9], m[10], z); }
-  // add an item. dims = [length, width, height] of its hull, in its own frame (for the solver's blockage and T5's bodies)
+  // add an item. dims = [length, width, height] of its hull, in its own frame (for the solver's blockage and the wreck's bodies)
   function add(o) {
     const it = Object.assign({ cell: -1, cells: [], cellKey: "", mass: 0, blockA: 0, axis: "x", moving: false }, o);
     it.group = o.group || it.id;
@@ -160,7 +160,7 @@ function makeParts(L) {
   // the haulage: a supply vehicle parked in the travelling road beside the belt
   veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { moving: true, area: "haulage" });
   // pit bottom: a personnel carrier parked in the bay on the intake's travelling side, nose to the shaft, its near end 5 m
-  // from the lip, waiting for the shift (Ruling 26); its lights on
+  // from the lip, waiting for the shift; its lights on
   veh("carrier", "carrier", S.carrier, xPose(5 + S.carrier.L / 2, 1.05, F, Math.PI), { area: "pitbottom" });
   // the winding shaft: two skips in balance, and the cage parked at pit bottom
   const SX = D.shaftX, skipX = [SX - 1.05, SX + 1.05], skipY = -1.45;

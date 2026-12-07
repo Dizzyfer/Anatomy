@@ -1,4 +1,4 @@
-// The shift: a safe mine stays safe for hours (Review Focus 3), sabotage builds gas, the monitor trips the miner (and a
+// The shift: a safe mine stays safe for hours , sabotage builds gas, the monitor trips the miner (and a
 // covered or bypassed one doesn't), the ignition sources fire only in 4.4 to 17 % methane at the source, and the tonnes
 // count only when a skip tips at the surface.
 import test from "node:test";
@@ -22,7 +22,7 @@ test("defaultSwitches", () => {
 });
 
 test("a safe mine stays safe: 6 sim hours at x100, no ignition, no trip, under 1 % at the face, gas balanced within 0.1 %", () => {
-  // the safe switches of Review Focus 3, with every hazard on that only bites in gas: sandstone, a damaged enclosure, quarry explosive
+  // the safe switches, with every hazard on that only bites in gas: sandstone, a damaged enclosure, quarry explosive
   const r = rig({ dustOut: 0.8, dustIn: 0.8, sandstone: true, enclosure: true, explosive: "quarry" });
   let maxFace = 0, maxMon = 0, minT = Infinity, cut = 0, frames = 0;
   const evs = run(r, 6 * 3600, (r) => {

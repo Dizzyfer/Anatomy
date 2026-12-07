@@ -5,7 +5,7 @@
 //   81.5 % inert: flames of over 230, 230, 100 (marginal) and 75 m (out), at about 100 and 80 kPa);
 //   the run-up to detonation (Zipf et al. 2011, after Lee: about 80 diameters in a smooth tube, about 20 at blockage 0.3);
 //   full dust running the whole mine; 80 % stone dust stopping the dust flame; and the pressure ahead of the flame
-//   everywhere (Review Focus 4). No run may use a pressure or density floor.
+//   everywhere. No run may use a pressure or density floor.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
@@ -158,7 +158,7 @@ test("80 % stone dust everywhere: the flame stops within the methane's own flame
   console.log("# 80 % stone dust: flame " + r.reach.toFixed(1) + " m from the face (the methane alone " + m.reach.toFixed(1) + " m; the 20 m zone plus 30 m is 50 m); peak " + kPa(Math.max(...r.B.pMax)) + " kPa");
 });
 
-test("Review Focus 4: the pressure (5 kPa) arrives before the flame in every cell but the ignition kernel's", () => {
+test("the pressure (5 kPa) arrives before the flame in every cell but the ignition kernel's", () => {
   for (const [name, r] of Object.entries(runs)) {
     const { L, B } = r;
     // the ignition kernel: the first 4 m from where it was lit (NIOSH's first zone). There the flame creeps at 15 m/s or so

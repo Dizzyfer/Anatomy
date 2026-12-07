@@ -3,15 +3,15 @@
 // e.g. face-dark:index.html:1280:900:{"area":"face"}  face-phone:index.html:390:844:{"area":"face"}
 // The set JSON goes to __fig.set() with the tour off and the camera snapped there; "full": true grabs the whole page.
 import { mkdirSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { playwright, CHROME } from "./env.mjs";
 
 const FIG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [out, ...shots] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const { chromium } = createRequire("/home/claude/tools/node_modules/")("playwright");
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--allow-file-access-from-files"] });
+const { chromium } = playwright();
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--allow-file-access-from-files"] });
 for (const spec of shots) {
   const [name, file, w, h, ...rest] = spec.split(":");
   // the set JSON: one object for __fig.set(), or a list of them applied in turn (e.g. light it, then look somewhere)

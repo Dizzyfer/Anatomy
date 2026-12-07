@@ -808,7 +808,7 @@ for (const b of P.breakables) if (b.cell >= 0 && !DZ_CELL.has(b.chunk)) DZ_CELL.
 // (from the wreck's own char, which in a replay is the final one: the replay doesn't re-mesh the dressing for char)
 function dressLv(name) { const c = DZ_CELL.get(name); if (!(blastSeen || RP) || c === undefined) return 0; const v = WK.char(c); return v > 0.8 ? 4 : v > 0.3 ? 2 : 0; }
 const dressDead = () => S.dead && !B.active && !RP;
-// (dead: the pools of light the lamps threw on the floor go; the refuge chamber's light is battery-backed and stays, Ruling 31)
+// (dead: the pools of light the lamps threw on the floor go; the refuge chamber's light is battery-backed and stays)
 function deadParts(list) { return [].concat(list).filter((q) => q && !q.blob).map((q) => (q.parts ? Object.assign({}, q, { parts: deadParts(q.parts) }) : q)); }
 function dressLook(parts, name) { const lv = dressLv(name), dead = dressDead(); let o = parts; if (dead) o = deadParts(o); if (lv) o = burnt(o, lv); return { parts: o, lv, dead }; }
 // (checked a few chunks a frame: a chunk on screen whose char step or lamps have changed goes into the rebuild queue)
@@ -876,7 +876,7 @@ function chaseStep() {
     best = a;
   }
   // (a detonation that cuts away from an area shown for less than CH_DWELL gives it back: the chase comes back to it next)
-  // (Ruling 37: never one that was itself a detonation's pre-emptor: it has its CH_DWELL first, so two detonations in view
+  // (never one that was itself a detonation's pre-emptor: it has its CH_DWELL first, so two detonations in view
   // can't take the camera from each other every frame)
   if (best && last && v - last.t < CH_DWELL) { if (last.det) return; last.preempted = true; CH.done.delete(last.area); }
   let byDet = !!best;
@@ -1040,12 +1040,12 @@ function replayLabel(below) {
 }
 // the stage's text scale on a phone (labels drawn in the figure's 960 x 600 space would be too small to read), and the foot
 // of the stage in that space: 52 px above its bottom edge, over the tools
-const labelTs = () => (phone() ? Math.max(1, 0.8 / (E.fs || 1)) : 1);
+const labelTs = () => Math.max(1, 0.8 / (E.fs || 1)); // (1 on a full-size stage; bigger on a phone or a narrow one)
 // on a wider stage the labels go top left, under the figure's number and title (34 px down the stage, whatever its scale)
 function topY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 - (ch / 2 - 34) / fs; }
 function footY() { const cw = stage.clientWidth || D.W, ch = stage.clientHeight || D.H, fs = Math.min(cw / D.W, ch / D.H) || 1; return D.H / 2 + (ch / 2 - 52) / fs; }
 // ---------------- Gertie: launched, to orbit and back (gertie-orbit.js) ----------------
-// Supercow. The only made-up part. The solver decides whether she goes (the wind at her, or a detonation; short of that she
+// Supercow. The one made-up joke. The solver decides whether she goes (the wind at her, or a detonation; short of that she
 // braces); from the launch on it is made up and drawn from her flight's state alone (GO.state, a function of the page seconds
 // since the launch: on the blast's clock vt() for a launch by the blast, so the replay plays the same flight; on her own clock
 // for the launch tube). Her small block stays in the solver where she stood: nothing she does feeds back into the physics.
@@ -1079,9 +1079,9 @@ function gertieLaunched(how) {
   GS.clock = how === "tube" ? "own" : "blast"; GS.told = {};
   if (GS.clock === "blast") { REC.gertie = { t: GO.tL, v0: GO.v0, how, tBrace: GO.tBrace }; MARKS_EXTRA.push({ t: GO.tL, kind: "launch", id: "gertie", label: "Gertie launched (supercow: made up from here)", area: "pitbottom" }); }
   const q = (GO.qLaunch / 1000).toFixed(0), v = (GO.v0 / 1000).toFixed(1);
-  tell(how === "tube" ? "Cow launch tube (made up, and it touches none of the physics): Gertie goes up the winding shaft and out of the collar at " + v + " km/s. Supercow. The only made-up part."
-    : how === "detonation" ? "A detonation reaches Gertie, and she goes: up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The only made-up part."
-    : "Gertie is launched: the blast's wind at her reaches " + q + " kPa (the solver's), and she goes up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The only made-up part.", 9);
+  tell(how === "tube" ? "Cow launch tube (made up, and it touches none of the physics): Gertie goes up the winding shaft and out of the collar at " + v + " km/s. Supercow. The one made-up joke."
+    : how === "detonation" ? "A detonation reaches Gertie, and she goes: up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The one made-up joke."
+    : "Gertie is launched: the blast's wind at her reaches " + q + " kPa (the solver's), and she goes up the winding shaft and out of the collar at " + v + " km/s. That speed is made up. Orbit needs about 7.8 km/s; a blast like this could throw her at about 100 m/s. Supercow. The one made-up joke.", 9);
 }
 // each frame: her clock, the marks and the story as she goes
 function gertieStep(dt) {
@@ -1101,7 +1101,7 @@ function gertieStep(dt) {
   else if (ph === "chute") { mk("chute", "Gertie's parachute", "surface"); tell("Out comes the parachute from Fig 37: 2.4 m across, far too small for a cow. She is coming down at about " + Math.round(fl.vLand) + " m/s.", 8); }
   else if (ph === "landed") { mk("touchdown", "Gertie lands", "surface"); tell("Gertie is down beside the headframe, at " + Math.round(fl.vLand) + " m/s. Her hat didn't make it. She is fine.", 9); }
 }
-// the launch tube (Ruling 39): straight into the flight, whatever the blast did; nothing in the mine is touched
+// the launch tube: straight into the flight, whatever the blast did; nothing in the mine is touched
 function cowTube() {
   if (RP) endReplay();
   if (GO.launched) { tell(GO.state.phase === "landed" ? "Gertie has been to space already. Reset brings her back down the mine." : "She is already on her way.", 4); return false; }
@@ -1263,9 +1263,9 @@ function gertieLabel() {
     : st.phase === "chute" ? "Parachute 2.4 m across: " + Math.round(st.v) + " m/s, " + Math.round(st.alt) + " m up"
     : "Down at " + Math.round(GO.flight().vLand) + " m/s. Hat lost. Gertie fine.";
   // (on a phone: bigger, by the stage's text scale, and at the foot of the figure, clear of the story line over its top)
-  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : topY() + (RP ? 34 : 0);
+  const ts = labelTs(), w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? footY() - hh : topY() + (RP ? 34 * ts : 0);
   G_LABEL_H = hh;
-  return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The only made-up part.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
+  return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The one made-up joke.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
 }
 // the blast's debug view (off: set({ overlay: true }) shows it): a strip chart along the two ways out, top of the stage. Each row
 // runs from a collar down its shaft to pit bottom, then in along its roadway to the face. The line is the overpressure now
@@ -1676,16 +1676,17 @@ function resetMine() {
 // ---------------- the demo tour: four scenarios, looping ----------------
 // A: a normal shift, the coal coming out. B: the catastrophe: the fan stopped, the monitor bypassed, the drainage off, the
 // stone dust let go and the old workings behind a lapsed 50 psi seal, an hour of gas, then lit (the switches that breach the
-// seal and launch Gertie on the 2 m grid, Ruling 22). C: the same gas with the stone dust kept up: a methane flash. D: quarry
+// seal and launch Gertie on both grids, measured). C: the same gas with the stone dust kept up: a methane flash. D: quarry
 // explosive fired in gas at the face. Each act is [seconds into the scenario, what it does]; null ends the scenario. The
 // tour's clock stands still while a blast, Gertie's flight or the replay is playing (tourBusy), so it never cuts them short;
 // the gas builds at x100 (said so), and the rest of the hour is the shift's honest fast-forward. Any hand on the figure but
-// Sound stops it (Ruling 31).
+// Sound stops it.
 const tsw = (o, line, secs) => { for (const k in o) setSw(k, o[k]); if (line) tell(line, secs || 7); };
 const lapse = (n, line) => { S.speed = n; syncSw(); if (line) tell(line, 9); };
 const hourIn = (sec, line) => { S.speed = 1; syncSw(); ff(sec - SH.S.t); if (line) tell(line, 7); };
 // A starts from a clean mine: it resets only if the mine is not as Reset leaves it (a blast, a switch, the time)
-function fresh() { const d = defaultSwitches(); if (S.dead || blastSeen || B.active || S.speed !== 1 || Object.keys(d).some((k) => SW[k] !== d[k])) resetMine(); }
+// (Gertie away on a flight of the launch tube counts too: the tour's camera, not hers)
+function fresh() { const d = defaultSwitches(); if (S.dead || blastSeen || B.active || GO.launched || S.speed !== 1 || Object.keys(d).some((k) => SW[k] !== d[k])) resetMine(); }
 const TOUR = [
   { id: "A", cue: true, acts: [
     [0, () => { fresh(); look("face"); tell("The demo, 1 of 4: a normal shift. The coal comes out: cut at the face, carried out on the belt, wound up the shaft. The tonnes count it at the surface.", 7); }],
@@ -1742,7 +1743,7 @@ function tourBusy() {
   return S.chase && !S.autoReplayed && S.after < 30;
 }
 // tour(on, only): only, a list of scenario ids, runs just those (for the checks)
-function tour(on, only) { S.touring = !!on; tourStep = -1; tourClock = 0; actions = []; tourList = only ? TOUR.filter((s) => only.indexOf(s.id) >= 0) : TOUR; syncUi(); run(); }
+function tour(on, only) { S.touring = !!on; if (on) GS.follow = false; tourStep = -1; tourClock = 0; actions = []; tourList = only ? TOUR.filter((s) => only.indexOf(s.id) >= 0) : TOUR; syncUi(); run(); }
 
 let frame = 0, last = 0, visible = false;
 function tick(t) {
@@ -1824,7 +1825,7 @@ for (const b of ui.sw) {
 }
 for (const b of ui.speed) b.addEventListener("click", act(() => setSpeed(b.dataset.speed)));
 ui.light.addEventListener("click", act(lightIt));
-// the cow launch tube (Ruling 39): made up, labelled so, and it changes none of the physics
+// the cow launch tube: made up, labelled so, and it changes none of the physics
 if (ui.tube) ui.tube.addEventListener("click", act(cowTube));
 // any hand on the stage stops the tour: a drag, a pinch, a press on its tools (x-ray, zoom, home, full screen), a ctrl-wheel
 // zoom (a plain wheel only scrolls the page, so it doesn't count). The tools' clicks are caught too, for the keyboard.

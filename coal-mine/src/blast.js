@@ -4,7 +4,7 @@
 //
 // 1. The gas dynamics: the quasi-1D Euler equations along every roadway and shaft, with the flow area A = A0 (1 - blockage)
 //    cell by cell (the static obstacles' blockage: the movable bodies, the machines and conveyances, are a drag sink on the
-//    gas instead, with the gas's speed relative to theirs, and only count in the blockage ratio the flame sees: Ruling 28):
+//    gas instead, with the gas's speed relative to theirs, and only count in the blockage ratio the flame sees):
 //                    d(rho A)/dt + d(rho u A)/dx = 0
 //                    d(rho u A)/dt + d((rho u^2 + p) A)/dx = p dA/dx - (wall friction + obstacle drag + movable drag)
 //                    d(E A)/dt + d(u (E + p) A)/dx = heat released - heat lost to the walls
@@ -106,7 +106,7 @@ const BLAST = {
   kRoad: 0.012, kShaft: 0.025, // Atkinson friction factors, kg/m3, as in the ventilation (VENT): wall shear = k u|u|
   portStag: 0.2,     // a cut-through's port sees the junction's pressure raised this share of the way to the main flow's stagnation pressure (ours, tested)
   Cd: 1.0,           // drag coefficient of an obstacle's frontal area (a bluff body, ours); each body's drag counts once, spread
-                     // along it (the layout's drag table, Ruling 25), not once per cell it spans
+                     // along it (the layout's drag table), not once per cell it spans
   Kh: 0.1,           // convective heat loss as a multiple of Reynolds' analogy, h = Kh k cp |u| (ours; tuned, README)
   eps: 0.1,          // wall radiation: emissivity of the hot gas and soot against the rock (ours)
   doorsKPa: 5,       // the upcast collar's explosion doors lift at this overpressure, kPa (ours)
@@ -251,7 +251,7 @@ function makeBlast(L, opt) {
     // per layout cell, for the stages that draw and break things
     p: new Float64Array(NC), u: new Float64Array(NC), rho: new Float64Array(NC), T: new Float64Array(NC), Y: new Float64Array(NC), dust: new Float64Array(NC),
     flame: new Uint8Array(NC), det: new Uint8Array(NC), pMax: new Float64Array(NC), qMax: new Float64Array(NC), tFlame: new Float64Array(NC), tP: new Float64Array(NC), tDet: new Float64Array(NC),
-    onSub: null, // a function (B, dt) called after every substep: Task 5 checks what has failed there
+    onSub: null, // a function (B, dt) called after every substep: the wreck checks what has failed there
     t: 0, active: false, stage: "out", cj: 0, doorsOpen: false, ignited: -1, ddt: null, frontV: 0, steps: 0, lagged: 0, owed: 0,
     bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, body: 0, fixes: 0, clip: 0, clipKg: 0 },
     N, map, members, bx: bX, by: bY, bz: bZ, dxc, consts: C, cjOf, qc, hr, qLean, faces: { fc1, fc2, ft, stopFace }, host,
@@ -259,7 +259,7 @@ function makeBlast(L, opt) {
   const U = () => [U0, U1, U2].concat(Us);
 
   // the areas: each face's flow area from the static obstacles alone (Asf), each cell's own area A (its volume per metre, the
-  // area its state is held over) from those and the floor machines (Ruling 29: a machine keeps its volume, but it is no step in
+  // area its state is held over) from those and the floor machines (a machine keeps its volume, but it is no step in
   // the faces' area, so no momentum contraction; the per-face area source still keeps a gas at rest at rest). The conveyances
   // are left out of the volume (no fuel in the shafts, and a 2 m volume step would jump the pressure there)
   function areas() {
@@ -268,7 +268,7 @@ function makeBlast(L, opt) {
       blk /= members[b].length; BR[b] = blk; Asf[b] = bA0[b] * (1 - blk); Ablk[b] = bA0[b] * blk;
       if (L.volBlockage) { let vb = 0; for (const i of members[b]) vb += L.volBlockage(i); A[b] = bA0[b] * (1 - vb / members[b].length); } else A[b] = Asf[b];
       // the obstacles' drag area: from the layout's drag table where it has one (each body's frontal area once, spread along
-      // it, Ruling 25); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
+      // it); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
       if (L.dragArea) { let d = 0; for (const i of members[b]) d += L.dragArea(i); CdA[b] = d; } else CdA[b] = Ablk[b];
     }
     movers();
@@ -278,7 +278,7 @@ function makeBlast(L, opt) {
     rA.fill(1);
     for (let f = 0; f < NF; f++) for (const c of [fc1[f], fc2[f], fh2[f]]) if (c >= 0 && fA[f] > A[c]) rA[c] = Math.max(rA[c], fA[f] / A[c]);
   }
-  // the movable bodies (Ruling 28): no step in the flow area; their blockage counts in the blockage ratio that drives the
+  // the movable bodies: no step in the flow area; their blockage counts in the blockage ratio that drives the
   // flame's turbulence (BR), and they take drag from the gas (CdM, their drag area, and VM, their speed along the segment,
   // weighted by drag area). Only where the layout has the movable tables (the test tubes have none: nothing changes there)
   function movers(only) {
@@ -772,7 +772,7 @@ function makeBlast(L, opt) {
   function anyLit() { for (let b = 0; b < N; b++) if (lit[b]) return true; return false; }
 
   // wall friction and obstacle drag: momentum to the walls, its kinetic energy to heat (implicit, so it can't reverse the flow)
-  // Then the movable bodies' drag (Ruling 28), with the gas's speed relative to theirs, F = 0.5 rho (Cd A / (1 - beta)^2)
+  // Then the movable bodies' drag, with the gas's speed relative to theirs, F = 0.5 rho (Cd A / (1 - beta)^2)
   // (u - v)|u - v| (the drag area from the layout's table): the gas loses that momentum (booked with the walls' in bal.imp)
   // and the work F v it does on them (bal.body, J); the rest of its kinetic energy lost goes to heat. FM: the force on the
   // bodies in each cell over this substep (N, along the segment), for the destruction stage to hand to them

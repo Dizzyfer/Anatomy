@@ -1,5 +1,5 @@
 // The working mine's parts and duty cycle: masses and blocked areas, the blockage table following the machines as they
-// move, the coal flow, and the hooks the shift (Task 3) and the wreckage (Task 5) will use.
+// move, the coal flow, and the hooks the shift and the wreckage will use.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
@@ -9,7 +9,7 @@ const fresh = () => { const L = makeLayout(), P = makeParts(L), A = makeAlive(L,
 // blockage the table should hold at cell i: every item standing in it, by its frontal area, over the cell's A0
 // (on top of the old workings' roof falls, which are part of the rock)
 // The flame's blockage ratio (L.turbBlockage) holds all of them; the flow area (L.blockage) only the static ones: a movable
-// body (a machine, the carrier, a conveyance) is a drag sink, not a step in the flow area (Ruling 28)
+// body (a machine, the carrier, a conveyance) is a drag sink, not a step in the flow area
 const expected = (L, P, i, onlyStatic) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i) && !(onlyStatic && it.movable)) a += it.blockA; return L.fallBase[i] + a / L.cells[i].A0; };
 const both = (L, P, i) => Math.abs(L.turbBlockage(i) - expected(L, P, i)) < 1e-9 && Math.abs(L.blockage(i) - expected(L, P, i, true)) < 1e-9;
 
@@ -31,7 +31,7 @@ test("every vehicle has a mass, a cell, a world transform and a frontal area und
   assert.equal(MINE_SPEC.miner.mass, 61200);
 });
 
-test("blockage at a vehicle's cells is its blockA / A0 (plus whatever else stands there) in the flame's blockage ratio, none of it in the flow area (Ruling 28), and never reaches 0.8", () => {
+test("blockage at a vehicle's cells is its blockA / A0 (plus whatever else stands there) in the flame's blockage ratio, none of it in the flow area, and never reaches 0.8", () => {
   const { L, P, A } = fresh();
   let alone = 0;
   const check = () => {
