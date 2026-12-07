@@ -188,8 +188,9 @@ test("Ruling 37: two detonations in view at once (synthetic) never take the came
   // and it moved on: past both of them, to somewhere else (the face it was cut away from, come back to)
   const lastDet = shown.lastIndexOf(dets[dets.length - 1]);
   assert.ok(lastDet < shown.length - 1, "the chase moves on after them: " + shown.map((c) => c.area).join(" "));
-  const tail = r.areas.slice(-20);
-  assert.ok(tail.every((a) => a === tail[0]), "settled: " + tail.join(" "));
+  // settled: the camera changed area a handful of times over the 90 frames (without the guard, every frame)
+  const changes = r.areas.filter((a, i) => i > 0 && a !== r.areas[i - 1]).length;
+  assert.ok(changes <= 5, "settled: " + changes + " changes in " + r.areas.length + " frames");
   assert.deepEqual(errors, []);
   await page.close();
 });
