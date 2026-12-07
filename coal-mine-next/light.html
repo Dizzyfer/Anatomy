@@ -3163,7 +3163,9 @@ function makeBlast(L, opt) {
             // (a cell lit again, by unburnt gas sloshing back into hot products, is not a front: no DDT from it)
             let v = 0, dd = 0, kk = b, nh = 0;
             const first = t1[b] === B.t;
-            while (par[kk] >= 0 && (dd < 10 || nh < 3)) { dd += hop[kk]; kk = par[kk]; nh++; }
+            // (only back through parents lit earlier: a cell lit by hot products that are not yet lit themselves, which that cell
+            // then lights, makes a two-cell loop in the path, and walking round it adds distance with no time)
+            while (par[kk] >= 0 && t1[par[kk]] < t1[kk] && (dd < 10 || nh < 3)) { dd += hop[kk]; kk = par[kk]; nh++; }
             if (!first) v = 0;
             else if (nh >= 3 && B.t > t1[kk]) v = dd / (B.t - t1[kk]);
             else { const un = ft[sf] === SIDE ? (b === fc2[sf] ? fs2[sf] * uu : 0) : b === fc2[sf] ? fs2[sf] * uu : -fs1[sf] * uu; v = Math.max(0, un) + Math.min(SL * F, stMax(Tu)); }
