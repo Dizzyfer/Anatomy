@@ -931,7 +931,8 @@ function replayShots() {
   // function of the time since her launch, so it plays past the end of the recording)
   const rg = REC.gertie;
   if (rg) {
-    const sc = GO.sched, gs = (t0, t1, rate, say, cam) => { if (t1 > t0) sh.push({ area: "surface", t0: Math.max(0, t0), t1, rate, say, cam }); };
+    // (only as far as she has got: a replay started mid-flight doesn't show what hasn't happened yet)
+    const sc = GO.sched, now = vt(), gs = (t0, t1, rate, say, cam) => { t1 = Math.min(t1, now); if (t1 - t0 > 0.05) sh.push({ area: "surface", t0: Math.max(0, t0), t1, rate, say, cam }); };
     gs(rg.t + sc.S2 + 1.5, rg.t + sc.S3b, 0.75, "Gertie round the planet and back into the air, glowing. Her arc is a real one; her speed is made up.", { gview: "space" });
     gs(rg.t + sc.S5 - 2.2, rg.t + sc.S5 + 1.4, 0.5, "And down beside the headframe, under a parachute far too small for a cow. Her hat didn't make it.", { gview: "landing" });
   }
