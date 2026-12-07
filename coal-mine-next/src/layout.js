@@ -107,6 +107,11 @@ function makeLayout(o) {
   // body's drag 0.5 rho Cd A u|u| once, spread over the cells along its length, whatever the grid. Kept beside the blockage
   // (which sets the flow area). dragBase: the old workings' roof falls, each a 2 m body
   const drag = new Float64Array(cells.length), dragBase = new Float64Array(cells.length);
+  // movable bodies (the machines, the conveyances: Ruling 28) are not a step in the flow area: they are a drag sink on the gas,
+  // 0.5 rho Cd A u|u| / (1 - beta)^2 with the gas's speed relative to theirs. Per cell: the share of their frontal area they
+  // block (it still drives the flame's turbulence), their drag area (Cd and the duct-blockage correction in it), and their
+  // speed along the cell's segment (weighted by drag area)
+  const moveBlk = new Float64Array(cells.length), dragMov = new Float64Array(cells.length), velMov = new Float64Array(cells.length);
   // roof falls in the old workings: rubble a blast cell (2 m) long every FALL.every metres, alternately taking FALL.br[0]
   // and FALL.br[1] of the section (ours: old workings are left unsupported and the roof comes in, in the 0.3 to 0.6 range
   // the brief gives; spacing and sizes are not from a survey)
@@ -118,7 +123,11 @@ function makeLayout(o) {
   block.set(base); drag.set(dragBase);
   const blockage = (i) => block[i];
   const setBlock = (i, frac) => { block[i] = Number.isFinite(frac) ? Math.min(0.99, Math.max(0, frac)) : 0; };
-  const clearBlock = () => { block.set(base); drag.set(dragBase); };
+  const clearBlock = () => { block.set(base); drag.set(dragBase); moveBlk.fill(0); dragMov.fill(0); velMov.fill(0); };
+  const fin = (v) => (Number.isFinite(v) ? Math.max(0, v) : 0);
+  const moveBlockage = (i) => moveBlk[i], setMove = (i, frac, dA) => { moveBlk[i] = fin(frac); dragMov[i] = fin(dA); };
+  const dragMovArea = (i) => dragMov[i], vel = (i) => velMov[i], setVel = (i, v) => { velMov[i] = Number.isFinite(v) ? v : 0; };
+  const turbBlockage = (i) => Math.min(0.99, block[i] + moveBlk[i]);
   const dragArea = (i) => drag[i];
   const setDrag = (i, a) => { drag[i] = Number.isFinite(a) ? Math.max(0, a) : 0; };
 
@@ -144,5 +153,5 @@ function makeLayout(o) {
 
   const dims = { floor: F, roadH: RH, roadW: RW, zc: ZC, shaftD: SD, shaftR: SR, shaftX: SX, shaftDepth: -F, sump: SUMP, yIntake: YI, yReturn: YR, cuts: CT, faceX: FACE, pbEnd: PB, faceStart: FZ, A0road: A0R, A0shaft: A0S };
   if (seals.length) { points.seal = seals[0].pos; dims.old = { x0: OW.x0, x1: OW.x1, yA: YR, yB: OW.yB, len: OW.len, falls: FALL }; }
-  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, dragArea, setDrag, cellAt, seals, fallBase: base, dragBase };
+  return { cells, segs, nodes, areas: AREA, order, points, dims, blockage, setBlock, clearBlock, dragArea, setDrag, moveBlockage, setMove, dragMovArea, vel, setVel, turbBlockage, cellAt, seals, fallBase: base, dragBase };
 }

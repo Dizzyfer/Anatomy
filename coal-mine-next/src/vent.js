@@ -75,7 +75,9 @@ function makeVent(L) {
       if (!b.seg) continue;
       const s = b.seg, k = s.kind === "shaft" ? C.kShaft : C.kRoad, P = per(s);
       let R = 0;
-      for (const i of s.cells) { const A = s.A0 * (1 - L.blockage(i)); R += (k * P * s.dx) / (A * A * A); }
+      // (every obstacle in the airway, the machines too: in the blast they are a drag sink, not a step in the flow area, Ruling
+      // 28, but to the steady ventilation they are the same resistance as before)
+      for (const i of s.cells) { const A = s.A0 * (1 - (L.turbBlockage ? L.turbBlockage(i) : L.blockage(i))); R += (k * P * s.dx) / (A * A * A); }
       if (s.kind === "cut") { const n = cuts.indexOf(s); if (stop[n]) R += C.rStop; }
       b.R = R;
     }

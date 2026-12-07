@@ -54,6 +54,10 @@ const xPose = (x, y, z, yaw) => xMul(xT(x, y, z), xRz(yaw || 0));
 const ease = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 const hashN = (i, j) => { let h = ((i * 374761393) ^ (j * 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+// a movable body's drag coefficient: a sharp-edged box (a cube face on is 1.05 in Hoerner 1965, Fluid-Dynamic Drag; ours to
+// take 1.0 for these), with the duct-blockage correction 1 / (1 - beta)^2 for the gas speeding up through the gap beside it
+// (continuity: 1 / (1 - beta) times the approach speed; Ruling 28)
+const BODY_CD = 1.0;
 // the miner's own geometry, shared by the model and the duty cycle
 const MINER_G = { tail: -6.8, pivot: [2.6, 0, 1.25], boom: 2.05, drumR: 0.56, pickR: 0.68, drumW: 3.3, aTop: 0.733, aLow: -0.33, x0: 394.03, sump: 0.7, front: 5.3 };
 // (x0: the miner stands so that, sumped in and sheared to the floor, its picks stop 5 cm short of the coal; the face never moves)
@@ -67,11 +71,17 @@ function makeParts(L) {
   // a cell's blockage (its flow area) and its drag area (Ruling 25): a body's frontal area counts once for the drag, spread
   // evenly over the cells along it; the belt structure is a lattice along the roadway, so its drag goes by the metre: one bay's
   // frontal area per 2 m (DRAG_PER_M; fixed at what the canonical 2 m grid gave it before, so the canonical runs barely move)
+  // A movable body (Ruling 28) is no step in the flow area: its frontal area goes to the movable table, with its drag area
+  // Cd A / (1 - beta)^2 (beta its own share of the section) spread evenly over its cells
   function refresh(i) {
-    const set = cellUsers.get(i); let a = 0, d = 0;
-    if (set) for (const it of set) { a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length); }
-    L.setBlock(i, (L.fallBase ? L.fallBase[i] : 0) + a / L.cells[i].A0); // on top of the old workings' roof falls, if any
+    const set = cellUsers.get(i), A0 = L.cells[i].A0; let a = 0, d = 0, am = 0, dm = 0;
+    if (set) for (const it of set) {
+      if (it.movable && L.setMove) { am += it.blockA; dm += movDrag(it, i); continue; }
+      a += it.blockA; d += it.perM ? it.blockA * it.perM * L.cells[i].dx : it.blockA / Math.max(1, it.cells.length);
+    }
+    L.setBlock(i, (L.fallBase ? L.fallBase[i] : 0) + a / A0); // on top of the old workings' roof falls, if any
     if (L.setDrag) L.setDrag(i, (L.dragBase ? L.dragBase[i] : 0) + d);
+    if (L.setMove) L.setMove(i, am / A0, dm);
   }
   // the cells an item stands in: sample along its length (roadway items) or its height (shaft items)
   // (a cell counts when its centre lies within the item's hull along its length, from the back end up to but not including
@@ -90,6 +100,8 @@ function makeParts(L) {
     return [...out];
   }
   // take an item out of the blockage table (it has broken, or been blown away): the cells it stood in are refreshed
+  // a movable body's drag area in one of its cells (its share of Cd A / (1 - beta)^2)
+  function movDrag(it, i) { const beta = Math.min(0.8, it.blockA / L.cells[i].A0); return (BODY_CD * it.blockA) / ((1 - beta) * (1 - beta)) / Math.max(1, it.cells.length); }
   function unblock(it) {
     for (const c of it.cells || []) { const s = cellUsers.get(c); if (s) s.delete(it); refresh(c); }
     it.cells = []; it.cellKey = ""; it.lastP = null;
@@ -120,7 +132,7 @@ function makeParts(L) {
     return it;
   }
   const area = (p) => { const c = L.cellAt(p[0], p[1], p[2] > F - 1 && p[2] < F + 4 ? ZC : p[2]); return c >= 0 ? L.cells[c].area : p[2] > -12 ? "surface" : p[2] > F + 10 ? "shaft" : "pitbottom"; };
-  const veh = (id, kind, spec, m, extra) => add(Object.assign({ id, kind, mass: spec.mass, blockA: spec.blockA, dims: [spec.L, spec.W, spec.H], m, vehicle: true }, extra || {}));
+  const veh = (id, kind, spec, m, extra) => add(Object.assign({ id, kind, mass: spec.mass, blockA: spec.blockA, dims: [spec.L, spec.W, spec.H], m, vehicle: true, movable: true }, extra || {}));
 
   // the face: the miner cutting, two shuttle cars, the bolter in the last cut-through
   veh("miner", "miner", S.miner, xPose(MINER_G.x0, 0, F, 0), { moving: true, area: "face", hull: [MINER_G.tail, MINER_G.front] });
@@ -128,7 +140,7 @@ function makeParts(L) {
   veh("car2", "shuttle", S.shuttle, xPose(CAR_G.feed[0], CAR_G.feed[1], F, Math.PI), { moving: true, area: "face" });
   veh("bolter", "bolter", S.bolter, xPose(D.cuts[4], -18, F, -Math.PI / 2), { moving: true, area: "face" });
   // the feeder-breaker at the inbye end of the belt (it is fixed, but it blocks the roadway like a machine)
-  add({ id: "feeder", kind: "feeder", mass: S.feeder.mass, blockA: S.feeder.blockA, dims: [S.feeder.L, S.feeder.W, S.feeder.H], m: xPose(L.points.feeder[0] + 3.2, -0.6, F, 0), area: "face" });
+  add({ id: "feeder", kind: "feeder", movable: true, mass: S.feeder.mass, blockA: S.feeder.blockA, dims: [S.feeder.L, S.feeder.W, S.feeder.H], m: xPose(L.points.feeder[0] + 3.2, -0.6, F, 0), area: "face" });
   // the haulage: a supply vehicle parked in the travelling road beside the belt
   veh("supply", "supply", S.supply, xPose(214.5, 1.05, F, 0), { moving: true, area: "haulage" });
   // pit bottom: a personnel carrier parked in the bay on the intake's travelling side, nose to the shaft, its near end 5 m
@@ -139,9 +151,9 @@ function makeParts(L) {
   const zLoad = F - 14.8, zDump = 17;
   // the head sheaves: one per skip rope (the rope comes up on the shaft side and leaves over the top for the winder), one for the cage
   const sheaves = [{ x: skipX[0] - 2.4, y: skipY, z: 33.4, r: 2.4 }, { x: skipX[1] - 2.4, y: skipY, z: 38.8, r: 2.4 }, { x: SX - 2.4, y: 1.4, z: 36.0, r: 2.4 }];
-  add({ id: "skipA", kind: "skip", mass: S.skip.mass, blockA: S.skip.blockA, dims: [S.skip.L, S.skip.W, S.skip.H], m: xT(skipX[0], skipY, zLoad), axis: "z", moving: true, vehicle: true, area: "shaft" });
-  add({ id: "skipB", kind: "skip", mass: S.skip.mass, blockA: S.skip.blockA, dims: [S.skip.L, S.skip.W, S.skip.H], m: xT(skipX[1], skipY, zDump), axis: "z", moving: true, vehicle: true, area: "shaft" });
-  add({ id: "cage", kind: "cage", mass: S.cage.mass, blockA: S.cage.blockA, dims: [S.cage.L, S.cage.W, S.cage.H], m: xT(SX, 1.4, F), axis: "z", vehicle: true, area: "pitbottom" });
+  add({ id: "skipA", kind: "skip", mass: S.skip.mass, blockA: S.skip.blockA, dims: [S.skip.L, S.skip.W, S.skip.H], m: xT(skipX[0], skipY, zLoad), axis: "z", moving: true, vehicle: true, movable: true, area: "shaft" });
+  add({ id: "skipB", kind: "skip", mass: S.skip.mass, blockA: S.skip.blockA, dims: [S.skip.L, S.skip.W, S.skip.H], m: xT(skipX[1], skipY, zDump), axis: "z", moving: true, vehicle: true, movable: true, area: "shaft" });
+  add({ id: "cage", kind: "cage", mass: S.cage.mass, blockA: S.cage.blockA, dims: [S.cage.L, S.cage.W, S.cage.H], m: xT(SX, 1.4, F), axis: "z", vehicle: true, movable: true, area: "pitbottom" });
   // Gertie, at pit bottom near the loading point, facing the shaft
   add({ id: "gertie", kind: "gertie", mass: S.gertie.mass, blockA: S.gertie.blockA, dims: [2.4, 0.72, 1.72], m: xPose(L.points.gertie[0], L.points.gertie[1], F, 2.55), area: "pitbottom" });
   // fixed furniture that later stages refer to by name (no blockage: they stand off the flow path or are part of the walls)
@@ -200,7 +212,7 @@ function makeParts(L) {
   // everything's world position and blockage, for the solver and the later stages
   function applyBlock() { L.clearBlock(); for (const [c] of cellUsers) refresh(c); }
   const vehicles = items.filter((it) => it.vehicle);
-  return { items, byId, vehicles, breakables, fixtures, place, unblock, breakItem, applyBlock, cellsOf, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
+  return { items, byId, vehicles, breakables, fixtures, place, unblock, breakItem, applyBlock, cellsOf, movDrag, beltY: BY, beltX: [X0, X1], skipX, skipY, zLoad, zDump, sheaves, area };
 }
 
 // ---------------- 2. the alive mine: the local duty cycle ----------------

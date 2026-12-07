@@ -3,8 +3,10 @@
 // blockage(i)).
 //
 // 1. The gas dynamics: the quasi-1D Euler equations along every roadway and shaft, with the flow area A = A0 (1 - blockage)
-//    cell by cell:   d(rho A)/dt + d(rho u A)/dx = 0
-//                    d(rho u A)/dt + d((rho u^2 + p) A)/dx = p dA/dx - (wall friction + obstacle drag)
+//    cell by cell (the static obstacles' blockage: the movable bodies, the machines and conveyances, are a drag sink on the
+//    gas instead, with the gas's speed relative to theirs, and only count in the blockage ratio the flame sees: Ruling 28):
+//                    d(rho A)/dt + d(rho u A)/dx = 0
+//                    d(rho u A)/dt + d((rho u^2 + p) A)/dx = p dA/dx - (wall friction + obstacle drag + movable drag)
 //                    d(E A)/dt + d(u (E + p) A)/dx = heat released - heat lost to the walls
 //    solved with finite volumes: an HLLC Riemann solver at every face, MUSCL-Hancock (minmod slopes) for second order along
 //    each segment, and the area source written face by face so a gas at rest stays at rest whatever the blockage. One
@@ -166,7 +168,7 @@ function makeBlast(L, opt) {
   const N = bSeg.length;
   for (let b = 0; b < N; b++) { const n = members[b].length; bX[b] /= n; bY[b] /= n; bZ[b] /= n; }
   const dh = Float64Array.from(bA0.map((a, b) => (4 * a) / bPer[b])); // hydraulic diameters
-  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), CdA = new Float64Array(N), BR = new Float64Array(N), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
+  const dxc = Float64Array.from(bDx), A = new Float64Array(N), Ablk = new Float64Array(N), CdA = new Float64Array(N), BR = new Float64Array(N), CdM = new Float64Array(N), VM = new Float64Array(N), FM = new Float64Array(N), per = Float64Array.from(bPer), kf = Float64Array.from(bKf);
   // in-segment neighbours for the slopes
   const prevS = new Int32Array(N).fill(-1), nextS = new Int32Array(N).fill(-1);
   for (let b = 0; b < N; b++) { if (bK[b] > 0) prevS[b] = b - 1; if (bK[b] < segNb[bSeg[b]] - 1) nextS[b] = b + 1; }
@@ -251,7 +253,7 @@ function makeBlast(L, opt) {
     flame: new Uint8Array(NC), det: new Uint8Array(NC), pMax: new Float64Array(NC), qMax: new Float64Array(NC), tFlame: new Float64Array(NC), tP: new Float64Array(NC), tDet: new Float64Array(NC),
     onSub: null, // a function (B, dt) called after every substep: Task 5 checks what has failed there
     t: 0, active: false, stage: "out", cj: 0, doorsOpen: false, ignited: -1, ddt: null, frontV: 0, steps: 0, lagged: 0, owed: 0,
-    bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0, clipKg: 0 },
+    bal: { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, body: 0, fixes: 0, clip: 0, clipKg: 0 },
     N, map, members, bx: bX, by: bY, bz: bZ, dxc, consts: C, cjOf, qc, hr, qLean, faces: { fc1, fc2, ft, stopFace }, host,
   };
   const U = () => [U0, U1, U2].concat(Us);
@@ -264,7 +266,20 @@ function makeBlast(L, opt) {
       // it, Ruling 25); a layout without one (the test tubes, whose obstacles are cells) takes the blocked area per cell
       if (L.dragArea) { let d = 0; for (const i of members[b]) d += L.dragArea(i); CdA[b] = d; } else CdA[b] = Ablk[b];
     }
+    movers();
     for (let f = 0; f < NF; f++) fA[f] = ft[f] === SIDE ? Math.min(A[fc1[f]], A[fc2[f]]) : fc2[f] >= 0 ? Math.min(A[fc1[f]], A[fc2[f]]) : A[fc1[f]];
+  }
+  // the movable bodies (Ruling 28): no step in the flow area; their blockage counts in the blockage ratio that drives the
+  // flame's turbulence (BR), and they take drag from the gas (CdM, their drag area, and VM, their speed along the segment,
+  // weighted by drag area). Only where the layout has the movable tables (the test tubes have none: nothing changes there)
+  function movers(only) {
+    if (!L.moveBlockage) return;
+    const one = (b) => {
+      let mb = 0, sb = 0, dm = 0, dv = 0;
+      for (const i of members[b]) { mb += L.moveBlockage(i); sb += L.blockage(i); const a = L.dragMovArea(i); dm += a; dv += a * L.vel(i); }
+      const n = members[b].length; BR[b] = Math.min(0.99, (sb + mb) / n); CdM[b] = dm; VM[b] = dm > 0 ? dv / dm : 0;
+    };
+    if (only) for (const b of only) one(b); else for (let b = 0; b < N; b++) one(b);
   }
   // ambient air, still, no fuel, no dust lifted; the deposits and the switches' stone dust stay as loaded
   function ambient() {
@@ -283,7 +298,7 @@ function makeBlast(L, opt) {
     for (let k = 0; k < sealList.length; k++) { ft[sealList[k].f] = SEAL; sealOpen[k] = false; sealAt[k] = Infinity; }
     if (upcastCollar >= 0) ft[upcastCollar] = DOORS;
     B.t = 0; B.active = false; B.stage = "out"; B.cj = 0; B.doorsOpen = false; B.ignited = -1; B.ddt = null; B.ddts = []; B.frontV = 0; B.tLastFlame = 0; B.doorsAt = undefined; B.steps = 0; B.lagged = 0; B.owed = 0;
-    B.bal = { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, fixes: 0, clip: 0, clipKg: 0 };
+    B.bal = { out: 0, outE: 0, wall: 0, rock: 0, char: 0, imp: 0, body: 0, fixes: 0, clip: 0, clipKg: 0 }; FM.fill(0);
   }
 
   // load the mine as it is: the methane per layout cell (volume share, as V.ch4) and the stone dust from the switches
@@ -746,12 +761,23 @@ function makeBlast(L, opt) {
   function anyLit() { for (let b = 0; b < N; b++) if (lit[b]) return true; return false; }
 
   // wall friction and obstacle drag: momentum to the walls, its kinetic energy to heat (implicit, so it can't reverse the flow)
+  // Then the movable bodies' drag (Ruling 28), with the gas's speed relative to theirs, F = 0.5 rho (Cd A / (1 - beta)^2)
+  // (u - v)|u - v| (the drag area from the layout's table): the gas loses that momentum (booked with the walls' in bal.imp)
+  // and the work F v it does on them (bal.body, J); the rest of its kinetic energy lost goes to heat. FM: the force on the
+  // bodies in each cell over this substep (N, along the segment), for the destruction stage to hand to them
   function drag(dt) {
     for (let b = 0; b < N; b++) {
-      const m = U0[b], uu = U1[b] / m; if (uu === 0) continue;
-      const rho = m / A[b], K = kf[b] * per[b] + (0.5 * rho * C.Cd * CdA[b]) / dxc[b];
-      const un = uu / (1 + (dt * K * Math.abs(uu)) / m);
-      B.bal.imp += (un - uu) * m * dxc[b]; U1[b] = m * un;
+      const m = U0[b]; let uu = U1[b] / m;
+      if (uu !== 0) {
+        const rho = m / A[b], K = kf[b] * per[b] + (0.5 * rho * C.Cd * CdA[b]) / dxc[b];
+        const un = uu / (1 + (dt * K * Math.abs(uu)) / m);
+        B.bal.imp += (un - uu) * m * dxc[b]; U1[b] = m * un; uu = un;
+      }
+      if (CdM[b] > 0) {
+        const vb = VM[b], w = uu - vb; if (w === 0) { FM[b] = 0; continue; }
+        const Km = (0.5 * (m / A[b]) * CdM[b]) / dxc[b], un = vb + w / (1 + (dt * Km * Math.abs(w)) / m), dI = (un - uu) * m * dxc[b];
+        B.bal.imp += dI; B.bal.body -= dI * vb; U2[b] += (un - uu) * m * vb; U1[b] = m * un; FM[b] = -dI / dt;
+      } else FM[b] = 0;
     }
   }
 
@@ -867,6 +893,9 @@ function makeBlast(L, opt) {
   // their mass, momentum and energy instead (conservative: where a blockage is only taken away, the gas expands into the
   // volume it freed, as a free expansion: the same temperature, a lower pressure)
   // keep: true for every cell, or a list of layout cells (their blast cells keep their totals, the rest their state)
+  // the movable bodies moved (their cells or their speeds): their blast cells' drag and blockage ratio again (no area changes);
+  // cells: the layout cells (all, if none given)
+  B.refreshMov = function (cells) { if (!cells) return movers(); const bs = new Set(); for (const i of cells) bs.add(map[i]); movers(bs); };
   B.refreshArea = function (keep) {
     const old = Float64Array.from(A); areas();
     if (keep === true) return;
@@ -900,7 +929,7 @@ function makeBlast(L, opt) {
   // debug: the blast cells' own arrays
   B.cells = { vf, alpha, r, u, p, T: bT, A, BR, lit, detm, Fc, U0, Us, depC, depR, tic, X0, btF, btP, btD, bpMax, ind, sealed: sealedB,
     // (read only, for the destruction stage between substeps: the conserved state, the peak dynamic pressure, burning now)
-    U1, U2, bqMax, burnNow, detNow, CdA, seg: Int32Array.from(bSeg) };
+    U1, U2, bqMax, burnNow, detNow, CdA, CdM, VM, FM, seg: Int32Array.from(bSeg) };
   ambient(); clearRecords(); sync();
   return B;
 }

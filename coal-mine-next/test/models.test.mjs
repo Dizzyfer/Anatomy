@@ -8,7 +8,10 @@ const { makeLayout, makeParts, makeAlive, MINE_SPEC, MINE_RUN, mineModels, mineD
 const fresh = () => { const L = makeLayout(), P = makeParts(L), A = makeAlive(L, P); return { L, P, A }; };
 // blockage the table should hold at cell i: every item standing in it, by its frontal area, over the cell's A0
 // (on top of the old workings' roof falls, which are part of the rock)
-const expected = (L, P, i) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i)) a += it.blockA; return L.fallBase[i] + a / L.cells[i].A0; };
+// The flame's blockage ratio (L.turbBlockage) holds all of them; the flow area (L.blockage) only the static ones: a movable
+// body (a machine, the carrier, a conveyance) is a drag sink, not a step in the flow area (Ruling 28)
+const expected = (L, P, i, onlyStatic) => { let a = 0; for (const it of P.items.concat(P.breakables)) if (it.blockA && it.cells && it.cells.includes(i) && !(onlyStatic && it.movable)) a += it.blockA; return L.fallBase[i] + a / L.cells[i].A0; };
+const both = (L, P, i) => Math.abs(L.turbBlockage(i) - expected(L, P, i)) < 1e-9 && Math.abs(L.blockage(i) - expected(L, P, i, true)) < 1e-9;
 
 test("every vehicle has a mass, a cell, a world transform and a frontal area under 0.8 A0", () => {
   const { L, P } = fresh();
@@ -28,16 +31,16 @@ test("every vehicle has a mass, a cell, a world transform and a frontal area und
   assert.equal(MINE_SPEC.miner.mass, 61200);
 });
 
-test("blockage at a vehicle's cells is its blockA / A0 (plus whatever else stands there), and never reaches 0.8", () => {
+test("blockage at a vehicle's cells is its blockA / A0 (plus whatever else stands there) in the flame's blockage ratio, none of it in the flow area (Ruling 28), and never reaches 0.8", () => {
   const { L, P, A } = fresh();
   let alone = 0;
   const check = () => {
     for (const v of P.vehicles) for (const i of v.cells) {
-      assert.ok(Math.abs(L.blockage(i) - expected(L, P, i)) < 1e-9, v.id + " cell " + i + ": " + L.blockage(i) + " vs " + expected(L, P, i));
+      assert.ok(both(L, P, i), v.id + " cell " + i + ": " + L.turbBlockage(i) + " vs " + expected(L, P, i) + ", flow area " + L.blockage(i) + " vs " + expected(L, P, i, true));
       const others = P.items.concat(P.breakables).filter((o) => o !== v && o.blockA && o.cells && o.cells.includes(i));
-      if (!others.length) { assert.ok(Math.abs(L.blockage(i) - v.blockA / L.cells[i].A0) < 1e-9); alone++; }
+      if (!others.length) { assert.ok(Math.abs(L.turbBlockage(i) - v.blockA / L.cells[i].A0) < 1e-9 && L.blockage(i) === L.fallBase[i]); alone++; }
     }
-    for (let i = 0; i < L.cells.length; i++) assert.ok(L.blockage(i) < 0.8, "cell " + i + " blockage " + L.blockage(i));
+    for (let i = 0; i < L.cells.length; i++) assert.ok(L.turbBlockage(i) < 0.8, "cell " + i + " blockage " + L.turbBlockage(i));
   };
   check();
   // run the duty cycle for three minutes: the cars, the miner, the bolter and the skips move, and the table follows
@@ -46,7 +49,7 @@ test("blockage at a vehicle's cells is its blockA / A0 (plus whatever else stand
   assert.ok(alone > 50, "plenty of cells hold a vehicle on its own (" + alone + ")");
   assert.ok(seenCells.size > 30, "car 1 has been through many cells (" + seenCells.size + ")");
   // cells a vehicle has left are cleared: everything the table holds is accounted for
-  for (let i = 0; i < L.cells.length; i++) assert.ok(Math.abs(L.blockage(i) - expected(L, P, i)) < 1e-9, "cell " + i);
+  for (let i = 0; i < L.cells.length; i++) assert.ok(both(L, P, i), "cell " + i);
 });
 
 test("the belt structure blocks its share too, and applyBlock rebuilds the same table", () => {
@@ -137,7 +140,7 @@ test("release: after A.release a car and a skip stay wherever P.place puts them;
   // and the blockage table follows the released car to where it was put (and has left its old cells)
   for (const i of car.cells) assert.ok(Math.abs(L.cells[i].x - 300) < 5);
   assert.ok(car.cells.length >= 8);
-  for (const i of car.cells) assert.ok(Math.abs(L.blockage(i) - expected(L, P, i)) < 1e-9);
+  for (const i of car.cells) assert.ok(both(L, P, i));
   assert.ok(skip.cells.every((i) => Math.abs(L.cells[i].z + 115.5) < 5));
   A.reclaim("car1"); A.free("car1");
   for (let k = 0; k < 60; k++) A.step(1 / 30);

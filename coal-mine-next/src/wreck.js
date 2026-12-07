@@ -6,14 +6,17 @@
 // missed between frames; W.update(B, dt) hands back the events since the last call and, once the blast is over, lets what
 // is still moving come to rest.
 //
-// 1. Machines (the miner, the shuttle cars, the bolter, the feeder, the supply vehicle): rigid bodies that slide along their
-//    own axis on the floor. The load along the axis is the pressure difference across the blocked area plus drag,
-//        F = (p_behind - p_ahead) blockA + 0.5 Cd rho (u - v)|u - v| blockA
-//    with p, u and rho from the blast cells just outside each end of the body (the drag with the gas's speed relative to
-//    the body's own). Against Coulomb friction 0.6 (static and sliding); restitution 0.25 against walls and each other.
+// 1. Machines (the miner, the shuttle cars, the bolter, the feeder, the supply vehicle, the carrier): rigid bodies that slide
+//    along their own axis on the floor. They are no step in the solver's flow area (Ruling 28): the solver takes a drag sink
+//    from the gas for them,
+//        F = 0.5 rho Cd (u - v)|u - v| blockA / (1 - beta)^2
+//    (beta their share of the section, the duct-blockage correction; Cd 1.0 for a sharp-edged box, models.js BODY_CD), with
+//    the gas's speed relative to theirs, and the body gets exactly that force: the gas's momentum lost to it, and the work
+//    F v it does on it booked in the solver's ledger. Their blockage still counts in the blockage ratio that drives the flame.
+//    Against Coulomb friction 0.6 (static and sliding); restitution 0.25 against walls and each other.
 //    A machine that slides off the end of the roadway over a shaft becomes a free body (below) and falls down the shaft.
 // 2. The conveyances (the skips and the cage): on their guides in the winding shaft, loaded the same way along the shaft
-//    (the cells below and above), under gravity. The cage stands on its keeps at pit bottom and a skip hangs on its rope:
+//    (the drag of the gas going past them), under gravity. The cage stands on its keeps at pit bottom and a skip hangs on its rope:
 //    neither can go below where it was when the blast came (the keeps and the ropes are not modelled to fail); lifted, it
 //    falls back onto them (restitution 0.25). Above the collar the collar jet loads it; the crash beams under the sheave
 //    deck stop it at the top.
@@ -86,7 +89,9 @@ function makeWreck(L, P, opt) {
   const RECTS = [];
   for (const s of L.segs) {
     if (s.kind === "shaft") continue;
-    const d = segDir[s.id], ext = (nid) => { const n = L.nodes[nid]; return n.kind === "junction" && n.segs.every((k) => L.segs[k].kind !== "shaft") ? HW : 0; };
+    // (a roadway into a cross junction runs on through it; one into a shaft runs on until its ribs meet the shaft's round wall,
+    // so the corners there are open roadway, as the sliding machines see them, not two horns of rock)
+    const d = segDir[s.id], ext = (nid) => { const n = L.nodes[nid]; if (n.kind !== "junction") return 0; return n.segs.every((k) => L.segs[k].kind !== "shaft") ? HW : SR - Math.sqrt(Math.max(0, SR * SR - HW * HW)); };
     const ea = ext(s.a), eb = ext(s.b), x0 = s.p0[0] - d[0] * ea, y0 = s.p0[1] - d[1] * ea, x1 = s.p1[0] + d[0] * eb, y1 = s.p1[1] + d[1] * eb;
     const wx = Math.abs(d[1]) * HW, wy = Math.abs(d[0]) * HW;
     RECTS.push([Math.min(x0, x1) - wx, Math.min(y0, y1) - wy, Math.max(x0, x1) + wx, Math.max(y0, y1) + wy]);
@@ -104,19 +109,24 @@ function makeWreck(L, P, opt) {
   const inDisc = (x, y) => { for (let k = 0; k < 2; k++) { const dx = x - DISCS[k][0], dy = y - DISCS[k][1]; if (dx * dx + dy * dy <= SR * SR) return k; } return -1; };
   // a point q against the solid mine, for a body whose centre is c: how deep it is in (0 if it isn't), the push-out normal in N
   const N = [0, 0, 0];
+  let hitS = -1; // (which conveyance the last contact was with, in SOLID's order, which is gbod's; -1 for the mine)
   // (hot path: a corner inside the body's own roadway box, between floor and roof, with no standing wall in that box, is clear)
   // the conveyances in the winding shaft (the cage, the skips) are solid to anything free, where they are now: a point inside
   // one is pushed out through its nearest face
   const SOLID = [];
   function contact(q, c, home) {
     const x = q[0], y = q[1], z = q[2];
+    hitS = -1;
     for (let k = 0; k < SOLID.length; k++) {
       const it = SOLID[k], m = it.m, hx = it.dims[0] / 2, hy = it.dims[1] / 2, z0 = m[11], z1 = m[11] + it.dims[2];
       if (z < z0 || z > z1 || x < m[9] - hx || x > m[9] + hx || y < m[10] - hy || y > m[10] + hy) continue;
       const o = [x - (m[9] - hx), m[9] + hx - x, y - (m[10] - hy), m[10] + hy - y, z - z0, z1 - z];
-      let j = 0; for (let i = 1; i < 6; i++) if (o[i] < o[j]) j = i;
+      // (out through its roof if the body's centre is above it, its floor if below, as the rock goes by the centre: a corner
+      // deep in it is not flipped out through a side)
+      let j = 0;
+      if (c[2] >= z1) j = 5; else if (c[2] <= z0) j = 4; else for (let i = 1; i < 6; i++) if (o[i] < o[j]) j = i;
       N[0] = j === 0 ? -1 : j === 1 ? 1 : 0; N[1] = j === 2 ? -1 : j === 3 ? 1 : 0; N[2] = j === 4 ? -1 : j === 5 ? 1 : 0;
-      return o[j];
+      hitS = k; return o[j];
     }
     if (home >= 0 && z >= F && z <= TOP && !WALLIN[home]) { const r = RECTS[home]; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0; }
     if (inDisc(x, y) >= 0) { if (z < FS) { N[0] = 0; N[1] = 0; N[2] = 1; return FS - z; } return 0; } // a shaft: open but for the sump floor
@@ -132,8 +142,13 @@ function makeWreck(L, P, opt) {
         }
         return 0;
       }
-      if (z < F) { N[0] = 0; N[1] = 0; N[2] = 1; return F - z; }
-      N[0] = 0; N[1] = 0; N[2] = -1; return z - TOP;
+      // under the floor or over the roof: out through the nearer of the two, the roadway's floor or roof, or (for a body whose
+      // centre is over a shaft) the shaft's round wall: so a corner pushed into the brow over the shaft's mouth, or into the
+      // lip's face under the floor, goes back into the shaft, not through metres of rock to the roadway
+      const dv = z < F ? F - z : z - TOP, cd = inDisc(c[0], c[1]);
+      if (cd >= 0) { const dx = x - DISCS[cd][0], dy = y - DISCS[cd][1], rr = Math.hypot(dx, dy) || 1; if (rr - SR < dv) { N[0] = -dx / rr; N[1] = -dy / rr; N[2] = 0; return rr - SR; } }
+      if (z < F) { N[0] = 0; N[1] = 0; N[2] = 1; return dv; }
+      N[0] = 0; N[1] = 0; N[2] = -1; return dv;
     }
     // in the rock: a rib, a shaft's wall, or the ground, by where the body's centre is
     const cd = inDisc(c[0], c[1]);
@@ -215,7 +230,7 @@ function makeWreck(L, P, opt) {
   function mkBody(it) {
     const m = it.m, guide = it.axis === "z";
     const b = { id: it.id, kind: it.kind, item: it, mass: it.mass, blockA: it.blockA, dims: it.dims.slice(), m0: m.slice(), mode: guide ? "guide" : "rest", s: 0, v: 0, cell: -1,
-      peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, lip: null };
+      peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, lip: null, velOn: null, q: 0, cf: 0 };
     if (guide) { b.z0 = m[11]; b.z = m[11]; b.zMin = m[11]; b.zMax = 31 - it.dims[2]; } // 31 m: the crash beams under the sheave deck (surfacePlant H1)
     else { b.ax = [m[0], m[3]]; const n = Math.hypot(b.ax[0], b.ax[1]); b.ax[0] /= n; b.ax[1] /= n; b.ax3 = [b.ax[0], b.ax[1], 0]; b.lo = it.hull ? it.hull[0] : -it.dims[0] / 2; b.hi = it.hull ? it.hull[1] : it.dims[0] / 2; b.c0 = [m[9], m[10]]; }
     return b;
@@ -272,7 +287,6 @@ function makeWreck(L, P, opt) {
   function bind(Bb) {
     B = Bb; Bc = Bb.cells; map = Bb.map;
     if (I.N !== Bb.N) { I.N = Bb.N; I.b = new Float64Array(Bb.N); I.coke = new Float64Array(Bb.N); }
-    junctionB = intake1 ? Bb.map[intake1.cells ? intake1.cells[0] : intake1.cell0] : -1;
   }
   W.arm = (Bb) => { if (!armed) arm(Bb); return W; };
   // a blast starting (B loaded and lit): the first arms the wreck; a later one (before a reset) finds the mine as the last one
@@ -287,48 +301,65 @@ function makeWreck(L, P, opt) {
 
   // ---- the machines along the floor ----
   const lastB = { lo: -1, hi: -1 };
-  // the load along a body's axis as the solver exchanges it with the gas (Ruling 25): its share of the obstacle drag in each
-  // cell it stands in (its frontal area once, spread evenly over its cells, as the layout's drag table gives the solver; with
-  // the gas's speed there relative to the body's own: the solver's side holds the body still), plus the pressure on its two
-  // end faces: from the blast cell just outside each end, the in-segment neighbour beyond its end cell, as the solver books
-  // the area step on the outside cell; at a segment's end (the cage's foot at the shaft's bottom, where it meets the intake's
-  // junction face) the end cell itself. No other drag. Null where it is in no cell (a skip in the sump or the loading pocket,
-  // a conveyance up in the headframe)
+  // the load along a body's axis, exactly as the solver took it from the gas over the last substep (Ruling 28): in each cell it
+  // stands in, its share (by drag area) of the movable drag there (B.cells.FM, along the segment), turned onto its own axis.
+  // Nothing else: no end faces, no other drag. bd.q: the dynamic pressure of the gas's speed relative to its own over its
+  // cells (for the force coefficient seen, F / (q blockA)). Null where it is in no cell (a skip in the sump or the loading
+  // pocket, a conveyance up in the headframe)
   function loadAlong(bd, ax) {
     const it = bd.item, cs = it.cells, n = cs.length;
     if (!n) return null;
-    const sh = it.blockA / n, ox = it.m[9], oy = it.m[10], oz = it.m[11];
-    let D = 0, lo = Infinity, hi = -Infinity, bl = -1, bh = -1;
+    let Fx = 0, Q = 0;
     for (let k = 0; k < n; k++) {
-      const i = cs[k], b = map[i], d = segDir[L.cells[i].seg];
-      const ur = uOf(b) * (d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]) - bd.v;
-      D += 0.5 * rhoOf(b) * C.Cd * sh * ur * Math.abs(ur);
-      const sp = (B.bx[b] - ox) * ax[0] + (B.by[b] - oy) * ax[1] + (B.bz[b] - oz) * ax[2];
-      if (sp < lo) { lo = sp; bl = b; }
-      if (sp > hi) { hi = sp; bh = b; }
+      const i = cs[k], b = map[i], d = segDir[L.cells[i].seg], c = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2];
+      if (Bc.CdM[b] > 0) Fx += (P.movDrag(it, i) / Bc.CdM[b]) * Bc.FM[b] * c;
+      const ur = uOf(b) * c - bd.v; Q += (0.5 * rhoOf(b) * ur * Math.abs(ur)) / n;
     }
-    const proj = (b) => (B.bx[b] - ox) * ax[0] + (B.by[b] - oy) * ax[1] + (B.bz[b] - oz) * ax[2];
-    const beyond = (b, sg) => { let o = b; for (const nb of [b - 1, b + 1]) if (nb >= 0 && nb < B.N && Bc.seg[nb] === Bc.seg[b] && sg * (proj(nb) - proj(b)) > 0) o = nb; return o; };
-    let pr = beyond(bl, -1); const pf = beyond(bh, 1);
-    if (opt.sumpJunction && bd.mode === "guide" && pr === bl && junctionB >= 0 && Bc.seg[bl] === shaftWseg) pr = junctionB;
-    const dp = pr !== pf ? pOf(pr) - pOf(pf) : 0;
-    bd.dp = dp; bd.q = D / it.blockA;
-    return dp * it.blockA + D;
+    bd.q = Q;
+    return Fx;
+  }
+  // the bodies' speeds for the solver (per layout cell, along its segment), and its drag tables where they moved
+  const velCells = [];
+  function speeds() {
+    if (!L.setVel) return;
+    velCells.length = 0;
+    for (const bd of bodies) {
+      if (bd.mode === "free") { if (bd.velOn) { for (const i of bd.velOn) { L.setVel(i, 0); velCells.push(i); } bd.velOn = null; } continue; }
+      const v = bd.v, on = bd.item.cells;
+      if (v === 0 && !bd.velOn) continue;
+      if (bd.velOn && bd.velOn !== on) for (const i of bd.velOn) { L.setVel(i, 0); velCells.push(i); }
+      const ax = bd.mode === "guide" ? AXZ : bd.ax3;
+      for (const i of on) { const d = segDir[L.cells[i].seg]; L.setVel(i, v * (d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2])); velCells.push(i); }
+      bd.velOn = v === 0 ? null : on;
+    }
+    if (velCells.length) B.refreshMov(velCells);
   }
   const AXZ = [0, 0, 1];
-  const shaftWseg = (L.segs.find((q) => q.name === "shaftW") || { id: -1 }).id, intake1 = L.segs.find((q) => q.name === "intake1");
-  let junctionB = -1; // (set once bound: the intake's first blast cell, at the shaft's foot)
   function slide(bd, h) {
     if (bd.mode === "free") return;
-    const F = loadAlong(bd, bd.ax3) || 0, fr = C.mu * bd.mass * g;
-    if (Math.abs(F) > bd.peakF) { bd.peakF = Math.abs(F); bd.peakKPa = Math.abs(F) / bd.blockA / 1000; bd.peakG = Math.abs(F) / (bd.mass * g); }
-    if (bd.v === 0 && Math.abs(F) <= fr) return;
+    const Fa = loadAlong(bd, bd.ax3) || 0, fr = C.mu * bd.mass * g;
+    peak(bd, Fa);
+    if (bd.v === 0 && Math.abs(Fa) <= fr) return;
     if (bd.mode === "rest") { bd.mode = "slide"; if (bd.tMove === Infinity) bd.tMove = tNow; }
-    const v0 = bd.v, a = (F - (v0 !== 0 ? Math.sign(v0) : Math.sign(F)) * fr) / bd.mass;
+    const v0 = bd.v, a = (Fa - (v0 !== 0 ? Math.sign(v0) : Math.sign(Fa)) * fr) / bd.mass;
     let v = v0 + a * h;
-    if (v0 !== 0 && Math.sign(v) !== Math.sign(v0) && Math.abs(F) <= fr) v = 0; // friction stops it; it sticks
+    if (v0 !== 0 && Math.sign(v) !== Math.sign(v0) && Math.abs(Fa) <= fr) v = 0; // friction stops it; it sticks
     bd.v = v; bd.s += v * h;
     if (Math.abs(v) > bd.vmax) bd.vmax = Math.abs(v);
+    // a conveyance standing in its way (the cage at its landing, at the end of the intake): solid, a wall on its guides
+    for (const gb of gbod) {
+      const gi = gb.item, gm = gi.m, z0 = gm[11], ax = bd.ax;
+      if (z0 + gi.dims[2] <= F + 0.01 || z0 >= F + bd.dims[2]) continue;
+      const ex = gi.dims[0] / 2, ey = gi.dims[1] / 2, ca = gm[9] * ax[0] + gm[10] * ax[1], ra = ex * Math.abs(ax[0]) + ey * Math.abs(ax[1]);
+      const ox = bd.c0[0] + ax[0] * bd.s, oy = bd.c0[1] + ax[1] * bd.s;
+      if (Math.abs(-ox * ax[1] + oy * ax[0] - (-gm[9] * ax[1] + gm[10] * ax[0])) >= ex * Math.abs(ax[1]) + ey * Math.abs(ax[0]) + bd.dims[1] / 2) continue;
+      const ma = ox * ax[0] + oy * ax[1], ma0 = ma - v * h;
+      if (!(ma + bd.hi > ca - ra && ma + bd.lo < ca + ra)) continue;
+      let to = null;
+      if (ma0 + bd.hi <= ca - ra + 1e-9) to = ca - ra - bd.hi; else if (ma0 + bd.lo >= ca + ra - 1e-9) to = ca + ra - bd.lo;
+      if (to === null) continue;
+      bd.s += to - ma; bd.v = Math.abs(bd.v) > C.eMin ? -C.e * bd.v : 0;
+    }
     // the walls and lips either way
     if (!bd.room || Math.abs(bd.s - bd.room.at) > 4) reach(bd);
     const fw = bd.room.fwd, bk = bd.room.back, ds = bd.s - bd.room.at;
@@ -369,6 +400,12 @@ function makeWreck(L, P, opt) {
     if (it.cellKey !== bd.key) { bd.key = it.cellKey; areaDirty |= 2; }
     return m;
   }
+  // the most a body has felt (its force per blocked area, in g against its weight) and the force coefficient then, F / (q blockA)
+  function peak(bd, F) {
+    if (Math.abs(F) <= bd.peakF) return;
+    bd.peakF = Math.abs(F); bd.peakKPa = bd.peakF / bd.blockA / 1000; bd.peakG = bd.peakF / (bd.mass * g);
+    bd.cf = Math.abs(bd.q) > 1 ? F / (bd.q * bd.blockA) : 0;
+  }
   // a machine over a shaft's lip: from here on a free body (it tips over the edge and falls; the floor still holds the end that is
   // still on it). It leaves the flow: out of the blockage table
   function tip(bd) {
@@ -389,14 +426,14 @@ function makeWreck(L, P, opt) {
     let Fz = loadAlong(bd, AXZ);
     if (Fz === null) {
       Fz = 0;
-      if (z0 > 0) { jet(x, y, z0 + bd.dims[2] / 2, G); const ur = G.u[2] - bd.v, q = 0.5 * G.rho * ur * Math.abs(ur); Fz = C.Cd * q * bd.blockA; bd.dp = 0; bd.q = q; }
+      if (z0 > 0) { jet(x, y, z0 + bd.dims[2] / 2, G); const ur = G.u[2] - bd.v, q = 0.5 * G.rho * ur * Math.abs(ur); Fz = C.Cd * q * bd.blockA; bd.q = q; }
     }
     const net = Fz - bd.mass * g;
-    if (Math.abs(Fz) > bd.peakF) { bd.peakF = Math.abs(Fz); bd.peakKPa = Math.abs(Fz) / bd.blockA / 1000; bd.peakG = Math.abs(Fz) / (bd.mass * g); }
+    peak(bd, Fz);
     if (bd.z <= bd.zMin && net <= 0 && bd.v <= 0) { bd.v = 0; return; } // on its keeps or its rope
     if (bd.mode === "guide" && bd.tMove === Infinity) bd.tMove = tNow;
     bd.v += (net / bd.mass) * h; bd.z += bd.v * h;
-    onBodies(bd);
+    onBodies(bd, h, Fz);
     if (bd.z < bd.zMin) land(bd);
     if (bd.z > bd.zMax) { bd.z = bd.zMax; bd.v = bd.v > C.eMin ? -C.e * bd.v : 0; }
     if (Math.abs(bd.v) > bd.vmax) bd.vmax = Math.abs(bd.v);
@@ -404,7 +441,7 @@ function makeWreck(L, P, opt) {
   // a conveyance coming down onto a free machine under it (the carrier jammed in the shaft's mouth): it lands on it, the two
   // exchanging an impulse (restitution e) at the highest point of the machine under its floor, the machine woken to take it
   const ZUP = [0, 0, 1], wp = [0, 0, 0], rr = [0, 0, 0];
-  function onBodies(bd) {
+  function onBodies(bd, h, Fz) {
     const it = bd.item, hx = it.dims[0] / 2, hy = it.dims[1] / 2, cx = it.m[9], cy = it.m[10];
     for (const vb of vbod) {
       if (vb.mode !== "free") continue;
@@ -420,15 +457,19 @@ function makeWreck(L, P, opt) {
       velAt(f, rr, vc); const vn = bd.v - vc[2];
       if (vn >= 0) continue;
       // resting on it (slower than eMin): it rides on the machine's point; a machine at rest holds it without being woken
-      if (-vn <= C.eMin) { bd.v = vc[2]; if (f.sleep) bd.v = 0; bd.resting = true; continue; }
+      // resting, its weight (less what the gas holds up) goes down onto the machine at that point, over this step; that wakes the
+      // machine to take it (if it still holds, it is back asleep at its next step)
+      if (-vn <= C.eMin) {
+        const load = Math.max(0, bd.mass * g - (Fz || 0)) * h;
+        if (load > 0) { impulse(f, rr, ZUP, -load); if (f.sleep) f.sleep = false; }
+        bd.v = vc[2]; bd.resting = true; continue;
+      }
       bd.resting = false;
       const j = (-(1 + C.e) * vn) / (1 / bd.mass + kOf(f, rr, ZUP));
       bd.v += j / bd.mass; impulse(f, rr, ZUP, -j); f.sleep = false; f.still = 0;
       if (!bd.onBody) { bd.onBody = true; say("landed", bd.id, tNow, 0, { on: vb.id, at: Math.round(-vn * 10) / 10 }); }
     }
   }
-  // (a diagnostic, opt.sumpJunction: the pressure under the cage taken at the intake's junction cell, not the shaft's bottom
-  // cell: the physical upper bound for its lift)
   // back down onto its keeps or rope: a bounce (restitution e), or, faster than keepsV, through them to the sump floor
   function land(bd) {
     if (bd.zMin > FS + 0.01 && bd.v < -C.keepsV) { bd.gone = true; bd.zMin = FS + 0.01; bd.vLand = -bd.v; say("shaft", bd.id, tNow, bd.peakKPa, { at: Math.round(-bd.v * 10) / 10 }); return; }
@@ -488,20 +529,25 @@ function makeWreck(L, P, opt) {
       const r = cts[nc].r; r[0] = R[0] * hx + R[1] * hy + R[2] * hz; r[1] = R[3] * hx + R[4] * hy + R[5] * hz; r[2] = R[6] * hx + R[7] * hy + R[8] * hz;
       tmp.q[0] = f.pos[0] + r[0]; tmp.q[1] = f.pos[1] + r[1]; tmp.q[2] = f.pos[2] + r[2];
       const d = contact(tmp.q, f.pos, hr);
-      if (d > 0) { const c = cts[nc]; c.n[0] = N[0]; c.n[1] = N[1]; c.n[2] = N[2]; c.d = d; c.jn = 0; if (d > deep) { deep = d; dn = c.n; } nc++; }
+      if (d > 0) { const c = cts[nc]; c.n[0] = N[0]; c.n[1] = N[1]; c.n[2] = N[2]; c.d = d; c.jn = 0; c.s = hitS; if (d > deep) { deep = d; dn = c.n; } nc++; }
     }
     if (nc) {
       for (let it = 0; it < 3; it++) for (let k = 0; k < nc; k++) {
-        const c = cts[k]; velAt(f, c.r, vc);
+        // (against a conveyance: relative to its speed on its guides. A free machine's push goes back into it along them, unless
+        // it is on its keeps or its rope and the push is down onto them, or it is the conveyance's own floor coming down on the
+        // machine (onBodies takes that, from the conveyance's side). A piece of debris doesn't push it: the pieces' drag is not
+        // taken from the gas, so what they carried into it would be momentum the solver never gave up)
+        const c = cts[k], gb = c.s >= 0 ? gbod[c.s] : null, gv = gb ? gb.v : 0, held = !gb || !f.grid || c.n[2] < 0 || (gb.z <= gb.zMin + 1e-6 && c.n[2] > 0);
+        velAt(f, c.r, vc); vc[2] -= gv;
         const vn = vc[0] * c.n[0] + vc[1] * c.n[1] + vc[2] * c.n[2];
         if (vn < 0) {
-          const e = it === 0 && vn < -C.eMin ? C.e : 0, j = (-(1 + e) * vn) / kOf(f, c.r, c.n);
-          impulse(f, c.r, c.n, j); c.jn += j;
+          const e = it === 0 && vn < -C.eMin ? C.e : 0, j = (-(1 + e) * vn) / (kOf(f, c.r, c.n) + (held ? 0 : (c.n[2] * c.n[2]) / gb.mass));
+          impulse(f, c.r, c.n, j); c.jn += j; if (!held) gb.v -= (j * c.n[2]) / gb.mass;
           // friction: Coulomb, up to mu of the normal impulse this contact has taken
-          velAt(f, c.r, vc); const vn2 = vc[0] * c.n[0] + vc[1] * c.n[1] + vc[2] * c.n[2];
+          velAt(f, c.r, vc); vc[2] -= gb ? gb.v : 0; const vn2 = vc[0] * c.n[0] + vc[1] * c.n[1] + vc[2] * c.n[2];
           tn[0] = vc[0] - vn2 * c.n[0]; tn[1] = vc[1] - vn2 * c.n[1]; tn[2] = vc[2] - vn2 * c.n[2];
           const vt = Math.hypot(tn[0], tn[1], tn[2]);
-          if (vt > 1e-9) { tn[0] /= -vt; tn[1] /= -vt; tn[2] /= -vt; const jt = Math.min(vt / kOf(f, c.r, tn), C.mu * j); impulse(f, c.r, tn, jt); }
+          if (vt > 1e-9) { tn[0] /= -vt; tn[1] /= -vt; tn[2] /= -vt; const jt = Math.min(vt / kOf(f, c.r, tn), C.mu * j); impulse(f, c.r, tn, jt); if (!held) gb.v -= (jt * tn[2]) / gb.mass; }
         }
       }
       const rk = Math.max(0, 1 - C.roll * dt); f.w[0] *= rk; f.w[1] *= rk; f.w[2] *= rk;
@@ -509,9 +555,18 @@ function makeWreck(L, P, opt) {
       f.pos[0] += dn[0] * deep; f.pos[1] += dn[1] * deep; f.pos[2] += dn[2] * deep;
       // resting: slow, touching, and the gas can't shift it
       const sp = Math.hypot(f.vel[0], f.vel[1], f.vel[2]), ws = Math.hypot(f.w[0], f.w[1], f.w[2]);
-      // (with some hysteresis: a piece leaning on a wall creeps a little while its contacts settle)
-      if (sp < 0.15 && ws < 0.3 && kq * rm < C.mu * g) { f.still += dt; if (f.still > 0.3) { f.sleep = true; f.vel[0] = 0; f.vel[1] = 0; f.vel[2] = 0; f.w[0] = 0; f.w[1] = 0; f.w[2] = 0; } } else if (sp > 0.3 || ws > 0.6) f.still = 0;
-    } else f.still = 0;
+      // (with some hysteresis: a piece leaning on a wall creeps a little while its contacts settle; but a machine only sleeps once
+      // it has stayed put over the last 0.3 s, under a centimetre: one creeping off an edge, or sliding out of a wedge its
+      // contacts can't hold, carries on)
+      if (sp < 0.15 && ws < 0.3 && kq * rm < C.mu * g) {
+        if (f.still === 0 && f.grid) { f.p0 = f.pos.slice(); f.z0 = [f.R[6], f.R[7], f.R[8]]; }
+        f.still += dt;
+        if (f.still > 0.3) {
+          if (!f.grid || (Math.hypot(f.pos[0] - f.p0[0], f.pos[1] - f.p0[1], f.pos[2] - f.p0[2]) < 0.01 && Math.hypot(f.R[6] - f.z0[0], f.R[7] - f.z0[1], f.R[8] - f.z0[2]) < 0.01)) { f.sleep = true; f.vel[0] = 0; f.vel[1] = 0; f.vel[2] = 0; f.w[0] = 0; f.w[1] = 0; f.w[2] = 0; }
+          else f.still = 0;
+        }
+      } else if (sp > 0.3 || ws > 0.6) f.still = 0;
+    } else if (Math.hypot(f.vel[0], f.vel[1], f.vel[2]) > 0.3) f.still = 0; // (a step off its contacts, a short one or a push-out's lift, isn't a fall)
     if (++f.n % 50 === 0) ortho(f.R);
     if (!f.out && f.pos[2] > 0.5 && inDisc(f.pos[0], f.pos[1]) >= 0) { f.out = true; say("ejecta", f.id, tNow, 0, { collar: inDisc(f.pos[0], f.pos[1]) ? "upcast" : "downcast" }); }
     if (f.pos[2] < F - 0.5 && !f.down && inDisc(f.pos[0], f.pos[1]) >= 0) { f.down = true; say("down", f.id, tNow, 0); }
@@ -628,6 +683,7 @@ function makeWreck(L, P, opt) {
     }
     accD += h;
     if (accD >= C.hD) { for (const bd of vbod) if (bd.mode === "free") { stepFree(bd.free, accD); freeToItem(bd); } accD = 0; }
+    speeds();
     if (areaDirty) refresh();
   };
   function track(bd) {
@@ -646,15 +702,16 @@ function makeWreck(L, P, opt) {
     m[9] = f.pos[0] + R[0] * o[0] + R[1] * o[1] + R[2] * o[2]; m[10] = f.pos[1] + R[3] * o[0] + R[4] * o[1] + R[5] * o[2]; m[11] = f.pos[2] + R[6] * o[0] + R[7] * o[1] + R[8] * o[2];
     bd.disp = Math.max(bd.disp, Math.hypot(f.pos[0] - bd.m0[9], f.pos[1] - bd.m0[10], f.pos[2] - bd.m0[11]));
   }
-  // the blockage changed: the solver's own area update. A blockage only taken away (something broke, or a machine went over
-  // a lip) frees its volume and the gas there expands into it keeping its mass and energy (B.refreshArea(true)); a machine
-  // that moved takes volume ahead of it and frees it behind, so the gas keeps its state (B.refreshArea()), and what that adds
-  // or takes away is booked in W.ledger
-  // (the cells a blockage was only taken from keep their totals; the rest, where a machine moved, keep their state)
+  // the blockage changed: the solver's own area update. A static blockage only taken away (something broke) frees its volume
+  // and the gas there expands into it keeping its mass and energy (B.refreshArea with those cells kept), and what that adds or
+  // takes away is booked in W.ledger (nothing, to round-off). A movable body that moved (or went over a lip) changes no flow
+  // area (Ruling 28): only its drag and the blockage ratio the flame sees (B.refreshMov)
   function refresh() {
-    const a = B.totals();
-    B.refreshArea(KEEP.length ? KEEP : false); KEEP.length = 0;
-    const b = B.totals(); ledger.dm += b.mass - a.mass; ledger.dE += b.en - a.en; ledger.n++;
+    if (areaDirty & 1) {
+      const a = B.totals();
+      B.refreshArea(KEEP.length ? KEEP : false); KEEP.length = 0;
+      const b = B.totals(); ledger.dm += b.mass - a.mass; ledger.dE += b.en - a.en; ledger.n++;
+    } else B.refreshMov();
     areaDirty = 0;
   }
   // the upcast's explosion doors (hinged leaves, flung by the jet), the fan, the headframe
@@ -701,7 +758,7 @@ function makeWreck(L, P, opt) {
   function quiet(h) {
     tNow += h; charOn = false;
     for (const bd of vbod) if (bd.mode === "slide" && bd.v !== 0) { const fr = C.mu * g, v = bd.v - Math.sign(bd.v) * fr * h; bd.v = Math.sign(v) === Math.sign(bd.v) ? v : 0; bd.s += bd.v * h; track(bd); }
-    for (const bd of gbod) if (bd.z > bd.zMin || bd.v !== 0) { bd.v -= g * h; bd.z += bd.v * h; onBodies(bd); if (bd.z < bd.zMin) land(bd); track(bd); }
+    for (const bd of gbod) if (bd.z > bd.zMin || bd.v !== 0) { bd.v -= g * h; bd.z += bd.v * h; onBodies(bd, h, 0); if (bd.z < bd.zMin) land(bd); track(bd); }
     for (const f of debris) if (!f.sleep) stepFree(f, h);
     for (const bd of vbod) if (bd.mode === "free" && !bd.free.sleep) { stepFree(bd.free, h); freeToItem(bd); }
   }
@@ -731,9 +788,10 @@ function makeWreck(L, P, opt) {
       const it = bd.item, w = bd.was; P.unblock(it);
       if (w && w.lastP) { const mm = bd.m0.slice(); mm[9] = w.lastP[0]; mm[10] = w.lastP[1]; mm[11] = w.lastP[2]; P.place(it, mm); it.m = bd.m0.slice(); it.cell = w.cell; }
       else P.place(it, bd.m0.slice());
-      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey, onBody: false, resting: false });
+      Object.assign(bd, { mode: bd.mode === "guide" || bd.item.axis === "z" ? "guide" : "rest", s: 0, v: 0, peakF: 0, peakKPa: 0, peakG: 0, disp: 0, vmax: 0, fate: "still", tMove: Infinity, I: 0, free: null, room: null, lastPlace: 0, key: it.cellKey, onBody: false, resting: false, velOn: null, q: 0, cf: 0 });
       if (bd.mode === "guide") { bd.z = bd.z0; bd.zMin = bd.z0; bd.gone = false; bd.vLand = 0; }
     }
+    if (L.setVel) for (let i = 0; i < L.cells.length; i++) L.setVel(i, 0);
     holding.length = 0; KEEP.length = 0;
     debris.length = 0; events.length = 0; queue = []; said.clear(); W.capped = 0; seq = 0;
     for (const k in gap0) delete gap0[k];
