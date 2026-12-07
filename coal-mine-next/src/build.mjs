@@ -376,9 +376,12 @@ function live(objs) {
   gertieMine(objs, add);
   // the wreck: the debris (each piece a box, by what it came from), the explosion doors' leaves on their hinges
   // (in the replay, each piece where the recording had it at the replay's time, and none that hadn't come away yet)
-  if (RP) replayDebris(objs);
+  // (past the end of the recording, as in Gertie's landing shot, the debris as it lies now: the recording stops with the blast,
+  // with pieces from the collars still in the air)
+  const rpDeb = RP && RP.t <= REC.tEnd();
+  if (rpDeb) replayDebris(objs);
   else for (const c of BAKE.values()) if (c.parts.length && onScreen(c.bb)) objs.push({ cache: c.key, rev: (lightTheme ? "l" : "d") + c.rev, parts: c.parts });
-  if (!RP) for (const f of WK.debris) {
+  if (!rpDeb) for (const f of WK.debris) {
     if (f.baked || !inView(f.pos, f.h[0] + f.h[1] + f.h[2])) continue;
     if (!f.key) f.key = "deb:" + f.kind + ":" + f.h.map((v) => v.toFixed(2)).join(",");
     const lv = Math.min(4, Math.round((1 - Math.exp(-f.I / WK.consts.charI0)) * 4)), col = DEB_COL[f.kind] || "#6d6a64";
@@ -1218,8 +1221,9 @@ function gertieLabel() {
     : st.phase === "reentry" ? (st.heat > 0.02 ? "Re-entry: " + km(st.alt) + " km up, " + km(st.v) + " km/s, glowing" : "Falling: " + km(st.alt) + " km up, " + Math.round(st.v) + " m/s") + " · " + Math.round(st.rate) + "x"
     : st.phase === "chute" ? "Parachute 2.4 m across: " + Math.round(st.v) + " m/s, " + Math.round(st.alt) + " m up"
     : "Down at " + Math.round(GO.flight().vLand) + " m/s. Hat lost. Gertie fine.";
-  const w = phone() ? 300 : 360, x = 14, y = RP ? 46 : 40;
-  return '<g class="cm-g"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="44" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18) + '" class="cm-g1">Supercow. The only made-up part.</text><text x="' + (x + 12) + '" y="' + (y + 35) + '" class="cm-g2">' + line + "</text></g>";
+  // (on a phone: bigger, by the stage's text scale, and at the foot of the figure, clear of the story line over its top)
+  const ts = phone() ? Math.max(1, 0.8 / (E.fs || 1)) : 1, w = Math.max(250, line.length * 7.1) * ts + 24, hh = 44 * ts, x = 14, y = phone() ? D.H - hh - 10 : RP ? 46 : 40;
+  return '<g class="cm-g"><rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10" fill="#000000a8"/><text x="' + (x + 12) + '" y="' + (y + 18 * ts).toFixed(1) + '" class="cm-g1" style="font-size:' + (13 * ts).toFixed(1) + 'px">Supercow. The only made-up part.</text><text x="' + (x + 12) + '" y="' + (y + 35 * ts).toFixed(1) + '" class="cm-g2" style="font-size:' + (11.5 * ts).toFixed(1) + 'px">' + line + "</text></g>";
 }
 // the blast's debug view (off: set({ overlay: true }) shows it): a strip chart along the two ways out, top of the stage. Each row
 // runs from a collar down its shaft to pit bottom, then in along its roadway to the face. The line is the overpressure now

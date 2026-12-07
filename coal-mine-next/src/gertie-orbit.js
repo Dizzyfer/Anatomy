@@ -187,7 +187,7 @@ function gertieEarth(R, lat0, lon0, nLat, nLon) {
     const e = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
     const n = [e[0] * Ea[0] + e[1] * Ea[1] + e[2] * Ea[2], e[0] * Na[0] + e[1] * Na[1] + e[2] * Na[2], e[0] * U[0] + e[1] * U[1] + e[2] * U[2]];
     P.push([n[0] * R, n[1] * R, n[2] * R]); N.push(n);
-    Cc.push(lat < -68 ? "#e6edf2" : land(lon, lat) ? (lat > -15 && lat < 12 && lon < 30 ? "#4f6b33" : "#8f7d52") : lat < -55 ? "#2a5c93" : "#1c4b8a");
+    Cc.push(lat < -68 ? "#b4c2cc" : land(lon, lat) ? (lat > -15 && lat < 12 && lon < 30 ? "#4f6b33" : "#8f7d52") : lat < -55 ? "#2a5c93" : "#1c4b8a");
   }
   for (let i = 0; i < nl; i++) for (let j = 0; j < nm; j++) { const a = i * (nm + 1) + j, b = a + 1, c = a + nm + 2, d = a + nm + 1; I.push(a, b, c, a, c, d); }
   return { mesh: P, idx: I, norm: N, vcol: Cc, col: "#1c4b8a", mat: "satin" };
