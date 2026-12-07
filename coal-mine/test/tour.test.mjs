@@ -1,5 +1,5 @@
 // The demo tour: its four scenarios in emulated time, twice round; a click stops it; Sound doesn't; off if you prefer
-// reduced motion; and every control mashed mid-blast, then Reset, gives a clean mine . Pages from disk in
+// reduced motion; and every control mashed mid-blast, then Reset, gives a clean mine. Pages from disk in
 // Chrome (swiftshader) with a fake requestAnimationFrame clock; the drawing is skipped where only the state is checked.
 import test from "node:test";
 import assert from "node:assert/strict";
