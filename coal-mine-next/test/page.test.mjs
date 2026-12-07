@@ -356,7 +356,7 @@ test("the tour's fast-forwards are honest: touring for 12 loops hoists inside th
   await page.close();
 });
 
-test("the blast on the page: one ignition starts it, the shift stands while it runs, the overlay shows it, it ends and re-arms; never re-enters the tour", async () => {
+test("the blast on the page: one ignition starts it, the shift stands while it runs, the debug overlay only when asked, it ends and the mine stays dead until Reset; never re-enters the tour", async () => {
   const { page, errors } = await open("index.html", { width: 1280, height: 900 });
   const r = await page.evaluate(async () => {
     const F = window.__fig, SH = F.shift; F.tour(true);
@@ -370,17 +370,26 @@ test("the blast on the page: one ignition starts it, the shift stands while it r
     window.__mk2skip = false;
     await window.__frames(30);
     const svg = document.querySelector('[data-part="scene"]').innerHTML;
-    const mid = { shiftT: SH.S.t - t0, blastT: F.B.t, overlay: svg.indexOf("cm-blast") >= 0, again: (F.lightIt(), F.events.slice(-1)[0].kind) };
+    F.set({ overlay: true }); await window.__frames(1);
+    const svg2 = document.querySelector('[data-part="scene"]').innerHTML; F.set({ overlay: false });
+    const mid = { shiftT: SH.S.t - t0, blastT: F.B.t, overlay: svg.indexOf("cm-blast") >= 0, overlayAsked: svg2.indexOf("cm-blast") >= 0, again: (F.lightIt(), F.events.slice(-1)[0].kind) };
     const ch4Before = F.V.ch4[face];
     F.blastFF(90);
-    return { api, cue0, started, mid, end: { active: F.B.active, lit: SH.lit, ch4: F.V.ch4[face], before: ch4Before, stage: F.B.stage } };
+    const tEnd = SH.S.t; await window.__frames(30);
+    const dead = { kind: (F.lightIt(), F.events.slice(-1)[0].kind), story: document.querySelector("#shot").textContent, shiftT: SH.S.t - tEnd, dead: F.S.dead };
+    F.resetMine(); await window.__frames(2);
+    const back = { dead: F.S.dead, shiftT: SH.S.t, moved: (await window.__frames(30), SH.S.t > 0.4) };
+    return { api, cue0, started, mid, end: { active: F.B.active, lit: SH.lit, ch4: F.V.ch4[face], before: ch4Before, stage: F.B.stage }, dead, back };
   });
   assert.ok(r.api);
   assert.ok(r.started.active && r.started.area === "face" && r.started.cue === 0, JSON.stringify(r.started));
   assert.ok(Math.abs(r.mid.shiftT) < 1e-9, "the shift stood still: " + r.mid.shiftT);
   assert.ok(r.mid.blastT > 0.3, "the blast ran " + r.mid.blastT.toFixed(2) + " s in 30 frames");
-  assert.ok(r.mid.overlay, "the overlay is drawn");
+  assert.ok(!r.mid.overlay, "the debug overlay is off by default");
+  assert.ok(r.mid.overlayAsked, "and drawn when asked");
   assert.equal(r.mid.again, "burning");
+  assert.ok(r.dead.dead && r.dead.kind === "dead" && /wrecked/.test(r.dead.story) && r.dead.shiftT === 0, "after the blast the mine stays dead: " + JSON.stringify(r.dead));
+  assert.ok(!r.back.dead && r.back.moved, "Reset brings it back to life: " + JSON.stringify(r.back));
   assert.ok(!r.end.active && r.end.lit === null && r.end.stage === "out", JSON.stringify(r.end));
   assert.ok(r.end.ch4 < 0.01, "the methane burnt at the face: " + r.end.ch4);
   assert.deepEqual(errors, []);
@@ -390,12 +399,12 @@ test("the blast on the page: one ignition starts it, the shift stands while it r
 test("the seal on the page: 50 psi with its inerting lapsed, fan off an hour, full dust: it fails, says so, the old workings detonate; Reset restores it; the frame cost through the breach", async () => {
   const { page, errors } = await open("index.html", { width: 1280, height: 900 });
   const r = await page.evaluate(async () => {
-    const F = window.__fig, seal = F.parts.breakables.find((b) => b.kind === "seal"); F.tour(false); F.set({ area: "sealed", snap: true });
+    const F = window.__fig, seal = F.parts.breakables.find((b) => b.kind === "seal"); F.tour(false); F.set({ area: "sealed", snap: true, overlay: true });
     const before = document.querySelector("#seal-out").textContent;
     F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600);
     await window.__frames(1); // (the readouts refresh on a frame)
     const lapsed = document.querySelector("#seal-out").textContent;
-    F.lightIt();
+    F.lightIt(); F.set({ chase: false });
     const said = new Set(), js = [], bl = [];
     let failedAt = -1;
     for (let i = 0; i < 150 && F.B.active; i++) {
@@ -430,7 +439,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     const { page, errors } = await open("index.html", viewport);
     const r = await page.evaluate(async () => {
       const F = window.__fig; F.tour(false); F.set({ area: "face", snap: true });
-      F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1200); F.lightIt();
+      F.setSw("brattice", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.ff(1200); F.lightIt(); F.set({ chase: false });
       const js = [], bl = [], tris = [];
       for (let i = 0; i < 90; i++) { F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs); tris.push(F.E.triCount); }
       const s = (a) => a.slice().sort((x, y) => x - y);
@@ -455,7 +464,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       F.setSw("fan", 0); F.setSw("drainage", false); F.setSw("dustOut", 0.5); F.setSw("dustIn", 0.5); F.setSw("seal50", true); F.ff(3600);
       await window.__frames(1);
       const pre = Object.fromEntries(P.items.map((it) => [it.id, it.m.slice()])), preBlock = F.layout.cells.map((c, i) => F.layout.blockage(i));
-      F.lightIt(); F.look("haulage"); F.set({ snap: true });
+      F.lightIt(); F.look("haulage"); F.set({ snap: true, chase: false });
       const js = [], bl = [], tris = [], objs = [];
       for (let i = 0; i < 150 && F.B.active; i++) { F.S.ms = 0; F.S.blastMs = 0; await window.__frames(1); js.push(F.S.ms); bl.push(F.S.blastMs); tris.push(F.E.triCount); objs.push(F.S.objs); }
       const s = (a) => a.slice().sort((x, y) => x - y), n = js.length;

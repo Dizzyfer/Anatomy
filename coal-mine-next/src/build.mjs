@@ -521,7 +521,9 @@ function blastSprites() {
     if (heat > 0.04 && dt <= 0.05) {
       // (the colour goes by the temperature up to 2,100 K, so only a detonation's front is drawn white)
       const fk = Math.floor(v * 40), Tc = Math.min(2100, Math.max(T, fl > 0.05 ? 1300 : 0)), col = tCol(Tc);
-      for (const s of [-1, 1]) { const j = hashN(b * 2 + (s > 0 ? 1 : 0), fk); E.sprite(across(c, s * (0.9 + 0.8 * j), -0.9 + 0.5 * j), 1.8 + 0.7 * j, col, 0.6 * heat, true, 2); }
+      // (tongues where it is burning or over 1,400 K; cooler burnt gas only glows)
+      const tongue = fl > 0.05 || T > 1400 ? 2 : 1;
+      for (const s of [-1, 1]) { const j = hashN(b * 2 + (s > 0 ? 1 : 0), fk); E.sprite(across(c, s * (0.9 + 0.8 * j), -0.9 + 0.5 * j), 1.8 + 0.7 * j, col, (tongue === 2 ? 0.6 : 0.3) * heat, true, tongue); }
       E.sprite(across(c, 0, -0.3), 1.3, tCol(Tc + 250), 0.35 * heat, true, 1);
       if (!odd) E.sprite(p, 6.5, col, 0.08 * heat, true, 1);
       if ((fl > 0.05 || du > 0.02) && dt < 0.5) E.sprite(across(c, 0, 1.0), 2.2, "#16120f", 0.45 * heat, false, 0);
@@ -530,7 +532,7 @@ function blastSprites() {
     // a detonation: a thin, white-hot front (its ring is drawn with the pressure fronts)
     if (dt > 0.05) { E.sprite(p, 3.2, "#f6f8ff", dt, true, 1); E.sprite(p, 6.5, "#a9c4ff", 0.45 * dt, true, 1); for (const s of [-1, 1]) E.sprite(across(c, s * 1.5, 0), 2.2, "#ffffff", 0.8 * dt, true, 2); n += 4; }
     // smoke and afterdamp: the burnt gas as it cools, darker where coal burnt; it stays (once it is over nothing moves the air)
-    if (bu > 0.12 && heat < 0.6 && !(ph && odd)) { E.sprite(roof, 2.8 * (ph ? 1.3 : 1), G.coke[b] > 0.05 || du > 0.02 ? "#1d1916" : "#4a443d", Math.min(0.6, 0.65 * bu) * (1 - heat), false, 0); n++; }
+    if (bu > 0.12 && heat < 0.6 && !(ph && odd)) { E.sprite(roof, 3.2 * (ph ? 1.3 : 1), G.coke[b] > 0.05 || du > 0.02 ? "#1d1916" : "#4a443d", Math.min(0.7, 0.8 * bu) * (1 - heat), false, 0); n++; }
   }
   S.sprBlast = n;
   shockRings(v);
@@ -611,7 +613,7 @@ const flashEl = document.createElement("div");
 flashEl.className = "cm-flash"; stage.appendChild(flashEl);
 const shakeEls = [stage.querySelector(".mk-gl"), stage.querySelector(".mk-over")].filter(Boolean);
 const VF = { key: "", band: 0, flame: 0, det: 0, ft: -1, fk: 0, fcol: "", st: -1, sk: 0, shaking: false };
-const FLASH_A = [0, 0.06, 0.12, 0.22, 0.36, 0.5], SHAKE_PX = [0, 1, 2, 4, 7, 11];
+const FLASH_A = [0, 0.05, 0.1, 0.18, 0.3, 0.42], SHAKE_PX = [0, 1, 2, 4, 7, 11];
 function viewFx() {
   if (!blastSeen && !RP) return;
   const v = vt(), key = S.area + (RP ? ":r" + RP.k : ""), k = bandOf(VIEW.pmax), area = S.area;
@@ -728,8 +730,9 @@ function dressCheck() {
 }
 // ---------------- the chase camera, the marks and the replay ----------------
 // The chase: once something lights, the camera follows the blast from area to area in the order it reaches them (its
-// pressure or its flame in any of the area's cells), holding each for at least CH_DWELL of the blast's clock, so it ends at
-// the surface for what comes out of the collars. Any hand on the view (an area button, a drag, the keys) stops it.
+// pressure or its flame in what the area's camera looks at), holding each for at least CH_DWELL of the blast's clock (but a
+// detonation in view somewhere not yet visited takes it at once), so it ends at the surface for what comes out of the
+// collars. Any hand on the view (an area button, a drag, the keys) stops it.
 const CH_DWELL = 0.2, CH = { log: [], done: new Set() };
 // what each area's camera looks at: the area's own cells within about half its span of its target (all of them where none
 // is that close: the surface, whose cells are the shafts' top 10 m)
@@ -745,13 +748,15 @@ function arrivals() {
   for (const a in VIEWCELLS) { let x = Infinity; for (const b of VIEWCELLS[a]) x = Math.min(x, bTP[b], bTF[b]); if (x < Infinity) t[a] = x; }
   return t;
 }
+// (a detonation comes first: an area not yet visited where one is running in view takes the camera at once)
 function chaseStep() {
   if (!S.chase || RP || !blastSeen || !B.active) return;
   const v = B.t, last = CH.log[CH.log.length - 1];
-  if (last && v - last.t < CH_DWELL) return;
   const arr = arrivals();
   let best = null;
-  for (const a of Object.keys(arr)) if (!CH.done.has(a) && arr[a] <= v && (best === null || arr[a] < arr[best])) best = a;
+  for (const a in VIEWCELLS) if (!CH.done.has(a) && arr[a] <= v && VIEWCELLS[a].some((b) => bTD[b] <= v)) best = a;
+  if (!best && last && v - last.t < CH_DWELL) return;
+  if (!best) for (const a of Object.keys(arr)) if (!CH.done.has(a) && arr[a] <= v && (best === null || arr[a] < arr[best])) best = a;
   if (!best) return;
   CH.done.add(best); CH.log.push({ area: best, t: v, arr: arr[best] });
   if (S.area !== best) look(best);
@@ -1257,7 +1262,7 @@ let frame = 0, last = 0, visible = false;
 function tick(t) {
   const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
   last = t;
-  const sdt = dt * (S.slow ? 0.2 : 1);
+  const sdt = S.hold ? 0 : dt * (S.slow ? 0.2 : 1); // (S.hold: the checks and the grabs stop the clock to look)
   S.t += sdt; realT += dt;
   if (S.touring) { tourClock += sdt; tourTick(); }
   const t0 = performance.now();
@@ -1301,6 +1306,7 @@ function set(o) {
   if (o.lightAt !== undefined) lightAt(o.lightAt);
   if (o.blastFF) blastFF(o.blastFF);
   if (o.chase !== undefined) S.chase = !!o.chase;
+  if (o.hold !== undefined) S.hold = !!o.hold;
   if (o.replay) replay();
   if (o.settleWreck) { for (let i = 0; i < 900 && !B.active && WK.moving(); i++) wreckEvents(WK.update(B, 0.1)); wreckEvents([], true); }
   if (o.cue) A.cue(o.cue[0], o.cue[1], o.cue[2]);
