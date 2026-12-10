@@ -2,16 +2,17 @@
 // - Flow in the pipes: beads along each pipe's centre line, moving at a speed set by that pipe's flow (seen in cutaway).
 // - The element glows from its own temperature (dull red from about 500 °C, as hot metal does).
 // - The boiler's water level from its water mass, bubbles while the element is on (cutaway).
-// - The coffee stream: its width from the flow (a jet of radius sqrt(Q / (pi v)), v from the drop), its colour from the
+// - The coffee stream: its width from the flow (a jet of radius sqrt(Q / (pi v)), v about 0.35 m/s a short way below the
+//   spout, made up), its colour from the
 //   strength coming out (dark, then tiger-striped, then blonde); the cup fills by mass.
 // - With the bottomless holder, each puck column whose bottom flow is over 1.5 times the average sprays a jet, placed
 //   where that column is.
 // - Steam puffs from the safety valve and the wand: drawn, not computed (labelled on the page).
 // - The burst: the casing panels thrown, their speeds from a made-up share (0.5 %) of the flash energy, and a steam cloud.
-const FX = { beadN: 14, streamV: 0.9, energyShare: 0.005, panelKg: 0.6, g: 9.81, jetAt: 1.5 };
-// the colour of what comes out, by its strength: near black-brown at 20 % and over, caramel ("tiger") near 10 %,
-// pale blonde by 3 % (looks, matched by eye to shot photos)
-const COFFEE = [[0.20, [0.07, 0.03, 0.01]], [0.10, [0.30, 0.13, 0.04]], [0.03, [0.62, 0.42, 0.20]]];
+const FX = { beadN: 14, streamV: 0.35, energyShare: 0.005, panelKg: 0.6, g: 9.81, jetAt: 1.5 };
+// the colour of what comes out, by its strength: near black-brown at 18 % and over, caramel ("tiger") near 7 %,
+// pale blonde by 2 % (looks, matched by eye to shot photos)
+const COFFEE = [[0.18, [0.07, 0.03, 0.01]], [0.07, [0.30, 0.13, 0.04]], [0.02, [0.62, 0.42, 0.20]]];
 function coffeeColour(tds) {
   if (tds >= COFFEE[0][0]) return COFFEE[0][1];
   for (let i = 0; i < COFFEE.length - 1; i++) { const [t0, c0] = COFFEE[i], [t1, c1] = COFFEE[i + 1]; if (tds >= t1) { const f = (tds - t1) / (t0 - t1); return c1.map((v, k) => v + (c0[k] - v) * f); } }
@@ -132,8 +133,8 @@ function makeFx(V) {
       F.jets.forEach((j, k) => {
         const h = hot[k]; j.visible = !!h; if (!h) return;
         const x = p.xc[h[1]], from = new THREE.Vector3(man.groupAxis[0] + x * 0.9, floorY, man.groupAxis[2] + ((k % 2) - 0.5) * 0.01), out = new THREE.Vector3(x / R, -3, 0).normalize();
-        const L = 0.02 + 0.015 * Math.min(4, h[0]); j.position.copy(from); j.quaternion.setFromUnitVectors(up, out.clone().negate()); j.scale.set(1 + h[0] * 0.4, L, 1 + h[0] * 0.4);
-        j.material.color.setRGB(...col); F.jetCount++; F.jetX.push(x);
+        const L = 0.02 + 0.015 * Math.min(4, h[0]); j.position.copy(from); j.quaternion.setFromUnitVectors(up, out.clone().negate()); j.scale.set(0.5 + h[0] * 0.15, L, 0.5 + h[0] * 0.15);
+        j.material.color.setRGB(col[0] * 0.7, col[1] * 0.7, col[2] * 0.7); F.jetCount++; F.jetX.push(x);
       });
     } else F.jets.forEach((j) => (j.visible = false));
     // steam: the safety valve while it is open, the wand while it is open, and the burst cloud

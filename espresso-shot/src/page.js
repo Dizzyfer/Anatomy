@@ -59,7 +59,7 @@ const BREAK_SAY = {
   dry: ["The tank is empty. The pump runs dry: nothing to push.", "Tank refilled."],
   pstat: ["The pressure switch is jammed closed: the element never switches off. Watch the boiler gauge (its clock runs 20 times fast).", "The pressure switch works again."],
   safety: ["The safety valve is plugged. Only the element's safety thermostat stands between you and a lot of energy now.", "The safety valve is clear."],
-  opv: ["The over-pressure valve is jammed: the pump can now push as hard as it can, up to about 15 bar.", "The over-pressure valve bleeds above " + 9 + " bar again."],
+  opv: ["The over-pressure valve is jammed: the pump can now push as hard as it can, up to about 15 bar.", "The over-pressure valve bleeds above its setting again."],
   cutout: ["The element's 165 °C safety thermostat is bridged. With the switch jammed and the valve plugged, nothing stops it.", "The safety thermostat works again."],
   vent: ["The group's relief valve is jammed: when the lever drops, the pressure stays trapped on the puck.", "The relief valve vents the group again."],
 };
@@ -155,7 +155,7 @@ function tourTick() {
   } else {
     if (S.tourStep === 0 && t > 2) { m.jam.pstat = true; S.tourStep = 1; syncParts(); }
     else if (S.tourStep === 1 && b.safetyOpen) { S.tourStep = 2; S.tourLiftT = t; tourSay(c.say[1]); }
-    else if (S.tourStep === 2 && t - S.tourLiftT > 3) { m.jam.safety = true; m.jam.cutout = true; S.tourStep = 3; syncParts(); }
+    else if (S.tourStep === 2 && t - S.tourLiftT > 3) { m.jam.safety = true; m.jam.cutout = true; S.tourStep = 3; V.setCutaway(false); V.camTo("all"); syncParts(); }
     else if (S.tourStep === 3 && b.burst) { S.tourStep = 4; S.tourBurstT = t; S.tourBurstSay = true; }
     else if (S.tourStep === 4 && t - S.tourBurstT > 0.6) { tourSay(c.say[2]); S.tourStep = 5; }
     else if (S.tourStep === 5 && t - S.tourBurstT > 5) next();
@@ -168,7 +168,7 @@ function watch(prev) {
   if (!prev.drops && shot.firstDropS !== null && !shot.idle) say("First drops at " + shot.firstDropS.toFixed(1) + " s: the puck is soaked through and coffee starts to come out.");
   if (!prev.lift && b.safetyOpen) say("<b>The safety valve lifts</b> at " + b.Pbarg.toFixed(2) + " bar, dumping steam. That's its job.");
   if (!prev.cut && b.cutout) say("The element's <b>safety thermostat</b> trips at 165 °C and cuts the power. It needs a hand reset (Reset).");
-  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); if (fx) fx.burst(m.burstJ); if (gertie) gertie.blow(new THREE.Vector3(...V.man.boiler.center), fx ? fx.speed : 15); S.slowUntil = S.t + 0.4; V.camTo("all"); V.zoom(1.3); }
+  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); V.setCutaway(false); if (fx) fx.burst(m.burstJ); if (gertie) gertie.blow(new THREE.Vector3(...V.man.boiler.center), fx ? fx.speed : 15); S.slowUntil = S.t + 0.12; V.camTo("all"); V.zoom(1.3); }
   if (!prev.exposed && b.exposed && !b.burst) say("The boiler's water is down past the element: it runs dry and gets hot fast.");
   if (!prev.opv && m.flow.Qopv > 0.05) say("The over-pressure valve opens: above " + m.opvSet.toFixed(1) + " bar the pump's extra water goes back to the tank.");
   if (prev.running && shot.done && !shot.idle && prev.auto) finishShot();
@@ -177,8 +177,8 @@ let last = null;
 function tick(now) {
   // a long gap (a background tab, a debugger) counts as one tenth of a second
   const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  // the burst plays at a tenth of speed for its first moments (fragments are fast); slow-mo is a quarter
-  S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.1 : S.slow ? 0.25 : 1); S.t += sim;
+  // the burst's first 0.12 s play at a fiftieth of speed (the panels leave at about 35 m/s); slow-mo is a quarter
+  S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.02 : S.slow ? 0.25 : 1); S.t += sim;
   const b = m.boiler, prev = { drops: shot.firstDropS !== null, lift: b.safetyOpen, cut: b.cutout, burst: b.burst, exposed: b.exposed, opv: m.flow.Qopv > 0.05, running: !shot.done, auto: shot.o.auto };
   // the physics takes fixed steps (SHOT.dt) whatever the frame rate or slow-mo, so a replay is the same shot exactly
   S.acc = (S.acc || 0) + sim;
