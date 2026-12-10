@@ -213,13 +213,13 @@ newGrid("evening");
 if (S.touring) startCase(0); else say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
 syncUi();
 frame = requestAnimationFrame(tick);
-window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { ACT[a](); syncUi(); } };
+window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); syncUi(); } };
 `;
 
 const stage = stageHtml({
   W, H, fig: "Fig 39", title: "Grid collapse", xray: false, extra: '<div class="gr-meter" aria-hidden="true"></div>',
-  label: "A national grid at night on a plinth: power stations, wind and solar, pylons and four towns, all running at 50 hertz.",
-  keysHelp: "Grid collapse: drag to rotate",
+  label: "A made-up country at night on a plinth: six coal stations with cooling towers, a nuclear station on the coast, a pumped storage dam in the mountains with Gertie the cow on a treadmill beside it, gas turbines, a wind farm, a solar farm, pylons and four lit towns. A meter shows the grid frequency.",
+  keysHelp: "Grid collapse: drag to rotate. Use the controls below to trip power stations, switch the load shedding relays off and black start the grid.",
 });
 const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
   <div class="ctl-row"><span class="ctl-label">Scene</span><button type="button" data-scene="evening" aria-pressed="true">Evening peak<small>30 GW, coal heavy</small></button><button type="button" data-scene="midday" aria-pressed="false">Midday<small>26 GW, 6 GW solar</small></button></div>
@@ -243,11 +243,15 @@ const CSS = [
   ".ctl button.go{border-color:#3fbf73}",
   "@media (max-width:560px){.gr-meter{left:8px;top:34px;width:146px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.mk-read{display:none}.mk-hint{display:none}.mk-story{top:auto;bottom:52px;left:10px;right:10px}}",
 ].join("");
-const foot = footHtml({ theme, slug: "grid", real: "the frequency physics.", made: "this grid." });
+const foot = footHtml({
+  theme, slug: "grid",
+  real: "the frequency physics: the swing equation with the inertia of what is spinning (wind and solar have none), load easing off as frequency falls, 4 % governors capped at the fast reserve (650 MW at peak, 850 MW off-peak, in within 10 s) and a regulating reserve after it; the South African Grid Code's 13 automatic load shedding stages from 49.2 to 47.8 Hz with 0.2 s delays, the interconnector at 49.0 Hz, the pumps at 49.5 Hz and the gas turbines at 49.4 Hz; 722 MW units, with three of them as the credible multiple trip; scheduled stages of up to 1,000 MW; a black start that has to hold 49 to 51 Hz.",
+  made: "this country and everything in it; the dispatch; one frequency for the whole grid (no power flows or voltages, so it cannot split in two); load damping 1.5; generators giving up below 47.5 or above 51.5 Hz; the batteries; the gas turbines' load-up; a scheduled stage held as spinning reserve; the black start's block sizes and its first town, and its clock, which is compressed. Gertie's treadmill is the one made-up joke. A toy, not a grid study.",
+});
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
   k, title: "Grid collapse", fig: "Fig 39", hint: "Trip a power station", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
-  caption: "A national grid running at 50 hertz.",
+  caption: "Every generator on a grid spins in step, at 50 turns of the field a second. Lose a power station and the rest slow down together, at a rate set by how much is spinning, until the governors catch up. If they cannot, relays drop suburbs, 2 % then 5 % of the load at a time, to save the rest. Scheduled load shedding exists so that this almost never has to happen.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
 console.log("wrote", name);

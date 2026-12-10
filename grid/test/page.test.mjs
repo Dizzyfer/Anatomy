@@ -48,7 +48,7 @@ for (const file of ["index.html", "light.html"]) {
   });
 }
 
-// ---- Task 7: the meter and the controls ----
+// ---- the meter and the controls ----
 const fast = async (page, n) => page.evaluate(async (n) => { window.__mk2skip = true; for (let i = 0; i < n; i += 50) await window.__frames(Math.min(50, n - i)); window.__mk2skip = false; await window.__frames(2); }, n);
 
 test("the trip button drops the frequency on the meter", async () => {
@@ -93,5 +93,13 @@ test("at 390 px the meter and the controls fit, and nothing covers the meter", a
   assert.deepEqual(r.over, []);
   assert.equal(r.wide, 0); assert.ok(r.scroll <= r.vw + 1, "no sideways scroll " + r.scroll);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("__fig.act stops the tour, like a click", async () => {
+  const { page } = await open("index.html");
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), true);
+  await page.evaluate(() => window.__fig.act("trip1"));
+  assert.equal(await page.evaluate(() => window.__fig.S.touring), false);
   await page.close();
 });
