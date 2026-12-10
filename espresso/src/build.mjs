@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = [].map(src).join("\n");
+const MODULES = ["steam.js", "machine.js", "puck.js", "shot.js", "tour.js"].map(src).join("\n");
 const DATA = { W, H, theme };
 
 const IMPORTS = [

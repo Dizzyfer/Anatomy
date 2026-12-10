@@ -10,7 +10,8 @@
 //   The bed is treated as a spring (PK.E, fitted), so its pores close and flow stops rising with pressure above about
 //   5 bar, as Waszkiewicz et al. (2025) measured.
 // - Extraction: each cell holds the coffee's solubles (30 % of the dose) in a fast pool (fines and
-//   surfaces, 55 % of them, fitted) and a slow pool (inside the grains), after Cameron et al. (2020); they dissolve into the water in the
+//   surfaces, half of them, fitted) and a slow pool (inside the grains, its rate going as one over the grain size squared,
+//   since it diffuses out of the grain), after Cameron et al. (2020); they dissolve into the water in the
 //   pores until it nears saturation (PK.csat, fitted so the first drops are about 25 % strong, as measured by
 //   Waszkiewicz et al.), and the water carries them down and out.
 // - Channels: a cell that gives up its solubles gains some pore space (a quarter of what dissolves, made up: most
@@ -19,10 +20,10 @@
 //   so the loose side runs fast from the start; a bent screen's jet digs into the top of the bed (made up); clumps and
 //   voids from poor distribution do the rest.
 const PK = {
-  basketR: 0.029, NX: 40, NZ: 20, rhoBed: 0.60, rhoParticle: 1.2, dFinesUm: 30, noise: 0.08, CAL: 4.389e-4,
+  basketR: 0.029, NX: 40, NZ: 20, rhoBed: 0.60, rhoParticle: 1.2, dFinesUm: 30, noise: 0.08, CAL: 3.0e-4,
   screenRel: 20, basketRel: 30, pinholeMm: 0.26, pinholeCd: 0.62,
   clearMm: { precision18: 15, precision20: 16.5, stock: 14, pressurised: 13 },
-  E: 25e5, soluble: 0.30, fastShare: 0.50, kf: 1.0, ks: 0.01, csat: 0.40, retain: 1.0, poreShare: 0.25, keJet: 1.0, dMax: 3, Tref: 93,
+  E: 25e5, soluble: 0.30, fastShare: 0.50, kf: 1.0, ks: 0.02, ksExp: 2, csat: 0.40, retain: 1.0, poreShare: 0.25, keJet: 1.0, dMax: 3, Tref: 93,
 };
 const muWater = (Tc) => 2.414e-5 * Math.pow(10, 247.8 / (Tc + 273.15 - 140));
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -75,6 +76,7 @@ function makePuck(opts) {
     mf, ms, m0f: mf.slice(), m0s: ms.slice(), sm: new Float64Array(N), P: new Float64Array(N), Fz: new Float64Array(N), Fx: new Float64Array(N),
     Fb: new Float64Array(NX), Ft: new Float64Array(NX), screenShare, basketShare, dEff, eps0, L0, refG, vRef, wetG: 0, Q: 0, G: 0, Pc: 0, t: 0,
   };
+  p.ks = PK.ks * Math.pow(300 / o.grindUm, PK.ksExp);
   p.updK = () => { for (let k = 0; k < N; k++) p.K[k] = kc(p.eps[k], dEff * p.dScale[k]); };
   p.updK();
   p.solve = (Pbar, Tc) => { if (!o.rigid) for (let it = 0; it < 8; it++) { solvePuck(p, Pbar, Tc); compact(p, Pbar); } solvePuck(p, Pbar, Tc); return p.Q; };
@@ -146,6 +148,9 @@ function stepPuck(p, dt, Pbar, Tc) {
   const { NX, NZ, V, wt } = p, N = NX * NZ;
   // quasi-static: one squash update per step on the last pressures, then the flow
   compact(p, Pbar); solvePuck(p, Pbar, Tc);
+  // a dry bed fills from the top: water is pushed only through the wetted depth (the Green-Ampt picture), so it
+  // goes in faster while the front is shallow (capped at ten times the full bed's flow)
+  if (p.wetFrac() < 1) { p.Q /= Math.max(0.1, p.wetFrac()); if (Pbar > 0.05) p.G = p.Q / Pbar; }
   const fT = Math.exp((Tc - PK.Tref) / 30);
   const inG = p.Q * dt; // water in = water out at steady flow (g, as ml)
   const wasWet = p.wetFrac() >= 1;
@@ -160,7 +165,7 @@ function stepPuck(p, dt, Pbar, Tc) {
     for (let k = 0; k < N; k++) {
       W[k] = p.eps[k] * V[k] * 1e6; // g of water in the pores
       const room = Math.max(0, 1 - p.sm[k] / W[k] / PK.csat);
-      const df = Math.min(p.mf[k], PK.kf * fT * p.mf[k] * room * h), ds = Math.min(p.ms[k], PK.ks * fT * p.ms[k] * room * h);
+      const df = Math.min(p.mf[k], PK.kf * fT * p.mf[k] * room * h), ds = Math.min(p.ms[k], p.ks * fT * p.ms[k] * room * h);
       p.mf[k] -= df; p.ms[k] -= ds; p.sm[k] += df + ds;
       p.epsB[k] = Math.min(0.85, p.epsB[k] + (PK.poreShare * (df + ds)) / (PK.rhoParticle * 1e6 * V[k]));
     }
