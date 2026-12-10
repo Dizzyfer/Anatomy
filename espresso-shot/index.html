@@ -1668,7 +1668,7 @@ function watch(prev) {
   if (!prev.drops && shot.firstDropS !== null && !shot.idle) say("First drops at " + shot.firstDropS.toFixed(1) + " s: the puck is soaked through and coffee starts to come out.");
   if (!prev.lift && b.safetyOpen) say("<b>The safety valve lifts</b> at " + b.Pbarg.toFixed(2) + " bar, dumping steam. That's its job.");
   if (!prev.cut && b.cutout) say("The element's <b>safety thermostat</b> trips at 165 °C and cuts the power. It needs a hand reset (Reset).");
-  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); V.setCutaway(false); if (fx) fx.burst(m.burstJ); if (gertie) gertie.blow(new THREE.Vector3(...V.man.boiler.center), fx ? fx.speed : 15); S.slowUntil = S.t + 0.4; V.camTo("all"); V.zoom(1.3); }
+  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); V.setCutaway(false); if (fx) fx.burst(m.burstJ); if (gertie) gertie.blow(new THREE.Vector3(...V.man.boiler.center), fx ? fx.speed : 15); S.slowUntil = S.t + 0.12; V.camTo("all"); V.zoom(1.3); }
   if (!prev.exposed && b.exposed && !b.burst) say("The boiler's water is down past the element: it runs dry and gets hot fast.");
   if (!prev.opv && m.flow.Qopv > 0.05) say("The over-pressure valve opens: above " + m.opvSet.toFixed(1) + " bar the pump's extra water goes back to the tank.");
   if (prev.running && shot.done && !shot.idle && prev.auto) finishShot();
@@ -1677,8 +1677,8 @@ let last = null;
 function tick(now) {
   // a long gap (a background tab, a debugger) counts as one tenth of a second
   const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  // the burst plays at a tenth of speed for its first moments (fragments are fast); slow-mo is a quarter
-  S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.1 : S.slow ? 0.25 : 1); S.t += sim;
+  // the burst's first 0.12 s play at a fiftieth of speed (the panels leave at about 35 m/s); slow-mo is a quarter
+  S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.02 : S.slow ? 0.25 : 1); S.t += sim;
   const b = m.boiler, prev = { drops: shot.firstDropS !== null, lift: b.safetyOpen, cut: b.cutout, burst: b.burst, exposed: b.exposed, opv: m.flow.Qopv > 0.05, running: !shot.done, auto: shot.o.auto };
   // the physics takes fixed steps (SHOT.dt) whatever the frame rate or slow-mo, so a replay is the same shot exactly
   S.acc = (S.acc || 0) + sim;
