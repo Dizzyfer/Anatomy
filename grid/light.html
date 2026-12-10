@@ -967,18 +967,504 @@ o0=vec4(col,1.);}`;
   return E;
 }
 
-const D = {"W":960,"H":600,"P":{"origin":[480,300],"scale":7.905694150420948,"azimuth":38,"elevation":32},"REF":96,"PLATE":{"x":-44,"y":-28,"w":88,"d":56,"r":3,"h":1.4,"foot":0.6}};
+const D = {"W":960,"H":600,"P":{"origin":[480,300],"scale":7.905694150420948,"azimuth":-52,"elevation":32},"REF":96,"PLATE":{"x":-44,"y":-28,"w":88,"d":56,"r":3,"h":1.4,"foot":0.6,"col":"#66704f","side":"#b9b4a8"}};
+// ===================== the grid's numbers, and who is running =====================
+// Where a number comes from (the README has the full list):
+// - the automatic under-frequency load shedding table, the tie trip, the pumps and the gas turbines: South African Grid
+//   Code, System Operation Code v10.1, section 9.2, Table 1;
+// - the instantaneous reserve (650 MW at peak, 850 MW off-peak, fully in within 10 s), the regulating reserve (545 MW,
+//   in within 10 minutes) and the 722 MW unit: Ancillary Services Technical Requirements 2023/24 to 2027/28;
+// - inertia constants: ERCOT, Inertia: Basic Concepts and Impacts on the ERCOT Grid (2018), fleet ranges;
+// - 4 % droop: the usual setting ("typically 4 or 5 %").
+// Assumptions, labelled on the page: load damping D, the trip limits 47.5 and 51.5 Hz, the batteries, the gas turbines'
+// load-up time, and how far the governors back off above 50.15 Hz.
+const GRIDC = {
+  F0: 50, DT: 0.005, MAXSTEPS: 40,
+  D: 1.5, DROOP: 0.04, DB_LO: 49.85, DB_HI: 50.15, TG: 10 / 3, BACKOFF: 0.3,
+  RES_FAST: { evening: 650, midday: 850 },
+  REG: { MW: 545, ramp: 545 / 600, delay: 10, band: 0.05 },
+  UFLS: [[49.2, 2], [49.15, 2], [49.1, 2], [49.05, 2], [49.0, 2], [48.8, 5], [48.7, 5], [48.5, 5], [48.4, 5], [48.2, 5], [48.1, 5], [47.9, 5], [47.8, 5]].map(([f, pct]) => ({ f, pct })),
+  UFLS_DELAY: 0.2,
+  TIE: { f: 49.0, t: 0.5 },
+  PUMPS: { f: 49.5, t: 10 },
+  GT: { f: 49.4, t: 20, MW: 600, rampS: 300 },
+  TRIP_LO: 47.5, TRIP_HI: 51.5, TRIP_T: 0.2,
+  BATT: { MW: 500, t: 0.5, f: 49.8 },
+  STAGE_MW: 1000,
+  LOAD: { evening: 30000, midday: 26000 },
+  HCONST: { coal: 3.5, nuclear: 4.0, pumped: 2.5, gas: 5 },
+  SIZE: { coal: 722, nuclear: 920, pumped: 333, gas: 150 },
+  LOADING: 0.92,
+  WIND: 3000, SOLAR: { evening: 0, midday: 6000 }, IMPORT: 1000, PUMP: { evening: 0, midday: 1000 },
+};
+
+// The units, committed to meet the scene's demand: nuclear first, then pumped storage (generating at the evening peak,
+// pumping at midday), then coal station by station. Every online unit runs at GRIDC.LOADING of its rating except the last
+// coal unit committed, which takes what is left. Gas turbines stand by.
+function makeFleet(scene) {
+  const C = GRIDC, units = [];
+  const add = (kind, station, id) => units.push({ id, kind, station, S: C.SIZE[kind], H: C.HCONST[kind], P: 0, online: false, black: kind === "pumped" });
+  for (let i = 1; i <= 2; i++) add("nuclear", "N", "N-" + i);
+  for (let i = 1; i <= 4; i++) add("pumped", "P", "P-" + i);
+  for (let s = 1; s <= 6; s++) for (let i = 1; i <= 6; i++) add("coal", "C" + s, "C" + s + "-" + i);
+  for (let i = 1; i <= 4; i++) add("gas", "G", "G-" + i);
+  const F = { scene, units, loadMW: C.LOAD[scene], pumpMW: C.PUMP[scene], windMW: C.WIND, solarMW: C.SOLAR[scene], importMW: C.IMPORT };
+  let need = F.loadMW - F.windMW - F.solarMW - F.importMW;
+  const run = (u, P) => { u.online = true; u.P = P; need -= P; };
+  for (const u of units) {
+    if (need <= 1e-9) break;
+    if (u.kind === "gas" || (u.kind === "pumped" && F.pumpMW > 0)) continue;
+    const full = C.LOADING * u.S;
+    run(u, u.kind === "coal" && need < full ? need : full);
+  }
+  return F;
+}
+
+// ===================== protection: who acts on the frequency, and when =====================
+// Each relay watches the frequency and acts once it has been past its setting for its time. Settings from the South
+// African Grid Code, System Operation Code v10.1, 9.2 Table 1: the 13 load shedding stages (0.2 s each), the tie line
+// (49.0 Hz, 0.5 s), pumped storage pumps stopped (49.5 Hz, 10 s), gas turbines started (49.4 Hz, 20 s). Assumed and
+// labelled: the batteries (below 49.8 Hz, straight away) and the generators giving up (below 47.5 or above 51.5 Hz, 0.2 s).
+// Every relay acts once, until reset. arm(false) disarms the load shedding stages only.
+function makeRelays(C) {
+  const list = [];
+  const add = (name, f, t, above, ufls) => list.push({ name, f, t, above: !!above, ufls: !!ufls, clock: 0, done: false });
+  C.UFLS.forEach((s, i) => add("ufls" + (i + 1), s.f, C.UFLS_DELAY, false, true));
+  add("tie", C.TIE.f, C.TIE.t);
+  add("pumps", C.PUMPS.f, C.PUMPS.t);
+  add("gt", C.GT.f, C.GT.t);
+  add("batt", C.BATT.f, 0);
+  add("tripLo", C.TRIP_LO, C.TRIP_T);
+  add("tripHi", C.TRIP_HI, C.TRIP_T, true);
+  const R = { armed: true, list };
+  R.update = (f, dt) => {
+    const out = [];
+    for (const r of list) {
+      if (r.done || (r.ufls && !R.armed)) { r.clock = 0; continue; }
+      if (r.above ? f > r.f : f < r.f) { r.clock += dt; if (r.clock >= r.t - 1e-9) { r.done = true; out.push(r.name); } } else r.clock = 0;
+    }
+    return out;
+  };
+  R.arm = (on) => { R.armed = !!on; };
+  R.reset = () => { for (const r of list) { r.clock = 0; r.done = false; } };
+  R.snapshot = () => ({ armed: R.armed, s: list.map((r) => [r.clock, r.done]) });
+  R.restore = (o) => { R.armed = o.armed; o.s.forEach((v, i) => { list[i].clock = v[0]; list[i].done = v[1]; }); };
+  return R;
+}
+
+// ===================== the grid: one frequency, the swing equation, the governors =====================
+// One frequency for the whole grid. No power flows and no voltages: every unit sees the same frequency, which is what
+// the textbook frequency model does. The swing equation, in MW and MW·s:
+//   (2 H_sys / f0) df/dt = P_gen - P_load,   H_sys = sum of H_i S_i over the synchronous units online.
+// Load eases off as frequency falls: P_load = P_base (1 + D (f - f0) / f0).
+// Governors (the instantaneous reserve): outside 49.85 to 50.15 Hz they push towards their droop line, 4 %, through a
+// first-order lag that gets 95 % of the way in 10 s, capped at the contracted reserve (and, going up, at the headroom
+// the online units have). Above 50.15 Hz they back off, at most a share of the thermal output. Then the regulating
+// reserve (AGC) brings frequency back to 50 Hz over minutes.
+const swing = (HS, dP, f, dt) => f + ((dP * GRIDC.F0) / (2 * HS)) * dt;
+
+function makeGrid(scene) {
+  const C = GRIDC;
+  const g = {
+    t: 0, f: C.F0, rocof: 0, genMW: 0, loadMW: 0, inertiaGWs: 0, govMW: 0, regMW: 0, dark: false, log: [],
+    fleet: makeFleet(scene), scene, out: 0, regClock: 0,
+    // the protection and the operator's levers
+    relays: makeRelays(C), stagesFired: [], sheddedMW: 0, scheduledMW: 0, pumpCut: false, battOn: false, battActive: false, battMW: 0, gasOn: false, spareMW: 0,
+  };
+  const sync = () => g.fleet.units.filter((u) => u.online);
+  g.base = () => g.fleet.loadMW - g.sheddedMW - g.scheduledMW - (g.pumpCut ? g.fleet.pumpMW : 0);
+  g.HS = () => sync().reduce((s, u) => s + u.H * u.S, 0);
+  // power that is not the synchronous units' scheduled output: wind, solar, the interconnector; later tasks add to this
+  g.extraMW = () => g.fleet.windMW + g.fleet.solarMW + g.fleet.importMW + g.battMW;
+  const govTarget = () => {
+    const S = sync().filter((u) => u.kind !== "nuclear").reduce((s, u) => s + u.S, 0), f = g.f;
+    if (f < C.DB_LO) {
+      const head = sync().reduce((s, u) => s + Math.max(0, u.S - u.P), 0);
+      return Math.min(C.RES_FAST[g.scene] + g.spareMW, head, ((C.DB_LO - f) / (C.F0 * C.DROOP)) * S);
+    }
+    if (f > C.DB_HI) {
+      const thermal = sync().reduce((s, u) => s + u.P, 0);
+      return -Math.min(C.BACKOFF * thermal, ((f - C.DB_HI) / (C.F0 * C.DROOP)) * S);
+    }
+    return 0;
+  };
+  const measure = () => {
+    g.genMW = sync().reduce((s, u) => s + u.P, 0) + g.govMW + g.regMW + g.extraMW();
+    g.loadMW = g.base() * (1 + (C.D * (g.f - C.F0)) / C.F0);
+    g.inertiaGWs = g.HS() / 1000;
+  };
+  g.blackout = (why) => {
+    if (g.dark) return;
+    g.dark = true;
+    for (const u of g.fleet.units) { u.online = false; u.P = 0; }
+    g.govMW = 0; g.regMW = 0; g.f = 0; g.rocof = 0;
+    g.log.push({ t: g.t, kind: "blackout", what: why || "no generation left" });
+  };
+  g.hooks = []; // per-step extras from later tasks (relays, gas turbines, batteries): fn(g, dt)
+  function one() {
+    const dt = C.DT;
+    g.t += dt;
+    if (g.dark) { measure(); g.f = 0; g.genMW = 0; g.loadMW = 0; return; }
+    const HS = g.HS();
+    if (HS <= 0) { g.blackout(); measure(); g.f = 0; return; }
+    // governors and AGC move first, on the frequency they see now
+    g.govMW += (govTarget() - g.govMW) * (dt / C.TG);
+    if (Math.abs(g.f - C.F0) > C.REG.band) g.regClock += dt; else g.regClock = 0;
+    if (g.regClock > C.REG.delay) g.regMW = Math.max(-C.REG.MW, Math.min(C.REG.MW, g.regMW + Math.sign(C.F0 - g.f) * C.REG.ramp * dt));
+    for (const h of g.hooks) h(g, dt);
+    if (g.dark) { measure(); g.f = 0; return; }
+    measure();
+    const dP = g.genMW - g.loadMW, f1 = swing(HS, dP, g.f, dt);
+    g.rocof = (f1 - g.f) / dt; g.f = f1;
+  }
+  g.step = (n = 1) => { const k = Math.min(n, C.MAXSTEPS); for (let i = 0; i < k; i++) one(); };
+  g.advance = (s) => { const k = Math.round(s / C.DT); for (let i = 0; i < k; i++) one(); };
+  g.trip = (id) => {
+    if (g.dark) return false;
+    const u = g.fleet.units.find((x) => x.id === id);
+    if (!u || !u.online) return false;
+    u.online = false; u.P = 0;
+    g.log.push({ t: g.t, kind: "trip", what: id });
+    measure();
+    return true;
+  };
+  g.tripBiggest = (n) => {
+    const on = sync().slice().sort((a, b) => b.P - a.P || (a.id < b.id ? -1 : 1));
+    for (const u of on.slice(0, n)) g.trip(u.id);
+  };
+  // the whole state as plain data, and back: the units are the only nested part
+  const KEYS = ["t", "f", "rocof", "genMW", "loadMW", "inertiaGWs", "govMW", "regMW", "dark", "out", "regClock", "stagesFired", "sheddedMW", "scheduledMW", "pumpCut", "battOn", "battActive", "battMW", "gasOn", "spareMW"];
+  g.snapExtra = () => ({ relays: g.relays.snapshot(), importMW: g.fleet.importMW });
+  g.restoreExtra = (o) => { g.relays.restore(o.relays); g.fleet.importMW = o.importMW; };
+  g.snapshot = () => { const s = { units: g.fleet.units.map((u) => ({ ...u })), log: g.log.map((e) => ({ ...e })), ext: g.snapExtra ? g.snapExtra() : null }; for (const k of KEYS) s[k] = g[k]; return JSON.parse(JSON.stringify(s)); };
+  g.restore = (s0) => {
+    const s = JSON.parse(JSON.stringify(s0));
+    for (const k of KEYS) g[k] = s[k];
+    s.units.forEach((u, i) => Object.assign(g.fleet.units[i], u));
+    g.log = s.log;
+    if (g.restoreExtra) g.restoreExtra(s.ext);
+  };
+  // ---- the relays act, and the operator's levers ----
+  g.hooks.push((g, dt) => {
+    for (const a of g.relays.update(g.f, dt)) {
+      if (a.startsWith("ufls")) {
+        const n = +a.slice(4), pre = g.fleet.loadMW - g.scheduledMW;
+        g.stagesFired.push(n); g.sheddedMW += (C.UFLS[n - 1].pct / 100) * pre;
+        g.log.push({ t: g.t, kind: "ufls", what: n });
+      } else if (a === "tie") { if (g.fleet.importMW > 0) { g.fleet.importMW = 0; g.log.push({ t: g.t, kind: "tie", what: "interconnector tripped" }); } }
+      else if (a === "pumps") { if (g.fleet.pumpMW > 0) { g.pumpCut = true; g.log.push({ t: g.t, kind: "pumps", what: "pumps stopped" }); } }
+      else if (a === "gt") { g.gasOn = true; for (const u of g.fleet.units) if (u.kind === "gas" && !u.online) { u.online = true; u.P = 0; } g.log.push({ t: g.t, kind: "gt", what: "gas turbines started" }); }
+      else if (a === "tripLo" || a === "tripHi") g.blackout(a === "tripLo" ? "frequency fell below " + C.TRIP_LO + " Hz" : "frequency rose above " + C.TRIP_HI + " Hz");
+    }
+    if (g.dark) return;
+    if (g.battOn && !g.battActive && g.f < C.BATT.f) { g.battActive = true; g.log.push({ t: g.t, kind: "batt", what: "batteries" }); }
+    if (g.battActive) g.battMW = Math.min(C.BATT.MW, g.battMW + (C.BATT.MW / C.BATT.t) * dt);
+    if (g.gasOn) for (const u of g.fleet.units) if (u.kind === "gas" && u.online) u.P = Math.min(u.S, u.P + (u.S / C.GT.rampS) * dt);
+  });
+  // Scheduled load shedding. Set while all is calm (no trip yet), it is what the operator does hours ahead: demand drops,
+  // every unit backs off evenly, and the margin is held as spinning reserve on governor (an assumption, labelled), so the
+  // next trip finds more reserve waiting. Set in the middle of an event it is a manual load shed: demand drops at once.
+  g.setStage = (n) => {
+    if (g.dark) return;
+    const want = Math.max(0, Math.min(8, Math.round(n))) * C.STAGE_MW, d = want - g.scheduledMW;
+    g.scheduledMW = want;
+    if (!g.log.some((e) => e.kind === "trip" || e.kind === "ufls" || e.kind === "tie")) {
+      const on = sync(), tot = on.reduce((s, u) => s + u.P, 0);
+      for (const u of on) u.P *= (tot - d) / tot;
+      g.spareMW = want;
+      measure();
+    }
+  };
+  g.setUfls = (on) => g.relays.arm(on);
+  g.setBatteries = (on) => { g.battOn = !!on; if (!on) { g.battActive = false; g.battMW = 0; } };
+  g.loseTie = () => { if (g.dark || g.fleet.importMW <= 0) return false; g.fleet.importMW = 0; g.log.push({ t: g.t, kind: "tie", what: "interconnector lost" }); return true; };
+  measure();
+  return g;
+}
+
+// ===================== the black start: one station, a growing island =====================
+// After a blackout nothing turns until a station that can start on its own does: here one pumped storage unit (the grid
+// code has at least two such facilities contracted, 2.1.1(6)). It energises a line to a coal station, carries that
+// station's auxiliaries (fans, pumps, mills) so one coal unit can be brought back and synchronised, and then the two of
+// them pick up the first town a block at a time. Every block is a step of load on a small island, through the same swing
+// equation as the whole grid. The black start supply has to hold 49.0 to 51.0 Hz (ASTR 4.1); here it runs isochronous
+// (droop plus reset, so it comes back to 50 Hz). Take too big a block and the island falls below 47.5 Hz and trips.
+// Times are compressed (the clock shows the hours it would take); the auxiliaries' 40 MW and the town's 900 MW are made up.
+const ISLAND = { AUX_MW: 40, TOWN_MW: 900, BLOCKS: [100, 200, 400], KI: 2.0, HOURS: { crank: 0.1, hydro: 0.3, line: 0.5, aux: 0.4, coal: 4.0, towns: 0.05 }, PHASES: ["dark", "crank", "hydro", "line", "aux", "coal", "towns", "done"] };
+
+function makeIsland() {
+  const C = GRIDC;
+  const hydro = { S: C.SIZE.pumped, H: C.HCONST.pumped }, coal = { S: C.SIZE.coal, H: C.HCONST.coal };
+  const I = { phase: "dark", f: 0, rocof: 0, loadMW: 0, Pm: 0, Pref: 0, capMW: 0, H_S: 0, clockH: 0, tripped: false, restoredMW: 0, units: [], lowClock: 0, log: [] };
+  const on = () => I.units.length > 0;
+  const sum = () => { I.H_S = I.units.reduce((s, u) => s + u.H * u.S, 0); I.capMW = I.units.reduce((s, u) => s + u.S, 0); };
+  I.next = () => {
+    if (I.tripped) return;
+    const i = ISLAND.PHASES.indexOf(I.phase);
+    if (I.phase === "towns" || I.phase === "done") return;
+    I.phase = ISLAND.PHASES[i + 1];
+    I.clockH += ISLAND.HOURS[I.phase] || 0;
+    if (I.phase === "hydro") { I.units = [hydro]; I.f = C.F0; I.Pm = 0; I.Pref = 0; sum(); }
+    if (I.phase === "aux") { I.loadMW += ISLAND.AUX_MW; }
+    if (I.phase === "coal") { I.units = [hydro, coal]; sum(); }
+    I.log.push({ h: I.clockH, phase: I.phase });
+  };
+  I.pickup = (MW) => {
+    if (I.phase !== "towns" || I.tripped) return false;
+    I.loadMW += MW; I.restoredMW += MW; I.clockH += ISLAND.HOURS.towns;
+    return true;
+  };
+  I.retry = () => { I.tripped = false; I.phase = "crank"; I.loadMW = 0; I.restoredMW = 0; I.units = []; sum(); I.f = 0; I.next(); };
+  function one() {
+    const dt = C.DT;
+    if (!on() || I.tripped) return;
+    // isochronous governor: droop towards the setpoint, the setpoint reset until frequency is back at 50 Hz
+    const S = I.capMW, err = (C.F0 - I.f) / C.F0;
+    I.Pref += ISLAND.KI * err * S * dt;
+    const target = Math.max(0, Math.min(S, I.Pref + (err / C.DROOP) * S));
+    I.Pm += (target - I.Pm) * (dt / C.TG);
+    const load = I.loadMW * (1 + (C.D * (I.f - C.F0)) / C.F0), f1 = swing(I.H_S, I.Pm - load, I.f, dt);
+    I.rocof = (f1 - I.f) / dt; I.f = f1;
+    if (I.f < C.TRIP_LO) { I.lowClock += dt; if (I.lowClock >= C.TRIP_T) { I.tripped = true; I.f = 0; I.log.push({ h: I.clockH, phase: "tripped" }); } } else I.lowClock = 0;
+    if (I.phase === "towns" && I.restoredMW >= ISLAND.TOWN_MW - 1e-9 && Math.abs(I.f - C.F0) < 0.2) I.phase = "done";
+  }
+  I.step = (n = 1) => { const k = Math.min(n, C.MAXSTEPS * 10); for (let i = 0; i < k; i++) one(); };
+  return I;
+}
+
+// ===================== the demo tour: four cases, chosen by what happens in them =====================
+// The tour picks events; the physics does the rest. The words and the expect bands come from measured runs
+// (grid/test/measure.mjs), and grid/test/tour.test.mjs checks the physics still gives them.
+const TRIP3 = [{ t: 3, do: "trip", arg: "C2-1" }, { t: 3, do: "trip", arg: "C2-2" }, { t: 3, do: "trip", arg: "C2-3" }];
+const TOUR = [
+  { id: "A", scene: "evening", setup: { ufls: true, batt: false, stage: 0 }, events: [{ t: 3, do: "trip", arg: "C3-2" }],
+    say: ["Evening peak: 30 GW, 35 coal units spinning. One 722 MW unit trips.", "Frequency falls to 49.68 Hz and the governors catch it with the fast reserve, 650 MW. It settles just under 50."],
+    expect: { nadirMin: 49.657, nadirMax: 49.697, stagesMin: 0, stagesMax: 0, dark: false } },
+  { id: "B", scene: "evening", setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Now three units at one station trip together: 2,166 MW, more than three times the fast reserve.", "Below 49.2 Hz the relays start dropping suburbs. Stage 1, stage 2: 1,200 MW gone in a fifth of a second each, and the rest of the country keeps its lights. Low point 49.13 Hz."],
+    expect: { nadirMin: 49.109, nadirMax: 49.149, stagesMin: 2, stagesMax: 2, dark: false } },
+  { id: "C", scene: "midday", setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Midday: 6 GW of solar and only 22 coal units spinning, so about a third less inertia.", "The same three units. It falls faster, bottoming out 1.5 s after the trip instead of 2.4 s, and three stages go: 1,560 MW."],
+    expect: { nadirMin: 49.057, nadirMax: 49.097, stagesMin: 3, stagesMax: 3, dark: false } },
+  { id: "D", scene: "evening", setup: { ufls: false, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Evening again, the same three units, with the load shedding relays switched off.", "Nothing sheds. At 49.0 Hz the interconnector trips too: another 1,000 MW gone. At 47.5 Hz the generators give up, 12.7 s after the trip. Blackout.", "Black start: one pumped storage unit that can start on its own, a line to a coal station, then the first town, a block at a time."],
+    expect: { nadirMin: 47.474, nadirMax: 47.5, stagesMin: 0, stagesMax: 0, dark: true } },
+];
+// run one case on a fresh grid for T seconds; returns what happened
+function runCase(c, T) {
+  const g = makeGrid(c.scene);
+  g.setUfls(c.setup.ufls); g.setBatteries(c.setup.batt); g.setStage(c.setup.stage);
+  const ev = c.events.slice().sort((a, b) => a.t - b.t);
+  let nadir = 99, tNadir = 0, i = 0;
+  const steps = Math.round(T / GRIDC.DT);
+  for (let k = 0; k < steps; k++) {
+    while (i < ev.length && g.t >= ev[i].t - 1e-9) { const e = ev[i++]; if (e.do === "trip") g.trip(e.arg); else if (e.do === "tripBiggest") g.tripBiggest(e.arg); else if (e.do === "loseTie") g.loseTie(); }
+    g.step(1);
+    if (!g.dark && g.f < nadir) { nadir = g.f; tNadir = g.t; }
+  }
+  return { nadir, tNadir, stages: g.stagesFired.slice(), shedMW: g.sheddedMW, dark: g.dark, fEnd: g.f, log: g.log.slice(), tie: g.fleet.importMW === 0, g };
+}
+
+// ===================== where everything is =====================
+// A made-up country on the plinth, in map units (about a kilometre each; the buildings are drawn far bigger than that so
+// you can see them). x runs east, y north. The coalfield is in the north-east, the nuclear station on the coast to the
+// south-west, the pumped storage scheme in the western mountains, and the interconnector leaves the east edge.
+function makeLayout() {
+  const L = { plinth: [-44, 44, -28, 28], seaY: -24.5, stations: [], towns: [], lines: [], pylons: [], cam: {} };
+  const st = (id, kind, cx, cy, hw, hd, name) => { const s = { id, kind, name, x: cx, y: cy, bb: [cx - hw, cx + hw, cy - hd, cy + hd], units: [] }; L.stations.push(s); return s; };
+  // ---- coal: six stations, six units each, three cooling towers (two units to a tower) ----
+  const coalAt = [[15, 9.5], [26, 9.5], [37, 9.5], [15, 20], [26, 20], [37, 20]];
+  coalAt.forEach(([cx, cy], k) => {
+    const s = st("C" + (k + 1), "coal", cx, cy, 4.5, 3.5, "Coal station " + (k + 1));
+    for (let i = 0; i < 6; i++) { const tw = Math.floor(i / 2); s.units.push({ id: s.id + "-" + (i + 1), x: cx - 2.6 + tw * 2.6, y: cy + 1.6, tower: tw, lamp: [cx - 3.2 + i * 1.28, cy - 2.9] }); }
+  });
+  // ---- nuclear: two units on the coast ----
+  { const s = st("N", "nuclear", -32, -19.5, 6.5, 5, "Nuclear station"); for (let i = 0; i < 2; i++) s.units.push({ id: "N-" + (i + 1), x: -35 + i * 5, y: -18.5, lamp: [-34 + i * 4, -23.6] }); }
+  // ---- pumped storage in the mountains: four units at the foot of the dam (the black start station) ----
+  { const s = st("P", "pumped", -34, 15, 8, 9, "Pumped storage"); for (let i = 0; i < 4; i++) s.units.push({ id: "P-" + (i + 1), x: -36.5 + i * 1.7, y: 8.6, lamp: [-36.5 + i * 1.7, 7.2] }); }
+  // ---- gas turbines, standing by near the coast ----
+  { const s = st("G", "gas", 14, -18.5, 4, 3.5, "Gas turbines"); for (let i = 0; i < 4; i++) s.units.push({ id: "G-" + (i + 1), x: 11.6 + i * 1.6, y: -18.5, lamp: [11.6 + i * 1.6, -21.4] }); }
+  // ---- wind and solar (no units: no inertia, nothing to trip one at a time) ----
+  st("W", "wind", -15, 22, 7, 4, "Wind farm");
+  st("S", "solar", -15, 8, 5, 3.5, "Solar farm");
+  // ---- towns, split into suburbs. Every UFLS stage and every scheduled stage has a suburb; the centres never go dark ----
+  const town = (id, cx, cy, hw, hd, stages, dense) => {
+    const t = { id, x: cx, y: cy, bb: [cx - hw, cx + hw, cy - hd, cy + hd], suburbs: [] };
+    // cut the town into a grid of patches, the middle one the centre, the rest in turn to the stages
+    let nx = Math.max(2, Math.round(hw / 2.2)), ny = Math.max(2, Math.round(hd / 2.2));
+    while (nx * ny < stages.length + 1) { if (nx * hd <= ny * hw) nx++; else ny++; }
+    const cells = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const x0 = cx - hw + (2 * hw * i) / nx, y0 = cy - hd + (2 * hd * j) / ny, d = Math.hypot(x0 + hw / nx - cx, y0 + hd / ny - cy);
+      cells.push({ x0, x1: x0 + (2 * hw) / nx, y0, y1: y0 + (2 * hd) / ny, d });
+    }
+    cells.sort((a, b) => a.d - b.d);
+    const groups = [0].concat(stages); // 0: the centre
+    cells.forEach((c, k) => {
+      const stage = groups[k % groups.length], sid = id + "-" + (k < groups.length ? stage : stage + "b");
+      let sub = t.suburbs.find((s) => s.stage === stage);
+      if (!sub) { sub = { id: id + "-" + stage, stage, blocks: [] }; t.suburbs.push(sub); }
+      // blocks: a deterministic scatter, taller towards the middle
+      let seed = (c.x0 * 73.1 + c.y0 * 19.7) | 0;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      const n = dense ? 9 : 7, tall = stage === 0 ? (dense ? 3.4 : 1.5) : dense ? 0.9 : 0.55;
+      for (let b = 0; b < n; b++) {
+        const w = 0.35 + rnd() * 0.45, dd = 0.35 + rnd() * 0.45, x = c.x0 + 0.3 + rnd() * (c.x1 - c.x0 - 0.6 - w), y = c.y0 + 0.3 + rnd() * (c.y1 - c.y0 - 0.6 - dd);
+        sub.blocks.push([x, x + w, y, y + dd, 0.25 + rnd() * tall]);
+      }
+      void sid;
+    });
+    L.towns.push(t);
+    return t;
+  };
+  town("T1", 0, -4, 8, 6, [1, 2, 6, 7, 10, 13, "sched1", "sched2", "sched5"], true);
+  town("T2", -22, -4, 5, 5, [3, 8, 11, "sched3", "sched6"]);
+  town("T3", 28, -10, 6, 6, [4, 9, 12, "sched4", "sched7"]);
+  town("T4", -1, 18.5, 5, 4.5, [5, "sched8"]);
+  // ---- transmission: each station to the nearest towns, pylons along the way, and the interconnector east ----
+  const S = (id) => L.stations.find((s) => s.id === id), T = (id) => L.towns.find((t) => t.id === id);
+  const link = (a, b) => L.lines.push([[a.x, a.y], [b.x, b.y]]);
+  for (const c of ["C1", "C2", "C3", "C4", "C5", "C6"]) link(S(c), T(+c[1] <= 3 ? "T3" : "T4"));
+  link(S("C1"), T("T1")); link(S("C4"), T("T1")); link(S("N"), T("T2")); link(S("N"), T("T1")); link(S("P"), T("T2")); link(S("P"), T("T4"));
+  link(S("G"), T("T1")); link(S("G"), T("T3")); link(S("W"), T("T4")); link(S("S"), T("T2")); link(T("T1"), T("T3")); link(T("T2"), T("T1"));
+  L.tie = [[37, 9.5], [43.5, 1]];
+  L.lines.push(L.tie);
+  for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 1; i < n; i++) L.pylons.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
+  // ---- cameras: the whole country, and each station close up ----
+  L.cam.all = { off: [0, 0, 0], zoom: 1 };
+  for (const s of L.stations) L.cam[s.id] = { off: [s.x, s.y, 0], zoom: 2.4 };
+  for (const t of L.towns) L.cam[t.id] = { off: [t.x, t.y, 0], zoom: 2.2 };
+  return L;
+}
+
+// ===================== what everything looks like =====================
+// makeParts(L, K, theme): static() is the land, the stations and the lines; unitParts(id, running) a unit's lamp;
+// suburbParts(id, lit) a suburb's houses, windows glowing when it has power; plumes lists where each unit's steam rises.
+function makeParts(L, K, theme) {
+  const lt = theme === "light", { box, cyl, prism, lathe, tube, sphere } = K;
+  const COL = {
+    land: lt ? "#66704f" : "#1b231e", land2: lt ? "#727c58" : "#232c25", rock: lt ? "#8b8376" : "#3b3a38", rock2: lt ? "#a29a8b" : "#4a4844",
+    sea: lt ? "#5f87a0" : "#14243a", water: lt ? "#6f97b0" : "#1b3350", concrete: lt ? "#c9c5bc" : "#8a877f", tower: lt ? "#d8d4ca" : "#a19d94",
+    hall: lt ? "#b7b2a7" : "#6f6c66", roof: lt ? "#7b7a78" : "#3e3e40", steel: lt ? "#8d949a" : "#5f666c", dome: lt ? "#e4e1d8" : "#b9b5ab",
+    panel: lt ? "#2f4a6a" : "#1a2c44", house: lt ? "#7a6f62" : "#3a3029", houseDark: lt ? "#59544d" : "#1b1a18", glow: "#ffb45a", glowCold: "#cfe3ff",
+    blade: lt ? "#f0efea" : "#c9c7c0", road: lt ? "#6f6b63" : "#2a2927", line: lt ? "#4a4f55" : "#7c8590",
+  };
+  const parts = [];
+  const S = (id) => L.stations.find((s) => s.id === id);
+  // ---- land: the sea along the south, hills under the wind farm, mountains behind the dam, a strip of road ----
+  parts.push(box(L.plinth[0], L.plinth[1], L.plinth[2], L.seaY, -0.02, 0.03, COL.sea, { mat: "water", bevel: 0 }));
+  parts.push(box(L.plinth[0], L.plinth[1], L.seaY, L.seaY + 0.5, 0, 0.12, lt ? "#c9b98f" : "#4d4836", { mat: "matte", bevel: 0 }));
+  const hill = (x, y, r, h, col) => parts.push(lathe([[0, h], [r * 0.45, h * 0.8], [r * 0.85, h * 0.3], [r, 0]], col, { c: [x, y, 0], axis: "z", seg: 16, mat: "matte" }));
+  for (const [x, y, r, h] of [[-21, 23, 5, 1.6], [-12, 21, 5.5, 1.2], [-8, 25, 3.5, 0.8]]) hill(x, y, r, h, COL.land2);
+  const P = S("P");
+  for (const [x, y, r, h, c] of [[-40, 21, 6, 7, COL.rock], [-31, 24, 7, 6, COL.rock2], [-26, 25, 5, 4.5, COL.rock], [-42, 12, 4.5, 4, COL.rock2]]) hill(x, y, r, h, c);
+  // pumped storage: the upper reservoir on the mountain, the dam wall across its lip, the penstock down to the powerhouse,
+  // and the lower reservoir at the foot
+  parts.push(box(-38, -29, 14, 21, 4.6, 5.0, COL.rock2, { mat: "concrete" }), box(-37.4, -29.6, 14.6, 20.4, 5.0, 5.15, COL.water, { mat: "water", bevel: 0 }));
+  parts.push(box(-38, -29, 13.4, 14.2, 0, 5.4, COL.concrete, { mat: "concrete" }));
+  parts.push(tube([[-33.5, 13.6, 4.8], [-33.5, 11, 2.4], [-33.5, 9.6, 0.8]], 0.35, COL.steel, { seg: 10, mat: "steel" }));
+  parts.push(box(-38, -30, 7.6, 9.6, 0, 1.6, COL.hall, { mat: "concrete" }), box(-38.2, -29.8, 7.4, 9.8, 1.6, 1.85, COL.roof, { mat: "matte" }));
+  parts.push(box(-39.5, -28.5, 2, 6.6, -0.02, 0.06, COL.water, { mat: "water", bevel: 0 }));
+  void P;
+  // ---- coal stations: three cooling towers, a boiler house, two chimneys, a coal yard ----
+  for (const s of L.stations.filter((q) => q.kind === "coal")) {
+    const { x, y } = s;
+    for (let t = 0; t < 3; t++) { const cx = x - 2.6 + t * 2.6, cy = y + 1.6; parts.push(lathe([[1.15, 0], [0.82, 2.4], [0.72, 3.3], [0.8, 4.1], [0.74, 4.1]], COL.tower, { c: [cx, cy, 0], axis: "z", seg: 22, mat: "concrete" })); }
+    parts.push(box(x - 3.8, x + 3.8, y - 2.2, y - 0.4, 0, 2.6, COL.hall, { mat: "concrete" }), box(x - 3.9, x + 3.9, y - 2.3, y - 0.3, 2.6, 2.8, COL.roof, { mat: "matte" }));
+    for (const cx of [x - 1.2, x + 1.2]) parts.push(cyl(cx, y - 1.3, 0.28, 2.8, 6.4, COL.concrete, 14, { mat: "concrete" }), cyl(cx, y - 1.3, 0.3, 6.2, 6.5, "#9c4130", 14, { mat: "paint" }));
+    parts.push(prism([[x - 4.2, y - 3.4], [x - 2.2, y - 3.4], [x - 3.2, y - 2.6]], "z", 0, 0.5, "#141416", { mat: "matte" }));
+  }
+  // ---- nuclear: two domed containments, a turbine hall, a breakwater ----
+  { const s = S("N"); for (const u of s.units) { parts.push(cyl(u.x, u.y, 1.6, 0, 2.2, COL.dome, 26, { mat: "concrete" }), lathe([[1.6, 0], [1.45, 0.7], [1.0, 1.35], [0, 1.6]], COL.dome, { c: [u.x, u.y, 2.2], axis: "z", seg: 26, mat: "satin" })); }
+    parts.push(box(s.x - 5, s.x + 5, s.y - 4.2, s.y - 2.4, 0, 1.6, COL.hall, { mat: "concrete" }), box(s.x - 5.1, s.x + 5.1, s.y - 4.3, s.y - 2.3, 1.6, 1.8, COL.roof, { mat: "matte" }));
+    parts.push(box(s.x - 6, s.x + 6, L.seaY - 2.6, L.seaY - 2.0, -0.02, 0.4, COL.concrete, { mat: "concrete" })); }
+  // ---- gas turbines: four packages with exhaust stacks ----
+  for (const u of S("G").units) parts.push(box(u.x - 0.6, u.x + 0.6, u.y - 1.4, u.y + 0.8, 0, 1.0, COL.hall, { mat: "satin" }), cyl(u.x, u.y + 1.1, 0.3, 0, 2.4, COL.steel, 12, { mat: "steel" }));
+  // ---- solar: rows of panels tilted to the north (it is the southern hemisphere) ----
+  { const s = S("Q") || S("S"); for (let r = 0; r < 7; r++) for (let c = 0; c < 2; c++) { const x0 = s.bb[0] + 0.4 + c * 4.9, y0 = s.bb[2] + 0.5 + r * 0.95; parts.push(prism([[y0, 0.25], [y0 + 0.6, 0.55], [y0 + 0.6, 0.6], [y0, 0.3]], "x", x0, x0 + 4.4, COL.panel, { mat: "glass" })); } }
+  // ---- transmission lines: a pylon every so often, the wires drawn by the page (they sag between pylons) ----
+  for (const [x, y, a] of L.pylons) {
+    const c = Math.cos(a + Math.PI / 2) * 0.55, s = Math.sin(a + Math.PI / 2) * 0.55;
+    parts.push(tube([[x - c * 0.5, y - s * 0.5, 0], [x, y, 2.4], [x + c * 0.5, y + s * 0.5, 0]], 0.05, COL.steel, { seg: 4, mat: "steel" }));
+    parts.push(tube([[x - c, y - s, 2.2], [x + c, y + s, 2.2]], 0.05, COL.steel, { seg: 4, mat: "steel" }));
+  }
+  // the interconnector's last pylon and a sign at the edge
+  parts.push(box(42.6, 43.8, 0.2, 1.8, 0, 0.6, COL.concrete, { mat: "concrete" }));
+  const unitById = {};
+  for (const s of L.stations) for (const u of s.units) unitById[u.id] = { s, u };
+  const subById = {};
+  for (const t of L.towns) for (const sb of t.suburbs) subById[sb.id] = sb;
+  return {
+    COL,
+    static: () => parts,
+    // a unit's status lamp: green running, red tripped, amber standing by
+    unitParts: (id, state) => {
+      const { u } = unitById[id], col = state === true || state === "run" ? "#46d17a" : state === "standby" ? "#f2b13a" : "#ff4b3e";
+      return [cyl(u.lamp[0], u.lamp[1], 0.28, 0, 0.55, col, 12, { mat: "plastic", glow: [col, 0.9] })];
+    },
+    // a suburb: houses with their windows lit, or dark
+    suburbParts: (id, lit) => {
+      const out = [];
+      for (const [x0, x1, y0, y1, h] of subById[id].blocks) {
+        out.push(box(x0, x1, y0, y1, 0, h, lit ? COL.house : COL.houseDark, lit ? { mat: "matte", glow: [COL.glow, lt ? 0.6 : 0.85] } : { mat: "matte" }));
+        out.push(box(x0 - 0.03, x1 + 0.03, y0 - 0.03, y1 + 0.03, h, h + 0.08, lit ? "#5b5148" : "#1c1b19", { mat: "matte" }));
+      }
+      return out;
+    },
+    // wind turbines: the tower and nacelle; the page turns the blades (none when the grid is dark)
+    turbines: () => { const W = S("W"), out = []; for (let i = 0; i < 9; i++) { const x = W.bb[0] + 1 + (i % 5) * 3, y = W.bb[2] + 1 + Math.floor(i / 5) * 4 + (i % 2) * 0.8; out.push({ x, y, z: 4.4 + (i % 3) * 0.3 }); } return out; },
+    plumes: L.stations.flatMap((s) => s.units.filter(() => s.kind === "coal").map((u) => ({ unitId: u.id, p: [u.x, u.y, 4.3] }))),
+  };
+}
+
 const stage = document.querySelector(".mk-stage");
 const readout = document.querySelector("[data-readout]");
 const lightTheme = document.body.dataset.theme === "light";
 const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 0], plate: D.PLATE, shadowBox: [-50, -34, -2, 50, 34, 20], ao: 0.8, ink: 0.4 });
 E.bindTools(stage);
-const S = { t: 0 };
-let frame = 0;
+const { box, cyl, prism, circle, lathe, tube, sphere, tris } = E;
+const K = { box, cyl, prism, circle, lathe, tube, sphere, tris };
+const L = makeLayout(), M = makeParts(L, K, lightTheme ? "light" : "dark");
+const S = { t: 0, scene: "evening" };
+let G = makeGrid(S.scene);
+const TURB = M.turbines();
+// the wires: a sagging line between pylons, drawn every frame (they go dark with the grid)
+const WIRES = [];
+for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q]); } }
+const unitState = (u) => (u.online ? "run" : u.kind === "gas" && !G.dark ? "standby" : "off");
+const subLit = (sb) => {
+  if (G.dark) return false;
+  if (sb.stage === 0) return true;
+  if (typeof sb.stage === "number") return !G.stagesFired.includes(sb.stage);
+  return +sb.stage.slice(5) > G.scheduledMW / 1000;
+};
+function draw(dt) {
+  const objs = [{ cache: "static", rev: 0, parts: M.static }];
+  for (const u of G.fleet.units) { const st = unitState(u); objs.push({ cache: "u" + u.id, rev: st, parts: () => M.unitParts(u.id, st) }); }
+  for (const t of L.towns) for (const sb of t.suburbs) { const lit = subLit(sb); objs.push({ cache: "s" + sb.id, rev: lit ? 1 : 0, parts: () => M.suburbParts(sb.id, lit) }); }
+  // wind turbines: towers cached, blades turning while the grid is up
+  const spin = G.dark ? 0 : S.t * 1.6, blades = [];
+  for (const w of TURB) {
+    blades.push(cyl(w.x, w.y, 0.12, 0, w.z, M.COL.blade, 8, { mat: "satin" }));
+    for (let k = 0; k < 3; k++) { const a = spin + (k * 2 * Math.PI) / 3; blades.push(tube([[w.x, w.y - 0.2, w.z], [w.x, w.y - 0.2 + 0, w.z + 0], [w.x + Math.cos(a) * 1.6, w.y - 0.2, w.z + Math.sin(a) * 1.6]], 0.07, M.COL.blade, { seg: 4, mat: "satin" })); }
+  }
+  objs.push({ parts: blades });
+  E.render(objs);
+  const live = !G.dark;
+  for (const [p, q] of WIRES) E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], 1.1, live ? (lightTheme ? "#3c4148" : "#8f9aa6") : "#3a3d42", live ? 0.9 : 0.5);
+  // street lights: a warm point over every lit block
+  for (const t of L.towns) for (const sb of t.suburbs) { if (!subLit(sb)) continue; for (const b of sb.blocks) E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", lightTheme ? 0.45 : 0.7, true, 1); }
+  // steam from every running coal unit's tower
+  for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (!u.online) continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
+}
+let frame = 0, last = 0;
 function tick(t) {
-  E.render([]);
+  const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+  S.t += dt;
+  G.step(Math.round(dt / GRIDC.DT));
+  draw(dt);
   frame = requestAnimationFrame(tick);
 }
 frame = requestAnimationFrame(tick);
-window.__fig = { E, S };
+window.__fig = { E, S, L, get grid() { return G; } };
 </script></body></html>
