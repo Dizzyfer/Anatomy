@@ -26,6 +26,7 @@ test("round 1 runs and shows a result card", async () => {
 test("only Shed now and the battery are live in a round", async () => {
   const { page } = await open("index.html");
   await page.click('[data-act="challenge"]'); await page.click('[data-ch="go"]'); await fast(page, 6 * 60);
+  assert.match(await page.textContent("[data-readout]"), /^Night/, "the readout names the round's day");
   for (const sel of ['[data-act="trip1"]', '[data-act="trip3"]', '[data-act="tie"]', '[data-act="cloud"]', '[data-relays="on"]', '[data-batt="on"]', "#s-load", "#stage", '[data-act="replay"]'])
     assert.equal(await page.isDisabled(sel), true, sel + " disabled");
   assert.equal(await page.isEnabled('[data-ch="shed"]'), true);

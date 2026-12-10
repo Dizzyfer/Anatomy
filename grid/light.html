@@ -2339,6 +2339,7 @@ const cvs = () => stage.querySelector("canvas");
 function toCss(p) { const r = cvs().getBoundingClientRect(), s = Math.min(r.width / D.W, r.height / D.H), a = E.project(p); return [r.left + r.width / 2 + (a[0] - D.W / 2) * s, r.top + r.height / 2 + (a[1] - D.H / 2) * s]; }
 function fromCss(x, y) { const r = cvs().getBoundingClientRect(), s = Math.min(r.width / D.W, r.height / D.H); return [D.W / 2 + (x - r.left - r.width / 2) / s, D.H / 2 + (y - r.top - r.height / 2) / s]; }
 const DAYNAME = { evening: "Evening peak", midday: "Midday", night: "Night" };
+const dayNow = () => (S.challenge && S.challenge.r ? ROUNDS[S.challenge.round].day : S.scene);
 const unitsBy = () => G.fleet.units.filter((u) => u.online && u.kind === "coal");
 // every action is recorded with the state just before the first one, so Replay can run it again exactly
 function apply(kind, arg) {
@@ -2491,11 +2492,11 @@ function syncUi() {
   q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
   if (isl) { const offer = island.offer(), ok = island.ready(); for (const b of qa("[data-pick]")) { b.hidden = !offer.includes(+b.dataset.pick); b.disabled = !ok; } }
   if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
-  for (const b of qa("[data-day]")) b.setAttribute("aria-pressed", String(b.dataset.day === S.scene));
+  for (const b of qa("[data-day]")) b.setAttribute("aria-pressed", String(b.dataset.day === dayNow()));
   q("[data-panel=break]").hidden = dark;
   const calm = G.calm(), lockNow = !calm && !dark;
   for (const id of Object.keys(SL).concat(["stage"])) q("#" + id).disabled = dark || !calm || (id === "s-solar" && S.scene !== "midday");
-  q(".gr-locknote").hidden = !lockNow;
+  q(".gr-locknote").hidden = !lockNow || !!S.challenge;
   q("#s-solar").title = S.scene !== "midday" ? "The sun's down: solar is only for midday" : "";
   q('[data-act="cloud"]').disabled = dark || G.fleet.solarMW < GRIDC.CLOUD.MW - 1e-9 || G.cloudLeft > 0;
   q('[data-act="shed"]').disabled = dark || G.lostMW - G.manualShedMW - G.sheddedMW <= 1e-9;
@@ -2541,7 +2542,7 @@ function tick(t) {
   { const isl = island && island.units.length > 0 && !island.tripped; SND.update(G.dark ? (isl ? island.f : 0) : G.f, G.dark && !isl, sndEv); sndEv = []; }
   if (!G.dark && !S.ofWarned && G.f > GRIDC.OVERF_WARN && G.manualShedMW > 0) { S.ofWarned = true; say("You shed more than was lost: <b>over-frequency</b>. The governors are backing off; past 51.5 Hz the generators trip."); }
   for (let i = flags.length - 1; i >= 0; i--) { const f = flags[i]; if (S.t > f.until) { f.el.remove(); flags.splice(i, 1); continue; } const c = toCss(f.p), r = stage.getBoundingClientRect(); f.el.style.left = (c[0] - r.left) + "px"; f.el.style.top = (c[1] - r.top) + "px"; }
-  readout.textContent = DAYNAME[S.scene] + " · " + (G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW");
+  readout.textContent = DAYNAME[dayNow()] + " · " + (G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW");
   syncUi();
   draw(sdt);
   frame = requestAnimationFrame(tick);
