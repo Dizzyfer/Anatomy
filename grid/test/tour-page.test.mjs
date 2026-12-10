@@ -36,7 +36,7 @@ test("any control except Sound stops the tour", async () => {
   const { page } = await open("index.html");
   await page.click('[data-act="sound"]');
   assert.equal(await page.evaluate(() => window.__fig.S.touring), true);
-  await page.click('[data-scene="midday"]');
+  await page.click('[data-day="midday"]');
   assert.equal(await page.evaluate(() => window.__fig.S.touring), false);
   assert.equal(await page.getAttribute('[data-act="tour"]', "aria-pressed"), "false");
   await page.close();

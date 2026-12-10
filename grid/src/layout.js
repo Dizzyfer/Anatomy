@@ -64,7 +64,7 @@ function makeLayout() {
   L.lines.push(L.tie);
   for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 1; i < n; i++) L.pylons.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
   // ---- cameras: the whole country, and each station close up ----
-  L.cam.all = { off: [0, 0, 0], zoom: 1 };
+  L.cam.all = { off: [3, 10, 0], zoom: 0.93 }; // nudged so the coalfield clears the meter in the top left
   for (const s of L.stations) L.cam[s.id] = { off: [s.x, s.y, 0], zoom: 2.4 };
   for (const t of L.towns) L.cam[t.id] = { off: [t.x, t.y, 0], zoom: 2.2 };
   return L;

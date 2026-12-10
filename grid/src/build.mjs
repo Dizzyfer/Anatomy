@@ -20,23 +20,38 @@ const DATA = { W, H, P, REF, PLATE };
 const LIVE = engineScript() + "\nconst D = __DATA__;\n" + MODULES + "\n" + src("page.js");
 
 const stage = stageHtml({
-  W, H, fig: "Fig 39", title: "Grid collapse", xray: false, extra: '<div class="gr-meter" aria-hidden="true"></div>',
+  W, H, fig: "Fig 39", title: "Grid collapse", xray: false, extra: '<div class="gr-meter" aria-hidden="true"></div><div class="gr-demo" hidden>Demo running. Press anything to take over.</div><div class="gr-tip" hidden></div>',
   label: "A made-up country at night on a plinth: six coal stations with cooling towers, a nuclear station on the coast, a pumped storage dam in the mountains with Gertie the cow on a treadmill beside it, gas turbines, a wind farm, a solar farm, pylons and four lit towns. A meter shows the grid frequency.",
   keysHelp: "Grid collapse: drag to rotate. Use the controls below to trip power stations, switch the load shedding relays off and black start the grid.",
 });
-const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
-  <div class="ctl-row"><span class="ctl-label">Scene</span><button type="button" data-scene="evening" aria-pressed="true">Evening peak<small>30 GW, coal heavy</small></button><button type="button" data-scene="midday" aria-pressed="false">Midday<small>26 GW, 6 GW solar</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Trip</span><button type="button" data-act="trip1">One unit<small>722 MW</small></button><button type="button" class="danger" data-act="trip3">Three units<small>2,166 MW</small></button><button type="button" data-act="tie">Interconnector<small>1,000 MW in</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Relays</span><button type="button" data-relays="on" aria-pressed="true">Armed<small>13 stages</small></button><button type="button" class="danger" data-relays="off" aria-pressed="false">Off<small>no auto shedding</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Batteries</span><button type="button" data-batt="off" aria-pressed="true">None</button><button type="button" data-batt="on" aria-pressed="false">500 MW<small>in half a second</small></button></div>
-  <div class="ctl-row wide"><span class="ctl-label">Scheduled</span><div class="slide"><input type="range" id="stage" min="0" max="8" step="1" value="0" aria-label="Scheduled load shedding stage, set ahead of time"></div><output id="stage-out">None</output></div>
-  <div class="ctl-row wide" data-sec="black" hidden><span class="ctl-label">Black start</span><button type="button" class="go" data-act="blackstart">Black start<small>from nothing</small></button><span data-sec="pick" hidden><button type="button" data-pick="50">Pick up 50 MW</button><button type="button" data-pick="100">100 MW</button><button type="button" class="danger" data-pick="300">300 MW</button></span></div>
-  <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="replay">Replay<small>the last event</small></button><button type="button" data-act="tour" aria-pressed="true">Demo tour</button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
+const sl = (id, label, min, max, step, val, unit) => '<div class="ctl-row wide gr-sl"><label class="ctl-label" for="' + id + '">' + label + '</label><div class="slide"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"></div><output id="' + id + '-out">' + unit + "</output></div>";
+const CONTROLS = `<div class="ctl" role="group" aria-label="Controls" data-tab="break">
+  <div class="gr-tabs" role="tablist"><button type="button" data-tab="break" aria-pressed="true">Break</button><button type="button" data-tab="grid" aria-pressed="false">Grid</button><button type="button" data-tab="run" aria-pressed="false">Run</button></div>
+  <div class="gr-panel" data-panel="break">
+    <div class="ctl-row wide"><span class="ctl-label">Trip</span><button type="button" data-act="trip1">One unit<small>722 MW, running at 664</small></button><button type="button" class="danger" data-act="trip3">Three units<small>1,993 MW, one station</small></button><button type="button" data-act="tie">Interconnector<small data-tie>1,000 MW in</small></button></div>
+    <div class="ctl-row wide"><span class="ctl-label">Also</span><button type="button" data-act="cloud">A cloud passes<small>3 GW of solar, midday</small></button><button type="button" class="go" data-act="shed">Shed now<small>500 MW, by hand</small></button></div>
+  </div>
+  <div class="gr-panel" data-panel="black" data-sec="black" hidden>
+    <div class="ctl-row wide"><span class="ctl-label">Black start</span><button type="button" class="go" data-act="blackstart">Black start<small>from nothing</small></button><span data-sec="pick" hidden><button type="button" data-pick="50">Pick up 50 MW</button><button type="button" data-pick="100">100 MW</button><button type="button" class="danger" data-pick="300">300 MW</button></span></div>
+  </div>
+  <div class="gr-panel" data-panel="run">
+    <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="replay">Replay<small>the last event</small></button><button type="button" data-act="tour" aria-pressed="true">Demo tour</button><button type="button" class="go" data-act="challenge" hidden>Save the grid<small>five rounds</small></button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
+  </div>
+  <div class="gr-panel" data-panel="grid">
+    <div class="ctl-row wide"><span class="ctl-label">Day</span><button type="button" data-day="evening" aria-pressed="true">Evening peak<small>30 GW</small></button><button type="button" data-day="midday" aria-pressed="false">Midday<small>26 GW, sunny</small></button><button type="button" data-day="night" aria-pressed="false">Night<small>20 GW</small></button></div>
+    ${sl("s-load", "Demand", 18000, 32000, 500, 30000, "30.0 GW")}
+    ${sl("s-solar", "Solar", 0, 12000, 500, 0, "0 GW")}
+    ${sl("s-wind", "Wind", 0, 6000, 500, 3000, "3.0 GW")}
+    ${sl("s-import", "Import", 0, 2000, 250, 1000, "1.0 GW")}
+    <div class="ctl-row wide"><span class="ctl-label">Relays</span><button type="button" data-relays="on" aria-pressed="true">Armed<small>13 stages</small></button><button type="button" class="danger" data-relays="off" aria-pressed="false">Off<small>no auto shedding</small></button></div>
+    <div class="ctl-row wide"><span class="ctl-label">Batteries</span><button type="button" data-batt="off" aria-pressed="true">None</button><button type="button" data-batt="on" aria-pressed="false">500 MW<small>in half a second</small></button></div>
+    <div class="ctl-row wide"><label class="ctl-label" for="stage">Scheduled</label><div class="slide"><input type="range" id="stage" min="0" max="8" step="1" value="0" aria-label="Scheduled load shedding stage, set ahead of time"></div><output id="stage-out">None</output></div>
+  </div>
 </div>`;
 const CSS = [
   ".gr-meter{position:absolute;left:14px;top:40px;width:272px;padding:9px 11px 10px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}",
   ".gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:104px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}",
-  ".gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px}",
+  ".gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px;white-space:normal!important}",
   ".gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}",
   ".gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}",
   ".gr-chart{position:relative;margin-top:5px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent);overflow:hidden}.gr-plot{display:block;width:100%;height:100%}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.6;vector-effect:non-scaling-stroke}",
@@ -49,8 +64,20 @@ const CSS = [
   ".gr-restored{margin-top:6px}.gr-rbar{height:8px;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);overflow:hidden}.gr-rbar i{display:block;height:100%;width:0;background:#ffb45a}.gr-restored span{font-size:10px}",
   ".gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:6px;pointer-events:auto}.gr-lamps i{font:600 9px/16px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid);cursor:help}.gr-lamps i.on{background:#e2453a;color:#fff}",
   ".gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}",
-  ".ctl button.go{border-color:#3fbf73}",
-  "@media (max-width:560px){.gr-meter{left:8px;top:34px;width:146px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head{display:none}.gr-chart{height:26px}.gr-cl{display:none}.gr-lamps i{font-size:6.5px;line-height:11px}.mk-read{display:none}.mk-hint{display:none}.mk-story{top:auto;bottom:52px;left:10px;right:10px}}",
+  ".ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ctl button:disabled[aria-pressed=true]{background:var(--mk-panel-hi);border-color:var(--mk-line);color:var(--anatomy-muted)}",
+  ".ctl{display:block}.gr-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px}.gr-panel+.gr-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--mk-line)}.gr-panel[hidden]{display:none}.gr-tabs{display:none}",
+  ".gr-sl .slide{flex:1;min-width:120px}.gr-sl .slide input{width:100%}.ctl output{min-width:64px;font-variant-numeric:tabular-nums}",
+  ".gr-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.gr-demo[hidden]{display:none}",
+  ".gr-tip{position:absolute;z-index:5;max-width:220px;padding:5px 8px;border-radius:7px;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);background:var(--mk-panel-hi);border:1px solid var(--mk-line);pointer-events:none;white-space:normal}.gr-tip[hidden]{display:none}",
+  // desktop: the controls beside the stage, so the stage and the buttons are on screen together
+  "@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 344px;align-items:start}.gr-panel{grid-template-columns:1fr;gap:7px}.ctl{padding:12px 14px}.ctl-label{width:70px}}",
+  // phones, upright: a bottom sheet with tabs and 44 px targets
+  "@media (max-width:700px) and (orientation:portrait){body{padding-bottom:46vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:44vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.gr-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:1;padding:8px 0 6px;background:var(--anatomy-page)}.gr-tabs button{flex:1;text-align:center}.gr-panel{grid-template-columns:1fr;gap:6px}.gr-panel+.gr-panel{margin:0;padding:0;border:0}.ctl[data-tab=break] .gr-panel:not([data-panel=break]):not([data-panel=black]),.ctl[data-tab=grid] .gr-panel:not([data-panel=grid]),.ctl[data-tab=run] .gr-panel:not([data-panel=run]){display:none}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:62px}}",
+  // landscape phones: the controls in a column beside a full-height stage
+  "@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.gr-panel{grid-template-columns:1fr;gap:5px}.ctl button{min-height:40px}}",
+  // the meter goes compact wherever the stage is small
+  "@media (max-width:700px),(max-height:500px){.gr-meter{left:8px;top:34px;width:150px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head,.gr-cleg,.gr-cl{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.gr-sync svg{width:30px}.mk-read{display:none}.mk-hint{display:none}.gr-demo{top:34px;right:8px;max-width:150px;font-size:10px}}",
+  "@media (max-width:700px){.mk-story{top:auto;bottom:52px;left:10px;right:10px}}",
 ].join("");
 const foot = footHtml({
   theme, slug: "grid",

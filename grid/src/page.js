@@ -90,6 +90,9 @@ const ACT = {
   tour() { if (S.touring) takeOver(); else { S.touring = true; startCase(0); } },
   reset() { newGrid(S.scene); say("Reset. Evening or midday, then trip something."); },
   slow() { S.slow = !S.slow; },
+  shed() { G.shedNow(); },
+  cloud() { G.cloud(); },
+  challenge() {},
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
   blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
 };
@@ -150,13 +153,16 @@ function hudExtra() {
 }
 function syncUi() {
   const dark = G.dark, isl = !!island;
-  for (const b of qa(".ctl button, .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
+  for (const b of qa(".ctl button:not([data-tab]), .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
   q('[data-act="blackstart"]').disabled = !dark || isl;
   q("[data-sec=black]").hidden = !dark;
   q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
   if (isl) { const offer = island.offer(), ok = island.ready(); for (const b of qa("[data-pick]")) { b.hidden = !offer.includes(+b.dataset.pick); b.disabled = !ok; } }
   if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
-  for (const b of qa("[data-scene]")) b.setAttribute("aria-pressed", String(b.dataset.scene === S.scene));
+  for (const b of qa("[data-day]")) b.setAttribute("aria-pressed", String(b.dataset.day === S.scene));
+  q("[data-panel=break]").hidden = dark;
+  q('.gr-tabs [data-tab="break"]').textContent = dark ? "Black start" : "Break";
+  q(".gr-demo").hidden = !S.touring;
   for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
   for (const b of qa("[data-batt]")) b.setAttribute("aria-pressed", String((b.dataset.batt === "on") === S.batt));
   q('[data-act="slow"]').setAttribute("aria-pressed", String(S.slow));
@@ -166,7 +172,8 @@ function syncUi() {
   q("#stage-out").textContent = S.stage ? "Stage " + S.stage + ": " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off" : "None";
 }
 for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
-for (const b of qa("[data-scene]")) b.addEventListener("click", () => { takeOver(); newGrid(b.dataset.scene); say(b.dataset.scene === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-day]")) b.addEventListener("click", () => { takeOver(); newGrid(b.dataset.day); say(b.dataset.day === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : b.dataset.day === "night" ? "Night: 20 GW, the fewest units spinning." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-tab]")) b.addEventListener("click", () => { q(".ctl").dataset.tab = b.dataset.tab; for (const t of qa("[data-tab]")) if (t.tagName === "BUTTON") t.setAttribute("aria-pressed", String(t === b)); });
 for (const b of qa("[data-relays]")) b.addEventListener("click", () => { takeOver(); S.relays = b.dataset.relays === "on"; G.setUfls(S.relays); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
 for (const b of qa("[data-batt]")) b.addEventListener("click", () => { takeOver(); S.batt = b.dataset.batt === "on"; G.setBatteries(S.batt); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
 for (const b of qa("[data-pick]")) b.addEventListener("click", () => { takeOver(); if (island) { island.pickup(+b.dataset.pick); islandWait = 0; } syncUi(); });
