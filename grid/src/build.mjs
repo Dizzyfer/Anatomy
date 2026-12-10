@@ -8,7 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js", "gertie.js", "gertie-tread.js", "sound.js", "restore.js"].map(src).join("\n");
+const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js", "gertie.js", "gertie-tread.js", "sound.js", "restore.js", "picking.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one. The landscape is drawn in made-up map units (about a kilometre each, with the
 // buildings far bigger than that, so you can see them); REF of them fit across the stage at zoom 1.
