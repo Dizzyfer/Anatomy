@@ -38,6 +38,13 @@ man = {
     "needles": {"gauge_brew_needle": {"axis": "z", "minDeg": 135, "maxDeg": -135, "max": 16}, "gauge_boiler_needle": {"axis": "z", "minDeg": 135, "maxDeg": -135, "max": 3}},
     "tankWater": {"node": "tank_water", "fullScaleY": 0.24, "note": "origin on the tank floor; scale Y for the level"},
     "groupAxis": g((0.0, -0.225, 0.215)), "puckTop": g((0.0, -0.225, 0.214)),
+    # where the effects come from (glTF space): the spout tips, the basket floors, the cup, the boiler, the valves
+    "spoutTips": [g((-0.0155, -0.225, 0.141)), g((0.0155, -0.225, 0.141))],
+    "basketFloor": {k: round(0.215 - 0.0008 - c, 4) for k, c in (("precision18", 0.015), ("precision20", 0.0165), ("stock", 0.014), ("pressurised", 0.013))},
+    "basketR": 0.029, "cup": {"floor": g((0.0, -0.225, 0.0805)), "r": 0.03, "rimY": 0.128},
+    "boiler": {"center": g((0.0, 0.045, 0.245)), "r": 0.065, "length": 0.17, "axis": "z", "fullKg": 1.2, "volumeL": 1.8},
+    "safetyTop": g((0.025, 0.112, 0.336)), "wandTip": g((-0.14, -0.232, 0.13)),
+    "paths": {o.name: [g(o["pts"][i:i + 3]) for i in range(0, len(o["pts"]), 3)] for o in objs if "pts" in o.keys()},
     "casing": ["casing_top", "casing_left", "casing_right", "casing_back", "casing_front", "cup_tray"],
     "oneOf": {"screen": ["screen_stock", "screen_precision", "screen_scaled", "screen_bent"], "pf": ["pf_spouted", "pf_bottomless"],
               "basket": ["basket_precision18", "basket_precision20", "basket_stock", "basket_pressurised"], "pump": ["pump_vibe", "pump_rotary"]},

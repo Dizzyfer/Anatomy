@@ -10,12 +10,13 @@ const PSTAT0 = MC.BOILER.pstat.slice();
 const snap = (m) => JSON.parse(JSON.stringify(m));
 const WARM = snap(readyMachine({}, 2400, 5));
 const freshMachine = () => Object.assign(makeMachine({}), snap(WARM));
-let m, shot, parts;
+let m, shot, parts, fx = null;
 const puckOpts = () => ({ doseG: parts.doseG, grindUm: parts.grindUm, tiltMm: parts.tiltMm, distribution: parts.distribution, basket: parts.basket, screen: parts.screen, scaleMonths: parts.scaleMonths, seed: 1 });
 const idleShot = () => { const s = makeShot(m, makePuck(puckOpts())); s.done = true; s.idle = true; return s; };
 function resetAll() {
   parts = Object.assign({}, DEFAULTS); MC.BOILER.pstat = PSTAT0.slice();
-  m = freshMachine(); shot = idleShot(); S.flushT = 0; S.burstSaid = false; S.events = [];
+  m = freshMachine(); shot = idleShot(); S.flushT = 0; S.burstSaid = false; S.events = []; S.slowUntil = 0;
+  if (fx) fx.reset();
   V.setCutaway(false); say("");
   syncInputs(); syncParts();
 }
@@ -33,7 +34,7 @@ function setLever(l) {
 function pull() {
   if (S.flushT > 0) return;
   if (m.lever !== "rest") { shot.o.auto = true; return; }
-  newShotIfUsed(); shot.o.auto = true; shot.o.targetG = Math.round(parts.doseG * 2);
+  newShotIfUsed(); shot.o.auto = true; shot.o.targetG = Math.round(parts.doseG * 2); if (V.preset === "all" || !V.preset) V.camTo("cup");
   say("Pulling: five seconds of pre-infusion, then 9 bar, stopping at " + shot.o.targetG + " g in the cup.");
 }
 function finishShot() {
@@ -122,7 +123,7 @@ function watch(prev) {
   if (!prev.drops && shot.firstDropS !== null && !shot.idle) say("First drops at " + shot.firstDropS.toFixed(1) + " s: the puck is soaked through and coffee starts to come out.");
   if (!prev.lift && b.safetyOpen) say("<b>The safety valve lifts</b> at " + b.Pbarg.toFixed(2) + " bar, dumping steam. That's its job.");
   if (!prev.cut && b.cutout) say("The element's <b>safety thermostat</b> trips at 165 °C and cuts the power. It needs a hand reset (Reset).");
-  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); }
+  if (!prev.burst && b.burst) { say("<b>BANG.</b> The boiler lets go at " + b.burstAt.toFixed(1) + " bar: " + b.burstKg.toFixed(2) + " kg of water at " + (tsatC(absMPa(b.burstAt))).toFixed(0) + " °C flashes to steam, about " + (m.burstJ / 1000).toFixed(0) + " kJ. Three things had to fail for that."); if (S.sound) sound.bang(); if (fx) fx.burst(m.burstJ); S.slowUntil = S.t + 0.4; V.camTo("all"); V.zoom(1.3); }
   if (!prev.exposed && b.exposed && !b.burst) say("The boiler's water is down past the element: it runs dry and gets hot fast.");
   if (!prev.opv && m.flow.Qopv > 0.05) say("The over-pressure valve opens: above " + m.opvSet.toFixed(1) + " bar the pump's extra water goes back to the tank.");
   if (prev.running && shot.done && !shot.idle && prev.auto) finishShot();
@@ -131,7 +132,8 @@ let last = null;
 function tick(now) {
   // a long gap (a background tab, a debugger) counts as one tenth of a second
   const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  S.lastDt = dt; const sim = dt * (S.slow ? 0.25 : 1); S.t += sim;
+  // the burst plays at a tenth of speed for its first moments (fragments are fast); slow-mo is a quarter
+  S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.1 : S.slow ? 0.25 : 1); S.t += sim;
   const b = m.boiler, prev = { drops: shot.firstDropS !== null, lift: b.safetyOpen, cut: b.cutout, burst: b.burst, exposed: b.exposed, opv: m.flow.Qopv > 0.05, running: !shot.done, auto: shot.o.auto };
   for (let left = sim; left > 1e-9; ) {
     const h = Math.min(0.05, left); left -= h;
@@ -142,7 +144,7 @@ function tick(now) {
   const fast = (m.jam.pstat || m.jam.cutout) && !b.burst;
   if (fast) for (let i = 0; i < 19; i++) m.step(sim);
   watch(prev);
-  if (prev.running !== !shot.done) syncParts();
+  if (prev.running !== !shot.done || S.leverShown !== m.lever) { S.leverShown = m.lever; syncParts(); }
   hud.update(m, shot, { boilerFast: fast });
   panel.draw(shot.p, m.groupP, S.t);
   if (V.ok) {
@@ -150,6 +152,7 @@ function tick(now) {
     const L = LEVER_DEG(); const n = V.node("group_lever"); if (n && L[m.lever] !== undefined) { const cur = n.rotation.z, to = THREE.MathUtils.degToRad(L[m.lever]); n.rotation.z = cur + (to - cur) * Math.min(1, dt * 12); }
   }
   if (S.sound) sound.update(m, dt, (m.flow.Qpuck || 0) > 0 && shot.firstDropS !== null && !shot.done ? 3 + 4 * (m.flow.Qpuck || 0) : 0);
+  if (fx) fx.update({ m, shot, dt, sim, cut: V.isCut() && V.cut > 0.5, pf: parts.pf, basket: parts.basket });
   V.render(dt);
   requestAnimationFrame(tick);
 }
@@ -158,6 +161,7 @@ Object.defineProperty(fig, "m", { get: () => m }); Object.defineProperty(fig, "s
 resetAll();
 V.load().then(() => {
   fig.model = V.ok ? "loaded" : "failed";
+  if (V.ok) fig.fx = fx = makeFx(V);
   if (V.failed) { note.textContent = "The 3D machine didn't load, so it's hidden. The physics, the controls and the meter all still work."; note.hidden = false; }
   syncParts();
 });

@@ -38,7 +38,7 @@ function makeShot(m, p0, opts) {
     const r = p.step(dt, m.groupP, m.brewOutC);
     m.step(dt);
     s.t += dt;
-    s.waterG += r.Qml * dt; s.solG += r.solublesOutG;
+    s.waterG += r.Qml * dt; s.solG += r.solublesOutG; s.lastTds = r.tdsOut;
     s.peakBar = Math.max(s.peakBar, m.groupP);
     if (r.Qml > 0 && s.firstDropS === null) s.firstDropS = s.t;
     if (s.firstDropS !== null) { const c = p.channel(); if (c.ratio > s.chRatio) { s.chRatio = c.ratio; s.chAt = c.at; } }
