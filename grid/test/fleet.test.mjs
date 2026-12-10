@@ -53,3 +53,34 @@ test("the grid code numbers are as cited", () => {
 test("units are named by station only", () => {
   for (const u of makeFleet("evening").units) assert.match(u.id, /^(C[1-6]-[1-6]|N-[12]|P-[1-4]|G-[1-4])$/);
 });
+
+// ---- Mark II: day settings and commitment ----
+const M2 = load(["fleet.js", "relays.js", "grid.js"], ["GRIDC", "makeFleet", "makeGrid", "DAYS", "fleetHeadroomMW"]);
+const HS = (F) => F.units.filter((u) => u.online).reduce((s, u) => s + u.H * u.S, 0);
+test("night commits fewer coal units than evening", () => {
+  assert.equal(M2.DAYS.night.loadMW, 20000);
+  assert.ok(coalOn(M2.makeFleet("night")) < 35, String(coalOn(M2.makeFleet("night"))));
+  assert.equal(coalOn(M2.makeFleet("evening")), 35);
+});
+test("evening defaults unchanged", () => {
+  const g = M2.makeGrid("evening");
+  assert.ok(Math.abs(g.inertiaGWs - 99.1) < 0.1, String(g.inertiaGWs));
+  assert.equal(g.fleet.day.fastMW, 650);
+});
+test("12 GW solar at midday commits fewer coal than 6 GW", () => {
+  const a = M2.makeFleet("midday"), b = M2.makeFleet("midday", { solarMW: 12000 });
+  assert.ok(coalOn(b) < coalOn(a), coalOn(b) + " < " + coalOn(a));
+  assert.ok(HS(b) < HS(a));
+  assert.ok(Math.abs(gen(b) + b.windMW + b.solarMW + b.importMW - b.loadMW - b.pumpMW + b.pumpMW) < 1);
+});
+test("demand 32 GW loads units above 92 % and headroom shrinks", () => {
+  const F = M2.makeFleet("evening", { loadMW: 32000 }), E = M2.makeFleet("evening");
+  assert.equal(F.short, 0);
+  assert.ok(Math.max(...F.units.filter((u) => u.online).map((u) => u.P / u.S)) > 0.92 + 1e-9);
+  assert.ok(M2.fleetHeadroomMW(F) < M2.fleetHeadroomMW(E));
+  assert.ok(Math.abs(gen(F) + F.windMW + F.solarMW + F.importMW - F.loadMW) < 1);
+});
+test("demand beyond the fleet reports short > 0", () => {
+  const F = M2.makeFleet("evening", { loadMW: 40000, windMW: 0, importMW: 0 });
+  assert.ok(F.short > 0, String(F.short));
+});

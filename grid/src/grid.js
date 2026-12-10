@@ -9,11 +9,11 @@
 // reserve (AGC) brings frequency back to 50 Hz over minutes.
 const swing = (HS, dP, f, dt) => f + ((dP * GRIDC.F0) / (2 * HS)) * dt;
 
-function makeGrid(scene) {
+function makeGrid(scene, day) {
   const C = GRIDC;
   const g = {
     t: 0, f: C.F0, rocof: 0, genMW: 0, loadMW: 0, inertiaGWs: 0, govMW: 0, regMW: 0, dark: false, log: [],
-    fleet: makeFleet(scene), scene, out: 0, regClock: 0,
+    fleet: makeFleet(scene, day), scene, out: 0, regClock: 0,
     // the protection and the operator's levers
     relays: makeRelays(C), stagesFired: [], sheddedMW: 0, scheduledMW: 0, pumpCut: false, battOn: false, battActive: false, battMW: 0, gasOn: false, spareMW: 0,
   };
@@ -26,7 +26,7 @@ function makeGrid(scene) {
     const S = sync().filter((u) => u.kind !== "nuclear").reduce((s, u) => s + u.S, 0), f = g.f;
     if (f < C.DB_LO) {
       const head = sync().reduce((s, u) => s + Math.max(0, u.S - u.P), 0);
-      return Math.min(C.RES_FAST[g.scene] + g.spareMW, head, ((C.DB_LO - f) / (C.F0 * C.DROOP)) * S);
+      return Math.min(g.fleet.day.fastMW + g.spareMW, head, ((C.DB_LO - f) / (C.F0 * C.DROOP)) * S);
     }
     if (f > C.DB_HI) {
       const thermal = sync().reduce((s, u) => s + u.P, 0);

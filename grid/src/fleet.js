@@ -28,17 +28,29 @@ const GRIDC = {
   WIND: 3000, SOLAR: { evening: 0, midday: 6000 }, IMPORT: 1000, PUMP: { evening: 0, midday: 1000 },
 };
 
-// The units, committed to meet the scene's demand: nuclear first, then pumped storage (generating at the evening peak,
-// pumping at midday), then coal station by station. Every online unit runs at GRIDC.LOADING of its rating except the last
-// coal unit committed, which takes what is left. Gas turbines stand by.
-function makeFleet(scene) {
+// The day the grid is set up for. Evening peak and midday are the two Mark I scenes; night is the trough. The fast
+// reserve is the contracted figure for peak (650 MW) and off-peak (850 MW). The sliders move these within GRIDC.SLIDERS.
+const DAYS = {
+  evening: { loadMW: 30000, solarMW: 0, windMW: 3000, importMW: 1000, pumpMW: 0, fastMW: 650 },
+  midday: { loadMW: 26000, solarMW: 6000, windMW: 3000, importMW: 1000, pumpMW: 1000, fastMW: 850 },
+  night: { loadMW: 20000, solarMW: 0, windMW: 3000, importMW: 1000, pumpMW: 0, fastMW: 850 },
+};
+GRIDC.SLIDERS = { loadMW: [18000, 32000], solarMW: [0, 12000], windMW: [0, 6000], importMW: [0, 2000] };
+
+// The units, committed to meet the day's demand: nuclear first, then pumped storage (generating unless it is pumping),
+// then coal station by station. Every online unit runs at GRIDC.LOADING of its rating except the last coal unit
+// committed, which takes what is left. If every unit at that loading still cannot meet demand, all of them are raised
+// evenly towards full output (less headroom left for the governors); if even full output is not enough, short says by
+// how much. Gas turbines stand by. Demand includes the pumps' own draw when they pump.
+function makeFleet(scene, day) {
   const C = GRIDC, units = [];
+  const D = Object.assign({}, DAYS[scene] || DAYS.evening, day || {});
   const add = (kind, station, id) => units.push({ id, kind, station, S: C.SIZE[kind], H: C.HCONST[kind], P: 0, online: false, black: kind === "pumped" });
   for (let i = 1; i <= 2; i++) add("nuclear", "N", "N-" + i);
   for (let i = 1; i <= 4; i++) add("pumped", "P", "P-" + i);
   for (let s = 1; s <= 6; s++) for (let i = 1; i <= 6; i++) add("coal", "C" + s, "C" + s + "-" + i);
   for (let i = 1; i <= 4; i++) add("gas", "G", "G-" + i);
-  const F = { scene, units, loadMW: C.LOAD[scene], pumpMW: C.PUMP[scene], windMW: C.WIND, solarMW: C.SOLAR[scene], importMW: C.IMPORT };
+  const F = { scene, day: D, units, loadMW: D.loadMW, pumpMW: D.pumpMW, windMW: D.windMW, solarMW: D.solarMW, importMW: D.importMW, short: 0 };
   let need = F.loadMW - F.windMW - F.solarMW - F.importMW;
   const run = (u, P) => { u.online = true; u.P = P; need -= P; };
   for (const u of units) {
@@ -47,5 +59,12 @@ function makeFleet(scene) {
     const full = C.LOADING * u.S;
     run(u, u.kind === "coal" && need < full ? need : full);
   }
+  if (need > 1e-9) {
+    // all committed: raise every unit evenly towards its rating
+    const on = units.filter((u) => u.online), room = on.reduce((s, u) => s + (u.S - u.P), 0), k = Math.min(1, need / room);
+    for (const u of on) { const d = (u.S - u.P) * k; u.P += d; need -= d; }
+    if (need > 1e-6) F.short = need;
+  }
   return F;
 }
+const fleetHeadroomMW = (F) => F.units.filter((u) => u.online).reduce((s, u) => s + Math.max(0, u.S - u.P), 0);
