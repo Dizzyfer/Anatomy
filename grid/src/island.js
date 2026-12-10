@@ -26,7 +26,7 @@ function makeIsland() {
     I.log.push({ h: I.clockH, phase: I.phase });
   };
   I.pickup = (MW) => {
-    if (I.phase !== "towns" || I.tripped) return false;
+    if (I.phase !== "towns" || I.tripped || I.restoredMW >= ISLAND.TOWN_MW - 1e-9) return false;
     I.loadMW += MW; I.restoredMW += MW; I.clockH += ISLAND.HOURS.towns;
     return true;
   };

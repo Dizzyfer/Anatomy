@@ -193,7 +193,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
   <div class="ctl-row"><span class="ctl-label">Batteries</span><button type="button" data-batt="off" aria-pressed="true">None</button><button type="button" data-batt="on" aria-pressed="false">500 MW<small>in half a second</small></button></div>
   <div class="ctl-row wide"><span class="ctl-label">Scheduled</span><div class="slide"><input type="range" id="stage" min="0" max="8" step="1" value="0" aria-label="Scheduled load shedding stage, set ahead of time"></div><output id="stage-out">None</output></div>
   <div class="ctl-row wide" data-sec="black" hidden><span class="ctl-label">Black start</span><button type="button" class="go" data-act="blackstart">Black start<small>from nothing</small></button><span data-sec="pick" hidden><button type="button" data-pick="100">Pick up 100 MW</button><button type="button" data-pick="200">200 MW</button><button type="button" class="danger" data-pick="400">400 MW</button></span></div>
-  <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="replay">Replay<small>the last event</small></button><button type="button" data-act="tour" aria-pressed="true">Demo tour</button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
 </div></figure>
 <p class="mk-cap">A national grid running at 50 hertz.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> the frequency physics. <b>Made up:</b> this grid.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="light.html">Light version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/grid">Source</a></p></main><script type="module">
 // Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
@@ -1218,7 +1218,7 @@ function makeIsland() {
     I.log.push({ h: I.clockH, phase: I.phase });
   };
   I.pickup = (MW) => {
-    if (I.phase !== "towns" || I.tripped) return false;
+    if (I.phase !== "towns" || I.tripped || I.restoredMW >= ISLAND.TOWN_MW - 1e-9) return false;
     I.loadMW += MW; I.restoredMW += MW; I.clockH += ISLAND.HOURS.towns;
     return true;
   };
@@ -1970,10 +1970,26 @@ function onLog(e) {
   else if (e.kind === "blackout") { if (GTST.hat === "on") { GTST.hat = "fly"; GTST.hatT = 0; } say("<b>Blackout.</b> The " + e.what + " and every generator protected itself. Nothing is turning. Press <b>Black start</b>."); look("all"); }
 }
 const unitsBy = () => G.fleet.units.filter((u) => u.online && u.kind === "coal");
+// every event is recorded with the state just before the first one, so Replay can run it again exactly
+function rec(kind, arg) {
+  if (G.dark) return;
+  if (!S.rec) { S.acc = 0; S.rec = { snap: G.snapshot(), scene: S.scene, set: { relays: S.relays, batt: S.batt, stage: S.stage }, ev: [] }; S.lastRec = S.rec; S.nadir = 99; }
+  S.rec.ev.push({ t: G.t, kind, arg });
+  if (kind === "trip") G.trip(arg); else G.loseTie();
+}
 const ACT = {
-  trip1() { const u = unitsBy()[Math.floor(unitsBy().length / 2)]; if (u) G.trip(u.id); },
-  trip3() { const by = {}; for (const u of unitsBy()) (by[u.station] = by[u.station] || []).push(u); const st = Object.values(by).sort((a, b) => b.length - a.length)[0] || []; for (const u of st.slice(0, 3)) G.trip(u.id); },
-  tie() { G.loseTie(); },
+  trip1() { const u = unitsBy()[Math.floor(unitsBy().length / 2)]; if (u) rec("trip", u.id); },
+  trip3() { const by = {}; for (const u of unitsBy()) (by[u.station] = by[u.station] || []).push(u); const st = Object.values(by).sort((a, b) => b.length - a.length)[0] || []; for (const u of st.slice(0, 3)) rec("trip", u.id); },
+  tie() { rec("tie"); },
+  replay() {
+    const r = S.lastRec;
+    if (!r) { say("Nothing to replay yet: trip something first."); return; }
+    S.relays = r.set.relays; S.batt = r.set.batt; S.stage = r.set.stage; q("#stage").value = String(S.stage);
+    newGrid(r.scene); G.restore(r.snap); S.acc = 0; S.nadir = 99;
+    S.rec = r; S.replayQ = r.ev.slice(); seen = G.log.length;
+    say("Replay: the same moment, the same physics, the same result.");
+  },
+  tour() { if (S.touring) takeOver(); else { S.touring = true; startCase(0); } },
   reset() { newGrid(S.scene); say("Reset. Evening or midday, then trip something."); },
   slow() { S.slow = !S.slow; },
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
@@ -1981,11 +1997,36 @@ const ACT = {
 };
 function newGrid(scene, keepHat) {
   if (!keepHat) { GTST.hat = "on"; GTST.hatT = 0; }
-  S.scene = scene; G = makeGrid(scene); seen = 0; island = null; HUD.reset();
+  S.scene = scene; G = makeGrid(scene); seen = 0; island = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99;
   G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
   look("all");
 }
-S.relays = true; S.batt = false; S.stage = 0; S.slow = false; S.sound = false;
+S.relays = true; S.batt = false; S.stage = 0; S.slow = false; S.sound = false; S.acc = 0; S.nadir = 99; S.lastRec = null;
+// ---- the demo tour: the four measured cases (tour.js), then the black start, then round again ----
+S.touring = !matchMedia("(prefers-reduced-motion: reduce)").matches; S.tourCase = -1;
+let TT = 0, plan = [];
+function startCase(i) {
+  const c = TOUR[i];
+  S.tourCase = i; TT = 0;
+  S.relays = c.setup.ufls; S.batt = c.setup.batt; S.stage = c.setup.stage; q("#stage").value = String(S.stage);
+  newGrid(c.scene);
+  say(c.say[0]);
+  plan = c.events.map((e) => ({ at: e.t, fn: () => (e.do === "trip" ? rec("trip", e.arg) : e.do === "loseTie" ? rec("tie") : null) }));
+  if (c.id !== "D") plan.push({ at: 11, fn: () => say(c.say[1]) }, { at: 17, fn: () => startCase(i + 1) });
+}
+function tourTick(dt) {
+  if (!S.touring || S.tourCase < 0) return;
+  TT += dt;
+  for (const p of plan) if (!p.done && TT >= p.at) { p.done = true; p.fn(); }
+  if (TOUR[S.tourCase].id !== "D") return;
+  // D: say what happened, then black start, pick the first town up in 100 MW blocks, and go round again
+  const c = TOUR[S.tourCase];
+  if (G.dark && !S.tDark) S.tDark = TT;
+  if (S.tDark && !island && G.dark) { if (TT - S.tDark > 3 && TT - S.tDark < 7) say(c.say[1]); if (TT - S.tDark > 7 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 4) ACT.blackstart(); }
+  if (island && island.phase === "towns" && islandWait > 2.5) { island.pickup(100); islandWait = 0; }
+  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = 0; startCase(0); } }
+}
+function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = 0; } }
 // island: walk the phases on its own clock, then the towns are picked up by hand
 const PHASE_SAY = {
   crank: "Black start. The pumped storage station's diesel will not turn over, so Gertie runs the treadmill generator and gives it the kick. <b>Supercow. The one made-up joke.</b>",
@@ -1998,7 +2039,7 @@ const PHASE_SAY = {
 };
 function stepIsland(dt) {
   if (!island) return;
-  island.step(Math.round(dt / GRIDC.DT));
+  island.step(Math.max(1, Math.round(dt / GRIDC.DT)));
   if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Back to the start of the black start."); return; }
   islandWait += dt;
   if (island.phase !== "towns" && island.phase !== "done" && islandWait > (island.phase === "crank" ? 5 : 2.6)) { island.next(); islandWait = 0; }
@@ -2010,27 +2051,34 @@ function syncUi() {
   for (const b of qa(".ctl button, .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
   q('[data-act="blackstart"]').disabled = !dark || isl;
   q("[data-sec=black]").hidden = !dark;
-  q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped);
+  q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
   if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
   for (const b of qa("[data-scene]")) b.setAttribute("aria-pressed", String(b.dataset.scene === S.scene));
   for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
   for (const b of qa("[data-batt]")) b.setAttribute("aria-pressed", String((b.dataset.batt === "on") === S.batt));
   q('[data-act="slow"]').setAttribute("aria-pressed", String(S.slow));
   q('[data-act="sound"]').setAttribute("aria-pressed", String(S.sound));
+  q('[data-act="tour"]').setAttribute("aria-pressed", String(S.touring));
+  q('[data-act="replay"]').disabled = G.dark || !S.lastRec;
   q("#stage-out").textContent = S.stage ? "Stage " + S.stage + ": " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off" : "None";
 }
-for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
-for (const b of qa("[data-scene]")) b.addEventListener("click", () => { newGrid(b.dataset.scene); say(b.dataset.scene === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
-for (const b of qa("[data-relays]")) b.addEventListener("click", () => { S.relays = b.dataset.relays === "on"; G.setUfls(S.relays); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
-for (const b of qa("[data-batt]")) b.addEventListener("click", () => { S.batt = b.dataset.batt === "on"; G.setBatteries(S.batt); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
-for (const b of qa("[data-pick]")) b.addEventListener("click", () => { if (island) { island.pickup(+b.dataset.pick); islandWait = 0; } syncUi(); });
-q("#stage").addEventListener("input", (e) => { S.stage = +e.target.value; G.setStage(S.stage); syncUi(); });
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
+for (const b of qa("[data-scene]")) b.addEventListener("click", () => { takeOver(); newGrid(b.dataset.scene); say(b.dataset.scene === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-relays]")) b.addEventListener("click", () => { takeOver(); S.relays = b.dataset.relays === "on"; G.setUfls(S.relays); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
+for (const b of qa("[data-batt]")) b.addEventListener("click", () => { takeOver(); S.batt = b.dataset.batt === "on"; G.setBatteries(S.batt); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
+for (const b of qa("[data-pick]")) b.addEventListener("click", () => { takeOver(); if (island) { island.pickup(+b.dataset.pick); islandWait = 0; } syncUi(); });
+q("#stage").addEventListener("input", (e) => { takeOver(); S.stage = +e.target.value; G.setStage(S.stage); syncUi(); });
 let frame = 0, last = 0;
 function tick(t) {
   const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
   const sdt = dt * (S.slow ? 0.25 : 1);
   S.t += sdt;
-  G.step(Math.round(sdt / GRIDC.DT));
+  // the grid's own fixed clock: whole 5 ms steps, the remainder carried to the next frame
+  S.acc += sdt; let n = Math.floor(S.acc / GRIDC.DT + 1e-9); S.acc -= n * GRIDC.DT; if (n > GRIDC.MAXSTEPS) { n = GRIDC.MAXSTEPS; S.acc = 0; }
+  tourTick(sdt);
+  while (S.replayQ && S.replayQ.length && G.t >= S.replayQ[0].t - 1e-9) { const e = S.replayQ.shift(); if (e.kind === "trip") G.trip(e.arg); else G.loseTie(); }
+  G.step(n);
+  if (S.rec && !G.dark) S.nadir = Math.min(S.nadir, G.f);
   while (seen < G.log.length) onLog(G.log[seen++]);
   stepIsland(sdt);
   GTST.running = !!island && island.phase === "crank" && !island.tripped;
@@ -2044,7 +2092,7 @@ function tick(t) {
   frame = requestAnimationFrame(tick);
 }
 newGrid("evening");
-say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
+if (S.touring) startCase(0); else say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
 syncUi();
 frame = requestAnimationFrame(tick);
 window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { ACT[a](); syncUi(); } };

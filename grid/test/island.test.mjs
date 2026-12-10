@@ -48,3 +48,11 @@ test("done when the first town is back", () => {
   assert.ok(Math.abs(I.restoredMW - ISLAND.TOWN_MW) <= ISLAND.BLOCKS[0]);
   assert.ok(I.f > 49 && I.f < 51, "held in the black start band: " + I.f);
 });
+
+test("once the first town is back, further pickups are refused", () => {
+  const I = toTowns(makeIsland());
+  for (let k = 0; k < 9; k++) { settle(I, 10); I.pickup(100); }
+  assert.equal(I.restoredMW, ISLAND.TOWN_MW);
+  assert.equal(I.pickup(100), false);
+  assert.equal(I.restoredMW, ISLAND.TOWN_MW);
+});
