@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["steam.js", "machine.js", "puck.js", "shot.js", "tour.js", "viewer.js", "fx.js", "hud.js", "panel.js", "sound.js"].map(src).join("\n");
+const MODULES = ["steam.js", "machine.js", "puck.js", "shot.js", "tour.js", "milk.js", "gertie.js", "gertie3.js", "viewer.js", "fx.js", "hud.js", "panel.js", "sound.js"].map(src).join("\n");
 const DATA = { W, H, theme };
 
 const IMPORTS = [
@@ -75,7 +75,7 @@ const CSS = [
   ".es-dials{display:flex;gap:6px}.es-dw{flex:1;display:flex;flex-direction:column;align-items:center}.es-dial{width:100%;max-width:106px}.es-dv{font:700 17px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);margin-top:-6px}.es-dl{font-size:9.5px}",
   ".es-track{fill:none;stroke:var(--mk-line);stroke-width:5}.es-ok{fill:none;stroke:#3fbf73;stroke-width:5}.es-hot{fill:none;stroke:#e2453a;stroke-width:5;opacity:.85}.es-tick{stroke:var(--anatomy-mid);stroke-width:1}.es-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.es-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.es-hub{fill:var(--anatomy-strong)}",
   ".es-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin-top:6px}.es-rows b{color:var(--anatomy-strong);font-weight:600}.es-taste{grid-column:1/-1;font-weight:700;color:var(--anatomy-strong)}.es-meter[data-taste=sour] .es-taste{color:#e5c23a}.es-meter[data-taste=bitter] .es-taste{color:#e2453a}.es-meter[data-taste=balanced] .es-taste{color:#3fbf73}",
-  ".es-boilclock{grid-column:1/-1;color:#e5a33a}.es-boilclock[hidden]{display:none}.es-meter[data-boil=lift] [data-m=boil],.es-meter[data-boil=burst] [data-m=boil]{color:#e2453a}",
+  ".es-boilclock,.es-milk{grid-column:1/-1;color:#e5a33a}.es-milk{color:var(--anatomy-strong)}.es-milk[hidden]{display:none}.es-boilclock[hidden]{display:none}.es-meter[data-boil=lift] [data-m=boil],.es-meter[data-boil=burst] [data-m=boil]{color:#e2453a}",
   ".es-puck{position:absolute;right:58px;bottom:14px;width:252px;padding:7px 8px 6px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 10.5px/1.3 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);backdrop-filter:blur(3px)}",
   ".es-pk-head{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px}.es-pk-t{color:var(--anatomy-strong);font-weight:600}.es-pk-v{display:flex;gap:3px}.es-pk-v button{font:600 9.5px ui-monospace,Menlo,monospace;padding:2px 5px;border-radius:5px;border:1px solid var(--mk-line);background:var(--mk-panel);color:var(--anatomy-mid);cursor:pointer}.es-pk-v button[aria-pressed=true]{border-color:var(--mk-accent);color:var(--anatomy-strong)}",
   ".es-pk-c{display:block;width:100%;height:auto;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 30%,transparent)}.es-pk-l{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;margin-top:2px}",

@@ -19,7 +19,7 @@ function makeHud(el) {
     + '<span class="es-dv" data-m="boil">0.0</span><span class="es-dl">bar in the boiler</span></div></div>'
     + '<div class="es-rows"><span>Water <b data-m="water">93</b> °C</span><span>Group <b data-m="group">93</b> °C</span><span>Flow <b data-m="flow">0.0</b> ml/s</span>'
     + '<span>Time <b data-m="time">0.0 s</b></span><span>Cup <b data-m="yield">0.0 g</b></span><span>Strength <b data-m="tds">0.0</b> % TDS</span>'
-    + '<span>Extracted <b data-m="ey">0.0</b> %</span><span class="es-taste" data-m="taste">Ready</span><span class="es-boilclock" data-m="clock" hidden>Boiler clock ×20</span></div>';
+    + '<span>Extracted <b data-m="ey">0.0</b> %</span><span class="es-taste" data-m="taste">Ready</span><span class="es-milk" data-m="milk" hidden></span><span class="es-boilclock" data-m="clock" hidden>Boiler clock ×20</span></div>';
   const q = (k) => el.querySelector("[data-m=" + k + "]"), needles = el.querySelectorAll(".es-needle");
   const H = { el };
   const turn = (i, v, max) => needles[i].setAttribute("transform", "rotate(" + (-HUD.sweep / 2 + (Math.max(0, Math.min(1.04, v / max))) * HUD.sweep).toFixed(1) + " 50 50)");
@@ -34,6 +34,7 @@ function makeHud(el) {
     set("taste", !ran ? (m.lever === "rest" ? "Ready" : "Pulling") : (s.done || m.lever === "rest" ? r.taste[0].toUpperCase() + r.taste.slice(1) + (r.channel ? ", channelled" : "") : "Pulling, " + r.taste + " so far"));
     el.dataset.taste = ran ? r.taste : "";
     const c = q("clock"); c.hidden = !(opts && opts.boilerFast);
+    const mk = q("milk"), mi = opts && opts.milk; mk.hidden = !mi; if (mi) set("milk", "Milk " + mi.T.toFixed(0) + " °C, " + mi.state());
     el.dataset.boil = b.burst ? "burst" : b.safetyOpen ? "lift" : b.Pbarg > 1.5 ? "high" : "";
   };
   return H;
