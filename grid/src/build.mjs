@@ -8,7 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js"].map(src).join("\n");
+const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js", "gertie.js", "gertie-tread.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one. The landscape is drawn in made-up map units (about a kilometre each, with the
 // buildings far bigger than that, so you can see them); REF of them fit across the stage at zoom 1.
@@ -31,7 +31,8 @@ const K = { box, cyl, prism, circle, lathe, tube, sphere, tris };
 const L = makeLayout(), M = makeParts(L, K, lightTheme ? "light" : "dark");
 const S = { t: 0, scene: "evening" };
 let G = makeGrid(S.scene);
-const TURB = M.turbines();
+const TURB = M.turbines(), TREAD = makeTread(K, lightTheme);
+const GTST = { hat: "on", hatT: 0, running: false };
 // the wires: a sagging line between pylons, drawn every frame (they go dark with the grid)
 const WIRES = [];
 for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q]); } }
@@ -53,6 +54,7 @@ function draw(dt) {
     for (let k = 0; k < 3; k++) { const a = spin + (k * 2 * Math.PI) / 3; blades.push(tube([[w.x, w.y - 0.2, w.z], [w.x, w.y - 0.2 + 0, w.z + 0], [w.x + Math.cos(a) * 1.6, w.y - 0.2, w.z + Math.sin(a) * 1.6]], 0.07, M.COL.blade, { seg: 4, mat: "satin" })); }
   }
   objs.push({ parts: blades });
+  for (const o of TREAD.objs(S.t, GTST)) objs.push(o);
   E.render(objs);
   const live = !G.dark;
   for (const [p, q] of WIRES) E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], 1.1, live ? (lightTheme ? "#3c4148" : "#8f9aa6") : "#3a3d42", live ? 0.9 : 0.5);
@@ -82,7 +84,7 @@ function onLog(e) {
   else if (e.kind === "pumps") say("Below 49.5 Hz for 10 s: the pumped storage pumps stop, " + fmtMW(G.fleet.pumpMW) + " MW less load.");
   else if (e.kind === "gt") say("Below 49.4 Hz for 20 s: the <b>gas turbines</b> are started. They take minutes to load up.");
   else if (e.kind === "batt") say("Below 49.8 Hz: the <b>batteries</b> push 500 MW in half a second.");
-  else if (e.kind === "blackout") { say("<b>Blackout.</b> The " + e.what + " and every generator protected itself. Nothing is turning. Press <b>Black start</b>."); look("all"); }
+  else if (e.kind === "blackout") { if (GTST.hat === "on") { GTST.hat = "fly"; GTST.hatT = 0; } say("<b>Blackout.</b> The " + e.what + " and every generator protected itself. Nothing is turning. Press <b>Black start</b>."); look("all"); }
 }
 const unitsBy = () => G.fleet.units.filter((u) => u.online && u.kind === "coal");
 const ACT = {
@@ -94,7 +96,8 @@ const ACT = {
   sound() { S.sound = !S.sound; },
   blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
 };
-function newGrid(scene) {
+function newGrid(scene, keepHat) {
+  if (!keepHat) { GTST.hat = "on"; GTST.hatT = 0; }
   S.scene = scene; G = makeGrid(scene); seen = 0; island = null; HUD.reset();
   G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
   look("all");
@@ -102,7 +105,7 @@ function newGrid(scene) {
 S.relays = true; S.batt = false; S.stage = 0; S.slow = false; S.sound = false;
 // island: walk the phases on its own clock, then the towns are picked up by hand
 const PHASE_SAY = {
-  crank: "Black start. The pumped storage station's diesel has to turn the first unit over.",
+  crank: "Black start. The pumped storage station's diesel will not turn over, so Gertie runs the treadmill generator and gives it the kick. <b>Supercow. The one made-up joke.</b>",
   hydro: "One pumped storage unit is spinning on its own: <b>333 MW</b> and almost no inertia. A grid of one.",
   line: "It energises a line to a coal station. No load yet.",
   aux: "The coal station's own fans, pumps and mills: <b>40 MW</b>. The island dips and holds.",
@@ -115,8 +118,8 @@ function stepIsland(dt) {
   island.step(Math.round(dt / GRIDC.DT));
   if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Back to the start of the black start."); return; }
   islandWait += dt;
-  if (island.phase !== "towns" && island.phase !== "done" && islandWait > 2.6) { island.next(); islandWait = 0; }
-  if (island.phase === "done" && islandWait > 4) { newGrid(S.scene); say("Restored. Everything you see came back in hours, compressed into seconds here."); }
+  if (island.phase !== "towns" && island.phase !== "done" && islandWait > (island.phase === "crank" ? 5 : 2.6)) { island.next(); islandWait = 0; }
+  if (island.phase === "done" && islandWait > 4) { newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here.");  return; }
   say(PHASE_SAY[island.phase] + (island.phase === "towns" ? " " + fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW back." : ""));
 }
 function syncUi() {
@@ -147,6 +150,8 @@ function tick(t) {
   G.step(Math.round(sdt / GRIDC.DT));
   while (seen < G.log.length) onLog(G.log[seen++]);
   stepIsland(sdt);
+  GTST.running = !!island && island.phase === "crank" && !island.tripped;
+  if (GTST.hat === "fly") { GTST.hatT += sdt; if (GTST.hatT > 0.9) GTST.hat = "off"; }
   if (camUntil && S.t > camUntil) look("all");
   HUD.update(G, island, S.t);
   readout.textContent = G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW";
@@ -158,7 +163,7 @@ newGrid("evening");
 say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
 syncUi();
 frame = requestAnimationFrame(tick);
-window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, act: (a) => { ACT[a](); syncUi(); } };
+window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { ACT[a](); syncUi(); } };
 `;
 
 const stage = stageHtml({
