@@ -8,7 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js", "gertie.js", "gertie-tread.js"].map(src).join("\n");
+const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js", "gertie.js", "gertie-tread.js", "sound.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one. The landscape is drawn in made-up map units (about a kilometre each, with the
 // buildings far bigger than that, so you can see them); REF of them fit across the stage at zoom 1.
@@ -65,7 +65,8 @@ function draw(dt) {
 }
 // ---------------- the page: meter, words, camera, controls ----------------
 const q = (sel) => document.querySelector(sel), qa = (sel) => [...document.querySelectorAll(sel)];
-const HUD = makeHud(q(".gr-meter"));
+const HUD = makeHud(q(".gr-meter")), SND = makeSound(window.AudioContext || window.webkitAudioContext);
+let sndEv = [];
 const shot = q("#shot");
 let lastSay = "", seen = 0, camUntil = 0, island = null, islandWait = 0;
 const say = (t) => { if (t !== lastSay) { shot.innerHTML = t; lastSay = t; } };
@@ -79,7 +80,7 @@ function look(where, hold) {
 // what the log says, in words, as it happens
 function onLog(e) {
   if (e.kind === "trip") { const s = stationOf(e.what); say("<b>" + s.name + "</b>: unit " + e.what.split("-")[1] + " trips. " + fmtMW(GRIDC.SIZE[s.kind] * GRIDC.LOADING) + " MW gone."); look(s.id, 4); }
-  else if (e.kind === "ufls") say("Below <b>" + GRIDC.UFLS[e.what - 1].f.toFixed(2) + " Hz</b> for 0.2 s: load shedding <b>stage " + e.what + "</b> drops " + GRIDC.UFLS[e.what - 1].pct + " % of the load. A suburb goes dark.");
+  else if (e.kind === "ufls") sndEv.push("ufls"), say("Below <b>" + GRIDC.UFLS[e.what - 1].f.toFixed(2) + " Hz</b> for 0.2 s: load shedding <b>stage " + e.what + "</b> drops " + GRIDC.UFLS[e.what - 1].pct + " % of the load. A suburb goes dark.");
   else if (e.kind === "tie") { say("Below 49.0 Hz for half a second: the <b>interconnector</b> trips. Another " + fmtMW(GRIDC.IMPORT) + " MW gone."); }
   else if (e.kind === "pumps") say("Below 49.5 Hz for 10 s: the pumped storage pumps stop, " + fmtMW(G.fleet.pumpMW) + " MW less load.");
   else if (e.kind === "gt") say("Below 49.4 Hz for 20 s: the <b>gas turbines</b> are started. They take minutes to load up.");
@@ -93,7 +94,7 @@ const ACT = {
   tie() { G.loseTie(); },
   reset() { newGrid(S.scene); say("Reset. Evening or midday, then trip something."); },
   slow() { S.slow = !S.slow; },
-  sound() { S.sound = !S.sound; },
+  sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
   blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
 };
 function newGrid(scene, keepHat) {
@@ -154,6 +155,7 @@ function tick(t) {
   if (GTST.hat === "fly") { GTST.hatT += sdt; if (GTST.hatT > 0.9) GTST.hat = "off"; }
   if (camUntil && S.t > camUntil) look("all");
   HUD.update(G, island, S.t);
+  { const isl = island && island.units.length > 0 && !island.tripped; SND.update(G.dark ? (isl ? island.f : 0) : G.f, G.dark && !isl, sndEv); sndEv = []; }
   readout.textContent = G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW";
   syncUi();
   draw(sdt);
