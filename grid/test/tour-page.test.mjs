@@ -9,7 +9,7 @@ buildPages();
 test.after(closeBrowser);
 const fast = async (page, n) => page.evaluate(async (n) => { window.__mk2skip = true; for (let i = 0; i < n; i += 50) await window.__frames(Math.min(50, n - i)); window.__mk2skip = false; await window.__frames(1); }, n);
 
-test("the demo tour runs A to D, through the blackout and the black start, and loops", async () => {
+test("the demo tour runs A to E and D, through the blackout and the black start, and loops", async () => {
   const { page, errors } = await open("index.html");
   assert.equal(await page.evaluate(() => window.__fig.S.touring), true, "on by default");
   const said = [];
@@ -28,6 +28,9 @@ test("the demo tour runs A to D, through the blackout and the black start, and l
   for (const c of TOUR) for (const line of c.say.slice(1)) assert.ok(said.includes(line), c.id + " says: " + line);
   assert.ok(dark && restored, "D goes dark and comes back");
   assert.ok(said.filter((x) => x === TOUR[0].say[0]).length >= 2, "and loops");
+  const loop = await page.evaluate(() => window.__fig.S.tLoop);
+  console.log("tour loop", loop);
+  assert.ok(loop > 60 && loop <= 120, "one loop in under two minutes: " + loop);
   assert.deepEqual(errors, []);
   await page.close();
 });

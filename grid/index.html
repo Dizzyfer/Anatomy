@@ -1369,27 +1369,30 @@ function makeIsland() {
   return I;
 }
 
-// ===================== the demo tour: four cases, chosen by what happens in them =====================
+// ===================== the demo tour: five cases, chosen by what happens in them =====================
 // The tour picks events; the physics does the rest. The words and the expect bands come from measured runs
 // (grid/test/measure.mjs), and grid/test/tour.test.mjs checks the physics still gives them.
 const TRIP3 = [{ t: 3, do: "trip", arg: "C2-1" }, { t: 3, do: "trip", arg: "C2-2" }, { t: 3, do: "trip", arg: "C2-3" }];
 const TOUR = [
-  { id: "A", scene: "evening", setup: { ufls: true, batt: false, stage: 0 }, events: [{ t: 3, do: "trip", arg: "C3-2" }],
-    say: ["Evening peak: 30 GW, 35 coal units spinning. One 722 MW unit trips.", "Frequency falls to 49.68 Hz and the governors catch it with the fast reserve, 650 MW. It settles just under 50."],
+  { id: "A", scene: "evening", set: {}, setup: { ufls: true, batt: false, stage: 0 }, events: [{ t: 3, do: "trip", arg: "C3-2" }],
+    say: ["Evening peak: 30 GW, 35 coal units spinning. One unit, 664 MW, is about to trip.", "Frequency falls to 49.68 Hz and the governors catch it with the fast reserve, 650 MW. It settles about 0.15 Hz low while the slower reserve takes over."],
     expect: { nadirMin: 49.657, nadirMax: 49.697, stagesMin: 0, stagesMax: 0, dark: false } },
-  { id: "B", scene: "evening", setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
-    say: ["Now three units at one station trip together: 2,166 MW, more than three times the fast reserve.", "Below 49.2 Hz the relays start dropping suburbs. Stage 1, stage 2: 1,200 MW gone in a fifth of a second each, and the rest of the country keeps its lights. Low point 49.13 Hz."],
+  { id: "B", scene: "evening", set: {}, setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Now three units at one station will trip together: 1,993 MW, three times the fast reserve.", "Below 49.2 Hz the relays start dropping suburbs. Stage 1, stage 2: 1,200 MW gone in a fifth of a second each, and the rest of the country keeps its lights. Low point 49.13 Hz."],
     expect: { nadirMin: 49.109, nadirMax: 49.149, stagesMin: 2, stagesMax: 2, dark: false } },
-  { id: "C", scene: "midday", setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
-    say: ["Midday: 6 GW of solar and only 22 coal units spinning, so about a third less inertia.", "The same three units. It falls faster, bottoming out 1.5 s after the trip instead of 2.4 s, and three stages go: 1,560 MW."],
+  { id: "C", scene: "midday", set: {}, setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Midday: 6 GW of solar and only 22 coal units spinning, so about a third less inertia. The same three units are about to go.", "It falls faster, bottoming out 1.5 s after the trip instead of 2.4 s, and three stages go: 1,560 MW."],
     expect: { nadirMin: 49.057, nadirMax: 49.097, stagesMin: 3, stagesMax: 3, dark: false } },
-  { id: "D", scene: "evening", setup: { ufls: false, batt: false, stage: 0 }, events: TRIP3,
+  { id: "E", scene: "midday", set: { solarMW: 12000 }, setup: { ufls: true, batt: false, stage: 0 }, events: TRIP3,
+    say: ["Midday with twice the sun: 12 GW of solar, so fewer coal units spinning still. The same three units.", "Inertia is down to 40 GW·s with 13 coal units. It bottoms out 0.95 s after the trip instead of 1.5 s, at 49.00 Hz, and four stages go: 2,080 MW."],
+    expect: { nadirMin: 48.98, nadirMax: 49.02, stagesMin: 4, stagesMax: 4, dark: false } },
+  { id: "D", scene: "evening", set: {}, setup: { ufls: false, batt: false, stage: 0 }, events: TRIP3,
     say: ["Evening again, the same three units, with the load shedding relays switched off.", "Nothing sheds. At 49.0 Hz the interconnector trips too: another 1,000 MW gone. At 47.5 Hz the generators give up, 12.7 s after the trip. Blackout.", "Black start: one pumped storage unit that can start on its own, a line to a coal station, then the first town, a block at a time."],
     expect: { nadirMin: 47.474, nadirMax: 47.5, stagesMin: 0, stagesMax: 0, dark: true } },
 ];
 // run one case on a fresh grid for T seconds; returns what happened
 function runCase(c, T) {
-  const g = makeGrid(c.scene);
+  const g = makeGrid(c.scene, c.set);
   g.setUfls(c.setup.ufls); g.setBatteries(c.setup.batt); g.setStage(c.setup.stage);
   const ev = c.events.slice().sort((a, b) => a.t - b.t);
   let nadir = 99, tNadir = 0, i = 0;
@@ -2365,7 +2368,7 @@ const ACT = {
     S.lastRec = r; S.rec = { snap: r.snap, scene: r.scene, ov: r.ov, set: r.set, ev: [] }; S.replayQ = r.ev.slice(); seen = G.log.length;
     say("Replay: the same moment, the same physics, the same result.");
   },
-  tour() { if (S.touring) takeOver(); else { S.touring = true; startCase(0); } },
+  tour() { if (S.touring) takeOver(); else { S.touring = true; S.tourT0 = 0; startCase(0); } },
   reset() { newGrid(S.scene); S.lastRec = null; say("Reset. Pick a day, set it up, then break something."); },
   slow() { S.slow = !S.slow; },
   shed() { rec("shed"); },
@@ -2409,10 +2412,11 @@ function startCase(i) {
   S.relays = c.setup.ufls; S.batt = c.setup.batt; S.stage = c.setup.stage; q("#stage").value = String(S.stage);
   newGrid(c.scene, false, true);
   say(c.say[0]);
-  S.ov = {};
+  S.ov = Object.assign({}, c.set || {});
   const byT = {}; for (const e of c.events) (byT[e.t] = byT[e.t] || []).push(e);
   plan = Object.entries(byT).map(([t, es]) => ({ at: +t, fn: () => { const ids = es.filter((e) => e.do === "trip").map((e) => e.arg); if (ids.length) rec("trip", ids); if (es.some((e) => e.do === "loseTie")) rec("tie"); } }));
-  if (c.id !== "D") plan.push({ at: 11, fn: () => say(c.say[1]) }, { at: 17, fn: () => startCase(i + 1) });
+  if (c.id !== "D") plan.push({ at: 7.5, fn: () => say(c.say[1]) }, { at: 12, fn: () => startCase(i + 1) });
+  S.tourT0 = S.tourT0 || S.t;
 }
 function tourTick(dt) {
   if (!S.touring || S.tourCase < 0) return;
@@ -2422,9 +2426,9 @@ function tourTick(dt) {
   // D: say what happened, then black start, pick the first town up in 100 MW blocks, and go round again
   const c = TOUR[S.tourCase];
   if (G.dark && !S.tDark) S.tDark = TT;
-  if (S.tDark && !island && G.dark) { if (TT - S.tDark > 3 && TT - S.tDark < 7) say(c.say[1]); if (TT - S.tDark > 7 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 4) ACT.blackstart(); }
-  if (island && island.phase === "towns" && island.ready()) { if ((S.tPicks = (S.tPicks || 0) + 1) <= 3) island.pickup(100); else { island.autoFinish(600); say("The rest of the first town comes back the same way, 100 MW at a time, each once the island has settled: fast-forwarded here."); } islandWait = 0; }
-  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; startCase(0); } }
+  if (S.tDark && !island && G.dark) { if (TT - S.tDark > 1 && TT - S.tDark < 5) say(c.say[1]); if (TT - S.tDark > 5 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 3) ACT.blackstart(); }
+  if (island && island.phase === "towns" && island.ready()) { if ((S.tPicks = (S.tPicks || 0) + 1) <= 1) island.pickup(100); else { island.autoFinish(600); say("The rest of the first town comes back the same way, 100 MW at a time, each once the island has settled: fast-forwarded here."); } islandWait = 0; }
+  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 4) { S.tLoop = S.t - S.tourT0; S.tourT0 = S.t; S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; startCase(0); } }
 }
 function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; } }
 // island: walk the phases on its own clock, then the towns are picked up by hand

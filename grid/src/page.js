@@ -173,7 +173,7 @@ const ACT = {
     S.lastRec = r; S.rec = { snap: r.snap, scene: r.scene, ov: r.ov, set: r.set, ev: [] }; S.replayQ = r.ev.slice(); seen = G.log.length;
     say("Replay: the same moment, the same physics, the same result.");
   },
-  tour() { if (S.touring) takeOver(); else { S.touring = true; startCase(0); } },
+  tour() { if (S.touring) takeOver(); else { S.touring = true; S.tourT0 = 0; startCase(0); } },
   reset() { newGrid(S.scene); S.lastRec = null; say("Reset. Pick a day, set it up, then break something."); },
   slow() { S.slow = !S.slow; },
   shed() { rec("shed"); },
@@ -217,10 +217,11 @@ function startCase(i) {
   S.relays = c.setup.ufls; S.batt = c.setup.batt; S.stage = c.setup.stage; q("#stage").value = String(S.stage);
   newGrid(c.scene, false, true);
   say(c.say[0]);
-  S.ov = {};
+  S.ov = Object.assign({}, c.set || {});
   const byT = {}; for (const e of c.events) (byT[e.t] = byT[e.t] || []).push(e);
   plan = Object.entries(byT).map(([t, es]) => ({ at: +t, fn: () => { const ids = es.filter((e) => e.do === "trip").map((e) => e.arg); if (ids.length) rec("trip", ids); if (es.some((e) => e.do === "loseTie")) rec("tie"); } }));
-  if (c.id !== "D") plan.push({ at: 11, fn: () => say(c.say[1]) }, { at: 17, fn: () => startCase(i + 1) });
+  if (c.id !== "D") plan.push({ at: 7.5, fn: () => say(c.say[1]) }, { at: 12, fn: () => startCase(i + 1) });
+  S.tourT0 = S.tourT0 || S.t;
 }
 function tourTick(dt) {
   if (!S.touring || S.tourCase < 0) return;
@@ -230,9 +231,9 @@ function tourTick(dt) {
   // D: say what happened, then black start, pick the first town up in 100 MW blocks, and go round again
   const c = TOUR[S.tourCase];
   if (G.dark && !S.tDark) S.tDark = TT;
-  if (S.tDark && !island && G.dark) { if (TT - S.tDark > 3 && TT - S.tDark < 7) say(c.say[1]); if (TT - S.tDark > 7 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 4) ACT.blackstart(); }
-  if (island && island.phase === "towns" && island.ready()) { if ((S.tPicks = (S.tPicks || 0) + 1) <= 3) island.pickup(100); else { island.autoFinish(600); say("The rest of the first town comes back the same way, 100 MW at a time, each once the island has settled: fast-forwarded here."); } islandWait = 0; }
-  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; startCase(0); } }
+  if (S.tDark && !island && G.dark) { if (TT - S.tDark > 1 && TT - S.tDark < 5) say(c.say[1]); if (TT - S.tDark > 5 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 3) ACT.blackstart(); }
+  if (island && island.phase === "towns" && island.ready()) { if ((S.tPicks = (S.tPicks || 0) + 1) <= 1) island.pickup(100); else { island.autoFinish(600); say("The rest of the first town comes back the same way, 100 MW at a time, each once the island has settled: fast-forwarded here."); } islandWait = 0; }
+  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 4) { S.tLoop = S.t - S.tourT0; S.tourT0 = S.t; S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; startCase(0); } }
 }
 function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; } }
 // island: walk the phases on its own clock, then the towns are picked up by hand
