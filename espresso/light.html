@@ -405,8 +405,10 @@ function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5
 const finesShare = (um) => Math.max(0.06, Math.min(0.5, um <= 300 ? 0.45 - (0.15 * (um - 200)) / 100 : 0.30 - (0.20 * (um - 300)) / 300));
 const dEffOf = (um) => { const f = finesShare(um); return 1 / ((1 - f) / um + f / PK.dFinesUm); };
 function kc(eps, dUm) { const d = dUm * 1e-6; return (PK.CAL * d * d * eps * eps * eps) / (180 * (1 - eps) * (1 - eps)); }
+const HEADSPACE = { swell: 0.15, dent: 0.25 };
 const scaleScreenBlockP = (months) => Math.min(0.7, Math.max(0, months || 0) / 48);
 
+const touchMm = (p) => p.touchMm;
 function makePuck(opts) {
   const o = Object.assign({ doseG: 18, grindUm: 300, tiltMm: 0, distribution: "good", basket: "precision18", screen: "stock", scaleMonths: 0, seed: 1, noise: PK.noise, ideal: false }, opts || {});
   const NX = PK.NX, NZ = PK.NZ, N = NX * NZ, R = PK.basketR, dx = (2 * R) / NX, rnd = rng(o.seed);
@@ -434,11 +436,21 @@ function makePuck(opts) {
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (Math.hypot(i - ci, (j - cj) * 1.5) < r) epsB[j * NX + i] = Math.min(0.75, Math.max(0.3, epsB[j * NX + i] + d));
   }
   const blocked = o.screen === "scaled" ? Math.max(0.5, scaleScreenBlockP(o.scaleMonths || 24)) : scaleScreenBlockP(o.scaleMonths);
+  let nBlocked = 0;
   const screenShare = xc.map((x) => {
     let s = o.screen === "precision" ? 1 : o.screen === "stock" ? 0.75 + 0.25 * (1 - (x / R) * (x / R)) : o.screen === "bent" ? Math.max(0.1, 1 + (0.9 * x) / R) : 1;
-    if (blocked > 0 && rnd() < blocked) s *= 0.15;
+    if (blocked > 0 && rnd() < blocked) { s *= 0.15; nBlocked++; }
     return s;
   });
+  // no headspace: the wet grounds swell (HEADSPACE.swell, made up) and, if that reaches the screen, the screen presses
+  // into the top of the puck: its centre screw dents the middle tighter, and with no gap above the bed the water
+  // cannot spread out, so it goes in only where the holes happen to sit on loose grounds (seeded, made up)
+  const touch = L0 * (1 + HEADSPACE.swell) - (PK.clearMm[o.basket] || PK.clearMm.precision18);
+  if (touch > 0) {
+    const f = Math.min(1, touch);
+    for (let j = 0; j < Math.ceil(NZ / 3); j++) for (let i = 0; i < NX; i++) if (Math.abs(xc[i]) < 0.35 * R) epsB[j * NX + i] = Math.max(0.3, epsB[j * NX + i] * (1 - HEADSPACE.dent * f));
+    for (let i = 0; i < NX; i++) if (rnd() < 0.4) screenShare[i] *= 1 - 0.85 * f;
+  }
   const basketShare = xc.map((x) => (o.basket === "stock" && Math.abs(x) > 0.85 * R ? 0.5 : 1));
   const total = o.doseG * PK.soluble, sumV = V.reduce((s, v) => s + v, 0);
   const mf = new Float64Array(N), ms = new Float64Array(N);
@@ -448,8 +460,9 @@ function makePuck(opts) {
   const p = {
     o, NX, NZ, cellCount: N, xc, heightMm, wt, dz, V, epsB, eps: epsB.slice(), dScale: new Float64Array(N).fill(1), K: new Float64Array(N),
     mf, ms, m0f: mf.slice(), m0s: ms.slice(), sm: new Float64Array(N), P: new Float64Array(N), Fz: new Float64Array(N), Fx: new Float64Array(N),
-    Fb: new Float64Array(NX), Ft: new Float64Array(NX), screenShare, basketShare, dEff, eps0, L0, refG, vRef, wetG: 0, Q: 0, G: 0, Pc: 0, t: 0,
+    Fb: new Float64Array(NX), Ft: new Float64Array(NX), screenShare, basketShare, screenBlocked: nBlocked / NX, touchMm: touch, touching: touch > 0, dEff, eps0, L0, refG, vRef, wetG: 0, Q: 0, G: 0, Pc: 0, t: 0,
   };
+  p.meanShare = screenShare.reduce((a, v, i) => a + v * wt[i], 0) / (Math.PI * R * R);
   p.ks = PK.ks * Math.pow(300 / o.grindUm, PK.ksExp);
   p.updK = () => { for (let k = 0; k < N; k++) p.K[k] = kc(p.eps[k], dEff * p.dScale[k]); };
   p.updK();
@@ -553,11 +566,12 @@ function stepPuck(p, dt, Pbar, Tc) {
     }
     for (let k = 0; k < N; k++) p.sm[k] = Math.max(0, p.sm[k] + dm[k] * h);
   }
-  // where the screen throws a jet harder than the top of the bed can take, it digs in: fines are washed out of the top
+  // where the screen throws a jet harder than the top of the bed can take (the jets speed up as holes block: the same
+  // flow through fewer holes), it digs in: fines are washed out of the top
   // cells under it (made up: above a dialled bed's own speed, at PK.keJet per second)
   // once a cell is washed out the jet works on the one below it: a crater digs down
   for (let i = 0; i < NX; i++) {
-    const v = Math.max(0, p.Ft[i]) / wt[i] / Math.max(0.05, p.eps[i]), drive = (v / p.vRef) * p.screenShare[i];
+    const v = Math.max(0, p.Ft[i]) / wt[i] / Math.max(0.05, p.eps[i]), drive = (v / p.vRef) * (p.screenShare[i] / p.meanShare);
     if (drive <= 1) continue;
     let j = 0; while (j < NZ - 1 && p.dScale[j * NX + i] >= PK.dMax) j++;
     const k = j * NX + i; p.dScale[k] = Math.min(PK.dMax, p.dScale[k] + PK.keJet * (drive - 1) * dt);
@@ -576,14 +590,34 @@ function stepPuck(p, dt, Pbar, Tc) {
 // says "channelled" rather than claiming a taste for it.
 const SHOT = { preS: 5, maxS: 60, channelAt: 1.5 };
 const tasteOf = (ey) => (ey < 18 ? "sour" : ey > 22 ? "bitter" : "balanced");
-function makeShot(m, p, opts) {
+// Parts are locked while the lever is up (a real group will not let the portafilter go under pressure, and nobody
+// swaps a pump mid-shot). With the lever down the relief valve vents the group; if it is jammed the pressure stays,
+// and pulling the portafilter lets the expansion chamber's stored energy (half C P squared) out as a spray of wet
+// grounds: the sneeze.
+const PUCK_PARTS = ["doseG", "grindUm", "tiltMm", "distribution", "basket", "screen", "scaleMonths"];
+function makeShot(m, p0, opts) {
   const o = Object.assign({ targetG: 36, preS: SHOT.preS, maxS: SHOT.maxS, auto: false }, opts || {});
-  const s = { m, p, o, t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false };
+  const s = { m, p: p0, o, t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false, sneeze: null, portafilterIn: true };
+  s.reset = () => { Object.assign(s, { t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false }); };
+  s.setPart = (kind, value) => {
+    if (m.lever !== "rest") return false;
+    if (PUCK_PARTS.includes(kind)) { s.p = makePuck(Object.assign({}, s.p.o, { [kind]: value })); s.reset(); }
+    else if (kind === "pump") m.pump = value; else if (kind === "opvSet") m.opvSet = value; else return false;
+    return true;
+  };
+  s.pullPortafilter = () => {
+    if (m.lever !== "rest") return { ok: false, sneeze: null };
+    const P = m.groupP, J = 0.5 * (MC.CHAMBER.mlPerBar * 1e-6 / 1e5) * Math.pow(P * 1e5, 2);
+    s.sneeze = P > 0.5 ? { J, bar: P, grams: Math.min(s.p.o.doseG, 2 + P) } : null;
+    m.groupP = 0; s.portafilterIn = false;
+    return { ok: true, sneeze: s.sneeze };
+  };
   s.cupG = () => s.waterG + s.solG;
   s.step = (dt) => {
-    if (s.done) return s;
+    if (s.done) { m.stepHyd(dt, (P) => (s.portafilterIn ? s.p.flowAt(P) : 20 * P)); m.step(dt); return s; }
     if (o.auto) m.lever = s.t < o.preS ? "pre" : "brew";
-    m.stepHyd(dt, (P) => p.flowAt(P));
+    const p = s.p;
+    m.stepHyd(dt, (P) => (s.portafilterIn ? p.flowAt(P) : 20 * P));
     const r = p.step(dt, m.groupP, m.brewOutC);
     m.step(dt);
     s.t += dt;
@@ -595,7 +629,7 @@ function makeShot(m, p, opts) {
     return s;
   };
   Object.defineProperty(s, "result", { get() {
-    const cup = s.cupG(), ey = (100 * s.solG) / p.o.doseG, r2 = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+    const p = s.p, cup = s.cupG(), ey = (100 * s.solG) / p.o.doseG, r2 = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
     return { timeS: r2(s.t, 1), yieldG: r2(cup, 1), ratio: r2(cup / p.o.doseG, 2), tdsPct: r2(cup > 0 ? (100 * s.solG) / cup : 0, 2), eyPct: r2(ey, 1),
       taste: tasteOf(ey), channel: s.chRatio > SHOT.channelAt, channelRatio: r2(s.chRatio, 2), channelAt: s.chAt, peakBar: r2(s.peakBar, 2),
       firstDropS: s.firstDropS === null ? null : r2(s.firstDropS, 1) };
@@ -644,31 +678,146 @@ function runBoilerCase() {
   return { id: "E", liftBar: liftBar === null ? null : r2(liftBar), burst: m.boiler.burst, burstBar: r2(m.boiler.burstAt), burstJ: Math.round(m.burstJ), burstKg: r2(m.boiler.burstKg), secondsToBurst: Math.round(t - t0) };
 }
 
+// ===================== the viewer: the Blender model in three.js =====================
+// The machine (assets/machine.glb, Draco-compressed, with ambient occlusion baked into its vertex colours) lit by the
+// studio it was rendered in (assets/studio.hdr, through PMREM), ACES tone mapping, one soft shadow-casting key light.
+// Orbit by dragging, zoom with the wheel or a pinch. If the model cannot load the page carries on without it.
+const VIEW = {
+  presets: {
+    all: { t: [0, 0.19, 0.0], d: 1.25, az: 32, el: 14 },
+    group: { t: [0, 0.22, 0.2], d: 0.5, az: 22, el: 8 },
+    puck: { t: [0, 0.195, 0.225], d: 0.3, az: 8, el: -6 },
+    cup: { t: [0, 0.11, 0.22], d: 0.42, az: 18, el: 10 },
+    boiler: { t: [0, 0.24, -0.02], d: 0.72, az: 68, el: 24, cut: true },
+    pump: { t: [0, 0.08, -0.05], d: 0.62, az: 74, el: 16, cut: true },
+  },
+  elMin: -12, elMax: 80, dMin: 0.22, dMax: 2.6,
+};
+function makeViewer(stageEl, opts) {
+  const o = Object.assign({ glb: "./assets/machine.glb", hdr: "./assets/studio.hdr", manifest: "./assets/manifest.json", light: false }, opts || {});
+  const cv = stageEl.querySelector("canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(o.light ? 0xe8e5df : 0x121416);
+  const camera = new THREE.PerspectiveCamera(30, 1.6, 0.02, 20);
+  const key = new THREE.DirectionalLight(0xfff6ea, 1.4);
+  key.position.set(-0.9, 1.4, 1.1); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 4; key.shadow.bias = -0.0004;
+  Object.assign(key.shadow.camera, { left: -0.5, right: 0.5, top: 0.6, bottom: -0.3, near: 0.5, far: 3.5 });
+  scene.add(key);
+  const V = { renderer, scene, camera, root: null, man: null, ok: false, failed: false, error: "", cut: 0, cutTo: 0, nodes: {} };
+  // camera: spherical about a target, eased toward a goal
+  const cam = { t: new THREE.Vector3(), d: 1, az: 0, el: 0 }, goal = { t: new THREE.Vector3(), d: 1, az: 0, el: 0 };
+  const setGoal = (p) => { goal.t.fromArray(p.t); goal.d = p.d; goal.az = p.az; goal.el = p.el; };
+  setGoal(VIEW.presets.all); cam.t.copy(goal.t); Object.assign(cam, { d: goal.d, az: goal.az, el: goal.el });
+  const place = () => {
+    const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
+    camera.position.set(cam.t.x + cam.d * Math.cos(e) * Math.sin(a), cam.t.y + cam.d * Math.sin(e), cam.t.z + cam.d * Math.cos(e) * Math.cos(a));
+    camera.lookAt(cam.t);
+  };
+  V.camTo = (name) => { const p = VIEW.presets[name]; if (!p) return false; setGoal(p); if (p.cut !== undefined) V.setCutaway(p.cut); V.preset = name; return true; };
+  V.orbit = (dAz, dEl) => { goal.az += dAz; goal.el = THREE.MathUtils.clamp(goal.el + dEl, VIEW.elMin, VIEW.elMax); };
+  V.zoom = (f) => { goal.d = THREE.MathUtils.clamp(goal.d * f, VIEW.dMin, VIEW.dMax); };
+  V.size = () => {
+    const r = stageEl.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height); camera.fov = camera.aspect < 0.9 ? 42 : 30; camera.updateProjectionMatrix();
+  };
+  V.node = (n) => V.nodes[n] || null;
+  // the casing fades out for the cutaway (its materials are cloned per panel so the drip tray keeps its own)
+  V.setCutaway = (on) => { V.cutTo = on ? 1 : 0; };
+  V.isCut = () => V.cutTo === 1;
+  // show one of a set of alternatives (screen, portafilter, basket, pump)
+  V.oneOf = (set, name) => { const list = V.man && V.man.oneOf[set]; if (!list) return false; for (const n of list) if (V.nodes[n]) V.nodes[n].visible = n === name; return true; };
+  // moving parts, from the manifest's numbers
+  V.setLever = (deg) => { const n = V.nodes.group_lever; if (n) n.rotation.set(0, 0, THREE.MathUtils.degToRad(deg)); };
+  V.setNeedle = (name, value) => {
+    const n = V.nodes[name], g = V.man && V.man.needles[name]; if (!n || !g) return;
+    const f = THREE.MathUtils.clamp(value / g.max, 0, 1.06); n.rotation.set(0, 0, THREE.MathUtils.degToRad(g.minDeg + (g.maxDeg - g.minDeg) * f));
+  };
+  V.setTank = (frac) => { const n = V.nodes.tank_water, t = V.man && V.man.tankWater; if (n && t) { n.scale.y = Math.max(0.001, t.fullScaleY * frac); n.visible = frac > 0.002; } };
+  V.load = async () => {
+    try {
+      const pm = new THREE.PMREMGenerator(renderer);
+      const [hdr, gltf, man] = await Promise.all([
+        new RGBELoader().loadAsync(o.hdr),
+        (() => { const dl = new DRACOLoader(); dl.setDecoderPath("./vendor/draco/"); const gl = new GLTFLoader(); gl.setDRACOLoader(dl); return gl.loadAsync(o.glb); })(),
+        fetch(o.manifest).then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); }),
+      ]);
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
+      scene.environmentRotation = new THREE.Euler(0, Math.PI, 0); // Blender puts an equirect's centre at -X, three.js at +X
+      V.man = man; V.root = gltf.scene; scene.add(V.root);
+      V.root.traverse((n) => {
+        if (n.name) V.nodes[n.name] = n;
+        if (n.isMesh) { n.castShadow = true; n.receiveShadow = false; }
+      });
+      // only the flat things below catch the key light's shadow (on polished metal it reads as a black stain)
+      for (const nm of ["bench", "drip_grate", "drip_tray", "scale"]) if (V.nodes[nm]) V.nodes[nm].traverse((m) => { if (m.isMesh) m.receiveShadow = true; });
+      // the casing: own materials, so it can fade alone
+      for (const c of man.casing) {
+        const n = V.nodes[c]; if (!n) continue;
+        n.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.userData.base = m.material.opacity; } });
+      }
+      // the flow paths start dark and hidden (the page lights them), the tank water at 18 %
+      for (const n of man.nodes) if (n.startsWith("path_") && V.nodes[n]) V.nodes[n].visible = false;
+      for (const [set, list] of Object.entries(man.oneOf)) V.oneOf(set, list[0]);
+      V.setLever(man.lever.restDeg); V.setNeedle("gauge_brew_needle", 0); V.setNeedle("gauge_boiler_needle", 0);
+      V.ok = true;
+    } catch (e) { V.failed = true; V.error = String((e && e.message) || e); }
+    return V;
+  };
+  V.render = (dt) => {
+    const k = 1 - Math.exp(-Math.min(0.1, Math.max(0, dt)) * 6);
+    cam.t.lerp(goal.t, k); cam.d += (goal.d - cam.d) * k; cam.az += (goal.az - cam.az) * k; cam.el += (goal.el - cam.el) * k;
+    place();
+    if (V.root && Math.abs(V.cut - V.cutTo) > 1e-3) {
+      V.cut += (V.cutTo - V.cut) * Math.min(1, k * 1.5); if (Math.abs(V.cut - V.cutTo) < 0.01) V.cut = V.cutTo;
+      for (const c of V.man.casing) {
+        const n = V.nodes[c]; if (!n) continue;
+        n.visible = V.cut < 0.99;
+        n.traverse((m) => { if (m.isMesh) { m.material.transparent = V.cut > 0.001; m.material.opacity = 1 - V.cut; m.material.depthWrite = V.cut < 0.5; m.castShadow = V.cut < 0.5; } });
+      }
+    }
+    renderer.render(scene, camera);
+  };
+  // drag to orbit, wheel or pinch to zoom
+  const ptr = new Map(); let pinch = 0;
+  cv.addEventListener("pointerdown", (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); stageEl.classList.add("es-drag"); });
+  cv.addEventListener("pointermove", (e) => {
+    const p = ptr.get(e.pointerId); if (!p) return;
+    if (ptr.size === 1) V.orbit(-(e.clientX - p[0]) * 0.35, (e.clientY - p[1]) * 0.25);
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) V.zoom(pinch / d); pinch = d; }
+  });
+  const up = (e) => { ptr.delete(e.pointerId); pinch = 0; if (!ptr.size) stageEl.classList.remove("es-drag"); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); V.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+  new ResizeObserver(V.size).observe(stageEl); V.size(); place();
+  return V;
+}
+
 // ===================== the page: the three.js stage, the physics on it, the controls =====================
 const S = { t: 0 };
-const stage = document.querySelector(".es-stage"), cv = stage.querySelector(".es-gl");
-const light = D.theme === "light";
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(light ? 0xe9e6df : 0x15171a);
-const camera = new THREE.PerspectiveCamera(30, D.W / D.H, 0.05, 50);
-camera.position.set(0.9, 0.6, 1.2); camera.lookAt(0, 0.2, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.2));
-const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(1, 2, 1.5); scene.add(key);
-const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.8), new THREE.MeshStandardMaterial({ color: light ? 0xcfc8bb : 0x2b2722, roughness: 0.7 }));
-bench.position.y = -0.02; scene.add(bench);
-function size() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
-new ResizeObserver(size).observe(stage); size();
+const stage = document.querySelector(".es-stage"), note = stage.querySelector(".es-note");
+const V = makeViewer(stage, { light: D.theme === "light" });
+const fig = (window.__fig = { S, V, three: { scene: V.scene, camera: V.camera, renderer: V.renderer }, ok: true, model: "loading" });
+V.load().then(() => {
+  fig.model = V.ok ? "loaded" : "failed";
+  if (V.failed) { note.textContent = "The 3D machine didn't load, so it's hidden. The physics, the controls and the meter all still work."; note.hidden = false; }
+});
+for (const b of stage.querySelectorAll("[data-es]")) b.addEventListener("click", () => {
+  const k2 = b.dataset.es; if (k2 === "zin") V.zoom(0.8); else if (k2 === "zout") V.zoom(1.25); else if (k2 === "home") V.camTo("all");
+});
 let last = null;
 function tick(now) {
-  const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000); last = now;
-  S.t += dt;
-  renderer.render(scene, camera);
+  // a long gap (a background tab, a debugger) counts as one tenth of a second
+  const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  S.t += dt; S.lastDt = dt;
+  V.render(dt);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__fig = { S, three: { scene, camera, renderer }, ok: true };
 </script></body></html>
