@@ -47,3 +47,51 @@ for (const file of ["index.html", "light.html"]) {
     await page.close();
   });
 }
+
+// ---- Task 7: the meter and the controls ----
+const fast = async (page, n) => page.evaluate(async (n) => { window.__mk2skip = true; for (let i = 0; i < n; i += 50) await window.__frames(Math.min(50, n - i)); window.__mk2skip = false; await window.__frames(2); }, n);
+
+test("the trip button drops the frequency on the meter", async () => {
+  const { page, errors } = await open("index.html");
+  await page.click('[data-act="trip3"]');
+  await fast(page, 120);
+  const f = +(await page.textContent(".gr-f"));
+  assert.ok(f < 49.9 && f > 47, "meter shows " + f);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("stage lamps light for the stages that fired", async () => {
+  const { page } = await open("index.html");
+  await page.click('[data-act="trip3"]');
+  await fast(page, 300);
+  const r = await page.evaluate(() => ({ fired: window.__fig.grid.stagesFired.length, lit: document.querySelectorAll(".gr-lamps i.on").length }));
+  assert.ok(r.fired > 0); assert.equal(r.lit, r.fired);
+  await page.close();
+});
+
+test("in a blackout the controls are off except Black start, Reset and Sound", async () => {
+  const { page } = await open("index.html");
+  await page.click('[data-relays="off"]');
+  await page.click('[data-act="trip3"]');
+  await fast(page, 1200);
+  assert.equal(await page.evaluate(() => window.__fig.grid.dark), true);
+  const st = await page.evaluate(() => [...document.querySelectorAll(".ctl button, .ctl input")].filter((b) => b.offsetParent !== null).map((b) => [b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type, b.disabled]));
+  for (const [k, dis] of st) assert.equal(dis, !["blackstart", "reset", "sound"].includes(k), k + " disabled=" + dis);
+  await page.close();
+});
+
+test("at 390 px the meter and the controls fit, and nothing covers the meter", async () => {
+  const { page, errors } = await open("index.html", 390, 844);
+  const r = await page.evaluate(() => {
+    const m = document.querySelector(".gr-meter").getBoundingClientRect(), vw = innerWidth;
+    const over = [...document.querySelectorAll(".mk-read, .mk-story, .mk-tools, .mk-hud")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && !(b.right <= m.left || b.left >= m.right || b.bottom <= m.top || b.top >= m.bottom); }).map((e) => e.className);
+    const wide = [...document.querySelectorAll(".ctl button")].filter((b) => b.getBoundingClientRect().right > vw + 1).length;
+    return { m: [m.left, m.right, m.top, m.bottom], vw, over, wide, scroll: document.documentElement.scrollWidth };
+  });
+  assert.ok(r.m[0] >= 0 && r.m[1] <= r.vw, "meter inside: " + r.m);
+  assert.deepEqual(r.over, []);
+  assert.equal(r.wide, 0); assert.ok(r.scroll <= r.vw + 1, "no sideways scroll " + r.scroll);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

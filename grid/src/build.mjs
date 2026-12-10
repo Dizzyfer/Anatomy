@@ -8,7 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js"].map(src).join("\n");
+const MODULES = ["fleet.js", "relays.js", "grid.js", "island.js", "tour.js", "layout.js", "models.js", "hud.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one. The landscape is drawn in made-up map units (about a kilometre each, with the
 // buildings far bigger than that, so you can see them); REF of them fit across the stage at zoom 1.
@@ -61,28 +61,137 @@ function draw(dt) {
   // steam from every running coal unit's tower
   for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (!u.online) continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
 }
+// ---------------- the page: meter, words, camera, controls ----------------
+const q = (sel) => document.querySelector(sel), qa = (sel) => [...document.querySelectorAll(sel)];
+const HUD = makeHud(q(".gr-meter"));
+const shot = q("#shot");
+let lastSay = "", seen = 0, camUntil = 0, island = null, islandWait = 0;
+const say = (t) => { if (t !== lastSay) { shot.innerHTML = t; lastSay = t; } };
+const fmtMW = (n) => Math.round(n).toLocaleString("en-GB");
+const stationOf = (id) => L.stations.find((s) => s.units.some((u) => u.id === id));
+function look(where, hold) {
+  const c = L.cam[where] || L.cam.all;
+  E.goal.off = c.off.slice(); E.goal.zoom = c.zoom; E.goal.offK = 0.06;
+  camUntil = hold ? S.t + hold : 0;
+}
+// what the log says, in words, as it happens
+function onLog(e) {
+  if (e.kind === "trip") { const s = stationOf(e.what); say("<b>" + s.name + "</b>: unit " + e.what.split("-")[1] + " trips. " + fmtMW(GRIDC.SIZE[s.kind] * GRIDC.LOADING) + " MW gone."); look(s.id, 4); }
+  else if (e.kind === "ufls") say("Below <b>" + GRIDC.UFLS[e.what - 1].f.toFixed(2) + " Hz</b> for 0.2 s: load shedding <b>stage " + e.what + "</b> drops " + GRIDC.UFLS[e.what - 1].pct + " % of the load. A suburb goes dark.");
+  else if (e.kind === "tie") { say("Below 49.0 Hz for half a second: the <b>interconnector</b> trips. Another " + fmtMW(GRIDC.IMPORT) + " MW gone."); }
+  else if (e.kind === "pumps") say("Below 49.5 Hz for 10 s: the pumped storage pumps stop, " + fmtMW(G.fleet.pumpMW) + " MW less load.");
+  else if (e.kind === "gt") say("Below 49.4 Hz for 20 s: the <b>gas turbines</b> are started. They take minutes to load up.");
+  else if (e.kind === "batt") say("Below 49.8 Hz: the <b>batteries</b> push 500 MW in half a second.");
+  else if (e.kind === "blackout") { say("<b>Blackout.</b> The " + e.what + " and every generator protected itself. Nothing is turning. Press <b>Black start</b>."); look("all"); }
+}
+const unitsBy = () => G.fleet.units.filter((u) => u.online && u.kind === "coal");
+const ACT = {
+  trip1() { const u = unitsBy()[Math.floor(unitsBy().length / 2)]; if (u) G.trip(u.id); },
+  trip3() { const by = {}; for (const u of unitsBy()) (by[u.station] = by[u.station] || []).push(u); const st = Object.values(by).sort((a, b) => b.length - a.length)[0] || []; for (const u of st.slice(0, 3)) G.trip(u.id); },
+  tie() { G.loseTie(); },
+  reset() { newGrid(S.scene); say("Reset. Evening or midday, then trip something."); },
+  slow() { S.slow = !S.slow; },
+  sound() { S.sound = !S.sound; },
+  blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
+};
+function newGrid(scene) {
+  S.scene = scene; G = makeGrid(scene); seen = 0; island = null; HUD.reset();
+  G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
+  look("all");
+}
+S.relays = true; S.batt = false; S.stage = 0; S.slow = false; S.sound = false;
+// island: walk the phases on its own clock, then the towns are picked up by hand
+const PHASE_SAY = {
+  crank: "Black start. The pumped storage station's diesel has to turn the first unit over.",
+  hydro: "One pumped storage unit is spinning on its own: <b>333 MW</b> and almost no inertia. A grid of one.",
+  line: "It energises a line to a coal station. No load yet.",
+  aux: "The coal station's own fans, pumps and mills: <b>40 MW</b>. The island dips and holds.",
+  coal: "A coal unit is relit and synchronised. Hours, in real life. Now 1,055 MW of machine is spinning.",
+  towns: "Pick up the first town, a block at a time. Too big a block and the island falls over.",
+  done: "The first town is back. The rest of the grid follows over the next day or so, station by station.",
+};
+function stepIsland(dt) {
+  if (!island) return;
+  island.step(Math.round(dt / GRIDC.DT));
+  if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Back to the start of the black start."); return; }
+  islandWait += dt;
+  if (island.phase !== "towns" && island.phase !== "done" && islandWait > 2.6) { island.next(); islandWait = 0; }
+  if (island.phase === "done" && islandWait > 4) { newGrid(S.scene); say("Restored. Everything you see came back in hours, compressed into seconds here."); }
+  say(PHASE_SAY[island.phase] + (island.phase === "towns" ? " " + fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW back." : ""));
+}
+function syncUi() {
+  const dark = G.dark, isl = !!island;
+  for (const b of qa(".ctl button, .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
+  q('[data-act="blackstart"]').disabled = !dark || isl;
+  q("[data-sec=black]").hidden = !dark;
+  q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped);
+  if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
+  for (const b of qa("[data-scene]")) b.setAttribute("aria-pressed", String(b.dataset.scene === S.scene));
+  for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
+  for (const b of qa("[data-batt]")) b.setAttribute("aria-pressed", String((b.dataset.batt === "on") === S.batt));
+  q('[data-act="slow"]').setAttribute("aria-pressed", String(S.slow));
+  q('[data-act="sound"]').setAttribute("aria-pressed", String(S.sound));
+  q("#stage-out").textContent = S.stage ? "Stage " + S.stage + ": " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off" : "None";
+}
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
+for (const b of qa("[data-scene]")) b.addEventListener("click", () => { newGrid(b.dataset.scene); say(b.dataset.scene === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-relays]")) b.addEventListener("click", () => { S.relays = b.dataset.relays === "on"; G.setUfls(S.relays); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
+for (const b of qa("[data-batt]")) b.addEventListener("click", () => { S.batt = b.dataset.batt === "on"; G.setBatteries(S.batt); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
+for (const b of qa("[data-pick]")) b.addEventListener("click", () => { if (island) { island.pickup(+b.dataset.pick); islandWait = 0; } syncUi(); });
+q("#stage").addEventListener("input", (e) => { S.stage = +e.target.value; G.setStage(S.stage); syncUi(); });
 let frame = 0, last = 0;
 function tick(t) {
   const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
-  S.t += dt;
-  G.step(Math.round(dt / GRIDC.DT));
-  draw(dt);
+  const sdt = dt * (S.slow ? 0.25 : 1);
+  S.t += sdt;
+  G.step(Math.round(sdt / GRIDC.DT));
+  while (seen < G.log.length) onLog(G.log[seen++]);
+  stepIsland(sdt);
+  if (camUntil && S.t > camUntil) look("all");
+  HUD.update(G, island, S.t);
+  readout.textContent = G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW";
+  syncUi();
+  draw(sdt);
   frame = requestAnimationFrame(tick);
 }
+newGrid("evening");
+say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
+syncUi();
 frame = requestAnimationFrame(tick);
-window.__fig = { E, S, L, get grid() { return G; } };
+window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, act: (a) => { ACT[a](); syncUi(); } };
 `;
 
 const stage = stageHtml({
-  W, H, fig: "Fig 39", title: "Grid collapse", xray: false,
+  W, H, fig: "Fig 39", title: "Grid collapse", xray: false, extra: '<div class="gr-meter" aria-hidden="true"></div>',
   label: "A national grid at night on a plinth: power stations, wind and solar, pylons and four towns, all running at 50 hertz.",
   keysHelp: "Grid collapse: drag to rotate",
 });
-const CONTROLS = `<div class="ctl" role="group" aria-label="Controls"></div>`;
+const CONTROLS = `<div class="ctl" role="group" aria-label="Controls">
+  <div class="ctl-row"><span class="ctl-label">Scene</span><button type="button" data-scene="evening" aria-pressed="true">Evening peak<small>30 GW, coal heavy</small></button><button type="button" data-scene="midday" aria-pressed="false">Midday<small>26 GW, 6 GW solar</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Trip</span><button type="button" data-act="trip1">One unit<small>722 MW</small></button><button type="button" class="danger" data-act="trip3">Three units<small>2,166 MW</small></button><button type="button" data-act="tie">Interconnector<small>1,000 MW in</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Relays</span><button type="button" data-relays="on" aria-pressed="true">Armed<small>13 stages</small></button><button type="button" class="danger" data-relays="off" aria-pressed="false">Off<small>no auto shedding</small></button></div>
+  <div class="ctl-row"><span class="ctl-label">Batteries</span><button type="button" data-batt="off" aria-pressed="true">None</button><button type="button" data-batt="on" aria-pressed="false">500 MW<small>in half a second</small></button></div>
+  <div class="ctl-row wide"><span class="ctl-label">Scheduled</span><div class="slide"><input type="range" id="stage" min="0" max="8" step="1" value="0" aria-label="Scheduled load shedding stage, set ahead of time"></div><output id="stage-out">None</output></div>
+  <div class="ctl-row wide" data-sec="black" hidden><span class="ctl-label">Black start</span><button type="button" class="go" data-act="blackstart">Black start<small>from nothing</small></button><span data-sec="pick" hidden><button type="button" data-pick="100">Pick up 100 MW</button><button type="button" data-pick="200">200 MW</button><button type="button" class="danger" data-pick="400">400 MW</button></span></div>
+  <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
+</div>`;
+const CSS = [
+  ".gr-meter{position:absolute;left:14px;top:40px;width:236px;padding:8px 10px 9px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 78%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}",
+  ".gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:96px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}",
+  ".gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:3px}.gr-f{font:700 22px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}",
+  ".gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}",
+  ".gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}",
+  ".gr-chart{display:block;width:100%;height:46px;margin-top:4px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent)}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.4;vector-effect:non-scaling-stroke}",
+  ".gr-l50{stroke:#3fbf73;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.gr-lshed{stroke:#e5a33a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-lcliff{stroke:#e2453a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}",
+  ".gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:5px}.gr-lamps i{font:600 8px/14px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid)}.gr-lamps i.on{background:#e2453a;color:#fff}",
+  ".gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}",
+  ".ctl button.go{border-color:#3fbf73}",
+  "@media (max-width:560px){.gr-meter{left:8px;top:34px;width:146px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.mk-read{display:none}.mk-hint{display:none}.mk-story{top:auto;bottom:52px;left:10px;right:10px}}",
+].join("");
 const foot = footHtml({ theme, slug: "grid", real: "the frequency physics.", made: "this grid." });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({
-  k, title: "Grid collapse", fig: "Fig 39", hint: "Trip a power station", theme, W, H, stage, controls: CONTROLS, css: "", foot,
+  k, title: "Grid collapse", fig: "Fig 39", hint: "Trip a power station", theme, W, H, stage, controls: CONTROLS, css: CSS, foot,
   caption: "A national grid running at 50 hertz.",
   script: LIVE.replace("__DATA__", JSON.stringify(DATA)),
 }));
