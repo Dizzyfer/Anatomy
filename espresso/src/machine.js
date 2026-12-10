@@ -20,6 +20,12 @@ const MC = {
   // is uncovered below 0.45 L (made up); it fails at 650 °C (made up). Heat loss 0.8 W/K (made up).
   BOILER: { L: 1.8, fillL: 1.2, W: 1400, pstat: [1.0, 1.3], safety: 1.8, reseat: 1.6, svKgPerBarS: 0.01, burst: 10, cutoutC: 165, failC: 650,
     exposedBelowL: 0.45, lossWperK: 0.8, cuKg: 1.6, elemJperK: 250, hWater: 120, hDry: 1.5, wandKgPerBarS: 0.001, ambient: 20 },
+  // the heat exchanger and the group: a 0.3 L tube of brew water inside the boiler (boiler to tube UA_hx), a
+  // thermosiphon loop carrying heat from it to a 4 kg brass E61 group (UA_ts), the group losing heat to the room
+  // (UA_g), and brew water passing through the group's mass on its way to the puck (UA_gw). The UA values are fitted
+  // to typical published heat-exchanger behaviour: idle group 92 to 96 °C, the first water after idle too hot, a
+  // 4 to 6 s cooling flush. Scale on the tube halves its UA after about two years of hard water (made up).
+  HX: { ml: 300, UA: 14, UAts: 5.5, groupKg: 4.0, UAg: 1.5, UAgw: 10 },
   GIC: 0.02, PRE: { head: 0.5, R: 0.2 }, CHAMBER: { mlPerBar: 1.0 }, VENT: { R: 0.05 },
 };
 function pumpFlow(kind, P) {
@@ -38,6 +44,7 @@ function makeMachine(opts) {
     boiler: { T: MC.BOILER.ambient, Pbarg: 0, waterKg: MC.BOILER.fillL * 0.998, elementC: MC.BOILER.ambient, on: false, safetyOpen: false, cutout: false,
       burst: false, burstAt: 0, burstKg: 0, exposed: false, elementBroken: false, refilling: false, steamKgps: 0 },
     burstJ: 0, steamOpen: false, boilerLoadW: 0,
+    hx: { T: MC.BOILER.ambient }, group: { T: MC.BOILER.ambient }, brewOutC: MC.BOILER.ambient, inletC: MC.BOILER.ambient,
     stepHyd(dt, puckQ) { return stepHyd(this, dt, puckQ); },
     step(dt) { return stepBoiler(this, dt); },
   };
@@ -84,7 +91,23 @@ function stepHyd(m, dt, puckQ) {
 // thermostat unless that is bridged) heats the water through the element sheath; heat leaves to the room, to whatever
 // draws on the boiler (the heat exchanger and group, boilerLoadW) and as steam (the wand, the safety valve), which
 // boils water off. Pressure is the saturation pressure of the water's temperature. Autofill tops it up from the tank.
+// how much scale has blocked: a share of the shower screen's holes (made up: none new, half after two years, 70 % at most)
+const scaleScreenBlock = (months) => Math.min(0.7, Math.max(0, months) / 48);
+const hxUA = (m) => MC.HX.UA / (1 + Math.max(0, m.scaleMonths) / 24);
+// the heat exchanger, the thermosiphon and the group, for brew water flowing at Qml ml/s
+function stepHeat(m, dt) {
+  const X = MC.HX, b = m.boiler, h = m.hx, g = m.group, amb = MC.BOILER.ambient;
+  const Q = m.lever === "rest" ? 0 : Math.max(0, m.flow.Qin || 0), mcp = (Q / 1000) * cpw(h.T) * 1000;
+  const Qb = hxUA(m) * (b.T - h.T), Qts = X.UAts * (h.T - g.T), Qgl = X.UAg * (g.T - amb);
+  const out = g.T + (h.T - g.T) * Math.exp(-X.UAgw / Math.max(1e-9, mcp));
+  const Ch = (X.ml / 1000) * cpw(h.T) * 1000, Cg = X.groupKg * 380;
+  h.T += ((Qb - Qts + mcp * (m.inletC - h.T)) / Ch) * dt;
+  g.T += ((Qts - Qgl + mcp * (h.T - out)) / Cg) * dt;
+  m.brewOutC = Q > 0 ? out : g.T;
+  m.boilerLoadW = Qb;
+}
 function stepBoiler(m, dt) {
+  stepHeat(m, dt);
   const B = MC.BOILER, b = m.boiler;
   if (b.burst) { b.Pbarg = 0; b.steamKgps = 0; b.on = false; return b; }
   const Pnow = Math.max(0, gauge(psatMPa(b.T)));

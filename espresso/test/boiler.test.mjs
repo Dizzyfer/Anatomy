@@ -7,11 +7,13 @@ const run = (m, s, dt = 0.05, each) => { for (let t = 0; t < s; t += dt) { m.ste
 const warm = () => { const m = makeMachine(); m.boiler.T = 122; m.boiler.elementC = 125; return m; };
 
 test("a cold start takes the time the energy balance says (boiler alone)", () => {
+  const ua = MC.HX.UA; MC.HX.UA = 0; // the heat exchanger off, so this is the boiler alone
   const m = makeMachine(); let tReady = null;
   run(m, 1800, 0.1, (mm, t) => { if (tReady === null && mm.boiler.Pbarg >= MC.BOILER.pstat[0]) tReady = t; });
   const B = MC.BOILER, T1 = tsatC(absMPa(B.pstat[0])), kg = m.boiler.waterKg;
   const need = kg * (hf(T1) - hf(20)) * 1000 + B.cuKg * 385 * (T1 - 20), loss = B.lossWperK * (T1 - 20) / 2, hand = need / (B.W - loss);
   console.log("cold start to " + B.pstat[0] + " barg: " + (tReady / 60).toFixed(1) + " min (hand " + (hand / 60).toFixed(1) + ")");
+  MC.HX.UA = ua;
   assert.ok(Math.abs(tReady - hand) / hand < 0.1, tReady + " vs " + hand);
 });
 test("the pressure switch holds 1.0 to 1.3 bar for 30 minutes", () => {
