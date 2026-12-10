@@ -63,3 +63,61 @@ test("snapshot and restore replay exactly", () => {
   const b = run();
   assert.deepEqual(a, b);
 });
+
+// ---- Mark II: bookkeeping, cloud, manual tie, battery, gas turbines ----
+const run = (g, s) => g.advance(s);
+const TRIP3 = (g) => g.tripMany(["C2-1", "C2-2", "C2-3"]);
+test("contrib sums to the deficit once settled", () => {
+  const g = makeGrid("evening"); run(g, 1); TRIP3(g); run(g, 60);
+  const c = g.contrib();
+  assert.ok(Math.abs(c.lostMW - 1993) < 1, String(c.lostMW));
+  const cover = c.dampMW + c.govMW + c.regMW + c.battMW + c.shedMW;
+  assert.ok(Math.abs(c.lostMW - cover) < 30, c.lostMW + " vs " + cover);
+});
+test("cloud ramps solar by 3 GW over 30 s at midday", () => {
+  const g = makeGrid("midday"); run(g, 1);
+  assert.equal(g.cloud(), true);
+  run(g, 15); assert.ok(Math.abs(g.fleet.solarMW - 4500) < 2, String(g.fleet.solarMW));
+  run(g, 15.1); assert.ok(Math.abs(g.fleet.solarMW - 3000) < 1e-6, String(g.fleet.solarMW));
+  assert.ok(Math.abs(g.lostMW - 3000) < 1e-6);
+  assert.ok(g.log.some((e) => e.kind === "cloud"));
+  assert.equal(makeGrid("evening").cloud(), false);
+});
+test("manual tie logs tieManual, relay tie logs tie", () => {
+  const g = makeGrid("evening"); g.loseTie();
+  assert.ok(g.log.some((e) => e.kind === "tieManual") && !g.log.some((e) => e.kind === "tie"));
+  assert.equal(g.lostMW, 1000);
+  const h = makeGrid("evening"); h.setUfls(false); run(h, 1); h.tripMany(["C2-1", "C2-2", "C2-3"]); run(h, 8);
+  assert.ok(h.log.some((e) => e.kind === "tie") && !h.log.some((e) => e.kind === "tieManual"));
+});
+test("battery output follows its taper and lets go as frequency recovers", () => {
+  const g = makeGrid("evening"); g.setBatteries(true); run(g, 1); g.trip("C3-2"); run(g, 4);
+  const C = GRIDC.BATT, want = () => C.MW * Math.max(0, Math.min(1, (C.fOff - g.f) / (C.fOff - C.f)));
+  assert.ok(Math.abs(g.battMW - want()) < 25, g.battMW + " vs " + want() + " at " + g.f);
+  run(g, 120);
+  assert.ok(Math.abs(g.battMW - want()) < 25, g.battMW + " vs " + want() + " at " + g.f);
+  assert.ok(g.battMW < C.MW - 50, "not stuck at full: " + g.battMW);
+  assert.ok(g.battMWh < C.MWh);
+  const h = makeGrid("evening"); h.setBatteries(true); h.battActive = true; h.battMW = 500; h.advance(1);
+  assert.ok(h.battMW < 1e-6 && h.f > C.fOff, "nothing above 49.95 Hz: " + h.battMW);
+});
+test("battery stops when empty", () => {
+  const g = makeGrid("evening"); g.setBatteries(true); run(g, 1); g.trip("C3-2"); run(g, 2);
+  g.battMWh = 0.01; run(g, 1);
+  assert.ok(g.battMW < 1e-6, String(g.battMW));
+  assert.ok(g.log.some((e) => e.kind === "battEmpty"));
+});
+test("gas turbines add inertia only once synchronised", () => {
+  const g = makeGrid("evening"); g.setUfls(false); run(g, 1); g.tripMany(["C2-1", "C2-2"]);
+  let tg = null; for (let i = 0; i < 20000 && tg === null; i++) { g.step(1); const e = g.log.find((x) => x.kind === "gt"); if (e) tg = e.t; }
+  assert.ok(tg !== null, "gas turbines started");
+  const hs0 = g.inertiaGWs;
+  run(g, GRIDC.GT.syncS - 5); assert.ok(Math.abs(g.inertiaGWs - hs0) < 1e-9, "no inertia before sync");
+  run(g, 10); assert.ok(g.inertiaGWs > hs0 + 2.9, String(g.inertiaGWs - hs0));
+});
+test("tripMany reports 1,993 MW for three units", () => {
+  const g = makeGrid("evening"); const mw = TRIP3(g);
+  assert.ok(Math.abs(mw - 3 * 0.92 * 722) < 1e-6, String(mw));
+  const e = g.log[g.log.length - 1]; assert.equal(e.kind, "tripMany"); assert.ok(Math.abs(e.mw - mw) < 1e-9);
+  assert.equal(g.log.filter((x) => x.kind === "trip").length, 3);
+});
