@@ -32,7 +32,7 @@ test("the black start runs from crank to done, Gertie running only while crankin
     if (s.ph === "crank" && /Supercow/.test(s.story)) said = true;
     if (s.ph !== "crank") assert.equal(s.run, false, "not running in " + s.ph);
     if (s.ph === "towns") { if (await page.isEnabled('[data-pick="100"]').catch(() => false) && await page.isVisible('[data-pick="100"]')) await page.click('[data-pick="100"]'); await fast(page, 300); }
-    else if (!s.ph) break;
+    else if (!s.ph) { if (!(await page.evaluate(() => window.__fig.grid.dark))) break; await fast(page, 60); }
     else await fast(page, 60);
   }
   assert.equal(seen.crank, true, "running while cranking");

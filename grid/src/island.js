@@ -1,7 +1,7 @@
 // ===================== the black start: one station, a growing island =====================
 // After a blackout nothing turns until a station that can start on its own does: here one pumped storage unit (the grid
 // code has at least two such facilities contracted, 2.1.1(6)). It energises a line to a coal station, carries that
-// station's auxiliaries (fans, pumps, mills, started one after another) so one coal unit can be brought back, which is
+// station's auxiliaries (fans, pumps, mills, each started once the island has settled from the last) so one coal unit can be brought back, which is
 // synchronised to the island across a check-synchronising breaker, and then the two of them pick up the first town a
 // block at a time. Every block is a step of load on a small island, through the same swing equation as the whole grid.
 // The black start supply has to hold 49.0 to 51.0 Hz (ASTR 4.1). The island is run as one equivalent machine with the
@@ -13,6 +13,7 @@
 // 40 MW, the synchroniser's slip, and the town's 900 MW are made up.
 const ISLAND = {
   AUX: [15, 15, 10], AUX_GAP: 0.8, AUX_MW: 40, TOWN_MW: 900, BLOCKS: [50, 100, 300], TW: 1.0, TGATE: 0.5,
+  BOILER_S: 2.0,
   SYNC: { slip0: 0.3, floor: 0.08, tau: 1.0, angle0: 180, closeSlip: 0.1, closeDeg: 10 },
   READY: { df: 0.2, rocof: 0.05 },
   HOURS: { crank: 0.1, hydro: 0.3, line: 0.5, aux: 0.4, coal: 4.0, towns: 0.05 }, PHASES: ["dark", "crank", "hydro", "line", "aux", "coal", "towns", "done"],
@@ -22,7 +23,7 @@ function makeIsland() {
   const C = GRIDC;
   const hydro = { S: C.SIZE.pumped, H: C.HCONST.pumped }, coal = { S: C.SIZE.coal, H: C.HCONST.coal };
   const I = { phase: "dark", f: 0, rocof: 0, loadMW: 0, Pm: 0, Pref: 0, capMW: 0, H_S: 0, clockH: 0, tripped: false, restoredMW: 0, units: [], lowClock: 0, log: [],
-    auxIdx: 0, auxClock: 0, auxDone: false, sync: null };
+    auxIdx: 0, auxClock: 0, auxDone: false, sync: null, boiler: 0 };
   const on = () => I.units.length > 0;
   const sum = () => { I.H_S = I.units.reduce((s, u) => s + u.H * u.S, 0); I.capMW = I.units.reduce((s, u) => s + u.S, 0); };
   const addLoad = (MW) => { I.loadMW += MW; };
@@ -36,7 +37,7 @@ function makeIsland() {
     I.clockH += ISLAND.HOURS[I.phase] || 0;
     if (I.phase === "hydro") { I.units = [hydro]; I.f = C.F0; I.Pm = 0; I.Pref = 0; sum(); }
     if (I.phase === "aux") { I.auxIdx = 0; I.auxClock = ISLAND.AUX_GAP; I.auxDone = false; }
-    if (I.phase === "coal") { const Y = ISLAND.SYNC; I.sync = { slipHz: Y.slip0, angle: Y.angle0, closed: false }; }
+    if (I.phase === "coal") { I.sync = null; I.boiler = 0; }
     I.log.push({ h: I.clockH, phase: I.phase });
     return true;
   };
@@ -57,10 +58,13 @@ function makeIsland() {
     // the auxiliaries start one after another
     if (I.phase === "aux" && !I.auxDone) {
       I.auxClock += dt;
-      if (I.auxClock >= ISLAND.AUX_GAP) { I.auxClock = 0; addLoad(ISLAND.AUX[I.auxIdx++]); if (I.auxIdx >= ISLAND.AUX.length) I.auxDone = true; }
+      // each motor is started only once the island has settled from the last one, as operators do
+      if (I.auxClock >= ISLAND.AUX_GAP && Math.abs(I.f - C.F0) < ISLAND.READY.df && Math.abs(I.rocof) < ISLAND.READY.rocof) { I.auxClock = 0; addLoad(ISLAND.AUX[I.auxIdx++]); if (I.auxIdx >= ISLAND.AUX.length) I.auxDone = true; }
     }
     // the coal unit runs up beside the island; the synchroniser closes its breaker when the slip is small and the
     // phase angle is near zero, and only then does it join (its inertia and its share of the governing)
+    // first the boiler is fired (hours, compressed to BOILER_S here), then the synchroniser starts
+    if (I.phase === "coal" && !I.sync) { I.boiler += dt; if (I.boiler >= ISLAND.BOILER_S) { const Y = ISLAND.SYNC; I.sync = { slipHz: Y.slip0, angle: Y.angle0, closed: false }; } }
     if (I.phase === "coal" && I.sync && !I.sync.closed) {
       const Y = ISLAND.SYNC, s = I.sync;
       s.slipHz = Y.floor + (s.slipHz - Y.floor) * Math.exp(-dt / Y.tau);

@@ -177,7 +177,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 @media (max-width:820px){.ctl{grid-template-columns:1fr}.mk-top .mk-sub{display:none}}
 @media (max-width:820px) and (orientation:portrait){.mk-fig:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}}
 @media (max-width:560px){.mk-page{width:calc(100% - 16px);margin-top:18px}.mk-stage{border-radius:10px;aspect-ratio:1/1.08}.mk-story{font-size:12.5px;top:42px;bottom:auto;left:12px;right:12px}.mk-inset{top:auto;bottom:10px;left:10px}.mk-tools{flex-direction:row;right:10px;bottom:10px}.mk-tools button[data-mk="xray"]{position:static}.mk-hint{top:auto;bottom:56px;left:auto;right:10px;transform:none}.ctl{padding:12px}.ctl-label{width:64px}.ctl button small{display:none}.ctl output{min-width:78px}.mk-hud.tl span{display:none}.mk-read{font-size:11px;padding:5px 9px}.mk-tools button{width:30px;height:30px}.mk-tools button[data-mk="zin"],.mk-tools button[data-mk="zout"]{display:none}}
-.gr-meter{position:absolute;left:14px;top:40px;width:272px;padding:9px 11px 10px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}.gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:104px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}.gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px;white-space:normal!important}.gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}.gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}.gr-chart{position:relative;margin-top:5px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent);overflow:hidden}.gr-plot{display:block;width:100%;height:100%}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.6;vector-effect:non-scaling-stroke}.gr-cl{position:absolute;right:4px;transform:translateY(-110%);font-size:8.5px;line-height:1;color:#3fbf73}.gr-cl-shed{color:#e5a33a}.gr-cl-cliff{color:#e2453a}.gr-l50{stroke:#3fbf73;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.gr-lshed{stroke:#e5a33a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-lcliff{stroke:#e2453a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-contrib{margin-top:6px}.gr-cbar{display:flex;height:9px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,#e2453a 35%,transparent)}.gr-cbar i{display:block;height:100%}.gr-cbar [data-c=damp]{background:#8a93a0}.gr-cbar [data-c=gov]{background:#3fbf73}.gr-cbar [data-c=agc]{background:#4aa3df}.gr-cbar [data-c=batt]{background:#b57be0}.gr-cbar [data-c=shed]{background:#e5a33a}.gr-cleg{margin-top:2px;font-size:9.5px;line-height:1.3;white-space:normal}.gr-sync{display:flex;gap:8px;align-items:center;margin-top:6px}.gr-sync svg{width:46px;flex:none}.gr-sync div{display:flex;flex-direction:column}.gr-sy-ring{fill:none;stroke:var(--mk-line);stroke-width:3}.gr-sy-zero{stroke:#3fbf73;stroke-width:3}.gr-sy-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-sy-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5a5f66;margin-top:2px}.gr-sy-lamp.ok{background:#3fbf73;box-shadow:0 0 6px #3fbf73}.gr-restored{margin-top:6px}.gr-rbar{height:8px;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);overflow:hidden}.gr-rbar i{display:block;height:100%;width:0;background:#ffb45a}.gr-restored span{font-size:10px}.gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:6px;pointer-events:auto}.gr-lamps i{font:600 9px/16px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid);cursor:help}.gr-lamps i.on{background:#e2453a;color:#fff}.gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ctl button:disabled[aria-pressed=true]{background:var(--mk-panel-hi);border-color:var(--mk-line);color:var(--anatomy-muted)}.ctl{display:block}.gr-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px}.gr-panel+.gr-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--mk-line)}.gr-panel[hidden]{display:none}.gr-tabs{display:none}.gr-sl .slide{flex:1;min-width:120px}.gr-sl .slide input{width:100%}.ctl output{min-width:64px;font-variant-numeric:tabular-nums}.gr-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.gr-demo[hidden]{display:none}.gr-flag{position:absolute;z-index:4;transform:translate(-50%,-150%);padding:3px 7px;border-radius:6px;font:600 11px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:#e2453a;pointer-events:none;white-space:nowrap;animation:grflag 1.8s ease-out forwards}@keyframes grflag{0%{opacity:0;transform:translate(-50%,-110%)}12%{opacity:1;transform:translate(-50%,-150%)}80%{opacity:1}100%{opacity:0}}.gr-locknote{margin:0;font-size:11px;color:#e5a33a}.gr-locknote[hidden]{display:none}.gr-tip{position:absolute;z-index:5;max-width:220px;padding:5px 8px;border-radius:7px;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);background:var(--mk-panel-hi);border:1px solid var(--mk-line);pointer-events:none;white-space:normal}.gr-tip[hidden]{display:none}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 344px;align-items:start}.gr-panel{grid-template-columns:1fr;gap:7px}.ctl{padding:12px 14px}.ctl-label{width:70px}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:46vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:44vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.gr-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:1;padding:8px 0 6px;background:var(--anatomy-page)}.gr-tabs button{flex:1;text-align:center}.gr-panel{grid-template-columns:1fr;gap:6px}.gr-panel+.gr-panel{margin:0;padding:0;border:0}.ctl[data-tab=break] .gr-panel:not([data-panel=break]):not([data-panel=black]),.ctl[data-tab=grid] .gr-panel:not([data-panel=grid]),.ctl[data-tab=run] .gr-panel:not([data-panel=run]){display:none}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:62px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.gr-panel{grid-template-columns:1fr;gap:5px}.ctl button{min-height:40px}}@media (max-width:700px),(max-height:500px){.gr-meter{left:8px;top:34px;width:150px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head,.gr-cleg,.gr-cl{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.gr-sync svg{width:30px}.mk-read{display:none}.mk-hint{display:none}.gr-demo{top:34px;right:8px;max-width:150px;font-size:10px}}@media (max-width:700px){.mk-story{top:auto;bottom:52px;left:10px;right:10px}}</style></head><body class="iso" data-theme="dark"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 39</span><h1>Grid collapse</h1><span class="mk-sub">Trip a power station</span></header>
+.gr-meter{position:absolute;left:14px;top:40px;width:272px;padding:9px 11px 10px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}.gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:104px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}.gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px;white-space:normal!important}.gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}.gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}.gr-chart{position:relative;margin-top:5px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent);overflow:hidden}.gr-plot{display:block;width:100%;height:100%}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.6;vector-effect:non-scaling-stroke}.gr-cl{position:absolute;right:4px;transform:translateY(-110%);font-size:8.5px;line-height:1;color:#3fbf73}.gr-cl-shed{color:#e5a33a}.gr-cl-cliff{color:#e2453a}.gr-l50{stroke:#3fbf73;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.gr-lshed{stroke:#e5a33a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-lcliff{stroke:#e2453a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-contrib{margin-top:6px}.gr-cbar{display:flex;height:9px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,#e2453a 35%,transparent)}.gr-cbar i{display:block;height:100%}.gr-cbar [data-c=damp]{background:#8a93a0}.gr-cbar [data-c=gov]{background:#3fbf73}.gr-cbar [data-c=agc]{background:#4aa3df}.gr-cbar [data-c=batt]{background:#b57be0}.gr-cbar [data-c=shed]{background:#e5a33a}.gr-cleg{margin-top:2px;font-size:9.5px;line-height:1.3;white-space:normal}.gr-sync{display:flex;gap:8px;align-items:center;margin-top:6px}.gr-sync svg{width:46px;flex:none}.gr-sync div{display:flex;flex-direction:column}.gr-sy-ring{fill:none;stroke:var(--mk-line);stroke-width:3}.gr-sy-zero{stroke:#3fbf73;stroke-width:3}.gr-sy-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-sy-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5a5f66;margin-top:2px}.gr-sy-lamp.ok{background:#3fbf73;box-shadow:0 0 6px #3fbf73}.gr-restored{margin-top:6px}.gr-rbar{height:8px;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);overflow:hidden}.gr-rbar i{display:block;height:100%;width:0;background:#ffb45a}.gr-restored span{font-size:10px}.gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:6px;pointer-events:auto}.gr-lamps i{font:600 9px/16px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid);cursor:help}.gr-lamps i.on{background:#e2453a;color:#fff}.gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ctl button:disabled[aria-pressed=true]{background:var(--mk-panel-hi);border-color:var(--mk-line);color:var(--anatomy-muted)}.ctl{display:block}.gr-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px}.gr-panel+.gr-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--mk-line)}.gr-panel[hidden]{display:none}.gr-tabs{display:none}.gr-sl .slide{flex:1;min-width:120px}.gr-sl .slide input{width:100%}.ctl output{min-width:64px;font-variant-numeric:tabular-nums}.gr-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.gr-demo[hidden]{display:none}.ctl button.pulse{animation:grpulse 1.1s ease-in-out infinite}@keyframes grpulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,#3fbf73 45%,transparent)}}.gr-flag.ok{background:#2f9e5c}.gr-flag{position:absolute;z-index:4;transform:translate(-50%,-150%);padding:3px 7px;border-radius:6px;font:600 11px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:#e2453a;pointer-events:none;white-space:nowrap;animation:grflag 1.8s ease-out forwards}@keyframes grflag{0%{opacity:0;transform:translate(-50%,-110%)}12%{opacity:1;transform:translate(-50%,-150%)}80%{opacity:1}100%{opacity:0}}.gr-locknote{margin:0;font-size:11px;color:#e5a33a}.gr-locknote[hidden]{display:none}.gr-tip{position:absolute;z-index:5;max-width:220px;padding:5px 8px;border-radius:7px;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);background:var(--mk-panel-hi);border:1px solid var(--mk-line);pointer-events:none;white-space:normal}.gr-tip[hidden]{display:none}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 344px;align-items:start}.gr-panel{grid-template-columns:1fr;gap:7px}.ctl{padding:12px 14px}.ctl-label{width:70px}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:46vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:44vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.gr-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:1;padding:8px 0 6px;background:var(--anatomy-page)}.gr-tabs button{flex:1;text-align:center}.gr-panel{grid-template-columns:1fr;gap:6px}.gr-panel+.gr-panel{margin:0;padding:0;border:0}.ctl[data-tab=break] .gr-panel:not([data-panel=break]):not([data-panel=black]),.ctl[data-tab=grid] .gr-panel:not([data-panel=grid]),.ctl[data-tab=run] .gr-panel:not([data-panel=run]){display:none}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:62px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.gr-panel{grid-template-columns:1fr;gap:5px}.ctl button{min-height:40px}}@media (max-width:700px),(max-height:500px){.gr-meter{left:8px;top:34px;width:150px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head,.gr-cleg,.gr-cl{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.gr-sync svg{width:30px}.mk-read{display:none}.mk-hint{display:none}.gr-demo{top:34px;right:8px;max-width:150px;font-size:10px}}@media (max-width:700px){.mk-story{top:auto;bottom:52px;left:10px;right:10px}}</style></head><body class="iso" data-theme="dark"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 39</span><h1>Grid collapse</h1><span class="mk-sub">Trip a power station</span></header>
 <figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Grid collapse: drag to rotate. Use the controls below to trip power stations, switch the load shedding relays off and black start the grid.">
 <svg class="mk-over" viewBox="0 0 960 600" role="img" aria-label="A made-up country at night on a plinth: six coal stations with cooling towers, a nuclear station on the coast, a pumped storage dam in the mountains with Gertie the cow on a treadmill beside it, gas turbines, a wind farm, a solar farm, pylons and four lit towns. A meter shows the grid frequency."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas><div class="gr-meter" aria-hidden="true"></div><div class="gr-demo" hidden>Demo running. Press anything to take over.</div><div class="gr-tip" hidden></div>
@@ -1274,7 +1274,7 @@ function makeGrid(scene, day) {
 // ===================== the black start: one station, a growing island =====================
 // After a blackout nothing turns until a station that can start on its own does: here one pumped storage unit (the grid
 // code has at least two such facilities contracted, 2.1.1(6)). It energises a line to a coal station, carries that
-// station's auxiliaries (fans, pumps, mills, started one after another) so one coal unit can be brought back, which is
+// station's auxiliaries (fans, pumps, mills, each started once the island has settled from the last) so one coal unit can be brought back, which is
 // synchronised to the island across a check-synchronising breaker, and then the two of them pick up the first town a
 // block at a time. Every block is a step of load on a small island, through the same swing equation as the whole grid.
 // The black start supply has to hold 49.0 to 51.0 Hz (ASTR 4.1). The island is run as one equivalent machine with the
@@ -1286,6 +1286,7 @@ function makeGrid(scene, day) {
 // 40 MW, the synchroniser's slip, and the town's 900 MW are made up.
 const ISLAND = {
   AUX: [15, 15, 10], AUX_GAP: 0.8, AUX_MW: 40, TOWN_MW: 900, BLOCKS: [50, 100, 300], TW: 1.0, TGATE: 0.5,
+  BOILER_S: 2.0,
   SYNC: { slip0: 0.3, floor: 0.08, tau: 1.0, angle0: 180, closeSlip: 0.1, closeDeg: 10 },
   READY: { df: 0.2, rocof: 0.05 },
   HOURS: { crank: 0.1, hydro: 0.3, line: 0.5, aux: 0.4, coal: 4.0, towns: 0.05 }, PHASES: ["dark", "crank", "hydro", "line", "aux", "coal", "towns", "done"],
@@ -1295,7 +1296,7 @@ function makeIsland() {
   const C = GRIDC;
   const hydro = { S: C.SIZE.pumped, H: C.HCONST.pumped }, coal = { S: C.SIZE.coal, H: C.HCONST.coal };
   const I = { phase: "dark", f: 0, rocof: 0, loadMW: 0, Pm: 0, Pref: 0, capMW: 0, H_S: 0, clockH: 0, tripped: false, restoredMW: 0, units: [], lowClock: 0, log: [],
-    auxIdx: 0, auxClock: 0, auxDone: false, sync: null };
+    auxIdx: 0, auxClock: 0, auxDone: false, sync: null, boiler: 0 };
   const on = () => I.units.length > 0;
   const sum = () => { I.H_S = I.units.reduce((s, u) => s + u.H * u.S, 0); I.capMW = I.units.reduce((s, u) => s + u.S, 0); };
   const addLoad = (MW) => { I.loadMW += MW; };
@@ -1309,7 +1310,7 @@ function makeIsland() {
     I.clockH += ISLAND.HOURS[I.phase] || 0;
     if (I.phase === "hydro") { I.units = [hydro]; I.f = C.F0; I.Pm = 0; I.Pref = 0; sum(); }
     if (I.phase === "aux") { I.auxIdx = 0; I.auxClock = ISLAND.AUX_GAP; I.auxDone = false; }
-    if (I.phase === "coal") { const Y = ISLAND.SYNC; I.sync = { slipHz: Y.slip0, angle: Y.angle0, closed: false }; }
+    if (I.phase === "coal") { I.sync = null; I.boiler = 0; }
     I.log.push({ h: I.clockH, phase: I.phase });
     return true;
   };
@@ -1330,10 +1331,13 @@ function makeIsland() {
     // the auxiliaries start one after another
     if (I.phase === "aux" && !I.auxDone) {
       I.auxClock += dt;
-      if (I.auxClock >= ISLAND.AUX_GAP) { I.auxClock = 0; addLoad(ISLAND.AUX[I.auxIdx++]); if (I.auxIdx >= ISLAND.AUX.length) I.auxDone = true; }
+      // each motor is started only once the island has settled from the last one, as operators do
+      if (I.auxClock >= ISLAND.AUX_GAP && Math.abs(I.f - C.F0) < ISLAND.READY.df && Math.abs(I.rocof) < ISLAND.READY.rocof) { I.auxClock = 0; addLoad(ISLAND.AUX[I.auxIdx++]); if (I.auxIdx >= ISLAND.AUX.length) I.auxDone = true; }
     }
     // the coal unit runs up beside the island; the synchroniser closes its breaker when the slip is small and the
     // phase angle is near zero, and only then does it join (its inertia and its share of the governing)
+    // first the boiler is fired (hours, compressed to BOILER_S here), then the synchroniser starts
+    if (I.phase === "coal" && !I.sync) { I.boiler += dt; if (I.boiler >= ISLAND.BOILER_S) { const Y = ISLAND.SYNC; I.sync = { slipHz: Y.slip0, angle: Y.angle0, closed: false }; } }
     if (I.phase === "coal" && I.sync && !I.sync.closed) {
       const Y = ISLAND.SYNC, s = I.sync;
       s.slipHz = Y.floor + (s.slipHz - Y.floor) * Math.exp(-dt / Y.tau);
@@ -2202,8 +2206,26 @@ const TURB = M.turbines(), TREAD = makeTread(K, lightTheme);
 const GTST = { hat: "on", hatT: 0, running: false };
 // the wires: a sagging line between pylons, drawn every frame (they go dark with the grid)
 const WIRES = [];
-for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q]); } }
-const unitState = (u) => (u.online ? "run" : u.kind === "gas" && !G.dark ? "standby" : "off");
+let li = 0;
+for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q, li]); } li++; }
+// ---- the black start, drawn: what the island has lit, and the wave that brings the rest back ----
+const RS = makeRestore(L), PH = Object.fromEntries(ISLAND.PHASES.map((p, i) => [p, i]));
+const near2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+const PATHW = RS.pathSegs.map(([a, b]) => WIRES.findIndex((w) => (near2(w[0], a) && near2(w[1], b)) || (near2(w[0], b) && near2(w[1], a))));
+const nodeAt = (p) => { const s0 = L.stations.find((x) => near2([x.x, x.y], p)); if (s0) return s0.id; const t0 = L.towns.find((x) => near2([x.x, x.y], p)); return t0 ? t0.id : null; };
+const LINE_ENDS = L.lines.map(([a, b]) => [nodeAt(a), nodeAt(b)]);
+const BLOCKS = {}; for (const t of L.towns) for (const sb of t.suburbs) BLOCKS[sb.id] = sb.blocks;
+const PHASE_S = { crank: 5, hydro: 3, line: 4.5, aux: 1, coal: 5 };
+let WAVE = new Set(), WF_ON = new Set();
+const phi = () => (island && !island.tripped ? PH[island.phase] : -1);
+const lineFrac = () => (phi() > PH.line ? 1 : phi() === PH.line ? Math.min(1, islandWait / PHASE_S.line) : 0);
+const unitState = (u) => {
+  if (!G.dark) return u.online ? "run" : u.kind === "gas" ? "standby" : "off";
+  if (S.wave) return WF_ON.has(u.id) && WAVE.has(u.station) ? "run" : "off";
+  if (u.id === "P-1" && phi() >= PH.hydro) return "run";
+  if (u.id === "C4-1" && phi() >= PH.aux) return (island.sync && island.sync.closed) || phi() >= PH.towns ? "run" : "standby";
+  return "off";
+};
 // load shed by hand goes dark too: the next stages' suburbs in order, as many as the MW shed covers
 const handDark = () => {
   const out = new Set(); let left = G.manualShedMW;
@@ -2212,18 +2234,36 @@ const handDark = () => {
 };
 let HD = new Set();
 const subLit = (sb) => {
-  if (G.dark) return false;
+  if (G.dark) return S.wave > 0 && WAVE.has(sb.id.split("-")[0]) && (typeof sb.stage === "number" || +sb.stage.slice(5) > G.scheduledMW / 1000);
   if (sb.stage === 0) return true;
   if (typeof sb.stage === "number") return !G.stagesFired.includes(sb.stage) && !HD.has(sb.stage);
   return +sb.stage.slice(5) > G.scheduledMW / 1000;
 };
+// in the dark: stations on their batteries, then the island growing from the dam
+function drawIsland() {
+  const i = phi(), P = [-34, 8.6], C4 = L.stations.find((x) => x.id === "C4");
+  if (!island && !S.wave) for (const st of L.stations) if (st.units.length) E.sprite([st.x, st.y, 2.4], 0.9, "#ffb020", 0.25 + 0.2 * Math.sin(S.t * 3 + st.x), true, 1);
+  if (island && island.phase === "crank") { const a = [GT_POS[0], GT_POS[1], 0.6], b = [-30, 8.6, 0.8], u = (S.t * 1.4) % 1; E.sprite([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0.7], 0.55, "#7fd6ff", 0.9, true, 1); if (islandWait > PHASE_S.crank - 1) E.sprite([-31, 9.2, 2.2], 1.4 * (islandWait - PHASE_S.crank + 1), "#c8ccd2", 0.5, false, 0); }
+  if (i >= PH.hydro || S.wave) {
+    E.sprite([P[0], P[1], 1.0], 3.2, "#ffc36b", 0.45, true, 1);
+    for (let k = 0; k < 4; k++) { const u = (S.t * 0.8 + k / 4) % 1; E.sprite([-33.5, 13.6 - 4 * u, 4.8 - 4 * u], 0.5, "#8fd3ff", 0.8, true, 1); }
+  }
+  if (i === PH.line) { const f = lineFrac(), n = RS.pathSegs.length, k = Math.min(n - 1, Math.floor(f * n)), w = RS.pathSegs[k], u = f * n - k; E.sprite([w[0][0] + (w[1][0] - w[0][0]) * u, w[0][1] + (w[1][1] - w[0][1]) * u, 2.2], 1.2, "#fff2b0", 0.95, true, 1); }
+  if (i >= PH.aux && !S.wave) for (let k = 0; k < island.auxIdx; k++) E.sprite([C4.x - 3 + k * 1.5, C4.y - 3.4, 0.6], 0.7, "#7fe0a0", 0.9, true, 1);
+  if (i === PH.coal && !(island.sync && island.sync.closed)) { E.sprite([C4.x - 1.2, C4.y - 1.3, 2.2], 3.4 + 0.5 * Math.sin(S.t * 5), "#ff7a2e", 0.6, true, 1); E.sprite([C4.x - 1.2, C4.y - 1.3, 6.6], 1.2 + 0.3 * Math.sin(S.t * 7), "#ffb060", 0.7, true, 1); }
+  if (i >= PH.towns && !S.wave) {
+    const n = RS.housesLit(island.restoredMW);
+    for (const [sid, k] of RS.t4Order.slice(0, n)) { const b = BLOCKS[sid][k]; E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.2], 1.1, "#ffb45a", lightTheme ? 0.6 : 0.85, true, 1); E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", 0.7, true, 1); }
+  }
+}
 function draw(dt) {
   HD = handDark();
+  if (S.wave) WAVE = RS.waveAt(S.wave);
   const objs = [{ cache: "static", rev: 0, parts: M.static }];
   for (const u of G.fleet.units) { const st = unitState(u); objs.push({ cache: "u" + u.id, rev: st, parts: () => M.unitParts(u.id, st) }); }
   for (const t of L.towns) for (const sb of t.suburbs) { const lit = subLit(sb); objs.push({ cache: "s" + sb.id, rev: lit ? 1 : 0, parts: () => M.suburbParts(sb.id, lit) }); }
   // wind turbines: towers cached, blades turning while the grid is up
-  const spin = G.dark ? 0 : S.t * 1.6, blades = [];
+  const spin = !G.dark || (S.wave && WAVE.has("W")) ? S.t * 1.6 : 0, blades = [];
   for (const w of TURB) {
     blades.push(cyl(w.x, w.y, 0.12, 0, w.z, M.COL.blade, 8, { mat: "satin" }));
     for (let k = 0; k < 3; k++) { const a = spin + (k * 2 * Math.PI) / 3; blades.push(tube([[w.x, w.y - 0.2, w.z], [w.x, w.y - 0.2 + 0, w.z + 0], [w.x + Math.cos(a) * 1.6, w.y - 0.2, w.z + Math.sin(a) * 1.6]], 0.07, M.COL.blade, { seg: 4, mat: "satin" })); }
@@ -2231,14 +2271,19 @@ function draw(dt) {
   objs.push({ parts: blades });
   for (const o of TREAD.objs(S.t, GTST)) objs.push(o);
   E.render(objs);
-  const live = !G.dark;
-  for (const [p, q] of WIRES) E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], 1.1, live ? (lightTheme ? "#3c4148" : "#8f9aa6") : "#3a3d42", live ? 0.9 : 0.5);
+  const live = !G.dark, LIVEC = lightTheme ? "#3c4148" : "#8f9aa6", HOT = "#ffd27a";
+  const lit = new Set(PATHW.slice(0, RS.pathLit(lineFrac())));
+  WIRES.forEach(([p, q, k], i) => {
+    const on = live || (S.wave && LINE_ENDS[k].every((id) => id && WAVE.has(id))) || lit.has(i);
+    E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], lit.has(i) && !live ? 1.8 : 1.1, lit.has(i) && !live && !S.wave ? HOT : on ? LIVEC : "#3a3d42", on ? 0.95 : 0.5);
+  });
+  if (G.dark) drawIsland();
   // street lights: a warm point over every lit block
   for (const t of L.towns) for (const sb of t.suburbs) { if (!subLit(sb)) continue; for (const b of sb.blocks) E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", lightTheme ? 0.45 : 0.7, true, 1); }
   // steam from every running coal unit's tower
-  for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (!u.online) continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
+  for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (unitState(u) !== "run") continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
   // a red ring where load just went
-  for (const f of flags) { const age = 1.8 - (f.until - S.t); E.sprite(f.p, 2 + age * 2.5, "#ff4b3e", Math.max(0, 0.55 * (1 - age / 1.8)), true, 1); }
+  for (const f of flags) { if (f.quiet) continue; const age = 1.8 - (f.until - S.t); E.sprite(f.p, 2 + age * 2.5, "#ff4b3e", Math.max(0, 0.55 * (1 - age / 1.8)), true, 1); }
   // midday: the solar farm glints in proportion to what it is making
   if (!G.dark && G.fleet.solarMW > 0) { const so = L.stations.find((x) => x.kind === "solar"), a = G.fleet.solarMW / 12000; for (let k = 0; k < 6; k++) E.sprite([so.bb[0] + 1.2 + (k % 3) * 3.4, so.bb[2] + 1.4 + Math.floor(k / 3) * 3.2, 0.9], 0.9 + 0.4 * Math.sin(S.t * 2 + k), "#fff6d0", 0.25 + 0.5 * a, true, 1); }
 }
@@ -2326,12 +2371,12 @@ const ACT = {
   cloud() { rec("cloud"); },
   challenge() {},
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
-  blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
+  blackstart() { if (!G.dark || island || S.wave) return; island = makeIsland(); island.next(); islandWait = 0; camFor = null; look("P"); },
 };
 function newGrid(scene, keepHat, keepRec) {
   if (!keepHat) { GTST.hat = "on"; GTST.hatT = 0; }
   if (scene !== S.scene && !keepRec) S.lastRec = null;
-  S.scene = scene; G = makeGrid(scene, S.ov); seen = 0; island = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99; S.ofWarned = false;
+  S.scene = scene; G = makeGrid(scene, S.ov); seen = 0; island = null; S.wave = 0; camFor = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99; S.ofWarned = false;
   for (const f of flags.splice(0)) f.el.remove();
   setSliders();
   G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
@@ -2384,30 +2429,59 @@ function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan 
 // island: walk the phases on its own clock, then the towns are picked up by hand
 const PHASE_SAY = {
   crank: "Black start. The pumped storage station's diesel will not turn over, so Gertie runs the treadmill generator and gives it the kick. <b>Supercow. The one made-up joke.</b>",
-  hydro: "One pumped storage unit is spinning on its own: <b>333 MW</b> and almost no inertia. A grid of one.",
-  line: "It energises a line to a coal station. No load yet.",
-  aux: "The coal station's own fans, pumps and mills: <b>40 MW</b>. The island dips and holds.",
-  coal: "A coal unit is relit and synchronised. Hours, in real life. Now 1,055 MW of machine is spinning.",
-  towns: "Pick up the first town, a block at a time. Too big a block and the island falls over.",
-  done: "The first town is back. The rest of the grid follows over the next day or so, station by station.",
+  hydro: "One pumped storage unit spins up on its own: <b>333 MW</b> and 0.8 GW·s of inertia. The only lit thing in the country.",
+  line: "It charges a dead line towards coal station 4. In real life this is the hard step: an unloaded line makes reactive power and the far end's voltage climbs. This model has no voltages, so here it simply lights up.",
+  aux: "Coal station 4's own fans, pumps and mills: 15, 15 and 10 MW, each started once the island has settled from the last (four times faster here). Each one is a dip.",
+  coal: "A coal unit's boiler is fired (hours, in real life) and the turbine run up beside the island. The synchroscope shows its phase against the island's: the breaker closes only when they match.",
+  towns: "Pick up the first town a block at a time, and let the island settle before the next. 50 MW holds 49 to 51 Hz, 100 MW dips below 49, 300 MW is too much.",
+  done: "The first town is back. Now the rest comes back outward along the lines, station by station: in real life, over a day or so.",
 };
 function stepIsland(dt) {
+  if (S.wave) {
+    S.wave = Math.min(1, S.wave + dt / 8);
+    if (S.wave >= 1) { S.wave = 0; newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here."); }
+    return;
+  }
   if (!island) return;
-  island.step(Math.max(1, Math.round(dt / GRIDC.DT)));
-  if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Back to the start of the black start."); return; }
+  const was = island.phase, aux0 = island.auxIdx;
+  // the auxiliaries wait for the island to settle between starts: that stretch runs four times faster here
+  const ff = island.phase === "aux" ? 4 : 1;
+  island.step(Math.max(1, Math.round((dt * ff) / GRIDC.DT)));
+  if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Everything it had lit goes dark. Press <b>Black start</b> to go again."); return; }
+  if (island.auxIdx > aux0) { const C4 = L.stations.find((x) => x.id === "C4"), el = document.createElement("div"); el.className = "gr-flag ok"; el.textContent = ["fans", "pumps", "mills"][island.auxIdx - 1] + " " + ISLAND.AUX[island.auxIdx - 1] + " MW"; stage0.appendChild(el); flags.push({ p: [C4.x - 3 + (island.auxIdx - 1) * 1.5, C4.y - 3.4, 1], until: S.t + 1.8, el, quiet: true }); }
   islandWait += dt;
-  if (island.phase !== "towns" && island.phase !== "done" && islandWait > (island.phase === "crank" ? 5 : 2.6)) { island.next(); islandWait = 0; }
-  if (island.phase === "done" && islandWait > 4) { newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here.");  return; }
+  if (island.phase !== "towns" && island.phase !== "done" && islandWait > (PHASE_S[island.phase] || 2.6) && island.next()) islandWait = 0;
+  if (island.phase !== was || camFor !== island.phase) islandCam();
+  if (island.phase === "done" && islandWait > 2) {
+    S.wave = 1e-4; WF_ON = new Set(makeFleet(S.scene, S.ov).units.filter((u) => u.online).map((u) => u.id)); island = null; look("all");
+    say(PHASE_SAY.done);
+    return;
+  }
   say(PHASE_SAY[island.phase] + (island.phase === "towns" ? " " + fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW back." : ""));
 }
+// the camera follows the island: the dam, along the line, the coal station, the town
+let camFor = null;
+function islandCam() {
+  camFor = island.phase;
+  if (island.phase === "crank" || island.phase === "hydro") look("P");
+  else if (island.phase === "aux" || island.phase === "coal") look("C4");
+  else if (island.phase === "towns" || island.phase === "done") look("T4");
+}
+function lineCam() {
+  if (!island || island.tripped || island.phase !== "line") return;
+  const f = lineFrac(), n = RS.pathSegs.length, k = Math.min(n - 1, Math.floor(f * n)), w = RS.pathSegs[k], u = f * n - k;
+  E.goal.off = [w[0][0] + (w[1][0] - w[0][0]) * u, w[0][1] + (w[1][1] - w[0][1]) * u, 0]; E.goal.zoom = 1.7; E.goal.offK = 0.08;
+}
 function hudExtra() {
+  if (S.wave) { const n = [...WAVE].length, all = L.stations.length + L.towns.length; return { restored: { frac: n / all, text: "Coming back along the lines: " + Math.round((100 * n) / all) + " % of the stations and towns" } }; }
   if (island && !island.tripped && (island.phase === "towns" || island.phase === "done")) return { restored: { frac: island.restoredMW / ISLAND.TOWN_MW, text: fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW of the first town back" } };
   return {};
 }
 function syncUi() {
   const dark = G.dark, isl = !!island;
   for (const b of qa(".ctl button:not([data-tab]), .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
-  q('[data-act="blackstart"]').disabled = !dark || isl;
+  q('[data-act="blackstart"]').disabled = !dark || isl || S.wave > 0;
+  q('[data-act="blackstart"]').classList.toggle("pulse", dark && !isl && !S.wave);
   q("[data-sec=black]").hidden = !dark;
   q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
   if (isl) { const offer = island.offer(), ok = island.ready(); for (const b of qa("[data-pick]")) { b.hidden = !offer.includes(+b.dataset.pick); b.disabled = !ok; } }
@@ -2452,6 +2526,7 @@ function tick(t) {
   if (S.rec && !G.dark) S.nadir = Math.min(S.nadir, G.f);
   while (seen < G.log.length) onLog(G.log[seen++]);
   stepIsland(sdt);
+  lineCam();
   GTST.running = !!island && island.phase === "crank" && !island.tripped;
   if (GTST.hat === "fly") { GTST.hatT += sdt; if (GTST.hatT > 0.9) GTST.hat = "off"; }
   if (camUntil && S.t > camUntil) look("all");

@@ -25,11 +25,11 @@ test("synchroscope shows in the coal phase only", async () => {
   await fast(page, 1200);
   await page.click('[data-act="blackstart"]');
   let seenHidden = false, seenShown = false;
-  for (let i = 0; i < 200 && !seenShown; i++) {
-    await fast(page, 15);
-    const s = await page.evaluate(() => ({ ph: window.__fig.island && window.__fig.island.phase, vis: getComputedStyle(document.querySelector(".gr-sync")).display !== "none" }));
+  for (let i = 0; i < 400 && !seenShown; i++) {
+    await fast(page, 8);
+    const s = await page.evaluate(() => ({ ph: window.__fig.island && window.__fig.island.phase, sy: !!(window.__fig.island && window.__fig.island.sync), vis: getComputedStyle(document.querySelector(".gr-sync")).display !== "none" }));
     if (s.ph === "hydro" && !s.vis) seenHidden = true;
-    if (s.ph === "coal") { seenShown = s.vis; assert.ok(s.vis, "visible in coal"); }
+    if (s.ph === "coal") { assert.equal(s.vis, s.sy, "visible in coal once synchronising"); if (s.vis) seenShown = true; }
     if (s.ph !== "coal") assert.equal(s.vis, false, "hidden in " + s.ph);
   }
   assert.ok(seenHidden && seenShown);

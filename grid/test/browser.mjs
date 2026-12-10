@@ -29,3 +29,13 @@ export async function open(file, width = 1280, height = 900) {
 }
 export async function closeBrowser() { if (browser) await browser.close(); browser = null; }
 export const scriptOf = (html) => { const a = html.indexOf('<script type="module">'), b = html.lastIndexOf("</script>"); return a > 0 && b > a ? html.slice(a + '<script type="module">'.length, b) : ""; };
+// How many pixels differ (any channel by more than 24) between two PNG screenshots of the same size, decoded in the page.
+export async function diffPx(page, a, b) {
+  return page.evaluate(async ([a, b]) => {
+    const img = async (s) => { const bm = await createImageBitmap(await (await fetch("data:image/png;base64," + s)).blob()); const c = new OffscreenCanvas(bm.width, bm.height), x = c.getContext("2d"); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; };
+    const A = await img(a), B = await img(b);
+    if (A.length !== B.length) return -1;
+    let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) > 24 || Math.abs(A[i + 1] - B[i + 1]) > 24 || Math.abs(A[i + 2] - B[i + 2]) > 24) n++;
+    return n;
+  }, [a.toString("base64"), b.toString("base64")]);
+}

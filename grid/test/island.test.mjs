@@ -82,16 +82,19 @@ test("a tripped island never reads done", () => {
   const I = toTowns(makeIsland()); settle(I, 30); I.restoredMW = 600; I.pickup(300); settle(I, 30);
   assert.equal(I.tripped, true); assert.notEqual(I.phase, "done");
 });
-test("aux loads start one after another", () => {
+test("aux loads start one after another, each once settled, inside the band", () => {
   const I = makeIsland(); let g = 0; while (I.phase !== "aux" && g++ < 50) { I.next(); if (I.phase !== "aux") I.step(400); }
   I.step(1); assert.equal(I.next(), false, "cannot leave aux until all are in");
-  const steps = [I.loadMW]; let last = I.loadMW; for (let i = 0; i < 4 / GRIDC.DT; i++) { I.step(1); if (I.loadMW !== last) { steps.push(I.loadMW - last); last = I.loadMW; } }
+  const steps = [I.loadMW]; let last = I.loadMW, lo = 99; for (let i = 0; i < 90 / GRIDC.DT && !I.auxDone; i++) { I.step(1); lo = Math.min(lo, I.f); if (I.loadMW !== last) { assert.ok(Math.abs(I.f - 50) < ISLAND.READY.df, "only once settled"); steps.push(I.loadMW - last); last = I.loadMW; } }
+  for (let i = 0; i < 30 / GRIDC.DT; i++) { I.step(1); lo = Math.min(lo, I.f); }
   assert.deepEqual(steps, ISLAND.AUX); assert.equal(I.auxDone, true);
+  assert.ok(lo > 49.0, "the auxiliaries keep the island in the 49 to 51 Hz band: " + lo);
 });
 test("breaker closes only near zero slip and angle, and the coal unit joins only then", () => {
   const I = makeIsland(); let g = 0; while (I.phase !== "coal" && g++ < 50) { I.next(); I.step(400); }
   assert.equal(I.units.length, 1); assert.equal(I.next(), false);
-  let s = null; for (let i = 0; i < 30 / GRIDC.DT && !I.sync.closed; i++) { I.step(1); s = { ...I.sync }; }
+  let s = null; for (let i = 0; i < 30 / GRIDC.DT && !(I.sync && I.sync.closed); i++) { I.step(1); if (I.sync) s = { ...I.sync }; }
+  assert.ok(I.boiler >= ISLAND.BOILER_S, "the boiler is fired first");
   assert.equal(I.sync.closed, true); assert.ok(s.slipHz < 0.1 && Math.abs(s.angle) < 10, JSON.stringify(s));
   assert.equal(I.units.length, 2); assert.equal(I.next(), true); assert.equal(I.phase, "towns");
 });

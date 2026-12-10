@@ -15,8 +15,26 @@ const TURB = M.turbines(), TREAD = makeTread(K, lightTheme);
 const GTST = { hat: "on", hatT: 0, running: false };
 // the wires: a sagging line between pylons, drawn every frame (they go dark with the grid)
 const WIRES = [];
-for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q]); } }
-const unitState = (u) => (u.online ? "run" : u.kind === "gas" && !G.dark ? "standby" : "off");
+let li = 0;
+for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q, li]); } li++; }
+// ---- the black start, drawn: what the island has lit, and the wave that brings the rest back ----
+const RS = makeRestore(L), PH = Object.fromEntries(ISLAND.PHASES.map((p, i) => [p, i]));
+const near2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+const PATHW = RS.pathSegs.map(([a, b]) => WIRES.findIndex((w) => (near2(w[0], a) && near2(w[1], b)) || (near2(w[0], b) && near2(w[1], a))));
+const nodeAt = (p) => { const s0 = L.stations.find((x) => near2([x.x, x.y], p)); if (s0) return s0.id; const t0 = L.towns.find((x) => near2([x.x, x.y], p)); return t0 ? t0.id : null; };
+const LINE_ENDS = L.lines.map(([a, b]) => [nodeAt(a), nodeAt(b)]);
+const BLOCKS = {}; for (const t of L.towns) for (const sb of t.suburbs) BLOCKS[sb.id] = sb.blocks;
+const PHASE_S = { crank: 5, hydro: 3, line: 4.5, aux: 1, coal: 5 };
+let WAVE = new Set(), WF_ON = new Set();
+const phi = () => (island && !island.tripped ? PH[island.phase] : -1);
+const lineFrac = () => (phi() > PH.line ? 1 : phi() === PH.line ? Math.min(1, islandWait / PHASE_S.line) : 0);
+const unitState = (u) => {
+  if (!G.dark) return u.online ? "run" : u.kind === "gas" ? "standby" : "off";
+  if (S.wave) return WF_ON.has(u.id) && WAVE.has(u.station) ? "run" : "off";
+  if (u.id === "P-1" && phi() >= PH.hydro) return "run";
+  if (u.id === "C4-1" && phi() >= PH.aux) return (island.sync && island.sync.closed) || phi() >= PH.towns ? "run" : "standby";
+  return "off";
+};
 // load shed by hand goes dark too: the next stages' suburbs in order, as many as the MW shed covers
 const handDark = () => {
   const out = new Set(); let left = G.manualShedMW;
@@ -25,18 +43,36 @@ const handDark = () => {
 };
 let HD = new Set();
 const subLit = (sb) => {
-  if (G.dark) return false;
+  if (G.dark) return S.wave > 0 && WAVE.has(sb.id.split("-")[0]) && (typeof sb.stage === "number" || +sb.stage.slice(5) > G.scheduledMW / 1000);
   if (sb.stage === 0) return true;
   if (typeof sb.stage === "number") return !G.stagesFired.includes(sb.stage) && !HD.has(sb.stage);
   return +sb.stage.slice(5) > G.scheduledMW / 1000;
 };
+// in the dark: stations on their batteries, then the island growing from the dam
+function drawIsland() {
+  const i = phi(), P = [-34, 8.6], C4 = L.stations.find((x) => x.id === "C4");
+  if (!island && !S.wave) for (const st of L.stations) if (st.units.length) E.sprite([st.x, st.y, 2.4], 0.9, "#ffb020", 0.25 + 0.2 * Math.sin(S.t * 3 + st.x), true, 1);
+  if (island && island.phase === "crank") { const a = [GT_POS[0], GT_POS[1], 0.6], b = [-30, 8.6, 0.8], u = (S.t * 1.4) % 1; E.sprite([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0.7], 0.55, "#7fd6ff", 0.9, true, 1); if (islandWait > PHASE_S.crank - 1) E.sprite([-31, 9.2, 2.2], 1.4 * (islandWait - PHASE_S.crank + 1), "#c8ccd2", 0.5, false, 0); }
+  if (i >= PH.hydro || S.wave) {
+    E.sprite([P[0], P[1], 1.0], 3.2, "#ffc36b", 0.45, true, 1);
+    for (let k = 0; k < 4; k++) { const u = (S.t * 0.8 + k / 4) % 1; E.sprite([-33.5, 13.6 - 4 * u, 4.8 - 4 * u], 0.5, "#8fd3ff", 0.8, true, 1); }
+  }
+  if (i === PH.line) { const f = lineFrac(), n = RS.pathSegs.length, k = Math.min(n - 1, Math.floor(f * n)), w = RS.pathSegs[k], u = f * n - k; E.sprite([w[0][0] + (w[1][0] - w[0][0]) * u, w[0][1] + (w[1][1] - w[0][1]) * u, 2.2], 1.2, "#fff2b0", 0.95, true, 1); }
+  if (i >= PH.aux && !S.wave) for (let k = 0; k < island.auxIdx; k++) E.sprite([C4.x - 3 + k * 1.5, C4.y - 3.4, 0.6], 0.7, "#7fe0a0", 0.9, true, 1);
+  if (i === PH.coal && !(island.sync && island.sync.closed)) { E.sprite([C4.x - 1.2, C4.y - 1.3, 2.2], 3.4 + 0.5 * Math.sin(S.t * 5), "#ff7a2e", 0.6, true, 1); E.sprite([C4.x - 1.2, C4.y - 1.3, 6.6], 1.2 + 0.3 * Math.sin(S.t * 7), "#ffb060", 0.7, true, 1); }
+  if (i >= PH.towns && !S.wave) {
+    const n = RS.housesLit(island.restoredMW);
+    for (const [sid, k] of RS.t4Order.slice(0, n)) { const b = BLOCKS[sid][k]; E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.2], 1.1, "#ffb45a", lightTheme ? 0.6 : 0.85, true, 1); E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", 0.7, true, 1); }
+  }
+}
 function draw(dt) {
   HD = handDark();
+  if (S.wave) WAVE = RS.waveAt(S.wave);
   const objs = [{ cache: "static", rev: 0, parts: M.static }];
   for (const u of G.fleet.units) { const st = unitState(u); objs.push({ cache: "u" + u.id, rev: st, parts: () => M.unitParts(u.id, st) }); }
   for (const t of L.towns) for (const sb of t.suburbs) { const lit = subLit(sb); objs.push({ cache: "s" + sb.id, rev: lit ? 1 : 0, parts: () => M.suburbParts(sb.id, lit) }); }
   // wind turbines: towers cached, blades turning while the grid is up
-  const spin = G.dark ? 0 : S.t * 1.6, blades = [];
+  const spin = !G.dark || (S.wave && WAVE.has("W")) ? S.t * 1.6 : 0, blades = [];
   for (const w of TURB) {
     blades.push(cyl(w.x, w.y, 0.12, 0, w.z, M.COL.blade, 8, { mat: "satin" }));
     for (let k = 0; k < 3; k++) { const a = spin + (k * 2 * Math.PI) / 3; blades.push(tube([[w.x, w.y - 0.2, w.z], [w.x, w.y - 0.2 + 0, w.z + 0], [w.x + Math.cos(a) * 1.6, w.y - 0.2, w.z + Math.sin(a) * 1.6]], 0.07, M.COL.blade, { seg: 4, mat: "satin" })); }
@@ -44,14 +80,19 @@ function draw(dt) {
   objs.push({ parts: blades });
   for (const o of TREAD.objs(S.t, GTST)) objs.push(o);
   E.render(objs);
-  const live = !G.dark;
-  for (const [p, q] of WIRES) E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], 1.1, live ? (lightTheme ? "#3c4148" : "#8f9aa6") : "#3a3d42", live ? 0.9 : 0.5);
+  const live = !G.dark, LIVEC = lightTheme ? "#3c4148" : "#8f9aa6", HOT = "#ffd27a";
+  const lit = new Set(PATHW.slice(0, RS.pathLit(lineFrac())));
+  WIRES.forEach(([p, q, k], i) => {
+    const on = live || (S.wave && LINE_ENDS[k].every((id) => id && WAVE.has(id))) || lit.has(i);
+    E.line([p[0], p[1], 2.2], [q[0], q[1], 2.2], lit.has(i) && !live ? 1.8 : 1.1, lit.has(i) && !live && !S.wave ? HOT : on ? LIVEC : "#3a3d42", on ? 0.95 : 0.5);
+  });
+  if (G.dark) drawIsland();
   // street lights: a warm point over every lit block
   for (const t of L.towns) for (const sb of t.suburbs) { if (!subLit(sb)) continue; for (const b of sb.blocks) E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", lightTheme ? 0.45 : 0.7, true, 1); }
   // steam from every running coal unit's tower
-  for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (!u.online) continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
+  for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (unitState(u) !== "run") continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
   // a red ring where load just went
-  for (const f of flags) { const age = 1.8 - (f.until - S.t); E.sprite(f.p, 2 + age * 2.5, "#ff4b3e", Math.max(0, 0.55 * (1 - age / 1.8)), true, 1); }
+  for (const f of flags) { if (f.quiet) continue; const age = 1.8 - (f.until - S.t); E.sprite(f.p, 2 + age * 2.5, "#ff4b3e", Math.max(0, 0.55 * (1 - age / 1.8)), true, 1); }
   // midday: the solar farm glints in proportion to what it is making
   if (!G.dark && G.fleet.solarMW > 0) { const so = L.stations.find((x) => x.kind === "solar"), a = G.fleet.solarMW / 12000; for (let k = 0; k < 6; k++) E.sprite([so.bb[0] + 1.2 + (k % 3) * 3.4, so.bb[2] + 1.4 + Math.floor(k / 3) * 3.2, 0.9], 0.9 + 0.4 * Math.sin(S.t * 2 + k), "#fff6d0", 0.25 + 0.5 * a, true, 1); }
 }
@@ -139,12 +180,12 @@ const ACT = {
   cloud() { rec("cloud"); },
   challenge() {},
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
-  blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
+  blackstart() { if (!G.dark || island || S.wave) return; island = makeIsland(); island.next(); islandWait = 0; camFor = null; look("P"); },
 };
 function newGrid(scene, keepHat, keepRec) {
   if (!keepHat) { GTST.hat = "on"; GTST.hatT = 0; }
   if (scene !== S.scene && !keepRec) S.lastRec = null;
-  S.scene = scene; G = makeGrid(scene, S.ov); seen = 0; island = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99; S.ofWarned = false;
+  S.scene = scene; G = makeGrid(scene, S.ov); seen = 0; island = null; S.wave = 0; camFor = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99; S.ofWarned = false;
   for (const f of flags.splice(0)) f.el.remove();
   setSliders();
   G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
@@ -197,30 +238,59 @@ function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan 
 // island: walk the phases on its own clock, then the towns are picked up by hand
 const PHASE_SAY = {
   crank: "Black start. The pumped storage station's diesel will not turn over, so Gertie runs the treadmill generator and gives it the kick. <b>Supercow. The one made-up joke.</b>",
-  hydro: "One pumped storage unit is spinning on its own: <b>333 MW</b> and almost no inertia. A grid of one.",
-  line: "It energises a line to a coal station. No load yet.",
-  aux: "The coal station's own fans, pumps and mills: <b>40 MW</b>. The island dips and holds.",
-  coal: "A coal unit is relit and synchronised. Hours, in real life. Now 1,055 MW of machine is spinning.",
-  towns: "Pick up the first town, a block at a time. Too big a block and the island falls over.",
-  done: "The first town is back. The rest of the grid follows over the next day or so, station by station.",
+  hydro: "One pumped storage unit spins up on its own: <b>333 MW</b> and 0.8 GW·s of inertia. The only lit thing in the country.",
+  line: "It charges a dead line towards coal station 4. In real life this is the hard step: an unloaded line makes reactive power and the far end's voltage climbs. This model has no voltages, so here it simply lights up.",
+  aux: "Coal station 4's own fans, pumps and mills: 15, 15 and 10 MW, each started once the island has settled from the last (four times faster here). Each one is a dip.",
+  coal: "A coal unit's boiler is fired (hours, in real life) and the turbine run up beside the island. The synchroscope shows its phase against the island's: the breaker closes only when they match.",
+  towns: "Pick up the first town a block at a time, and let the island settle before the next. 50 MW holds 49 to 51 Hz, 100 MW dips below 49, 300 MW is too much.",
+  done: "The first town is back. Now the rest comes back outward along the lines, station by station: in real life, over a day or so.",
 };
 function stepIsland(dt) {
+  if (S.wave) {
+    S.wave = Math.min(1, S.wave + dt / 8);
+    if (S.wave >= 1) { S.wave = 0; newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here."); }
+    return;
+  }
   if (!island) return;
-  island.step(Math.max(1, Math.round(dt / GRIDC.DT)));
-  if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Back to the start of the black start."); return; }
+  const was = island.phase, aux0 = island.auxIdx;
+  // the auxiliaries wait for the island to settle between starts: that stretch runs four times faster here
+  const ff = island.phase === "aux" ? 4 : 1;
+  island.step(Math.max(1, Math.round((dt * ff) / GRIDC.DT)));
+  if (island.tripped) { say("Too much at once: the island fell below 47.5 Hz and tripped. Everything it had lit goes dark. Press <b>Black start</b> to go again."); return; }
+  if (island.auxIdx > aux0) { const C4 = L.stations.find((x) => x.id === "C4"), el = document.createElement("div"); el.className = "gr-flag ok"; el.textContent = ["fans", "pumps", "mills"][island.auxIdx - 1] + " " + ISLAND.AUX[island.auxIdx - 1] + " MW"; stage0.appendChild(el); flags.push({ p: [C4.x - 3 + (island.auxIdx - 1) * 1.5, C4.y - 3.4, 1], until: S.t + 1.8, el, quiet: true }); }
   islandWait += dt;
-  if (island.phase !== "towns" && island.phase !== "done" && islandWait > (island.phase === "crank" ? 5 : 2.6)) { island.next(); islandWait = 0; }
-  if (island.phase === "done" && islandWait > 4) { newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here.");  return; }
+  if (island.phase !== "towns" && island.phase !== "done" && islandWait > (PHASE_S[island.phase] || 2.6) && island.next()) islandWait = 0;
+  if (island.phase !== was || camFor !== island.phase) islandCam();
+  if (island.phase === "done" && islandWait > 2) {
+    S.wave = 1e-4; WF_ON = new Set(makeFleet(S.scene, S.ov).units.filter((u) => u.online).map((u) => u.id)); island = null; look("all");
+    say(PHASE_SAY.done);
+    return;
+  }
   say(PHASE_SAY[island.phase] + (island.phase === "towns" ? " " + fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW back." : ""));
 }
+// the camera follows the island: the dam, along the line, the coal station, the town
+let camFor = null;
+function islandCam() {
+  camFor = island.phase;
+  if (island.phase === "crank" || island.phase === "hydro") look("P");
+  else if (island.phase === "aux" || island.phase === "coal") look("C4");
+  else if (island.phase === "towns" || island.phase === "done") look("T4");
+}
+function lineCam() {
+  if (!island || island.tripped || island.phase !== "line") return;
+  const f = lineFrac(), n = RS.pathSegs.length, k = Math.min(n - 1, Math.floor(f * n)), w = RS.pathSegs[k], u = f * n - k;
+  E.goal.off = [w[0][0] + (w[1][0] - w[0][0]) * u, w[0][1] + (w[1][1] - w[0][1]) * u, 0]; E.goal.zoom = 1.7; E.goal.offK = 0.08;
+}
 function hudExtra() {
+  if (S.wave) { const n = [...WAVE].length, all = L.stations.length + L.towns.length; return { restored: { frac: n / all, text: "Coming back along the lines: " + Math.round((100 * n) / all) + " % of the stations and towns" } }; }
   if (island && !island.tripped && (island.phase === "towns" || island.phase === "done")) return { restored: { frac: island.restoredMW / ISLAND.TOWN_MW, text: fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW of the first town back" } };
   return {};
 }
 function syncUi() {
   const dark = G.dark, isl = !!island;
   for (const b of qa(".ctl button:not([data-tab]), .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
-  q('[data-act="blackstart"]').disabled = !dark || isl;
+  q('[data-act="blackstart"]').disabled = !dark || isl || S.wave > 0;
+  q('[data-act="blackstart"]').classList.toggle("pulse", dark && !isl && !S.wave);
   q("[data-sec=black]").hidden = !dark;
   q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
   if (isl) { const offer = island.offer(), ok = island.ready(); for (const b of qa("[data-pick]")) { b.hidden = !offer.includes(+b.dataset.pick); b.disabled = !ok; } }
@@ -265,6 +335,7 @@ function tick(t) {
   if (S.rec && !G.dark) S.nadir = Math.min(S.nadir, G.f);
   while (seen < G.log.length) onLog(G.log[seen++]);
   stepIsland(sdt);
+  lineCam();
   GTST.running = !!island && island.phase === "crank" && !island.tripped;
   if (GTST.hat === "fly") { GTST.hatT += sdt; if (GTST.hatT > 0.9) GTST.hat = "off"; }
   if (camUntil && S.t > camUntil) look("all");
