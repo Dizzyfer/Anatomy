@@ -143,19 +143,30 @@ function makeGrid(scene, day) {
     // a passing cloud takes solar away at a steady rate
     if (g.cloudLeft > 0) { const d = Math.min(g.cloudLeft, (C.CLOUD.MW / C.CLOUD.s) * dt); g.cloudLeft -= d; g.fleet.solarMW -= d; g.lostMW += d; }
   });
-  // Scheduled load shedding. Set while all is calm (no trip yet), it is what the operator does hours ahead: demand drops,
-  // every unit backs off evenly, and the margin is held as spinning reserve on governor (an assumption, labelled), so the
-  // next trip finds more reserve waiting. Set in the middle of an event it is a manual load shed: demand drops at once.
+  // Scheduled load shedding is what the operator sets hours ahead, so it can only be set while all is calm: nothing has
+  // tripped, nothing shed, no cloud since the grid was set up. Then demand drops, every unit backs off evenly, and the
+  // margin is held as spinning reserve on governor (an assumption, labelled), so the next trip finds more reserve waiting.
+  const EVENTS = ["trip", "tie", "tieManual", "cloud", "ufls", "shed"];
+  g.calm = () => !g.dark && !g.log.some((e) => EVENTS.includes(e.kind));
   g.setStage = (n) => {
-    if (g.dark) return;
+    if (!g.calm()) return false;
     const want = Math.max(0, Math.min(8, Math.round(n))) * C.STAGE_MW, d = want - g.scheduledMW;
     g.scheduledMW = want;
-    if (!g.log.some((e) => e.kind === "trip" || e.kind === "ufls" || e.kind === "tie")) {
-      const on = sync(), tot = on.reduce((s, u) => s + u.P, 0);
-      for (const u of on) u.P *= (tot - d) / tot;
-      g.spareMW = want;
-      measure();
-    }
+    const on = sync(), tot = on.reduce((s, u) => s + u.P, 0);
+    for (const u of on) u.P *= (tot - d) / tot;
+    g.spareMW = want;
+    measure();
+    return true;
+  };
+  // Shed now: the operator drops load by hand in the middle of an event, a block at a time. It can never shed more than
+  // the event has lost (less what is already shed); shedding more than the governors need still pushes frequency up.
+  g.shedNow = (MW = C.SHED_STEP) => {
+    if (g.dark) return 0;
+    const mw = Math.max(0, Math.min(MW, g.lostMW - g.manualShedMW - g.sheddedMW));
+    if (mw <= 1e-9) return 0;
+    g.manualShedMW += mw; g.log.push({ t: g.t, kind: "shed", what: "by hand", mw });
+    measure();
+    return mw;
   };
   g.setUfls = (on) => g.relays.arm(on);
   g.setBatteries = (on) => { g.battOn = !!on; if (!on) { g.battActive = false; g.battMW = 0; } };

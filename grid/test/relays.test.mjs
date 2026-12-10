@@ -78,9 +78,10 @@ test("below 47.5 Hz everything trips", () => {
   assert.ok(g.log.some((e) => e.kind === "blackout"));
 });
 
-test("a manual stage 8 mid-event over-sheds: governors back off, and if it goes past 51.5 Hz the units trip; nothing runs away", () => {
+test("a scheduled stage is refused mid-event; hammering Shed now cannot shed more than was lost, and nothing runs away", () => {
   const g = makeGrid("evening");
-  g.tripBiggest(1); g.advance(5); g.setStage(8);
+  g.tripBiggest(1); g.advance(5); assert.equal(g.setStage(8), false);
+  for (let k = 0; k < 20; k++) g.shedNow();
   let fmax = 0;
   for (let i = 0; i < 24000; i++) { g.step(1); assert.ok(Number.isFinite(g.f)); fmax = Math.max(fmax, g.f); }
   assert.ok(fmax < 53, "max " + fmax);

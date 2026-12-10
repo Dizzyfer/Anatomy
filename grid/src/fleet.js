@@ -21,7 +21,7 @@ const GRIDC = {
   CLOUD: { MW: 3000, s: 30 },
   TRIP_LO: 47.5, TRIP_HI: 51.5, TRIP_T: 0.2,
   BATT: { MW: 500, t: 0.5, f: 49.8, fOff: 49.95, MWh: 250 },
-  STAGE_MW: 1000,
+  STAGE_MW: 1000, SHED_STEP: 500, OVERF_WARN: 50.5,
   LOAD: { evening: 30000, midday: 26000 },
   HCONST: { coal: 3.5, nuclear: 4.0, pumped: 2.5, gas: 5 },
   SIZE: { coal: 722, nuclear: 920, pumped: 333, gas: 150 },

@@ -121,3 +121,31 @@ test("tripMany reports 1,993 MW for three units", () => {
   const e = g.log[g.log.length - 1]; assert.equal(e.kind, "tripMany"); assert.ok(Math.abs(e.mw - mw) < 1e-9);
   assert.equal(g.log.filter((x) => x.kind === "trip").length, 3);
 });
+
+// ---- Mark II: scheduled stage only while calm; Shed now ----
+test("setStage refused after a trip", () => {
+  const g = makeGrid("evening"); run(g, 1); g.trip("C3-2"); run(g, 5);
+  assert.equal(g.calm(), false);
+  assert.equal(g.setStage(8), false);
+  assert.equal(g.scheduledMW, 0);
+  let fmax = 0; for (let i = 0; i < 30; i++) { run(g, 1); fmax = Math.max(fmax, g.f); }
+  assert.ok(fmax < 50.2, String(fmax));
+  const h = makeGrid("evening"); assert.equal(h.calm(), true); assert.equal(h.setStage(2), true); assert.equal(h.scheduledMW, 2000);
+});
+test("shedNow capped at the MW lost", () => {
+  const g = makeGrid("evening"); run(g, 1); g.trip("C3-2");
+  let tot = 0; for (let i = 0; i < 10; i++) tot += g.shedNow();
+  assert.ok(Math.abs(tot - 0.92 * 722) < 1, String(tot));
+  assert.ok(Math.abs(g.manualShedMW - tot) < 1e-9);
+  assert.equal(g.log.filter((e) => e.kind === "shed").length, 2);
+  assert.equal(GRIDC.SHED_STEP, 500); assert.equal(GRIDC.OVERF_WARN, 50.5);
+});
+test("shed now early saves relays-off case D", () => {
+  const g = makeGrid("evening"); g.setUfls(false); run(g, 3); g.tripMany(["C2-1", "C2-2", "C2-3"]); run(g, 1);
+  g.shedNow(); g.shedNow(); g.shedNow();
+  run(g, 60);
+  assert.equal(g.dark, false); assert.ok(g.f > 49.5, String(g.f));
+});
+test("shed now does nothing in calm", () => {
+  const g = makeGrid("evening"); assert.equal(g.shedNow(), 0); assert.equal(g.calm(), true);
+});
