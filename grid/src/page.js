@@ -121,7 +121,7 @@ function tourTick(dt) {
   const c = TOUR[S.tourCase];
   if (G.dark && !S.tDark) S.tDark = TT;
   if (S.tDark && !island && G.dark) { if (TT - S.tDark > 3 && TT - S.tDark < 7) say(c.say[1]); if (TT - S.tDark > 7 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 4) ACT.blackstart(); }
-  if (island && island.phase === "towns" && islandWait > 2.5) { island.pickup(100); islandWait = 0; }
+  if (island && island.phase === "towns" && island.ready()) { island.pickup(100); islandWait = 0; }
   if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = 0; startCase(0); } }
 }
 function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = 0; } }
@@ -144,12 +144,17 @@ function stepIsland(dt) {
   if (island.phase === "done" && islandWait > 4) { newGrid(S.scene, true); say("Restored. Everything you see came back in hours, compressed into seconds here.");  return; }
   say(PHASE_SAY[island.phase] + (island.phase === "towns" ? " " + fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW back." : ""));
 }
+function hudExtra() {
+  if (island && !island.tripped && (island.phase === "towns" || island.phase === "done")) return { restored: { frac: island.restoredMW / ISLAND.TOWN_MW, text: fmtMW(island.restoredMW) + " of " + fmtMW(ISLAND.TOWN_MW) + " MW of the first town back" } };
+  return {};
+}
 function syncUi() {
   const dark = G.dark, isl = !!island;
   for (const b of qa(".ctl button, .ctl input")) { const k = b.dataset.act || b.dataset.scene || b.dataset.relays || b.dataset.batt || b.id || b.type; b.disabled = dark && !["blackstart", "reset", "sound"].includes(k) && !b.dataset.pick; }
   q('[data-act="blackstart"]').disabled = !dark || isl;
   q("[data-sec=black]").hidden = !dark;
   q("[data-sec=pick]").hidden = !(isl && island.phase === "towns" && !island.tripped && island.restoredMW < ISLAND.TOWN_MW);
+  if (isl) { const offer = island.offer(), ok = island.ready(); for (const b of qa("[data-pick]")) { b.hidden = !offer.includes(+b.dataset.pick); b.disabled = !ok; } }
   if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
   for (const b of qa("[data-scene]")) b.setAttribute("aria-pressed", String(b.dataset.scene === S.scene));
   for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
@@ -182,7 +187,7 @@ function tick(t) {
   GTST.running = !!island && island.phase === "crank" && !island.tripped;
   if (GTST.hat === "fly") { GTST.hatT += sdt; if (GTST.hatT > 0.9) GTST.hat = "off"; }
   if (camUntil && S.t > camUntil) look("all");
-  HUD.update(G, island, S.t);
+  HUD.update(G, island, S.t, hudExtra());
   { const isl = island && island.units.length > 0 && !island.tripped; SND.update(G.dark ? (isl ? island.f : 0) : G.f, G.dark && !isl, sndEv); sndEv = []; }
   readout.textContent = G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW";
   syncUi();

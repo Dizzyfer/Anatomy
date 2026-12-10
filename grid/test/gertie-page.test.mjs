@@ -26,12 +26,12 @@ test("the black start runs from crank to done, Gertie running only while crankin
   await page.click('[data-act="blackstart"]');
   const seen = {};
   let said = false;
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 200; i++) {
     const s = await page.evaluate(() => ({ ph: window.__fig.island && window.__fig.island.phase, run: window.__fig.gertie.running, story: document.querySelector("#shot").textContent }));
     if (s.ph) seen[s.ph] = seen[s.ph] || s.run;
     if (s.ph === "crank" && /Supercow/.test(s.story)) said = true;
     if (s.ph !== "crank") assert.equal(s.run, false, "not running in " + s.ph);
-    if (s.ph === "towns") { await page.click('[data-pick="100"]'); await fast(page, 600); }
+    if (s.ph === "towns") { if (await page.isEnabled('[data-pick="100"]').catch(() => false) && await page.isVisible('[data-pick="100"]')) await page.click('[data-pick="100"]'); await fast(page, 300); }
     else if (!s.ph) break;
     else await fast(page, 60);
   }
