@@ -9,7 +9,7 @@ const out = [];
 while (loops < 4) {
   await page.evaluate(async () => { window.__mk2skip = true; for (let i = 0; i < 300; i += 50) await window.__frames(50); });
   const c = await page.evaluate(() => window.__fig.S.tourCase);
-  if (c === 3) wasD = true;
+  if (c === 4) wasD = true; // D is the fifth case
   if (wasD && c === 0) { wasD = false; loops++; out.push(+(await heap()).toFixed(2)); console.log("loop", loops, "heap MB", out[out.length - 1]); }
 }
 console.log("growth 2 to 4:", (out[3] - out[1]).toFixed(2), "MB", errors.length ? "ERRORS " + errors.join(" | ") : "no errors");
