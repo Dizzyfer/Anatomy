@@ -177,7 +177,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 @media (max-width:820px){.ctl{grid-template-columns:1fr}.mk-top .mk-sub{display:none}}
 @media (max-width:820px) and (orientation:portrait){.mk-fig:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}}
 @media (max-width:560px){.mk-page{width:calc(100% - 16px);margin-top:18px}.mk-stage{border-radius:10px;aspect-ratio:1/1.08}.mk-story{font-size:12.5px;top:42px;bottom:auto;left:12px;right:12px}.mk-inset{top:auto;bottom:10px;left:10px}.mk-tools{flex-direction:row;right:10px;bottom:10px}.mk-tools button[data-mk="xray"]{position:static}.mk-hint{top:auto;bottom:56px;left:auto;right:10px;transform:none}.ctl{padding:12px}.ctl-label{width:64px}.ctl button small{display:none}.ctl output{min-width:78px}.mk-hud.tl span{display:none}.mk-read{font-size:11px;padding:5px 9px}.mk-tools button{width:30px;height:30px}.mk-tools button[data-mk="zin"],.mk-tools button[data-mk="zout"]{display:none}}
-.gr-meter{position:absolute;left:14px;top:40px;width:272px;padding:9px 11px 10px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}.gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:104px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}.gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px;white-space:normal!important}.gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}.gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}.gr-chart{position:relative;margin-top:5px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent);overflow:hidden}.gr-plot{display:block;width:100%;height:100%}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.6;vector-effect:non-scaling-stroke}.gr-cl{position:absolute;right:4px;transform:translateY(-110%);font-size:8.5px;line-height:1;color:#3fbf73}.gr-cl-shed{color:#e5a33a}.gr-cl-cliff{color:#e2453a}.gr-l50{stroke:#3fbf73;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.gr-lshed{stroke:#e5a33a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-lcliff{stroke:#e2453a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-contrib{margin-top:6px}.gr-cbar{display:flex;height:9px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,#e2453a 35%,transparent)}.gr-cbar i{display:block;height:100%}.gr-cbar [data-c=damp]{background:#8a93a0}.gr-cbar [data-c=gov]{background:#3fbf73}.gr-cbar [data-c=agc]{background:#4aa3df}.gr-cbar [data-c=batt]{background:#b57be0}.gr-cbar [data-c=shed]{background:#e5a33a}.gr-cleg{margin-top:2px;font-size:9.5px;line-height:1.3;white-space:normal}.gr-sync{display:flex;gap:8px;align-items:center;margin-top:6px}.gr-sync svg{width:46px;flex:none}.gr-sync div{display:flex;flex-direction:column}.gr-sy-ring{fill:none;stroke:var(--mk-line);stroke-width:3}.gr-sy-zero{stroke:#3fbf73;stroke-width:3}.gr-sy-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-sy-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5a5f66;margin-top:2px}.gr-sy-lamp.ok{background:#3fbf73;box-shadow:0 0 6px #3fbf73}.gr-restored{margin-top:6px}.gr-rbar{height:8px;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);overflow:hidden}.gr-rbar i{display:block;height:100%;width:0;background:#ffb45a}.gr-restored span{font-size:10px}.gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:6px;pointer-events:auto}.gr-lamps i{font:600 9px/16px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid);cursor:help}.gr-lamps i.on{background:#e2453a;color:#fff}.gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ctl button:disabled[aria-pressed=true]{background:var(--mk-panel-hi);border-color:var(--mk-line);color:var(--anatomy-muted)}.ctl{display:block}.gr-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px}.gr-panel+.gr-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--mk-line)}.gr-panel[hidden]{display:none}.gr-tabs{display:none}.gr-sl .slide{flex:1;min-width:120px}.gr-sl .slide input{width:100%}.ctl output{min-width:64px;font-variant-numeric:tabular-nums}.gr-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.gr-demo[hidden]{display:none}.gr-tip{position:absolute;z-index:5;max-width:220px;padding:5px 8px;border-radius:7px;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);background:var(--mk-panel-hi);border:1px solid var(--mk-line);pointer-events:none;white-space:normal}.gr-tip[hidden]{display:none}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 344px;align-items:start}.gr-panel{grid-template-columns:1fr;gap:7px}.ctl{padding:12px 14px}.ctl-label{width:70px}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:46vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:44vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.gr-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:1;padding:8px 0 6px;background:var(--anatomy-page)}.gr-tabs button{flex:1;text-align:center}.gr-panel{grid-template-columns:1fr;gap:6px}.gr-panel+.gr-panel{margin:0;padding:0;border:0}.ctl[data-tab=break] .gr-panel:not([data-panel=break]):not([data-panel=black]),.ctl[data-tab=grid] .gr-panel:not([data-panel=grid]),.ctl[data-tab=run] .gr-panel:not([data-panel=run]){display:none}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:62px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.gr-panel{grid-template-columns:1fr;gap:5px}.ctl button{min-height:40px}}@media (max-width:700px),(max-height:500px){.gr-meter{left:8px;top:34px;width:150px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head,.gr-cleg,.gr-cl{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.gr-sync svg{width:30px}.mk-read{display:none}.mk-hint{display:none}.gr-demo{top:34px;right:8px;max-width:150px;font-size:10px}}@media (max-width:700px){.mk-story{top:auto;bottom:52px;left:10px;right:10px}}</style></head><body class="iso" data-theme="dark"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 39</span><h1>Grid collapse</h1><span class="mk-sub">Trip a power station</span></header>
+.gr-meter{position:absolute;left:14px;top:40px;width:272px;padding:9px 11px 10px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 82%,transparent);border:1px solid var(--mk-line);font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}.gr-top{display:flex;gap:6px;align-items:flex-start}.gr-dial{width:104px;flex:none}.gr-nums{display:flex;flex-direction:column;min-width:0}.gr-nums span{white-space:nowrap}.gr-fl{margin-bottom:1px}.gr-f{font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong)}.gr-df{color:var(--anatomy-strong);font-weight:600}.gr-head{font-size:10px;white-space:normal!important}.gr-track{fill:none;stroke:var(--mk-line);stroke-width:6}.gr-ok{fill:none;stroke:#3fbf73;stroke-width:6}.gr-shed{fill:none;stroke:#e5a33a;stroke-width:6;opacity:.7}.gr-cliff{fill:none;stroke:#e2453a;stroke-width:6}.gr-tick{stroke:#e2453a;stroke-width:1.2}.gr-num{font:600 8px ui-monospace,Menlo,monospace;fill:var(--anatomy-mid);text-anchor:middle}.gr-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-hub{fill:var(--anatomy-strong)}.gr-chart{position:relative;margin-top:5px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--mk-line) 35%,transparent);overflow:hidden}.gr-plot{display:block;width:100%;height:100%}.gr-trace{fill:none;stroke:var(--anatomy-strong);stroke-width:1.6;vector-effect:non-scaling-stroke}.gr-cl{position:absolute;right:4px;transform:translateY(-110%);font-size:8.5px;line-height:1;color:#3fbf73}.gr-cl-shed{color:#e5a33a}.gr-cl-cliff{color:#e2453a}.gr-l50{stroke:#3fbf73;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.gr-lshed{stroke:#e5a33a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-lcliff{stroke:#e2453a;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.gr-contrib{margin-top:6px}.gr-cbar{display:flex;height:9px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,#e2453a 35%,transparent)}.gr-cbar i{display:block;height:100%}.gr-cbar [data-c=damp]{background:#8a93a0}.gr-cbar [data-c=gov]{background:#3fbf73}.gr-cbar [data-c=agc]{background:#4aa3df}.gr-cbar [data-c=batt]{background:#b57be0}.gr-cbar [data-c=shed]{background:#e5a33a}.gr-cleg{margin-top:2px;font-size:9.5px;line-height:1.3;white-space:normal}.gr-sync{display:flex;gap:8px;align-items:center;margin-top:6px}.gr-sync svg{width:46px;flex:none}.gr-sync div{display:flex;flex-direction:column}.gr-sy-ring{fill:none;stroke:var(--mk-line);stroke-width:3}.gr-sy-zero{stroke:#3fbf73;stroke-width:3}.gr-sy-needle{stroke:var(--anatomy-strong);stroke-width:2.4;stroke-linecap:round}.gr-sy-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5a5f66;margin-top:2px}.gr-sy-lamp.ok{background:#3fbf73;box-shadow:0 0 6px #3fbf73}.gr-restored{margin-top:6px}.gr-rbar{height:8px;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);overflow:hidden}.gr-rbar i{display:block;height:100%;width:0;background:#ffb45a}.gr-restored span{font-size:10px}.gr-lamps{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin-top:6px;pointer-events:auto}.gr-lamps i{font:600 9px/16px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--mk-line) 60%,transparent);color:var(--anatomy-mid);cursor:help}.gr-lamps i.on{background:#e2453a;color:#fff}.gr-meter[data-state=shed] .gr-f{color:#e5a33a}.gr-meter[data-state=cliff] .gr-f,.gr-meter[data-state=dark] .gr-f{color:#e2453a}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ctl button:disabled[aria-pressed=true]{background:var(--mk-panel-hi);border-color:var(--mk-line);color:var(--anatomy-muted)}.ctl{display:block}.gr-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px}.gr-panel+.gr-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--mk-line)}.gr-panel[hidden]{display:none}.gr-tabs{display:none}.gr-sl .slide{flex:1;min-width:120px}.gr-sl .slide input{width:100%}.ctl output{min-width:64px;font-variant-numeric:tabular-nums}.gr-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.gr-demo[hidden]{display:none}.gr-flag{position:absolute;z-index:4;transform:translate(-50%,-150%);padding:3px 7px;border-radius:6px;font:600 11px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:#e2453a;pointer-events:none;white-space:nowrap;animation:grflag 1.8s ease-out forwards}@keyframes grflag{0%{opacity:0;transform:translate(-50%,-110%)}12%{opacity:1;transform:translate(-50%,-150%)}80%{opacity:1}100%{opacity:0}}.gr-locknote{margin:0;font-size:11px;color:#e5a33a}.gr-locknote[hidden]{display:none}.gr-tip{position:absolute;z-index:5;max-width:220px;padding:5px 8px;border-radius:7px;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);background:var(--mk-panel-hi);border:1px solid var(--mk-line);pointer-events:none;white-space:normal}.gr-tip[hidden]{display:none}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 344px;align-items:start}.gr-panel{grid-template-columns:1fr;gap:7px}.ctl{padding:12px 14px}.ctl-label{width:70px}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:46vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:44vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.gr-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:1;padding:8px 0 6px;background:var(--anatomy-page)}.gr-tabs button{flex:1;text-align:center}.gr-panel{grid-template-columns:1fr;gap:6px}.gr-panel+.gr-panel{margin:0;padding:0;border:0}.ctl[data-tab=break] .gr-panel:not([data-panel=break]):not([data-panel=black]),.ctl[data-tab=grid] .gr-panel:not([data-panel=grid]),.ctl[data-tab=run] .gr-panel:not([data-panel=run]){display:none}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:62px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.gr-panel{grid-template-columns:1fr;gap:5px}.ctl button{min-height:40px}}@media (max-width:700px),(max-height:500px){.gr-meter{left:8px;top:34px;width:150px;padding:6px 7px;font-size:9.5px}.gr-dial{width:54px}.gr-f{font-size:15px}.gr-bal,.gr-use,.gr-inert,.gr-head,.gr-cleg,.gr-cl{display:none}.gr-chart{height:26px}.gr-lamps i{font-size:6.5px;line-height:11px}.gr-sync svg{width:30px}.mk-read{display:none}.mk-hint{display:none}.gr-demo{top:34px;right:8px;max-width:150px;font-size:10px}}@media (max-width:700px){.mk-story{top:auto;bottom:52px;left:10px;right:10px}}</style></head><body class="iso" data-theme="dark"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 39</span><h1>Grid collapse</h1><span class="mk-sub">Trip a power station</span></header>
 <figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Grid collapse: drag to rotate. Use the controls below to trip power stations, switch the load shedding relays off and black start the grid.">
 <svg class="mk-over" viewBox="0 0 960 600" role="img" aria-label="A made-up country at night on a plinth: six coal stations with cooling towers, a nuclear station on the coast, a pumped storage dam in the mountains with Gertie the cow on a treadmill beside it, gas turbines, a wind farm, a solar farm, pylons and four lit towns. A meter shows the grid frequency."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas><div class="gr-meter" aria-hidden="true"></div><div class="gr-demo" hidden>Demo running. Press anything to take over.</div><div class="gr-tip" hidden></div>
@@ -199,6 +199,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
     <div class="ctl-row wide"><span class="ctl-label">Run</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="slow" aria-pressed="false">Slow-mo<small>quarter speed</small></button><button type="button" data-act="replay">Replay<small>the last event</small></button><button type="button" data-act="tour" aria-pressed="true">Demo tour</button><button type="button" class="go" data-act="challenge" hidden>Save the grid<small>five rounds</small></button><button type="button" data-act="sound" aria-pressed="false">Sound</button></div>
   </div>
   <div class="gr-panel" data-panel="grid">
+    <p class="ctl-row wide gr-locknote" hidden>Locked during an event: the day is set up ahead of time. Reset to change it.</p>
     <div class="ctl-row wide"><span class="ctl-label">Day</span><button type="button" data-day="evening" aria-pressed="true">Evening peak<small>30 GW</small></button><button type="button" data-day="midday" aria-pressed="false">Midday<small>26 GW, sunny</small></button><button type="button" data-day="night" aria-pressed="false">Night<small>20 GW</small></button></div>
     <div class="ctl-row wide gr-sl"><label class="ctl-label" for="s-load">Demand</label><div class="slide"><input type="range" id="s-load" min="18000" max="32000" step="500" value="30000"></div><output id="s-load-out">30.0 GW</output></div>
     <div class="ctl-row wide gr-sl"><label class="ctl-label" for="s-solar">Solar</label><div class="slide"><input type="range" id="s-solar" min="0" max="12000" step="500" value="0"></div><output id="s-solar-out">0 GW</output></div>
@@ -1463,7 +1464,7 @@ function makeLayout() {
   L.lines.push(L.tie);
   for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 1; i < n; i++) L.pylons.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
   // ---- cameras: the whole country, and each station close up ----
-  L.cam.all = { off: [5, 3, 0], zoom: 1 }; // nudged so the coalfield clears the meter in the top left
+  L.cam.all = { off: [3, 10, 0], zoom: 0.93 }; // nudged so the coalfield clears the meter in the top left
   for (const s of L.stations) L.cam[s.id] = { off: [s.x, s.y, 0], zoom: 2.4 };
   for (const t of L.towns) L.cam[t.id] = { off: [t.x, t.y, 0], zoom: 2.2 };
   return L;
@@ -2203,13 +2204,21 @@ const GTST = { hat: "on", hatT: 0, running: false };
 const WIRES = [];
 for (const [a, b] of L.lines) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i < n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n]; WIRES.push([p, q]); } }
 const unitState = (u) => (u.online ? "run" : u.kind === "gas" && !G.dark ? "standby" : "off");
+// load shed by hand goes dark too: the next stages' suburbs in order, as many as the MW shed covers
+const handDark = () => {
+  const out = new Set(); let left = G.manualShedMW;
+  for (let n = 1; n <= 13 && left > 1e-9; n++) { if (G.stagesFired.includes(n)) continue; out.add(n); left -= (GRIDC.UFLS[n - 1].pct / 100) * G.fleet.loadMW; }
+  return out;
+};
+let HD = new Set();
 const subLit = (sb) => {
   if (G.dark) return false;
   if (sb.stage === 0) return true;
-  if (typeof sb.stage === "number") return !G.stagesFired.includes(sb.stage);
+  if (typeof sb.stage === "number") return !G.stagesFired.includes(sb.stage) && !HD.has(sb.stage);
   return +sb.stage.slice(5) > G.scheduledMW / 1000;
 };
 function draw(dt) {
+  HD = handDark();
   const objs = [{ cache: "static", rev: 0, parts: M.static }];
   for (const u of G.fleet.units) { const st = unitState(u); objs.push({ cache: "u" + u.id, rev: st, parts: () => M.unitParts(u.id, st) }); }
   for (const t of L.towns) for (const sb of t.suburbs) { const lit = subLit(sb); objs.push({ cache: "s" + sb.id, rev: lit ? 1 : 0, parts: () => M.suburbParts(sb.id, lit) }); }
@@ -2228,6 +2237,10 @@ function draw(dt) {
   for (const t of L.towns) for (const sb of t.suburbs) { if (!subLit(sb)) continue; for (const b of sb.blocks) E.sprite([(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, b[4] + 0.35], 0.42, "#ffc36b", lightTheme ? 0.45 : 0.7, true, 1); }
   // steam from every running coal unit's tower
   for (const pl of M.plumes) { const u = G.fleet.units.find((x) => x.id === pl.unitId); if (!u.online) continue; for (let k = 0; k < 3; k++) { const ph = (S.t * 0.25 + k / 3 + pl.p[0] * 0.13) % 1; E.sprite([pl.p[0] + ph * 1.2, pl.p[1] + ph * 0.6, pl.p[2] + ph * 3], 0.6 + ph * 1.4, lightTheme ? "#ffffff" : "#c8ccd2", (1 - ph) * 0.35, false, 0); } }
+  // a red ring where load just went
+  for (const f of flags) { const age = 1.8 - (f.until - S.t); E.sprite(f.p, 2 + age * 2.5, "#ff4b3e", Math.max(0, 0.55 * (1 - age / 1.8)), true, 1); }
+  // midday: the solar farm glints in proportion to what it is making
+  if (!G.dark && G.fleet.solarMW > 0) { const so = L.stations.find((x) => x.kind === "solar"), a = G.fleet.solarMW / 12000; for (let k = 0; k < 6; k++) E.sprite([so.bb[0] + 1.2 + (k % 3) * 3.4, so.bb[2] + 1.4 + Math.floor(k / 3) * 3.2, 0.9], 0.9 + 0.4 * Math.sin(S.t * 2 + k), "#fff6d0", 0.25 + 0.5 * a, true, 1); }
 }
 // ---------------- the page: meter, words, camera, controls ----------------
 const q = (sel) => document.querySelector(sel), qa = (sel) => [...document.querySelectorAll(sel)];
@@ -2245,49 +2258,101 @@ function look(where, hold) {
 }
 // what the log says, in words, as it happens
 function onLog(e) {
-  if (e.kind === "trip") { const s = stationOf(e.what); say("<b>" + s.name + "</b>: unit " + e.what.split("-")[1] + " trips. " + fmtMW(GRIDC.SIZE[s.kind] * GRIDC.LOADING) + " MW gone."); look(s.id, 4); }
-  else if (e.kind === "ufls") sndEv.push("ufls"), say("Below <b>" + GRIDC.UFLS[e.what - 1].f.toFixed(2) + " Hz</b> for 0.2 s: load shedding <b>stage " + e.what + "</b> drops " + GRIDC.UFLS[e.what - 1].pct + " % of the load. A suburb goes dark.");
-  else if (e.kind === "tie") { say("Below 49.0 Hz for half a second: the <b>interconnector</b> trips. Another " + fmtMW(GRIDC.IMPORT) + " MW gone."); }
+  if (e.kind === "tripMany") {
+    const s0 = stationOf(e.what[0]), n = e.what.length;
+    say("<b>" + s0.name + "</b>: " + (n === 1 ? "unit " + e.what[0].split("-")[1] + " trips." : ["", "", "two", "three", "four", "five", "six"][n] + " units trip together.") + " " + fmtMW(e.mw) + " MW gone.");
+    look(s0.id, 2); S.ofWarned = false;
+  }
+  else if (e.kind === "ufls") { sndEv.push("ufls"); say("Below <b>" + GRIDC.UFLS[e.what - 1].f.toFixed(2) + " Hz</b> for 0.2 s: load shedding <b>stage " + e.what + "</b> drops " + GRIDC.UFLS[e.what - 1].pct + " % of the load. A suburb goes dark."); flagSuburb(e.what, "Stage " + e.what + ", " + GRIDC.UFLS[e.what - 1].pct + " %"); }
+  else if (e.kind === "tie") say("Below 49.0 Hz for half a second: the <b>interconnector</b> trips. Another " + fmtMW(e.mw || GRIDC.IMPORT) + " MW gone.");
+  else if (e.kind === "tieManual") { say("The <b>interconnector</b> trips: " + fmtMW(e.mw) + " MW of import gone at once."); look("all"); S.ofWarned = false; }
+  else if (e.kind === "shed") { say("You shed <b>" + fmtMW(e.mw) + " MW</b> by hand. " + fmtMW(G.manualShedMW) + " MW off so far."); flagSuburb(null, fmtMW(e.mw) + " MW shed"); }
+  else if (e.kind === "cloud") { say("A <b>cloud</b> bank: " + fmtMW(GRIDC.CLOUD.MW) + " MW of solar fades over " + GRIDC.CLOUD.s + " s. Solar has no inertia, so nothing slows the fall but what is spinning."); look("S", 3); S.ofWarned = false; }
   else if (e.kind === "pumps") say("Below 49.5 Hz for 10 s: the pumped storage pumps stop, " + fmtMW(G.fleet.pumpMW) + " MW less load.");
-  else if (e.kind === "gt") say("Below 49.4 Hz for 20 s: the <b>gas turbines</b> are started. They take minutes to load up.");
+  else if (e.kind === "gt") say("Below 49.4 Hz for 20 s: the <b>gas turbines</b> are started. They synchronise in about two minutes and load up over five.");
   else if (e.kind === "batt") say("Below 49.8 Hz: the <b>batteries</b> push 500 MW in half a second.");
+  else if (e.kind === "battEmpty") say("The <b>batteries</b> are empty: 250 MWh used.");
   else if (e.kind === "blackout") { if (GTST.hat === "on") { GTST.hat = "fly"; GTST.hatT = 0; } say("<b>Blackout.</b> The " + e.what + " and every generator protected itself. Nothing is turning. Press <b>Black start</b>."); look("all"); }
 }
+// a ring and a label on the stage where load went: the suburb of a stage, or (shed by hand) the next suburb in line
+const flags = [];
+function flagSuburb(stage, text) {
+  let sb = null;
+  for (const t of L.towns) for (const x of t.suburbs) if (stage ? x.stage === stage : !sb && typeof x.stage === "number" && x.stage > 0 && !G.stagesFired.includes(x.stage)) sb = sb || x;
+  if (!sb) return;
+  const bs = sb.blocks, c = [bs.reduce((a, b) => a + (b[0] + b[1]) / 2, 0) / bs.length, bs.reduce((a, b) => a + (b[2] + b[3]) / 2, 0) / bs.length, 1.2];
+  const el = document.createElement("div"); el.className = "gr-flag"; el.textContent = text; stage0.appendChild(el);
+  flags.push({ p: c, until: S.t + 1.8, el });
+}
+const stage0 = stage;
+const cvs = () => stage.querySelector("canvas");
+// map points: the engine draws a D.W x D.H picture fitted into the canvas; these turn its pixels into page pixels and back
+function toCss(p) { const r = cvs().getBoundingClientRect(), s = Math.min(r.width / D.W, r.height / D.H), a = E.project(p); return [r.left + r.width / 2 + (a[0] - D.W / 2) * s, r.top + r.height / 2 + (a[1] - D.H / 2) * s]; }
+function fromCss(x, y) { const r = cvs().getBoundingClientRect(), s = Math.min(r.width / D.W, r.height / D.H); return [D.W / 2 + (x - r.left - r.width / 2) / s, D.H / 2 + (y - r.top - r.height / 2) / s]; }
+const DAYNAME = { evening: "Evening peak", midday: "Midday", night: "Night" };
 const unitsBy = () => G.fleet.units.filter((u) => u.online && u.kind === "coal");
-// every event is recorded with the state just before the first one, so Replay can run it again exactly
+// every action is recorded with the state just before the first one, so Replay can run it again exactly
+function apply(kind, arg) {
+  if (kind === "trip") G.tripMany(arg);
+  else if (kind === "tie") G.loseTie();
+  else if (kind === "relays") { S.relays = arg; G.setUfls(arg); }
+  else if (kind === "batt") { S.batt = arg; G.setBatteries(arg); }
+  else if (kind === "shed") G.shedNow();
+  else if (kind === "cloud") G.cloud();
+}
 function rec(kind, arg) {
   if (G.dark) return;
-  if (!S.rec) { S.acc = 0; S.rec = { snap: G.snapshot(), scene: S.scene, set: { relays: S.relays, batt: S.batt, stage: S.stage }, ev: [] }; S.lastRec = S.rec; S.nadir = 99; }
-  S.rec.ev.push({ t: G.t, kind, arg });
-  if (kind === "trip") G.trip(arg); else G.loseTie();
+  const event = kind === "trip" || kind === "tie" || kind === "shed" || kind === "cloud";
+  if (!S.rec && event) { S.acc = 0; S.rec = { snap: G.snapshot(), scene: S.scene, ov: Object.assign({}, S.ov), set: { relays: S.relays, batt: S.batt, stage: S.stage }, ev: [] }; S.lastRec = S.rec; S.nadir = 99; }
+  if (S.rec) S.rec.ev.push({ t: G.t, kind, arg });
+  apply(kind, arg);
 }
 const ACT = {
-  trip1() { const u = unitsBy()[Math.floor(unitsBy().length / 2)]; if (u) rec("trip", u.id); },
-  trip3() { const by = {}; for (const u of unitsBy()) (by[u.station] = by[u.station] || []).push(u); const st = Object.values(by).sort((a, b) => b.length - a.length)[0] || []; for (const u of st.slice(0, 3)) rec("trip", u.id); },
+  trip1() { const u = unitsBy()[Math.floor(unitsBy().length / 2)]; if (u) rec("trip", [u.id]); },
+  trip3() { const by = {}; for (const u of unitsBy()) (by[u.station] = by[u.station] || []).push(u); const st = Object.values(by).sort((a, b) => b.length - a.length)[0] || []; if (st.length) rec("trip", st.slice(0, 3).map((u) => u.id)); },
   tie() { rec("tie"); },
   replay() {
     const r = S.lastRec;
     if (!r) { say("Nothing to replay yet: trip something first."); return; }
     S.relays = r.set.relays; S.batt = r.set.batt; S.stage = r.set.stage; q("#stage").value = String(S.stage);
-    newGrid(r.scene); G.restore(r.snap); S.acc = 0; S.nadir = 99;
-    S.rec = r; S.replayQ = r.ev.slice(); seen = G.log.length;
+    S.ov = Object.assign({}, r.ov); newGrid(r.scene, false, true); G.restore(r.snap); S.acc = 0; S.nadir = 99;
+    S.lastRec = r; S.rec = { snap: r.snap, scene: r.scene, ov: r.ov, set: r.set, ev: [] }; S.replayQ = r.ev.slice(); seen = G.log.length;
     say("Replay: the same moment, the same physics, the same result.");
   },
   tour() { if (S.touring) takeOver(); else { S.touring = true; startCase(0); } },
-  reset() { newGrid(S.scene); say("Reset. Evening or midday, then trip something."); },
+  reset() { newGrid(S.scene); S.lastRec = null; say("Reset. Pick a day, set it up, then break something."); },
   slow() { S.slow = !S.slow; },
-  shed() { G.shedNow(); },
-  cloud() { G.cloud(); },
+  shed() { rec("shed"); },
+  cloud() { rec("cloud"); },
   challenge() {},
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
   blackstart() { if (!G.dark || island) return; island = makeIsland(); island.next(); islandWait = 0; },
 };
-function newGrid(scene, keepHat) {
+function newGrid(scene, keepHat, keepRec) {
   if (!keepHat) { GTST.hat = "on"; GTST.hatT = 0; }
-  S.scene = scene; G = makeGrid(scene); seen = 0; island = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99;
+  if (scene !== S.scene && !keepRec) S.lastRec = null;
+  S.scene = scene; G = makeGrid(scene, S.ov); seen = 0; island = null; HUD.reset(); S.rec = null; S.replayQ = null; S.nadir = 99; S.ofWarned = false;
+  for (const f of flags.splice(0)) f.el.remove();
+  setSliders();
   G.setUfls(S.relays); G.setBatteries(S.batt); G.setStage(S.stage);
   look("all");
 }
+S.ov = {};
+// the sliders show the day the grid was set up for; moving one rebuilds the dispatch, but only while all is calm
+const SL = { "s-load": "loadMW", "s-solar": "solarMW", "s-wind": "windMW", "s-import": "importMW" };
+const gw = (mw) => (mw / 1000).toFixed(mw % 1000 ? 1 : 0) + " GW";
+function setSliders() { const d = G.fleet.day; for (const [id, k] of Object.entries(SL)) { q("#" + id).value = String(d[k]); q("#" + id + "-out").textContent = gw(d[k]); } }
+for (const [id, k] of Object.entries(SL)) q("#" + id).addEventListener("input", (ev) => {
+  takeOver();
+  const v = +ev.target.value;
+  if (!G.calm() || (k === "solarMW" && S.scene !== "midday")) { setSliders(); syncUi(); return; }
+  const ov = Object.assign({}, S.ov, { [k]: v }), F = makeFleet(S.scene, ov);
+  if (F.short > 0) { setSliders(); say("Not enough machines for that: every unit flat out is still " + fmtMW(F.short) + " MW short."); syncUi(); return; }
+  S.ov = ov; newGrid(S.scene, true);
+  const coal = G.fleet.units.filter((u) => u.online && u.kind === "coal").length;
+  say({ loadMW: "Demand ", solarMW: "Solar ", windMW: "Wind ", importMW: "Import " }[k] + "<b>" + gw(v) + "</b>: " + coal + " coal units spinning, inertia " + G.inertiaGWs.toFixed(0) + " GW·s, fast reserve " + fmtMW(Math.min(fleetHeadroomMW(G.fleet), G.fleet.day.fastMW)) + " MW.");
+  syncUi();
+});
 S.relays = true; S.batt = false; S.stage = 0; S.slow = false; S.sound = false; S.acc = 0; S.nadir = 99; S.lastRec = null;
 // ---- the demo tour: the four measured cases (tour.js), then the black start, then round again ----
 S.touring = !matchMedia("(prefers-reduced-motion: reduce)").matches; S.tourCase = -1;
@@ -2296,9 +2361,11 @@ function startCase(i) {
   const c = TOUR[i];
   S.tourCase = i; TT = 0;
   S.relays = c.setup.ufls; S.batt = c.setup.batt; S.stage = c.setup.stage; q("#stage").value = String(S.stage);
-  newGrid(c.scene);
+  newGrid(c.scene, false, true);
   say(c.say[0]);
-  plan = c.events.map((e) => ({ at: e.t, fn: () => (e.do === "trip" ? rec("trip", e.arg) : e.do === "loseTie" ? rec("tie") : null) }));
+  S.ov = {};
+  const byT = {}; for (const e of c.events) (byT[e.t] = byT[e.t] || []).push(e);
+  plan = Object.entries(byT).map(([t, es]) => ({ at: +t, fn: () => { const ids = es.filter((e) => e.do === "trip").map((e) => e.arg); if (ids.length) rec("trip", ids); if (es.some((e) => e.do === "loseTie")) rec("tie"); } }));
   if (c.id !== "D") plan.push({ at: 11, fn: () => say(c.say[1]) }, { at: 17, fn: () => startCase(i + 1) });
 }
 function tourTick(dt) {
@@ -2310,10 +2377,10 @@ function tourTick(dt) {
   const c = TOUR[S.tourCase];
   if (G.dark && !S.tDark) S.tDark = TT;
   if (S.tDark && !island && G.dark) { if (TT - S.tDark > 3 && TT - S.tDark < 7) say(c.say[1]); if (TT - S.tDark > 7 && !S.tSaid2) { S.tSaid2 = TT; say(c.say[2]); } if (S.tSaid2 && TT - S.tSaid2 > 4) ACT.blackstart(); }
-  if (island && island.phase === "towns" && island.ready()) { island.pickup(100); islandWait = 0; }
-  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = 0; startCase(0); } }
+  if (island && island.phase === "towns" && island.ready()) { if ((S.tPicks = (S.tPicks || 0) + 1) <= 3) island.pickup(100); else { island.autoFinish(600); say("The rest of the first town comes back the same way, 100 MW at a time, each once the island has settled: fast-forwarded here."); } islandWait = 0; }
+  if (S.tDark && !G.dark && !island) { if (!S.tBack) S.tBack = TT; if (TT - S.tBack > 5) { S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; startCase(0); } }
 }
-function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = 0; } }
+function takeOver() { if (S.touring) { S.touring = false; S.tourCase = -1; plan = []; S.tDark = S.tBack = S.tSaid2 = S.tPicks = 0; } }
 // island: walk the phases on its own clock, then the towns are picked up by hand
 const PHASE_SAY = {
   crank: "Black start. The pumped storage station's diesel will not turn over, so Gertie runs the treadmill generator and gives it the kick. <b>Supercow. The one made-up joke.</b>",
@@ -2347,6 +2414,14 @@ function syncUi() {
   if (isl && island.tripped) q('[data-act="blackstart"]').disabled = false;
   for (const b of qa("[data-day]")) b.setAttribute("aria-pressed", String(b.dataset.day === S.scene));
   q("[data-panel=break]").hidden = dark;
+  const calm = G.calm(), lockNow = !calm && !dark;
+  for (const id of Object.keys(SL).concat(["stage"])) q("#" + id).disabled = dark || !calm || (id === "s-solar" && S.scene !== "midday");
+  q(".gr-locknote").hidden = !lockNow;
+  if (S.scene !== "midday") q("#s-solar-out").textContent = "0 GW, sun's down";
+  q('[data-act="cloud"]').disabled = dark || G.fleet.solarMW < GRIDC.CLOUD.MW - 1e-9 || G.cloudLeft > 0;
+  q('[data-act="shed"]').disabled = dark || G.lostMW - G.manualShedMW - G.sheddedMW <= 1e-9;
+  q('[data-act="tie"]').disabled = dark || G.fleet.importMW <= 0;
+  q("[data-tie]").textContent = fmtMW(G.fleet.importMW) + " MW in";
   q('.gr-tabs [data-tab="break"]').textContent = dark ? "Black start" : "Break";
   q(".gr-demo").hidden = !S.touring;
   for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
@@ -2358,12 +2433,12 @@ function syncUi() {
   q("#stage-out").textContent = S.stage ? "Stage " + S.stage + ": " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off" : "None";
 }
 for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
-for (const b of qa("[data-day]")) b.addEventListener("click", () => { takeOver(); newGrid(b.dataset.day); say(b.dataset.day === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : b.dataset.day === "night" ? "Night: 20 GW, the fewest units spinning." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-day]")) b.addEventListener("click", () => { takeOver(); S.ov = {}; newGrid(b.dataset.day); say(b.dataset.day === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : b.dataset.day === "night" ? "Night: 20 GW, the fewest units spinning." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
 for (const b of qa("[data-tab]")) b.addEventListener("click", () => { q(".ctl").dataset.tab = b.dataset.tab; for (const t of qa("[data-tab]")) if (t.tagName === "BUTTON") t.setAttribute("aria-pressed", String(t === b)); });
-for (const b of qa("[data-relays]")) b.addEventListener("click", () => { takeOver(); S.relays = b.dataset.relays === "on"; G.setUfls(S.relays); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
-for (const b of qa("[data-batt]")) b.addEventListener("click", () => { takeOver(); S.batt = b.dataset.batt === "on"; G.setBatteries(S.batt); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
+for (const b of qa("[data-relays]")) b.addEventListener("click", () => { takeOver(); rec("relays", b.dataset.relays === "on"); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
+for (const b of qa("[data-batt]")) b.addEventListener("click", () => { takeOver(); rec("batt", b.dataset.batt === "on"); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
 for (const b of qa("[data-pick]")) b.addEventListener("click", () => { takeOver(); if (island) { island.pickup(+b.dataset.pick); islandWait = 0; } syncUi(); });
-q("#stage").addEventListener("input", (e) => { takeOver(); S.stage = +e.target.value; G.setStage(S.stage); syncUi(); });
+q("#stage").addEventListener("input", (e) => { takeOver(); if (G.setStage(+e.target.value)) { S.stage = +e.target.value; say(S.stage ? "Scheduled load shedding, <b>stage " + S.stage + "</b>: " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off ahead of time, and the units back off to hold that much more in reserve." : "No scheduled load shedding."); } else e.target.value = String(S.stage); syncUi(); });
 let frame = 0, last = 0;
 function tick(t) {
   const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
@@ -2372,7 +2447,7 @@ function tick(t) {
   // the grid's own fixed clock: whole 5 ms steps, the remainder carried to the next frame
   S.acc += sdt; let n = Math.floor(S.acc / GRIDC.DT + 1e-9); S.acc -= n * GRIDC.DT; if (n > GRIDC.MAXSTEPS) { n = GRIDC.MAXSTEPS; S.acc = 0; }
   tourTick(sdt);
-  while (S.replayQ && S.replayQ.length && G.t >= S.replayQ[0].t - 1e-9) { const e = S.replayQ.shift(); if (e.kind === "trip") G.trip(e.arg); else G.loseTie(); }
+  while (S.replayQ && S.replayQ.length && G.t >= S.replayQ[0].t - 1e-9) { const e = S.replayQ.shift(); S.rec.ev.push(e); apply(e.kind, e.arg); }
   G.step(n);
   if (S.rec && !G.dark) S.nadir = Math.min(S.nadir, G.f);
   while (seen < G.log.length) onLog(G.log[seen++]);
@@ -2382,7 +2457,9 @@ function tick(t) {
   if (camUntil && S.t > camUntil) look("all");
   HUD.update(G, island, S.t, hudExtra());
   { const isl = island && island.units.length > 0 && !island.tripped; SND.update(G.dark ? (isl ? island.f : 0) : G.f, G.dark && !isl, sndEv); sndEv = []; }
-  readout.textContent = G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW";
+  if (!G.dark && !S.ofWarned && G.f > GRIDC.OVERF_WARN && G.manualShedMW > 0) { S.ofWarned = true; say("You shed more than was lost: <b>over-frequency</b>. The governors are backing off; past 51.5 Hz the generators trip."); }
+  for (let i = flags.length - 1; i >= 0; i--) { const f = flags[i]; if (S.t > f.until) { f.el.remove(); flags.splice(i, 1); continue; } const c = toCss(f.p), r = stage.getBoundingClientRect(); f.el.style.left = (c[0] - r.left) + "px"; f.el.style.top = (c[1] - r.top) + "px"; }
+  readout.textContent = DAYNAME[S.scene] + " · " + (G.dark ? (island ? island.f.toFixed(2) + " Hz · island" : "0 Hz · dark") : G.f.toFixed(2) + " Hz · " + fmtMW(G.loadMW) + " MW");
   syncUi();
   draw(sdt);
   frame = requestAnimationFrame(tick);
@@ -2391,5 +2468,30 @@ newGrid("evening");
 if (S.touring) startCase(0); else say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
 syncUi();
 frame = requestAnimationFrame(tick);
-window.__fig = { E, S, L, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); syncUi(); } };
+// the scene under the pointer: hover (or press and hold) to read, click a unit to trip it (shift: the whole station)
+const tip = q(".gr-tip");
+function describe(h) {
+  if (!h) return "";
+  if (h.kind === "unit") { const u = G.fleet.units.find((x) => x.id === h.id); return (stationOf(h.id).name + ", unit " + h.id.split("-")[1] + ": " + fmtMW(u.S) + " MW rating, " + (u.online ? "making " + fmtMW(u.P) + " MW, H " + u.H + " s" : u.kind === "gas" ? "standing by" : "off")) + (u.online && (u.kind === "coal" || u.kind === "nuclear") && !G.dark ? ". Click to trip it." : ""); }
+  if (h.kind === "station") { const s0 = L.stations.find((s) => s.id === h.id), on = G.fleet.units.filter((u) => u.station === h.id && u.online); return s0.name + (on.length ? ": " + on.length + " units making " + fmtMW(on.reduce((a, u) => a + u.P, 0)) + " MW" : "") + (s0.kind === "solar" ? ": " + fmtMW(G.fleet.solarMW) + " MW, no inertia" : s0.kind === "wind" ? ": " + fmtMW(G.fleet.windMW) + " MW, no inertia" : "") + "."; }
+  const sb = L.towns.flatMap((t) => t.suburbs).find((x) => x.id === h.id);
+  return sb.stage === 0 ? "Town centre: never shed." : typeof sb.stage === "number" ? "Load shedding stage " + sb.stage + ": below " + GRIDC.UFLS[sb.stage - 1].f + " Hz, " + GRIDC.UFLS[sb.stage - 1].pct + " % of the load." : "Scheduled stage " + sb.stage.slice(5) + ": 1,000 MW, set ahead of time.";
+}
+function hover(x, y) { const h = pick(L, E.project, ...fromCss(x, y)), r = stage.getBoundingClientRect(); const t = describe(h); tip.hidden = !t; if (t) { tip.textContent = t; tip.style.left = Math.min(r.width - 230, x - r.left + 12) + "px"; tip.style.top = (y - r.top + 14) + "px"; } return h; }
+let down = null, hold = 0;
+stage.addEventListener("pointerdown", (ev) => { down = [ev.clientX, ev.clientY]; if (ev.pointerType !== "mouse") { clearTimeout(hold); hold = setTimeout(() => hover(ev.clientX, ev.clientY), 500); } });
+stage.addEventListener("pointermove", (ev) => { if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) clearTimeout(hold); if (ev.pointerType === "mouse" && !down) hover(ev.clientX, ev.clientY); });
+stage.addEventListener("pointerleave", () => { tip.hidden = true; });
+stage.addEventListener("pointerup", (ev) => {
+  clearTimeout(hold);
+  const d = down; down = null;
+  if (!d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) > 5 || ev.target.closest(".mk-tools, button")) return;
+  if (G.dark || island || S.challenge) return;
+  const h = pick(L, E.project, ...fromCss(ev.clientX, ev.clientY));
+  let ids = [];
+  if (h && h.kind === "unit") { const u = G.fleet.units.find((x) => x.id === h.id); if (u.online && (u.kind === "coal" || u.kind === "nuclear")) ids = ev.shiftKey ? G.fleet.units.filter((x) => x.station === u.station && x.online).map((x) => x.id) : [u.id]; }
+  else if (h && h.kind === "station" && ev.shiftKey) ids = G.fleet.units.filter((x) => x.station === h.id && x.online && (x.kind === "coal" || x.kind === "nuclear")).map((x) => x.id);
+  if (ids.length) { takeOver(); rec("trip", ids); syncUi(); }
+});
+window.__fig = { E, S, L, toCss, get grid() { return G; }, get island() { return island; }, get gertie() { return GTST; }, act: (a) => { if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); syncUi(); } };
 </script></body></html>
