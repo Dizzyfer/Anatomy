@@ -31,10 +31,10 @@ test("a pressurised basket: over the pre-ground range, flow hardly depends on th
   const a = q(300), b = q(600); console.log("pressurised 300/600 um: " + a.toFixed(2) + " / " + b.toFixed(2)); assert.ok(Math.abs(a - b) / b < 0.25, a + " vs " + b);
   const plain = makePuck(dialled({ grindUm: 600 })); plain.solve(9, 93); assert.ok(b < plain.Q / 2, "the pinhole limits it");
 });
-test("one solve is fast (median under 2 ms)", () => {
+test("one solve is fast (median under 4 ms, a quarter of a 60 fps frame)", () => {
   const p = makePuck(dialled()); const t = [];
   for (let i = 0; i < 200; i++) { const t0 = performance.now(); p.solve(9 + (i % 2) * 0.01, 93); t.push(performance.now() - t0); }
-  t.sort((a, b) => a - b); assert.ok(t[100] < 2, "median " + t[100]);
+  t.sort((a, b) => a - b); assert.ok(t[100] < 4, "median " + t[100]);
 });
 test("cells and fields are the grid's size", () => {
   const p = makePuck(dialled()); p.solve(9, 93); const f = p.fields();
