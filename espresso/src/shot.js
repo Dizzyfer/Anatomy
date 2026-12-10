@@ -7,14 +7,34 @@
 // says "channelled" rather than claiming a taste for it.
 const SHOT = { preS: 5, maxS: 60, channelAt: 1.5 };
 const tasteOf = (ey) => (ey < 18 ? "sour" : ey > 22 ? "bitter" : "balanced");
-function makeShot(m, p, opts) {
+// Parts are locked while the lever is up (a real group will not let the portafilter go under pressure, and nobody
+// swaps a pump mid-shot). With the lever down the relief valve vents the group; if it is jammed the pressure stays,
+// and pulling the portafilter lets the expansion chamber's stored energy (half C P squared) out as a spray of wet
+// grounds: the sneeze.
+const PUCK_PARTS = ["doseG", "grindUm", "tiltMm", "distribution", "basket", "screen", "scaleMonths"];
+function makeShot(m, p0, opts) {
   const o = Object.assign({ targetG: 36, preS: SHOT.preS, maxS: SHOT.maxS, auto: false }, opts || {});
-  const s = { m, p, o, t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false };
+  const s = { m, p: p0, o, t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false, sneeze: null, portafilterIn: true };
+  s.reset = () => { Object.assign(s, { t: 0, waterG: 0, solG: 0, peakBar: 0, firstDropS: null, chRatio: 1, chAt: 0, done: false }); };
+  s.setPart = (kind, value) => {
+    if (m.lever !== "rest") return false;
+    if (PUCK_PARTS.includes(kind)) { s.p = makePuck(Object.assign({}, s.p.o, { [kind]: value })); s.reset(); }
+    else if (kind === "pump") m.pump = value; else if (kind === "opvSet") m.opvSet = value; else return false;
+    return true;
+  };
+  s.pullPortafilter = () => {
+    if (m.lever !== "rest") return { ok: false, sneeze: null };
+    const P = m.groupP, J = 0.5 * (MC.CHAMBER.mlPerBar * 1e-6 / 1e5) * Math.pow(P * 1e5, 2);
+    s.sneeze = P > 0.5 ? { J, bar: P, grams: Math.min(s.p.o.doseG, 2 + P) } : null;
+    m.groupP = 0; s.portafilterIn = false;
+    return { ok: true, sneeze: s.sneeze };
+  };
   s.cupG = () => s.waterG + s.solG;
   s.step = (dt) => {
-    if (s.done) return s;
+    if (s.done) { m.stepHyd(dt, (P) => (s.portafilterIn ? s.p.flowAt(P) : 20 * P)); m.step(dt); return s; }
     if (o.auto) m.lever = s.t < o.preS ? "pre" : "brew";
-    m.stepHyd(dt, (P) => p.flowAt(P));
+    const p = s.p;
+    m.stepHyd(dt, (P) => (s.portafilterIn ? p.flowAt(P) : 20 * P));
     const r = p.step(dt, m.groupP, m.brewOutC);
     m.step(dt);
     s.t += dt;
@@ -26,7 +46,7 @@ function makeShot(m, p, opts) {
     return s;
   };
   Object.defineProperty(s, "result", { get() {
-    const cup = s.cupG(), ey = (100 * s.solG) / p.o.doseG, r2 = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+    const p = s.p, cup = s.cupG(), ey = (100 * s.solG) / p.o.doseG, r2 = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
     return { timeS: r2(s.t, 1), yieldG: r2(cup, 1), ratio: r2(cup / p.o.doseG, 2), tdsPct: r2(cup > 0 ? (100 * s.solG) / cup : 0, 2), eyPct: r2(ey, 1),
       taste: tasteOf(ey), channel: s.chRatio > SHOT.channelAt, channelRatio: r2(s.chRatio, 2), channelAt: s.chAt, peakBar: r2(s.peakBar, 2),
       firstDropS: s.firstDropS === null ? null : r2(s.firstDropS, 1) };

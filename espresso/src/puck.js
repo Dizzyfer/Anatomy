@@ -31,8 +31,10 @@ function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5
 const finesShare = (um) => Math.max(0.06, Math.min(0.5, um <= 300 ? 0.45 - (0.15 * (um - 200)) / 100 : 0.30 - (0.20 * (um - 300)) / 300));
 const dEffOf = (um) => { const f = finesShare(um); return 1 / ((1 - f) / um + f / PK.dFinesUm); };
 function kc(eps, dUm) { const d = dUm * 1e-6; return (PK.CAL * d * d * eps * eps * eps) / (180 * (1 - eps) * (1 - eps)); }
+const HEADSPACE = { swell: 0.15, dent: 0.25 };
 const scaleScreenBlockP = (months) => Math.min(0.7, Math.max(0, months || 0) / 48);
 
+const touchMm = (p) => p.touchMm;
 function makePuck(opts) {
   const o = Object.assign({ doseG: 18, grindUm: 300, tiltMm: 0, distribution: "good", basket: "precision18", screen: "stock", scaleMonths: 0, seed: 1, noise: PK.noise, ideal: false }, opts || {});
   const NX = PK.NX, NZ = PK.NZ, N = NX * NZ, R = PK.basketR, dx = (2 * R) / NX, rnd = rng(o.seed);
@@ -60,11 +62,21 @@ function makePuck(opts) {
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (Math.hypot(i - ci, (j - cj) * 1.5) < r) epsB[j * NX + i] = Math.min(0.75, Math.max(0.3, epsB[j * NX + i] + d));
   }
   const blocked = o.screen === "scaled" ? Math.max(0.5, scaleScreenBlockP(o.scaleMonths || 24)) : scaleScreenBlockP(o.scaleMonths);
+  let nBlocked = 0;
   const screenShare = xc.map((x) => {
     let s = o.screen === "precision" ? 1 : o.screen === "stock" ? 0.75 + 0.25 * (1 - (x / R) * (x / R)) : o.screen === "bent" ? Math.max(0.1, 1 + (0.9 * x) / R) : 1;
-    if (blocked > 0 && rnd() < blocked) s *= 0.15;
+    if (blocked > 0 && rnd() < blocked) { s *= 0.15; nBlocked++; }
     return s;
   });
+  // no headspace: the wet grounds swell (HEADSPACE.swell, made up) and, if that reaches the screen, the screen presses
+  // into the top of the puck: its centre screw dents the middle tighter, and with no gap above the bed the water
+  // cannot spread out, so it goes in only where the holes happen to sit on loose grounds (seeded, made up)
+  const touch = L0 * (1 + HEADSPACE.swell) - (PK.clearMm[o.basket] || PK.clearMm.precision18);
+  if (touch > 0) {
+    const f = Math.min(1, touch);
+    for (let j = 0; j < Math.ceil(NZ / 3); j++) for (let i = 0; i < NX; i++) if (Math.abs(xc[i]) < 0.35 * R) epsB[j * NX + i] = Math.max(0.3, epsB[j * NX + i] * (1 - HEADSPACE.dent * f));
+    for (let i = 0; i < NX; i++) if (rnd() < 0.4) screenShare[i] *= 1 - 0.85 * f;
+  }
   const basketShare = xc.map((x) => (o.basket === "stock" && Math.abs(x) > 0.85 * R ? 0.5 : 1));
   const total = o.doseG * PK.soluble, sumV = V.reduce((s, v) => s + v, 0);
   const mf = new Float64Array(N), ms = new Float64Array(N);
@@ -74,8 +86,9 @@ function makePuck(opts) {
   const p = {
     o, NX, NZ, cellCount: N, xc, heightMm, wt, dz, V, epsB, eps: epsB.slice(), dScale: new Float64Array(N).fill(1), K: new Float64Array(N),
     mf, ms, m0f: mf.slice(), m0s: ms.slice(), sm: new Float64Array(N), P: new Float64Array(N), Fz: new Float64Array(N), Fx: new Float64Array(N),
-    Fb: new Float64Array(NX), Ft: new Float64Array(NX), screenShare, basketShare, dEff, eps0, L0, refG, vRef, wetG: 0, Q: 0, G: 0, Pc: 0, t: 0,
+    Fb: new Float64Array(NX), Ft: new Float64Array(NX), screenShare, basketShare, screenBlocked: nBlocked / NX, touchMm: touch, touching: touch > 0, dEff, eps0, L0, refG, vRef, wetG: 0, Q: 0, G: 0, Pc: 0, t: 0,
   };
+  p.meanShare = screenShare.reduce((a, v, i) => a + v * wt[i], 0) / (Math.PI * R * R);
   p.ks = PK.ks * Math.pow(300 / o.grindUm, PK.ksExp);
   p.updK = () => { for (let k = 0; k < N; k++) p.K[k] = kc(p.eps[k], dEff * p.dScale[k]); };
   p.updK();
@@ -179,11 +192,12 @@ function stepPuck(p, dt, Pbar, Tc) {
     }
     for (let k = 0; k < N; k++) p.sm[k] = Math.max(0, p.sm[k] + dm[k] * h);
   }
-  // where the screen throws a jet harder than the top of the bed can take, it digs in: fines are washed out of the top
+  // where the screen throws a jet harder than the top of the bed can take (the jets speed up as holes block: the same
+  // flow through fewer holes), it digs in: fines are washed out of the top
   // cells under it (made up: above a dialled bed's own speed, at PK.keJet per second)
   // once a cell is washed out the jet works on the one below it: a crater digs down
   for (let i = 0; i < NX; i++) {
-    const v = Math.max(0, p.Ft[i]) / wt[i] / Math.max(0.05, p.eps[i]), drive = (v / p.vRef) * p.screenShare[i];
+    const v = Math.max(0, p.Ft[i]) / wt[i] / Math.max(0.05, p.eps[i]), drive = (v / p.vRef) * (p.screenShare[i] / p.meanShare);
     if (drive <= 1) continue;
     let j = 0; while (j < NZ - 1 && p.dScale[j * NX + i] >= PK.dMax) j++;
     const k = j * NX + i; p.dScale[k] = Math.min(PK.dMax, p.dScale[k] + PK.keJet * (drive - 1) * dt);
