@@ -13,18 +13,20 @@ function makeGrid(scene) {
   const C = GRIDC;
   const g = {
     t: 0, f: C.F0, rocof: 0, genMW: 0, loadMW: 0, inertiaGWs: 0, govMW: 0, regMW: 0, dark: false, log: [],
-    fleet: makeFleet(scene), scene, shedMW: 0, out: 0, regClock: 0,
+    fleet: makeFleet(scene), scene, out: 0, regClock: 0,
+    // the protection and the operator's levers
+    relays: makeRelays(C), stagesFired: [], sheddedMW: 0, scheduledMW: 0, pumpCut: false, battOn: false, battActive: false, battMW: 0, gasOn: false, spareMW: 0,
   };
   const sync = () => g.fleet.units.filter((u) => u.online);
-  g.base = () => g.fleet.loadMW - g.shedMW;
+  g.base = () => g.fleet.loadMW - g.sheddedMW - g.scheduledMW - (g.pumpCut ? g.fleet.pumpMW : 0);
   g.HS = () => sync().reduce((s, u) => s + u.H * u.S, 0);
   // power that is not the synchronous units' scheduled output: wind, solar, the interconnector; later tasks add to this
-  g.extraMW = () => g.fleet.windMW + g.fleet.solarMW + g.fleet.importMW;
+  g.extraMW = () => g.fleet.windMW + g.fleet.solarMW + g.fleet.importMW + g.battMW;
   const govTarget = () => {
     const S = sync().filter((u) => u.kind !== "nuclear").reduce((s, u) => s + u.S, 0), f = g.f;
     if (f < C.DB_LO) {
       const head = sync().reduce((s, u) => s + Math.max(0, u.S - u.P), 0);
-      return Math.min(C.RES_FAST[g.scene], head, ((C.DB_LO - f) / (C.F0 * C.DROOP)) * S);
+      return Math.min(C.RES_FAST[g.scene] + g.spareMW, head, ((C.DB_LO - f) / (C.F0 * C.DROOP)) * S);
     }
     if (f > C.DB_HI) {
       const thermal = sync().reduce((s, u) => s + u.P, 0);
@@ -77,7 +79,9 @@ function makeGrid(scene) {
     for (const u of on.slice(0, n)) g.trip(u.id);
   };
   // the whole state as plain data, and back: the units are the only nested part
-  const KEYS = ["t", "f", "rocof", "genMW", "loadMW", "inertiaGWs", "govMW", "regMW", "dark", "shedMW", "out", "regClock"];
+  const KEYS = ["t", "f", "rocof", "genMW", "loadMW", "inertiaGWs", "govMW", "regMW", "dark", "out", "regClock", "stagesFired", "sheddedMW", "scheduledMW", "pumpCut", "battOn", "battActive", "battMW", "gasOn", "spareMW"];
+  g.snapExtra = () => ({ relays: g.relays.snapshot(), importMW: g.fleet.importMW });
+  g.restoreExtra = (o) => { g.relays.restore(o.relays); g.fleet.importMW = o.importMW; };
   g.snapshot = () => { const s = { units: g.fleet.units.map((u) => ({ ...u })), log: g.log.map((e) => ({ ...e })), ext: g.snapExtra ? g.snapExtra() : null }; for (const k of KEYS) s[k] = g[k]; return JSON.parse(JSON.stringify(s)); };
   g.restore = (s0) => {
     const s = JSON.parse(JSON.stringify(s0));
@@ -86,6 +90,40 @@ function makeGrid(scene) {
     g.log = s.log;
     if (g.restoreExtra) g.restoreExtra(s.ext);
   };
+  // ---- the relays act, and the operator's levers ----
+  g.hooks.push((g, dt) => {
+    for (const a of g.relays.update(g.f, dt)) {
+      if (a.startsWith("ufls")) {
+        const n = +a.slice(4), pre = g.fleet.loadMW - g.scheduledMW;
+        g.stagesFired.push(n); g.sheddedMW += (C.UFLS[n - 1].pct / 100) * pre;
+        g.log.push({ t: g.t, kind: "ufls", what: n });
+      } else if (a === "tie") { if (g.fleet.importMW > 0) { g.fleet.importMW = 0; g.log.push({ t: g.t, kind: "tie", what: "interconnector tripped" }); } }
+      else if (a === "pumps") { if (g.fleet.pumpMW > 0) { g.pumpCut = true; g.log.push({ t: g.t, kind: "pumps", what: "pumps stopped" }); } }
+      else if (a === "gt") { g.gasOn = true; for (const u of g.fleet.units) if (u.kind === "gas" && !u.online) { u.online = true; u.P = 0; } g.log.push({ t: g.t, kind: "gt", what: "gas turbines started" }); }
+      else if (a === "tripLo" || a === "tripHi") g.blackout(a === "tripLo" ? "frequency fell below " + C.TRIP_LO + " Hz" : "frequency rose above " + C.TRIP_HI + " Hz");
+    }
+    if (g.dark) return;
+    if (g.battOn && !g.battActive && g.f < C.BATT.f) { g.battActive = true; g.log.push({ t: g.t, kind: "batt", what: "batteries" }); }
+    if (g.battActive) g.battMW = Math.min(C.BATT.MW, g.battMW + (C.BATT.MW / C.BATT.t) * dt);
+    if (g.gasOn) for (const u of g.fleet.units) if (u.kind === "gas" && u.online) u.P = Math.min(u.S, u.P + (u.S / C.GT.rampS) * dt);
+  });
+  // Scheduled load shedding. Set while all is calm (no trip yet), it is what the operator does hours ahead: demand drops,
+  // every unit backs off evenly, and the margin is held as spinning reserve on governor (an assumption, labelled), so the
+  // next trip finds more reserve waiting. Set in the middle of an event it is a manual load shed: demand drops at once.
+  g.setStage = (n) => {
+    if (g.dark) return;
+    const want = Math.max(0, Math.min(8, Math.round(n))) * C.STAGE_MW, d = want - g.scheduledMW;
+    g.scheduledMW = want;
+    if (!g.log.some((e) => e.kind === "trip" || e.kind === "ufls" || e.kind === "tie")) {
+      const on = sync(), tot = on.reduce((s, u) => s + u.P, 0);
+      for (const u of on) u.P *= (tot - d) / tot;
+      g.spareMW = want;
+      measure();
+    }
+  };
+  g.setUfls = (on) => g.relays.arm(on);
+  g.setBatteries = (on) => { g.battOn = !!on; if (!on) { g.battActive = false; g.battMW = 0; } };
+  g.loseTie = () => { if (g.dark || g.fleet.importMW <= 0) return false; g.fleet.importMW = 0; g.log.push({ t: g.t, kind: "tie", what: "interconnector lost" }); return true; };
   measure();
   return g;
 }

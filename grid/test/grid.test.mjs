@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
 
-const { GRIDC, makeGrid, swing } = load(["fleet.js", "grid.js"], ["GRIDC", "makeGrid", "swing"]);
+const { GRIDC, makeGrid, swing } = load(["fleet.js", "relays.js", "grid.js"], ["GRIDC", "makeGrid", "swing"]);
 const coal = (g) => g.fleet.units.find((u) => u.online && u.kind === "coal" && Math.abs(u.P - 0.92 * u.S) < 1e-6);
 
 test("initial RoCoF matches the swing equation", () => {
