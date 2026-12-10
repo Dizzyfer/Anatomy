@@ -5,7 +5,7 @@
 // The taste call is the usual rule of thumb (labelled as such on the page): under 18 % sour, 18 to 22 % balanced,
 // over 22 % bitter. A channel is flagged on its own: in this model it barely changes the cup's extraction, so the page
 // says "channelled" rather than claiming a taste for it.
-const SHOT = { preS: 5, maxS: 60, channelAt: 1.5 };
+const SHOT = { preS: 5, maxS: 60, channelAt: 1.5, dt: 0.025 }; // dt: the fixed physics step, page and tests alike
 const tasteOf = (ey) => (ey < 18 ? "sour" : ey > 22 ? "bitter" : "balanced");
 // Parts are locked while the lever is up (a real group will not let the portafilter go under pressure, and nobody
 // swaps a pump mid-shot). With the lever down the relief valve vents the group; if it is jammed the pressure stays,

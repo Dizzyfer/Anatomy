@@ -23,7 +23,11 @@ function resetAll() {
 const say = (t) => { if (t !== S.said) { shotLine.innerHTML = t; S.said = t; } };
 // ---------- what the controls do ----------
 const locked = () => m.lever !== "rest" || S.flushT > 0;
-function newShotIfUsed() { if (!shot.idle || !shot.portafilterIn) { shot = makeShot(m, makePuck(puckOpts())); } shot.idle = false; shot.done = false; }
+function newShotIfUsed() {
+  if (!shot.idle || !shot.portafilterIn) { shot = makeShot(m, makePuck(puckOpts())); }
+  shot.idle = false; shot.done = false;
+  S.shotStart = { parts: Object.assign({}, parts, { pump: m.pump }), m: snap(m), pstat: MC.BOILER.pstat.slice() }; // for an exact replay
+}
 function setLever(l) {
   if (l === m.lever) return;
   if (S.flushT > 0) return;
@@ -112,14 +116,51 @@ const ACTS = {
   },
   reset: () => resetAll(),
   slow: () => { S.slow = !S.slow; },
-  replay: () => { if (!S.lastShot) { say("Pull a shot first, then replay it slowed down."); return; } if (locked()) return; Object.assign(parts, S.lastShot); m.pump = parts.pump; shot = idleShot(); S.slow = true; syncInputs(); pull(); },
-  tour: () => say("The tour is on its way."),
+  replay: () => {
+    const st = S.shotStart; if (!st) { say("Pull a shot first, then replay it slowed down."); return; } if (locked()) return;
+    // the machine exactly as it was when that shot started, the same parts and the same seeded puck
+    parts = Object.assign({}, st.parts); MC.BOILER.pstat = st.pstat.slice(); m = Object.assign(makeMachine({}), snap(st.m)); m.lever = "rest";
+    shot = idleShot(); S.slow = true; syncInputs(); pull(); say("Replay at quarter speed: the same machine, the same coffee, the same shot.");
+  },
+  tour: () => { if (S.touring) takeOver(); else startTour(); },
   sound: () => { S.sound = !S.sound; if (S.sound) sound.on(); else sound.off(); },
   cutaway: () => V.setCutaway(!V.isCut()),
 };
-for (const b of qa("[data-act]")) b.addEventListener("click", () => { const f = ACTS[b.dataset.act]; if (f) f(); syncParts(); });
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); const f = ACTS[a]; if (f) f(); syncParts(); });
+// anything else pressed or slid takes over from the tour
+for (const b of qa(".ctl button:not([data-act]):not([data-tab]), .ctl input, .es-pk-v button, [data-es]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOver(), true);
 for (const b of qa("[data-tab]")) b.addEventListener("click", () => { q(".ctl").dataset.tab = b.dataset.tab; for (const t of qa(".es-tabs [data-tab]")) t.setAttribute("aria-pressed", String(t === b)); });
 for (const b of stage.querySelectorAll("[data-es]")) b.addEventListener("click", () => { const k2 = b.dataset.es; if (k2 === "zin") V.zoom(0.8); else if (k2 === "zout") V.zoom(1.25); else if (k2 === "home") V.camTo("all"); });
+// ---------- the tour: the five measured cases (tour.js), with their words, round again ----------
+S.touring = false; S.tourLoops = 0; S.tourSeen = []; S.tourSaid = [];
+const tourSay = (t) => { say(t); const c = TOUR[S.tourCase]; if (c) { const e = S.tourSaid.find((x) => x[0] === c.id); if (e) e[1].push(t); else S.tourSaid.push([c.id, [t]]); } };
+function startTour() { S.touring = true; S.tourT0 = S.t; S.tourSeen = []; S.tourSaid = []; startCase(0); }
+function takeOver() { if (!S.touring) return; S.touring = false; S.tourCase = -1; q(".es-demo").hidden = true; }
+function startCase(i) {
+  const c = TOUR[i]; S.tourCase = i; S.tourCaseT = S.t; S.tourStep = 0;
+  const keepT = S.touring; resetAll(); S.touring = keepT;
+  Object.assign(parts, TOUR_BASE, c.puck, { pf: c.portafilter || "spouted" }); shot = idleShot(); syncInputs(); syncParts();
+  V.camTo(c.cam || "all"); if (c.boiler) V.setCutaway(true);
+  if (S.tourSeen[S.tourSeen.length - 1] !== c.id) S.tourSeen.push(c.id);
+  tourSay("<b>" + c.id + ". " + c.name + ".</b> " + c.say[0]);
+}
+function tourTick() {
+  if (!S.touring || S.tourCase < 0) return;
+  const c = TOUR[S.tourCase], t = S.t - S.tourCaseT, b = m.boiler;
+  const next = () => { if (S.tourCase + 1 < TOUR.length) startCase(S.tourCase + 1); else { S.tourLoops++; S.tourLoopS = S.t - S.tourT0; S.tourT0 = S.t; S.tourSeenLast = S.tourSeen; S.tourSaidLast = S.tourSaid; S.tourSeen = []; S.tourSaid = []; startCase(0); } };
+  if (!c.boiler) {
+    if (S.tourStep === 0 && t > 3) { pull(); S.tourStep = 1; }
+    else if (S.tourStep === 1 && shot.done && !shot.idle) { S.tourStep = 2; S.tourDoneT = t; tourSay(c.say[1]); }
+    else if (S.tourStep === 2 && t - S.tourDoneT > 4) next();
+  } else {
+    if (S.tourStep === 0 && t > 2) { m.jam.pstat = true; S.tourStep = 1; syncParts(); }
+    else if (S.tourStep === 1 && b.safetyOpen) { S.tourStep = 2; S.tourLiftT = t; tourSay(c.say[1]); }
+    else if (S.tourStep === 2 && t - S.tourLiftT > 3) { m.jam.safety = true; m.jam.cutout = true; S.tourStep = 3; syncParts(); }
+    else if (S.tourStep === 3 && b.burst) { S.tourStep = 4; S.tourBurstT = t; S.tourBurstSay = true; }
+    else if (S.tourStep === 4 && t - S.tourBurstT > 0.6) { tourSay(c.say[2]); S.tourStep = 5; }
+    else if (S.tourStep === 5 && t - S.tourBurstT > 5) next();
+  }
+}
 // ---------- the loop ----------
 const LEVER_DEG = () => (V.man ? { rest: V.man.lever.restDeg, pre: V.man.lever.preDeg, brew: V.man.lever.brewDeg } : {});
 function watch(prev) {
@@ -139,8 +180,10 @@ function tick(now) {
   // the burst plays at a tenth of speed for its first moments (fragments are fast); slow-mo is a quarter
   S.lastDt = dt; const sim = dt * (S.t < S.slowUntil ? 0.1 : S.slow ? 0.25 : 1); S.t += sim;
   const b = m.boiler, prev = { drops: shot.firstDropS !== null, lift: b.safetyOpen, cut: b.cutout, burst: b.burst, exposed: b.exposed, opv: m.flow.Qopv > 0.05, running: !shot.done, auto: shot.o.auto };
-  for (let left = sim; left > 1e-9; ) {
-    const h = Math.min(0.05, left); left -= h;
+  // the physics takes fixed steps (SHOT.dt) whatever the frame rate or slow-mo, so a replay is the same shot exactly
+  S.acc = (S.acc || 0) + sim;
+  for (; S.acc >= SHOT.dt - 1e-9; S.acc -= SHOT.dt) {
+    const h = SHOT.dt;
     if (S.flushT > 0) { m.stepHyd(h, (P) => 20 * P); m.step(h); S.flushT -= h; if (S.flushT <= 0) { m.lever = "rest"; shot.portafilterIn = true; shot = idleShot(); syncParts(); } }
     else shot.step(h);
   }
@@ -148,7 +191,8 @@ function tick(now) {
   const fast = (m.jam.pstat || m.jam.cutout) && !b.burst;
   if (fast) for (let i = 0; i < 19; i++) m.step(sim);
   if (milk && m.steamOpen) { const st0 = milk.state(); milk.step(sim, MC.BOILER.wandKgPerBarS * m.boiler.Pbarg, m.boiler.Pbarg); const st1 = milk.state(); if (st1 !== st0) say(st1 === "ready" ? "Milk at <b>60 °C</b>: stop now (60 to 65 is the window)." : st1 === "hot" ? "Milk past 65 °C." : st1 === "scalded" ? "Milk past <b>70 °C</b>: scalded." : S.said); }
-  watch(prev);
+  watch(prev); tourTick();
+  q(".es-demo").hidden = !S.touring;
   if (prev.running !== !shot.done || S.leverShown !== m.lever) { S.leverShown = m.lever; syncParts(); }
   hud.update(m, shot, { boilerFast: fast, milk });
   panel.draw(shot.p, m.groupP, S.t);
@@ -159,7 +203,7 @@ function tick(now) {
   if (S.sound) sound.update(m, dt, (m.flow.Qpuck || 0) > 0 && shot.firstDropS !== null && !shot.done ? 3 + 4 * (m.flow.Qpuck || 0) : 0);
   if (gertie) gertie.update(sim);
   if (fx) fx.update({ m, shot, dt, sim, cut: V.isCut() && V.cut > 0.5, pf: parts.pf, basket: parts.basket });
-  V.render(dt);
+  if (!S.noRender) V.render(dt); // tests that only need the physics can skip drawing
   requestAnimationFrame(tick);
 }
 const fig = (window.__fig = { S, V, ok: true, model: "loading", three: { scene: V.scene, camera: V.camera, renderer: V.renderer } });
@@ -171,4 +215,5 @@ V.load().then(() => {
   if (V.failed) { note.textContent = "The 3D machine didn't load, so it's hidden. The physics, the controls and the meter all still work."; note.hidden = false; }
   syncParts();
 });
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) startTour(); else say("Pull a shot, or break something.");
 requestAnimationFrame(tick);

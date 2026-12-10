@@ -30,6 +30,7 @@ const STAGE = '<div class="mk-stage es-stage" tabindex="0" role="group" aria-lab
   + '<div class="mk-hint" aria-hidden="true">Drag to orbit</div>'
   + '<div class="es-meter" aria-hidden="true"></div>'
   + '<div class="es-puck"></div>'
+  + '<div class="es-demo" hidden>Tour running. Press anything to take over.</div>'
   + '<div class="es-note" hidden></div>'
   + '<div class="mk-story" id="shot" aria-live="polite"></div>'
   + '<div class="mk-tools">' + tool("zin", "Zoom in", "+") + tool("zout", "Zoom out", "−") + tool("home", "Reset view", "⟲") + "</div>"
@@ -70,6 +71,7 @@ const CONTROLS = '<div class="ctl" role="group" aria-label="Controls" data-tab="
   + "</div></div>";
 const CSS = [
   ".es-stage{position:relative;overflow:hidden;touch-action:pan-y}.es-gl{position:absolute;inset:0;width:100%;height:100%;display:block}",
+  ".es-demo{position:absolute;right:14px;top:44px;max-width:230px;padding:5px 9px;border-radius:8px;font:500 11px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);background:color-mix(in srgb,var(--mk-accent) 22%,var(--mk-panel-hi));border:1px solid var(--mk-accent);pointer-events:none}.es-demo[hidden]{display:none}@media (max-width:700px){.es-demo{display:none!important}}",
   ".es-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:70%;padding:8px 12px;border-radius:9px;background:var(--mk-panel-hi);border:1px solid var(--mk-line);font:500 12px/1.4 ui-sans-serif,system-ui,sans-serif}.es-note[hidden]{display:none}",
   ".es-meter{position:absolute;left:14px;top:40px;width:236px;padding:8px 10px 9px;border-radius:12px;background:color-mix(in srgb,var(--anatomy-page) 80%,transparent);border:1px solid var(--mk-line);font:500 11px/1.4 ui-monospace,Menlo,monospace;color:var(--anatomy-mid);pointer-events:none;backdrop-filter:blur(3px)}",
   ".es-dials{display:flex;gap:6px}.es-dw{flex:1;display:flex;flex-direction:column;align-items:center}.es-dial{width:100%;max-width:106px}.es-dv{font:700 17px/1 ui-monospace,Menlo,monospace;color:var(--anatomy-strong);margin-top:-6px}.es-dl{font-size:9.5px}",
