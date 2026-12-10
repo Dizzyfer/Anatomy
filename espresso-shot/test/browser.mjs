@@ -23,7 +23,7 @@ export async function open(file, width = 1280, height = 900, opts = {}) {
   page.on("console", (m) => { if (m.type() === "error" && !(opts.allow || []).some((r) => r.test(m.text()))) errors.push(m.text()); });
   if (opts.route) await opts.route(page);
   await page.addInitScript(FAKE_RAF);
-  await page.goto(server.url + "/espresso/" + file, { waitUntil: "load" });
+  await page.goto(server.url + "/espresso-shot/" + file, { waitUntil: "load" });
   await page.waitForFunction(() => window.__fig && (window.__fig.ok || window.__fig.failed), null, { timeout: 60000 });
   await page.evaluate(() => window.__frames(3));
   return { page, errors };

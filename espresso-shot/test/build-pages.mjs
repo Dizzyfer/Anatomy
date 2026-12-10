@@ -1,6 +1,6 @@
-// Build the page in both themes: copy src/ into an Anatomy kit checkout (examples/espresso/), run build.mjs there
-// (it imports the kit's iso-kit.mjs and mk2/ from the checkout), and copy index.html and light.html back into espresso/.
-// KIT is the kit checkout with this repo's mk2/ copied in (ANATOMY_KIT, test/env.mjs). Run directly (node espresso/test/build-pages.mjs) or
+// Build the page in both themes: copy src/ into an Anatomy kit checkout (examples/espresso-shot/), run build.mjs there
+// (it imports the kit's iso-kit.mjs and mk2/ from the checkout), and copy index.html and light.html back into espresso-shot/.
+// KIT is the kit checkout with this repo's mk2/ copied in (ANATOMY_KIT, test/env.mjs). Run directly (node espresso-shot/test/build-pages.mjs) or
 // import buildPages() from a test.
 import { cpSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,7 @@ export { KIT } from "./env.mjs";
 import { KIT } from "./env.mjs";
 
 export function buildPages() {
-  const out = join(KIT, "examples", "espresso");
+  const out = join(KIT, "examples", "espresso-shot");
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(join(FIG, "src"))) cpSync(join(FIG, "src", f), join(out, f), { recursive: true });
   const log = [];
