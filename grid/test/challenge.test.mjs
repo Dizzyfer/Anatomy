@@ -37,6 +37,10 @@ test("shedding late scores worse than early on round 3", () => {
 test("results are deterministic", () => {
   assert.deepEqual(play(3, early), play(3, early));
 });
+test("the round clock keeps time at 60 frames a second", () => {
+  const r = makeRound(0); for (let i = 0; i < 600; i++) r.step(1 / 60);
+  assert.ok(Math.abs(r.t - 10) < 0.006, String(r.t));
+});
 test("the battery can be used once per round", () => {
   const r = makeRound(1); assert.equal(r.batt(), true); assert.equal(r.batt(), false);
 });

@@ -22,7 +22,8 @@ function makeRound(i) {
   r.batt = () => { if (r.battUsed || r.phase === "done") return false; r.battUsed = true; g.setBatteries(true); return true; };
   r.step = (dt) => {
     if (r.phase === "done") return;
-    const n = Math.max(1, Math.round(dt / GRIDC.DT));
+    // whole 5 ms steps, the remainder carried to the next call (rounding each call would run the clock slow)
+    r.acc = (r.acc || 0) + dt; const n = Math.floor(r.acc / GRIDC.DT + 1e-9); r.acc -= n * GRIDC.DT;
     for (let k = 0; k < n && r.phase !== "done"; k++) {
       r.t += GRIDC.DT;
       while (r.fired < ev.length && r.t >= ev[r.fired].at - 1e-9) {

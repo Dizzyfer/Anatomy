@@ -178,7 +178,7 @@ const ACT = {
   slow() { S.slow = !S.slow; },
   shed() { rec("shed"); },
   cloud() { rec("cloud"); },
-  challenge() {},
+  challenge() { if (S.challenge) chLeave(); else chEnter(); },
   sound() { S.sound = !S.sound; if (S.sound) SND.on(); else SND.off(); },
   blackstart() { if (!G.dark || island || S.wave) return; island = makeIsland(); island.next(); islandWait = 0; camFor = null; look("P"); },
 };
@@ -300,11 +300,13 @@ function syncUi() {
   const calm = G.calm(), lockNow = !calm && !dark;
   for (const id of Object.keys(SL).concat(["stage"])) q("#" + id).disabled = dark || !calm || (id === "s-solar" && S.scene !== "midday");
   q(".gr-locknote").hidden = !lockNow;
-  if (S.scene !== "midday") q("#s-solar-out").textContent = "0 GW, sun's down";
+  q("#s-solar").title = S.scene !== "midday" ? "The sun's down: solar is only for midday" : "";
   q('[data-act="cloud"]').disabled = dark || G.fleet.solarMW < GRIDC.CLOUD.MW - 1e-9 || G.cloudLeft > 0;
   q('[data-act="shed"]').disabled = dark || G.lostMW - G.manualShedMW - G.sheddedMW <= 1e-9;
   q('[data-act="tie"]').disabled = dark || G.fleet.importMW <= 0;
   q("[data-tie]").textContent = fmtMW(G.fleet.importMW) + " MW in";
+  if (S.challenge) for (const b of qa(".ctl button:not([data-tab]), .ctl input")) if (!(["reset", "tour", "sound", "challenge"].includes(b.dataset.act) || b.dataset.day)) b.disabled = true;
+  q('[data-act="challenge"]').setAttribute("aria-pressed", String(!!S.challenge));
   q('.gr-tabs [data-tab="break"]').textContent = dark ? "Black start" : "Break";
   q(".gr-demo").hidden = !S.touring;
   for (const b of qa("[data-relays]")) b.setAttribute("aria-pressed", String((b.dataset.relays === "on") === S.relays));
@@ -315,8 +317,8 @@ function syncUi() {
   q('[data-act="replay"]').disabled = G.dark || !S.lastRec;
   q("#stage-out").textContent = S.stage ? "Stage " + S.stage + ": " + fmtMW(S.stage * GRIDC.STAGE_MW) + " MW off" : "None";
 }
-for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
-for (const b of qa("[data-day]")) b.addEventListener("click", () => { takeOver(); S.ov = {}; newGrid(b.dataset.day); say(b.dataset.day === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : b.dataset.day === "night" ? "Night: 20 GW, the fewest units spinning." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (S.challenge && (a === "reset" || a === "tour")) chLeave(); if (a !== "sound" && a !== "tour") takeOver(); if (a === "blackstart" && island && island.tripped) island = null; ACT[a](); syncUi(); });
+for (const b of qa("[data-day]")) b.addEventListener("click", () => { if (S.challenge) chLeave(); takeOver(); S.ov = {}; newGrid(b.dataset.day); say(b.dataset.day === "midday" ? "Midday: 6 GW of solar and 1 GW of pumping, so only 22 coal units spinning. Less inertia." : b.dataset.day === "night" ? "Night: 20 GW, the fewest units spinning." : "Evening peak: 30 GW, 35 coal units spinning."); syncUi(); });
 for (const b of qa("[data-tab]")) b.addEventListener("click", () => { q(".ctl").dataset.tab = b.dataset.tab; for (const t of qa("[data-tab]")) if (t.tagName === "BUTTON") t.setAttribute("aria-pressed", String(t === b)); });
 for (const b of qa("[data-relays]")) b.addEventListener("click", () => { takeOver(); rec("relays", b.dataset.relays === "on"); say(S.relays ? "Load shedding relays armed." : "Load shedding relays <b>switched off</b>. Nothing will shed automatically."); syncUi(); });
 for (const b of qa("[data-batt]")) b.addEventListener("click", () => { takeOver(); rec("batt", b.dataset.batt === "on"); say(S.batt ? "Batteries on: 500 MW in half a second below 49.8 Hz." : "Batteries off."); syncUi(); });
@@ -331,7 +333,7 @@ function tick(t) {
   S.acc += sdt; let n = Math.floor(S.acc / GRIDC.DT + 1e-9); S.acc -= n * GRIDC.DT; if (n > GRIDC.MAXSTEPS) { n = GRIDC.MAXSTEPS; S.acc = 0; }
   tourTick(sdt);
   while (S.replayQ && S.replayQ.length && G.t >= S.replayQ[0].t - 1e-9) { const e = S.replayQ.shift(); S.rec.ev.push(e); apply(e.kind, e.arg); }
-  G.step(n);
+  if (!chTick(sdt)) G.step(n);
   if (S.rec && !G.dark) S.nadir = Math.min(S.nadir, G.f);
   while (seen < G.log.length) onLog(G.log[seen++]);
   stepIsland(sdt);
@@ -352,6 +354,70 @@ newGrid("evening");
 if (S.touring) startCase(0); else say("Evening peak: 30 GW, 35 coal units spinning at 50 Hz. Trip something.");
 syncUi();
 frame = requestAnimationFrame(tick);
+// ---- Save the grid: five fixed rounds (challenge.js); the page shows them and keeps your best ----
+const chEl = q(".gr-ch");
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: the best is not kept */ } } };
+S.challenge = null;
+function chEnter() {
+  takeOver();
+  S.challenge = { round: 0, results: [], r: null, state: "intro", keep: { scene: S.scene, ov: Object.assign({}, S.ov), relays: S.relays, batt: S.batt, stage: S.stage } };
+  chShow(); syncUi();
+}
+function chStart(i) {
+  const c = S.challenge; c.round = i; c.r = makeRound(i); c.state = "warn";
+  G = c.r.g; seen = 0; island = null; S.wave = 0; HUD.reset(); S.rec = null; S.replayQ = null; S.lastRec = null; GTST.hat = "on"; GTST.hatT = 0;
+  for (const f of flags.splice(0)) f.el.remove();
+  look("all"); say("Round " + (i + 1) + ": " + ROUNDS[i].title + ". The load shedding relays are off. You have <b>Shed now</b> and the batteries, once.");
+  chShow(); syncUi();
+}
+function chLeave() {
+  const c = S.challenge; if (!c) return;
+  S.challenge = null; chEl.hidden = true;
+  S.relays = c.keep.relays; S.batt = c.keep.batt; S.stage = c.keep.stage; S.ov = c.keep.ov; q("#stage").value = String(S.stage);
+  newGrid(c.keep.scene); syncUi();
+}
+function chTick(dt) {
+  const c = S.challenge; if (!c || !c.r || (c.state !== "warn" && c.state !== "run")) return false;
+  c.r.step(dt);
+  if (c.r.phase === "run" && c.state === "warn") c.state = "run";
+  if (c.r.phase === "done") { c.results.push(c.r.result); c.state = c.round === ROUNDS.length - 1 ? "final" : "result"; if (c.state === "final") { const tot = scoreOf(c.results), best = +(store.get("gr-best") || 0); if (tot > best) store.set("gr-best", String(tot)); } chShow(); syncUi(); }
+  else chLive();
+  return true;
+}
+const btn = (k, t, cls) => '<button type="button" data-ch="' + k + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + t + "</button>";
+function chShow() {
+  const c = S.challenge; if (!c) { chEl.hidden = true; return; }
+  chEl.hidden = false;
+  const best = +(store.get("gr-best") || 0), R0 = c.r ? ROUNDS[c.round] : null;
+  if (c.state === "intro") chEl.innerHTML = '<div class="gr-ch-card"><b>Save the grid</b><p>Gertie keeps the scoreboard. Five rounds, the same for everyone. The automatic load shedding relays are off: you have <b>Shed now</b> (500 MW a press, S key) and the batteries, once (B key). Keep the lights on for 60 s, frequency back above 49.5 Hz, shedding as little as you can.</p><p class="gr-ch-best">' + (best ? "Your best " + best.toLocaleString("en-GB") + " of 5,000." : "No best yet in this browser.") + "</p>" + btn("go", "Start round 1", "go") + "</div>";
+  else if (c.state === "warn" || c.state === "run") chEl.innerHTML = '<div class="gr-ch-bar"><span class="gr-ch-t">Round ' + (c.round + 1) + " of 5: " + R0.title + '</span><span class="gr-ch-live"></span>' + btn("shed", "Shed now<small>500 MW · S</small>", "go") + btn("batt", "Batteries<small>once · B</small>") + "</div>";
+  else {
+    const x = c.results[c.results.length - 1], tot = scoreOf(c.results);
+    let h = '<div class="gr-ch-card gr-ch-result"><b>Round ' + (c.round + 1) + ": " + (x.survived ? "Kept" : x.dark ? "Blackout" : "Not quite") + "</b><p>" + x.why + "</p><p>Round score " + scoreOf([x]).toLocaleString("en-GB") + ". Total " + tot.toLocaleString("en-GB") + " of " + (c.results.length * 1000).toLocaleString("en-GB") + ".</p>";
+    if (c.state === "final") h += '<p class="gr-ch-best">' + (tot >= best && tot > 0 ? "A new best for this browser." : "Your best " + best.toLocaleString("en-GB") + ".") + " Five rounds: " + c.results.map((r) => (r.survived ? "kept" : "lost")).join(", ") + ".</p>" + btn("again", "Play again", "go") + btn("leave", "Back to free play");
+    else h += btn("next", "Round " + (c.round + 2), "go") + btn("leave", "Leave");
+    chEl.innerHTML = h + "</div>";
+  }
+  chLive();
+}
+function chLive() {
+  const c = S.challenge; if (!c || !c.r) return;
+  const live = chEl.querySelector(".gr-ch-live"); if (live) live.textContent = c.state === "warn" ? "In " + Math.max(0, CH.WARN_S - c.r.t).toFixed(0) + "…" : Math.max(0, CH.WARN_S + CH.RUN_S - c.r.t).toFixed(0) + " s to hold";
+  const sb = chEl.querySelector('[data-ch="shed"]'), bb = chEl.querySelector('[data-ch="batt"]');
+  if (sb) sb.disabled = c.state !== "run" || G.dark; if (bb) bb.disabled = c.r.battUsed || G.dark;
+}
+chEl.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-ch]"); if (!b || b.disabled) return;
+  const c = S.challenge, k = b.dataset.ch;
+  if (k === "go") chStart(0); else if (k === "next") chStart(c.round + 1); else if (k === "again") { c.results = []; chStart(0); } else if (k === "leave") chLeave();
+  else if (k === "shed") { c.r.shed(); chLive(); } else if (k === "batt") { c.r.batt(); S.batt = true; chLive(); }
+});
+addEventListener("keydown", (ev) => {
+  const c = S.challenge; if (!c) return;
+  if (ev.key === "Escape") chLeave();
+  else if ((ev.key === "s" || ev.key === "S") && c.state === "run") { c.r.shed(); chLive(); }
+  else if ((ev.key === "b" || ev.key === "B") && c.r && c.state !== "intro") { c.r.batt(); chLive(); }
+});
 // the scene under the pointer: hover (or press and hold) to read, click a unit to trip it (shift: the whole station)
 const tip = q(".gr-tip");
 function describe(h) {
