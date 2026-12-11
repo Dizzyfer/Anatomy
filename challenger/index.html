@@ -1917,7 +1917,9 @@ function watch(m, prev) {
 function bail(m) {
   const P = stackPose(), M = tiltM(P.tilt, P.pos);
   bang = { at: apply(M, [0, 0, 30]), v: P.v.slice(), age: 0, quiet: true }; S.phase = "bang";
-  fall = makeFall({ from: apply(M, DIM.seat), v0: P.v, kick: 25 });
+  // she leaves with the stack's own speed along the drawn ground track (up here the air barely matters)
+  const f = m.flight, s0 = m.last, vg = [((f.vx * s0.uy - f.vy * s0.ux) * FL.RE) / s0.r, 0, f.vx * s0.ux + f.vy * s0.uy];
+  fall = makeFall({ from: apply(M, DIM.seat), v0: vg, kick: 25 });
   say("Tank dry at T+" + m.t.toFixed(0) + " s, " + (m.last.v / 1000).toFixed(2) + " km/s: orbit needs about 7.8. It falls back. Gertie bails.");
 }
 function boom(m) {
@@ -1986,7 +1988,7 @@ function orbitScene() {
 }
 // ---------- the tour: five measured mornings ----------
 function startTour() { S.touring = true; S.tourT0 = S.t; S.tourSeen = []; S.tourSaid = []; startCase(0); }
-function takeOver() { if (!S.touring) return; S.touring = false; S.tourCase = -1; q(".ch-demo").hidden = true; }
+function takeOver() { if (!S.touring) return; S.touring = false; S.tourCase = -1; q(".ch-demo").hidden = true; sync(); }
 const tourSay = (t) => { say(t); const c = TOUR[S.tourCase]; if (c) { const e = S.tourSaid.find((x) => x[0] === c.id); if (e) e[1].push(t); else S.tourSaid.push([c.id, [t]]); } };
 function startCase(i) {
   const c = TOUR[i]; S.tourCase = i; S.tourCaseT = S.t; S.tourStep = 0;
