@@ -5,7 +5,7 @@
 // 170 to 330 ms). If the ring has sprung back far enough to still touch both sides when the gas arrives, the pressure
 // pushes it into the gap and it seals. If not, gas gets by. The secondary ring gets the same test a little later.
 // How fast the rubber springs back is the cold's whole story: squeezed 0.036 in, it recovers about 0.020 in in 0.6 s at
-// room temperature, 0.010 in at 30 °F and only 0.002 to 0.003 in at 22 °F (Rogers Commission, vol. 2, appendix L).
+// room temperature, 0.010 in at 30 °F and only 0.002 to 0.003 in at 22 °F (the presidential commission, vol. 2, appendix L).
 // The recovery curve is a stretched exponential whose time constant is fitted to those three points (fitted).
 const JT = {
   squeeze: 0.036, gapMax: 0.033, captureGap: 0.005, // in; the capture latch's limit is made up
