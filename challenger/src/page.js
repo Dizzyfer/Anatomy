@@ -72,12 +72,12 @@ function sync() {
 }
 // ---------- what happens, as it happens ----------
 function watch(m, prev) {
-  if (!prev.smoke && m.smoking()) say("Smoke at the right booster's lower joint, 0.68 s after ignition. Gas got past both O-rings before they could follow the gap.");
+  if (!prev.smoke && m.smoking()) say("Smoke at the right booster's lower joint, " + m.smokeFrom.toFixed(2) + " s after ignition. Gas got past both O-rings before they could follow the gap.");
   if (prev.plug !== "sealed" && m.plug === "sealed") say("The smoke stops: burnt propellant has glazed the gap shut. For now.");
   if (!prev.shear && m.t >= MS.shear[0] && m.o.shear > 0 && m.plug === "sealed") say("Wind shear. It bends the booster, and the joint flexes against the glaze.");
   if (prev.flame === null && m.flameAt !== null) say(m.plug === "broken" ? "The glaze cracks. A flame from the joint, playing on the big orange tank." : "The gap's too wide for the glaze to bridge: a flame from the joint, right off the pad.");
   if (!prev.outcome && m.outcome && m.outcome !== "orbit") boom(m);
-  if (prev.phase === "boosters" && m.flight.phase === "core") { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 6, P.v[2] - 4], tilt: P.tilt, w: 0.3 * sd, age: 0 })); say("The boosters burn out and drop away, 2 minutes up. The joint did its job today. Main engines from here."); }
+  if (prev.phase === "boosters" && m.flight.phase === "core") { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 6, P.v[2] - 4], tilt: P.tilt, w: 0.3 * sd, age: 0 })); say("The boosters burn out and drop away, 2 minutes up. " + (m.plug === "sealed" ? "The glaze held all the way." : "The O-rings held.") + " Main engines from here."); }
   if (!prev.outcome && m.outcome === "orbit") { S.phase = "orbit"; orbitT = 0; S.warp = 1; say("Main engines off: orbit, " + Math.floor(m.t / 60) + " min " + Math.round(m.t % 60) + " s after launch. Gertie waves from the tank's nose."); }
 }
 function boom(m) {
@@ -85,7 +85,7 @@ function boom(m) {
   bang = { at, v: P.v.slice(), age: 0 }; S.phase = "bang";
   const seat = apply(tiltM(P.tilt, P.pos), DIM.seat);
   fall = makeFall({ from: seat, v0: P.v, kick: m.outcome === "pad" ? 60 : 25 });
-  say(m.outcome === "pad" ? "Gone, a few hundred metres up. Gertie's thrown clear." : "The tank lets go. Gertie kicks off the nose.");
+  say(m.outcome === "pad" ? "Gone, " + Math.round(Math.max(0, m.failAlt)) + " m up. Gertie's thrown clear." : "The tank lets go. Gertie kicks off the nose.");
   if (S.sound) sound.bang();
 }
 // ---------- drawing ----------
@@ -201,6 +201,7 @@ function tick(now) {
     sealKind: !m ? "" : m.outcome === "orbit" ? "ok" : m.outcome ? "lost" : m.flameAt !== null || m.smoking() ? "bad" : m.plug === "sealed" ? "warn" : "ok" });
   panel.draw(m, S.t);
   if (S.sound && m) { const fl = m.flight, on = !m.outcome || m.outcome === "orbit" && orbitT < 0 ? 1 : 0; sound.update(fl.phase === "boosters" ? on : on * 0.4, Math.min(1, atmos(P.pos[2]).rho / 1.225)); }
+  else if (S.sound) sound.update(0, 1);
   const objs = scene(); S.drawn = objs.map((o) => o.cache || o.tag || "");
   if (!S.noRender) E.render(objs);
   requestAnimationFrame(tick);
