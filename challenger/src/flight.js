@@ -14,6 +14,10 @@ const FL = {
   tank: { gross: 756e3, prop: 729.5e3 }, orbiter: 110e3, gMax: 3, guide: { h: 120e3, k1: 0.05, k2: 0.02 },
   CdA: 20, cd: [[0, 0.5], [0.8, 0.55], [1.05, 0.95], [1.4, 0.8], [2, 0.6], [3, 0.45], [6, 0.35]],
   pitch: [[0, 0], [8, 0], [20, 8], [40, 27], [60, 40], [75, 42], [90, 39], [110, 39], [124, 40]],
+  // the same program by speed through the air (the shuttle's first stage steered by a pitch-against-relative-velocity
+  // table), read off the nominal run, so a heavier or punchier stack still pitches over at the right speed
+  pitchV: [[0, 0], [44, 0], [122, 8], [248, 27], [400, 40], [589, 42], [830, 39], [1184, 39], [1311, 40]],
+  payload: 22, // t: about what the real flight carried, inside the orbiter's 110 t
 };
 const lerpT = (tab, x) => { if (x <= tab[0][0]) return tab[0][1]; for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [x0, y0] = tab[i - 1], [x1, y1] = tab[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return tab[tab.length - 1][1]; };
 function atmos(h) {
@@ -25,13 +29,21 @@ function atmos(h) {
   return { rho: p / (287.05 * T), a: Math.sqrt(1.4 * 287.05 * T), p };
 }
 const SRB_FRAC_INT = (() => { let s = 0; for (let t = 0; t < FL.srb.burn; t += 0.01) s += lerpT(FL.srb.curve, t) * 0.01; return s; })();
-function makeFlight() {
-  const f = { t: 0, x: 0, y: FL.RE, vx: FL.spin, vy: 0, phase: "pad", srbProp: FL.srb.prop, tankProp: FL.tank.prop, boosters: true };
-  const mass = () => FL.orbiter + FL.tank.gross - FL.tank.prop + f.tankProp + (f.boosters ? FL.srb.n * (FL.srb.gross - FL.srb.prop + f.srbProp) : 0);
+// o: srbThrust and srbFuel (fractions of the real boosters'), tankFuel, payload (t), engineOut (s, or null).
+// Live: f.throttleCap (fraction of 104 %), f.dropBoosters().
+function makeFlight(o) {
+  o = Object.assign({ srbThrust: 1, srbFuel: 1, tankFuel: 1, payload: FL.payload, engineOut: null }, o || {});
+  const srbProp0 = FL.srb.prop * o.srbFuel, tankProp0 = FL.tank.prop * o.tankFuel;
+  const f = { o, t: 0, x: 0, y: FL.RE, vx: FL.spin, vy: 0, phase: "pad", srbProp: srbProp0, tankProp: tankProp0, boosters: true, throttleCap: 1,
+    srbBurn: (FL.srb.burn * o.srbFuel) / o.srbThrust, left: false, stuck: false, dryAt: null, dropAt: null, maxQ: 0, engines: FL.ssme.n };
+  const mass = () => FL.orbiter + (o.payload - FL.payload) * 1000 + FL.tank.gross - FL.tank.prop + f.tankProp + (f.boosters ? FL.srb.n * (FL.srb.gross - FL.srb.prop + f.srbProp) : 0);
   Object.defineProperty(f, "mass", { get: mass });
-  const srbThrust = (t) => { if (!f.boosters || t >= FL.srb.burn) return 0; const fr = lerpT(FL.srb.curve, t); return fr > 0 ? FL.srb.n * (FL.srb.F0 * fr + (101325 - atmos(f.alt || 0).p) * FL.srb.Ae * Math.min(1, fr / 0.5)) : 0; };
-  const ssmeThrust = (thr, p) => FL.ssme.n * thr * (FL.ssme.Fvac - ((FL.ssme.Fvac - FL.ssme.Fsl) * p) / 101325);
-  f.thrust = (t) => srbThrust(t) + ssmeThrust(1, atmos(f.alt || 0).p);
+  // the boosters' thrust curve, stretched in time by how much propellant there is and how hard it burns
+  const srbFr = (t) => lerpT(FL.srb.curve, (t * FL.srb.burn) / f.srbBurn);
+  const srbThrust = (t) => { if (!f.boosters || t >= f.srbBurn) return 0; const fr = srbFr(t); return fr > 0 ? FL.srb.n * (FL.srb.F0 * o.srbThrust * fr + (101325 - atmos(f.alt || 0).p) * FL.srb.Ae * Math.min(1, fr / 0.5)) : 0; };
+  const ssmeThrust = (thr, p) => f.engines * thr * (FL.ssme.Fvac - ((FL.ssme.Fvac - FL.ssme.Fsl) * p) / 101325);
+  f.thrust = (t) => srbThrust(t) + ssmeThrust(Math.min(1, f.throttleCap), atmos(f.alt || 0).p);
+  f.dropBoosters = () => { if (f.boosters && f.left) { f.boosters = false; f.dropAt = f.t; if (f.phase === "boosters") f.phase = "core"; } };
   f.state = () => {
     const r = Math.hypot(f.x, f.y), alt = r - FL.RE, ux = f.x / r, uy = f.y / r;
     // the air turns with the Earth: speed through the air is the speed less the ground's
@@ -40,13 +52,15 @@ function makeFlight() {
   };
   f.step = (dt) => {
     if (f.phase === "pad") f.phase = "boosters";
-    const s = f.state(); f.alt = s.alt;
+    if (o.engineOut !== null && f.t >= o.engineOut) f.engines = FL.ssme.n - 1;
+    const s = f.state(); f.alt = s.alt; if (s.q > f.maxQ) f.maxQ = s.q;
+    const x0 = f.x, y0 = f.y;
     let Fx = 0, Fy = 0, m = mass(), th = f.th || 0;
-    if (f.phase !== "orbit") {
+    if (f.phase === "boosters" || f.phase === "core") {
       // with the boosters: thrust along the pitch program, measured from the local vertical towards downrange. After
       // them: steer for the target height, putting just enough thrust upwards to hold the climb the height error asks for
       // and the rest into speed (a simple stand-in for the real closed-loop guidance)
-      const ex = s.uy, ey = -s.ux; th = (lerpT(FL.pitch, f.t) * Math.PI) / 180;
+      const ex = s.uy, ey = -s.ux; th = (lerpT(FL.pitchV, s.vAir) * Math.PI) / 180;
       if (!f.boosters) {
         const vr = f.vx * s.ux + f.vy * s.uy, vh = f.vx * ex + f.vy * ey, gEff = FL.mu / (s.r * s.r) - (vh * vh) / s.r;
         const aUp = gEff + FL.guide.k1 * (FL.guide.h - s.alt) / 1000 - FL.guide.k2 * vr;
@@ -54,29 +68,32 @@ function makeFlight() {
         th = Math.acos(Math.max(-0.2, Math.min(1, aUp / Math.max(1e-6, aT))));
       }
       const dx = Math.cos(th) * s.ux + Math.sin(th) * ex, dy = Math.cos(th) * s.uy + Math.sin(th) * ey;
-      let thr = lerpT(FL.ssme.throttle, f.t);
+      let thr = Math.min(lerpT(FL.ssme.throttle, f.t), f.throttleCap);
       const Fs = srbThrust(f.t);
-      const Fe0 = ssmeThrust(1, s.at.p); if (!f.boosters) thr = Math.max(FL.ssme.min, Math.min(thr, (FL.gMax * FL.g0 * m) / Fe0));
+      const Fe0 = ssmeThrust(1, s.at.p); if (!f.boosters) thr = Math.max(Math.min(FL.ssme.min, f.throttleCap), Math.min(f.throttleCap, (FL.gMax * FL.g0 * m) / Fe0));
       const Fe = f.tankProp > 0 ? ssmeThrust(thr, s.at.p) : 0, F = Fs + Fe;
       Fx += F * dx; Fy += F * dy;
       // burn the propellant
-      if (f.boosters) f.srbProp = Math.max(0, f.srbProp - (FL.srb.prop * lerpT(FL.srb.curve, f.t) * dt) / SRB_FRAC_INT);
-      if (Fe > 0) f.tankProp = Math.max(0, f.tankProp - (FL.ssme.n * thr * FL.ssme.Fvac * dt) / (FL.g0 * FL.ssme.isp));
+      if (f.boosters) f.srbProp = Math.max(0, f.srbProp - (srbProp0 * srbFr(f.t) * (FL.srb.burn / f.srbBurn) * dt) / SRB_FRAC_INT);
+      if (Fe > 0) f.tankProp = Math.max(0, f.tankProp - (f.engines * thr * FL.ssme.Fvac * dt) / (FL.g0 * FL.ssme.isp));
       // drag against the air-relative velocity
       if (s.vAir > 0.1) { const D = s.q * FL.CdA * lerpT(FL.cd, s.mach); Fx -= (D * s.ax) / s.vAir; Fy -= (D * s.ay) / s.vAir; }
-    }
+    } else if (f.phase === "coast" && !f.down && s.vAir > 0.1) { const D = s.q * FL.CdA * lerpT(FL.cd, s.mach); Fx -= (D * s.ax) / s.vAir; Fy -= (D * s.ay) / s.vAir; }
     f.th = th; // the pitch from the local vertical (rad), for drawing
     const g = FL.mu / (s.r * s.r);
     m = mass();
     f.vx += (Fx / m - g * s.ux) * dt; f.vy += (Fy / m - g * s.uy) * dt;
-    // on the pad until thrust beats weight
-    if (f.t < 0.5 && f.vy < 0) f.vy = 0;
     f.x += f.vx * dt; f.y += f.vy * dt; f.t += dt;
-    if (f.boosters && f.t >= FL.srb.burn) { f.boosters = false; f.phase = "core"; }
+    // held on the pad until thrust beats weight (the hold-down posts are let go at ignition; the ground holds it up)
+    if (!f.left) { if (Math.hypot(f.x, f.y) - FL.RE < 0) { f.x = x0; f.y = y0; f.vx = FL.spin; f.vy = 0; } else if (Math.hypot(f.x, f.y) - FL.RE > 1) { f.left = true; f.liftAt = f.t; } }
+    if (f.boosters && f.t >= f.srbBurn) { f.boosters = false; if (f.left) f.phase = "core"; else { f.stuck = true; f.phase = "stuck"; } }
     if (f.phase === "core") {
       const s2 = f.state(), vc = Math.sqrt(FL.mu / s2.r), radial = (f.vx * s2.ux + f.vy * s2.uy);
-      if ((s2.v >= vc && Math.abs(radial) < 60) || f.tankProp <= 0) f.phase = "orbit";
+      if (s2.v >= vc && Math.abs(radial) < 60) f.phase = "orbit";
+      else if (f.tankProp <= 0) { f.phase = "coast"; f.dryAt = f.t; }
     }
+    // coasting back down: stop at the ground (or the sea)
+    if (f.phase === "coast" && Math.hypot(f.x, f.y) - FL.RE < 0) { const r = Math.hypot(f.x, f.y); f.x *= FL.RE / r; f.y *= FL.RE / r; f.vx = 0; f.vy = 0; f.down = true; }
     return f.state();
   };
   return f;
