@@ -23,3 +23,33 @@ test("every setting at its ends gives finite numbers and an outcome", () => {
   }
 });
 test("deterministic", () => assert.deepEqual(L.runMission({ airC: 2.2, shear: 1 }), real));
+// ---- the toy's settings ----
+const run2 = (o) => { const m = L.makeMission(o); for (let i = 0; i < 2000 / L.MS.dt && m.outcome === null; i++) m.step(L.MS.dt); return m; };
+test("booster thrust works the joint: 50 % on the real morning seals (no smoke); 80 % smokes but the glaze holds to orbit; 120 % goes on the pad", () => {
+  const a = run2({ airC: 2.2, shear: 1, srbThrust: 0.5 }); assert.equal(a.smokeFrom, null);
+  const b = run2({ airC: 2.2, shear: 1, srbThrust: 0.8 }); assert.ok(b.smokeFrom !== null); assert.equal(b.outcome, "orbit");
+  const c = run2({ airC: 2.2, shear: 1, srbThrust: 1.2 }); assert.equal(c.outcome, "pad");
+});
+test("a warm day with 120 % boosters gets close to the air-load limit but holds; half the booster propellant breaks it up", () => {
+  const a = run2({ airC: 20, srbThrust: 1.2 }); assert.equal(a.outcome, "orbit"); assert.ok(a.flight.maxQ > 42000 && a.flight.maxQ < L.MS.qLimit, String(a.flight.maxQ));
+  const b = run2({ airC: 20, srbFuel: 0.5 }); assert.equal(b.outcome, "maxq"); assert.ok(b.events.some((e) => e.kind === "maxq"));
+});
+test("70 % of the tank: it runs dry short of orbit", () => { const m = run2({ airC: 20, tankFuel: 0.7 }); assert.equal(m.outcome, "short"); assert.ok(m.failAt > 300 && m.failAt < 450, String(m.failAt)); });
+test("a main engine out at 60 s: short of orbit; at 300 s: orbit, late", () => {
+  assert.equal(run2({ airC: 20, engineOut: 60 }).outcome, "short");
+  const m = run2({ airC: 20, engineOut: 300 }); assert.equal(m.outcome, "orbit"); assert.ok(m.events.some((e) => e.kind === "engine-out"));
+});
+test("too heavy: it sits on the pad, lifts late, and the events say so", () => {
+  const m = L.makeMission({ airC: 20, srbThrust: 0.7, srbFuel: 1.3, tankFuel: 1.3 }); for (let i = 0; i < 90 / L.MS.dt; i++) m.step(L.MS.dt);
+  const lift = m.events.find((e) => e.kind === "lift"); assert.ok(lift && lift.t > 30, JSON.stringify(m.events));
+});
+test("the real morning's events in order: lift, smoke, sealed, flame, flight", () => {
+  const m = run2({ airC: 2.2, shear: 1 }); assert.deepEqual(m.events.map((e) => e.kind), ["lift", "smoke", "sealed", "flame", "flight"]);
+});
+test("every toy setting at its ends gives finite numbers and an outcome", () => {
+  for (const srbThrust of [0.5, 1.2]) for (const srbFuel of [0.5, 1.3]) for (const tankFuel of [0.5, 1.3]) for (const payload of [0, 30]) for (const engineOut of [null, 60]) {
+    const m = run2({ airC: -10, shear: 2, srbThrust, srbFuel, tankFuel, payload, engineOut });
+    assert.ok(m.outcome !== null, JSON.stringify({ srbThrust, srbFuel, tankFuel, payload, engineOut }));
+    for (const k of ["alt", "v", "q", "mach"]) assert.ok(Number.isFinite(m.last[k]), k);
+  }
+});

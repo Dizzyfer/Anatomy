@@ -23,17 +23,18 @@ function springback(Tf, t) {
   return JT.squeeze * (1 - Math.exp(-Math.pow(t / tau, JT.beta)));
 }
 // the seal gap during the pressure rise (in), held by the capture latch if fitted
-function gapAt(t, capture) {
-  const x = Math.max(0, Math.min(1, t / JT.pRise)), g = JT.gapMax * x * x * (3 - 2 * x);
+// scale: the boosters' chamber pressure as a fraction of the real one (the joint opens in proportion to it)
+function gapAt(t, capture, scale) {
+  const x = Math.max(0, Math.min(1, t / JT.pRise)), g = JT.gapMax * (scale || 1) * x * x * (3 - 2 * x);
   return capture ? Math.min(g, JT.captureGap) : g;
 }
 function makeJoint(o) {
-  o = Object.assign({ jointF: 60, capture: false, third: false }, o || {});
+  o = Object.assign({ jointF: 60, capture: false, third: false, pressure: 1 }, o || {});
   const j = { o, t: 0, gap: 0, blowby: false, leak: 0, smoke: 0, rings: [0, 1].map(() => ({ pos: 0, contact: true, seated: false, eroded: 0, gas: false })) };
   // flexIn: extra gap from the booster bending (wind shear), in
   j.step = (dt, flexIn) => {
     j.t += dt;
-    j.gap = gapAt(j.t, o.capture) + Math.max(0, flexIn || 0);
+    j.gap = gapAt(j.t, o.capture, o.pressure) + Math.max(0, flexIn || 0);
     j.rings.forEach((r, i) => {
       r.pos = springback(o.jointF, j.t);
       if (!r.seated) r.contact = r.pos >= j.gap - JT.tol;
