@@ -53,15 +53,17 @@ const ACT = {
   sound: () => { S.sound = !S.sound; if (S.sound) sound.on(); else sound.off(); },
   tour: () => { if (S.touring) takeOver(); else startTour(); },
 };
-for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); sync(); });
-for (const b of qa(".ctl input, [data-shear], [data-opt]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOver(), true);
+// taking a setting (or Launch) from the tour puts the stack back on the pad first, so the setting applies
+function takeOverToPad() { const was = S.touring; takeOver(); if (was && locked()) reset(); }
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a === "launch") takeOverToPad(); else if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); sync(); });
+for (const b of qa(".ctl input, [data-shear], [data-opt]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOverToPad(), true);
 const setTab = (k) => { q(".ctl").dataset.tab = k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
 for (const b of qa("button[data-tab]")) b.addEventListener("click", () => { takeOver(); setTab(b.dataset.tab); });
 stage.addEventListener("pointerdown", () => takeOver());
 const canWarp = () => (S.phase === "flight" && mission && mission.flight.phase !== "boosters") || S.phase === "bang" || S.phase === "orbit";
 function syncInputs() { q("#temp").value = opts.airC; q("#temp-out").textContent = fmtC(opts.airC); }
 function sync() {
-  const lk = locked();
+  const lk = locked() && !S.touring;
   q("#temp").disabled = lk;
   for (const b of qa("[data-shear]")) { b.setAttribute("aria-pressed", String(+b.dataset.shear === opts.shear)); b.disabled = lk; }
   for (const b of qa("[data-opt]")) { b.setAttribute("aria-pressed", String(!!opts[b.dataset.opt])); b.disabled = lk; }

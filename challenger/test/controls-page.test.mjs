@@ -60,3 +60,16 @@ test("a 10 s gap between frames counts as at most 0.1 s", async () => {
   assert.ok(await page.evaluate(() => window.__fig.S.lastDt) <= 0.1);
   await page.close();
 });
+test("grabbing a setting mid-tour stops the tour and puts the stack back on the pad with that setting", async () => {
+  const { page } = await open("index.html");
+  await quiet(page);
+  await page.evaluate(() => window.__frames(60, 100)); // the tour's first launch is in the air
+  assert.equal(await page.evaluate(() => window.__fig.S.phase), "flight");
+  assert.equal(await page.evaluate(() => document.querySelector("#temp").disabled), false);
+  await page.fill("#temp", "-4");
+  const r = await page.evaluate(() => ({ touring: window.__fig.S.touring, phase: window.__fig.S.phase, air: window.__fig.opts.airC }));
+  assert.deepEqual(r, { touring: false, phase: "pad", air: -4 });
+  await page.click('[data-act="launch"]');
+  assert.equal(await page.evaluate(() => window.__fig.mission.o.airC), -4);
+  await page.close();
+});
