@@ -152,7 +152,7 @@ function startCase(i) {
   const c = TOUR[i]; S.tourCase = i; S.tourCaseT = S.t; S.tourStep = 0;
   reset(); opts = Object.assign({}, DEF, c.opts); syncInputs(); sync();
   if (S.tourSeen[S.tourSeen.length - 1] !== c.id) S.tourSeen.push(c.id);
-  tourSay("<b>" + c.id + ". " + c.name + ".</b> " + c.say[0]);
+  tourSay("<b>" + c.name + ".</b> " + c.say[0]);
 }
 // the tour's own clock: real time for the joint, the shear and the bang, fast through the quiet parts
 function tourSpeed() {

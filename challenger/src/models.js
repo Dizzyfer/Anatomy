@@ -37,8 +37,8 @@ function padParts(E, theme) {
   const lt = theme === "light", p = [], rust = lt ? "#a24a2e" : "#8a3e28";
   p.push(E.box(-26, 26, -22, 22, DIM.pad.base, DIM.pad.top, lt ? "#9b9a95" : "#55565a"));
   p.push(E.box(-130, 130, -130, 130, DIM.pad.base - 0.6, DIM.pad.base, lt ? "#c9c3ad" : "#3b3a35"));
-  p.push(E.box(-320, 320, 120, 320, DIM.pad.base - 1.4, DIM.pad.base - 0.9, lt ? "#4f86b8" : "#163552"));
-  p.push(E.box(-320, 320, -320, 120, DIM.pad.base - 1.2, DIM.pad.base - 0.65, lt ? "#d9cfae" : "#4a4538"));
+  p.push(E.box(-170, 170, 120, 170, DIM.pad.base - 1.4, DIM.pad.base - 0.9, lt ? "#4f86b8" : "#163552"));
+  p.push(E.box(-170, 170, -170, 120, DIM.pad.base - 1.2, DIM.pad.base - 0.65, lt ? "#d9cfae" : "#4a4538"));
   // the service tower: four corner posts, a floor every 6 m, cross braces, a lightning mast
   const x0 = -5, x1 = 5, y0 = -26, y1 = -16, top = 75;
   for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) p.push(E.box(x - 0.4, x + 0.4, y - 0.4, y + 0.4, 0, top, rust));
