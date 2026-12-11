@@ -34,11 +34,11 @@ function launch() {
   if (locked()) return;
   lastOpts = Object.assign({}, opts); mission = makeMission(opts); S.phase = "flight"; S.acc = 0; S.warp = 1; orbitT = -1; fall = null; bang = null; srbs = null;
   say("Ignition. The boosters' pressure climbs to 1,000 psi in 0.6 s and the joints bend open. The O-rings have to keep up.");
-  E.goal.zoom = 0.8; setTab("run"); sync();
+  E.goal.zoom = 0.8; if (!S.touring) setTab("run"); sync();
 }
 function reset() {
   S.landT = undefined; S.phase = "pad"; mission = null; fall = null; bang = null; srbs = null; orbitT = -1; S.warp = 1; S.acc = 0; E.globe = null;
-  E.home(); say(""); setTab("launch"); sync();
+  E.home(); say(""); if (!S.touring) setTab("launch"); sync();
 }
 // ---------- the controls ----------
 const fmtC = (c) => c.toFixed(1) + " °C · " + ((c * 9) / 5 + 32).toFixed(0) + " °F";
@@ -55,8 +55,9 @@ const ACT = {
 };
 for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); sync(); });
 for (const b of qa(".ctl input, [data-shear], [data-opt]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOver(), true);
-const setTab = (k) => { q(".ctl").dataset.tab = k; for (const t of qa("[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
-for (const b of qa("[data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
+const setTab = (k) => { q(".ctl").dataset.tab = k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
+for (const b of qa("button[data-tab]")) b.addEventListener("click", () => { takeOver(); setTab(b.dataset.tab); });
+stage.addEventListener("pointerdown", () => takeOver());
 const canWarp = () => (S.phase === "flight" && mission && mission.flight.phase !== "boosters") || S.phase === "bang" || S.phase === "orbit";
 function syncInputs() { q("#temp").value = opts.airC; q("#temp-out").textContent = fmtC(opts.airC); }
 function sync() {
@@ -153,12 +154,20 @@ function startCase(i) {
   if (S.tourSeen[S.tourSeen.length - 1] !== c.id) S.tourSeen.push(c.id);
   tourSay("<b>" + c.id + ". " + c.name + ".</b> " + c.say[0]);
 }
+// the tour's own clock: real time for the joint, the shear and the bang, fast through the quiet parts
+function tourSpeed() {
+  if (S.tourStep !== 1 || !mission) return 1;
+  if (S.phase === "bang") return bang && bang.age < 5 ? 1 : 40;
+  if (S.phase === "orbit") return 1;
+  const t = mission.t;
+  return t < 3 ? 1 : t < 35 ? 6 : t < 75 ? 3 : mission.flight.phase === "boosters" ? 8 : 40;
+}
 function tourTick() {
   if (!S.touring || S.tourCase < 0) return;
   const c = TOUR[S.tourCase], t = S.t - S.tourCaseT;
   const next = () => { if (S.tourCase + 1 < TOUR.length) startCase(S.tourCase + 1); else { S.tourLoops++; S.tourLoopS = S.t - S.tourT0; S.tourT0 = S.t; S.tourSeenLast = S.tourSeen; S.tourSaidLast = S.tourSaid; S.tourSeen = []; S.tourSaid = []; startCase(0); } };
   if (S.tourStep === 0 && t > 3) { launch(); S.tourStep = 1; }
-  else if (S.tourStep === 1) { if (canWarp() && S.warp === 1) S.warp = 10; if ((S.phase === "bang" && fall && fall.landed) || (S.phase === "orbit" && orbitT > 9)) { S.tourStep = 2; S.tourDone = t; S.warp = 1; tourSay(c.say[1]); } }
+  else if (S.tourStep === 1) { if ((S.phase === "bang" && fall && fall.landed) || (S.phase === "orbit" && orbitT > 8)) { S.tourStep = 2; S.tourDone = t; S.warp = 1; tourSay(c.say[1]); } }
   else if (S.tourStep === 2 && t - S.tourDone > 5) next();
 }
 // ---------- the loop ----------
@@ -168,7 +177,7 @@ function tick(now) {
   const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   S.lastDt = dt;
   if (S.warp > 1 && !canWarp()) S.warp = 1;
-  const sim = dt * (S.slow ? 0.25 : 1) * S.warp; S.t += dt;
+  const speed = S.touring ? tourSpeed() : S.warp, sim = dt * (S.slow ? 0.25 : 1) * speed; S.speed = speed; S.t += dt;
   if (mission) {
     const m = mission;
     S.acc += sim;
@@ -187,7 +196,7 @@ function tick(now) {
   tourTick(); q(".ch-demo").hidden = !S.touring;
   const P = stackPose(), m = mission, fv = fall ? Math.hypot(fall.v[0], fall.v[1], fall.v[2]) : 0, fa = fall ? atmos(Math.max(0, fall.pos[2])) : null;
   const s = fall ? { alt: fall.pos[2], mach: fv / fa.a, q: 0.5 * fa.rho * fv * fv } : P.s;
-  hud.update({ t: m ? m.t : 0, warp: S.warp, alt: s ? Math.max(0, s.alt) : 0, mach: s ? s.mach : 0, q: s ? s.q : 0, jointF: m ? m.jointF : opts.heaters ? 75 : (opts.airC * 9) / 5 + 32 - MS.offsetF, airF: (opts.airC * 9) / 5 + 32,
+  hud.update({ t: m ? m.t : 0, warp: S.speed, alt: s ? Math.max(0, s.alt) : 0, mach: s ? s.mach : 0, q: s ? s.q : 0, jointF: m ? m.jointF : opts.heaters ? 75 : (opts.airC * 9) / 5 + 32 - MS.offsetF, airF: (opts.airC * 9) / 5 + 32,
     seal: !m ? "On the pad" : m.outcome === "orbit" ? "Orbit" : m.outcome ? "Lost at T+" + m.failAt.toFixed(1) + " s" + (!fall ? "" : fall.landed ? ". Gertie: down safe" : fall.canopy ? ". Gertie: canopy open" : ". Gertie: falling") : m.flameAt !== null ? "Flame at the joint" : m.plug === "sealed" ? "Glazed shut" : m.smoking() ? "Smoke at the joint" : "Sealed",
     sealKind: !m ? "" : m.outcome === "orbit" ? "ok" : m.outcome ? "lost" : m.flameAt !== null || m.smoking() ? "bad" : m.plug === "sealed" ? "warn" : "ok" });
   panel.draw(m, S.t);
