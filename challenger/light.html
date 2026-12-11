@@ -177,7 +177,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 @media (max-width:820px){.ctl{grid-template-columns:1fr}.mk-top .mk-sub{display:none}}
 @media (max-width:820px) and (orientation:portrait){.mk-fig:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}}
 @media (max-width:560px){.mk-page{width:calc(100% - 16px);margin-top:18px}.mk-stage{border-radius:10px;aspect-ratio:1/1.08}.mk-story{font-size:12.5px;top:42px;bottom:auto;left:12px;right:12px}.mk-inset{top:auto;bottom:10px;left:10px}.mk-tools{flex-direction:row;right:10px;bottom:10px}.mk-tools button[data-mk="xray"]{position:static}.mk-hint{top:auto;bottom:56px;left:auto;right:10px;transform:none}.ctl{padding:12px}.ctl-label{width:64px}.ctl button small{display:none}.ctl output{min-width:78px}.mk-hud.tl span{display:none}.mk-read{font-size:11px;padding:5px 9px}.mk-tools button{width:30px;height:30px}.mk-tools button[data-mk="zin"],.mk-tools button[data-mk="zout"]{display:none}}
-.ch-meter{position:absolute;left:12px;top:40px;width:196px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px)}.ch-clock{font-size:20px;font-variant-numeric:tabular-nums}.ch-clock span{font-size:12px;opacity:.7;margin-right:3px}.ch-clock small{font-size:11px;color:#9ad1ff;margin-left:6px}.ch-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:3px 0;font-variant-numeric:tabular-nums}.ch-rows span{opacity:.85}.ch-seal{font-weight:600;margin:4px 0 5px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}.ch-meter[data-seal=ok] .ch-seal{color:#7fe0a0}.ch-meter[data-seal=warn] .ch-seal{color:#f2c45a}.ch-meter[data-seal=bad] .ch-seal,.ch-meter[data-seal=lost] .ch-seal{color:#ff8a66}.ch-ct{display:block;font-size:9.5px;opacity:.75}.ch-chart{width:100%;height:auto;display:block}.ch-ax{stroke:#8a93a3;stroke-width:1}.ch-tn{fill:#9aa3b2;font-size:8px;text-anchor:middle}.ch-pt{fill:#7fa7d9}.ch-pt.dmg{fill:#ff8a66}.ch-today{stroke:#f2c45a;stroke-width:1.4;stroke-dasharray:2 2}.ch-tl{fill:#f2c45a;font-size:8px}.ch-joint{position:absolute;right:12px;top:40px;width:280px;padding:5px 6px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:10px;pointer-events:none}.ch-joint canvas{display:block;width:100%;height:auto}.ch-pk-head{display:flex;justify-content:space-between;gap:6px;margin-bottom:2px}.ch-pk-t{opacity:.75}.ch-pk-s{font-weight:600}.ch-pk-l{display:flex;justify-content:space-between;opacity:.6;font-size:9px}.ch-demo{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.6);color:#e9edf4;font-size:11px;pointer-events:none}.ch-demo[hidden]{display:none}.ctl{display:block}.ch-tabs{display:flex;gap:6px;margin-bottom:10px}.ch-tabs button{flex:1;text-align:center}.ctl[data-tab=launch] .ch-panel:not([data-panel=launch]),.ctl[data-tab=joint] .ch-panel:not([data-panel=joint]),.ctl[data-tab=run] .ch-panel:not([data-panel=run]){display:none}.ch-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ch-sl .slide{flex:1;min-width:110px}.ch-sl .slide input{width:100%}.ctl output{min-width:96px;font-variant-numeric:tabular-nums}.ch-locknote{margin:0;font-size:11px;color:#e5a33a}.ch-locknote[hidden]{display:none}.ch-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:54px}}@media (max-width:700px){.ch-meter{left:6px;top:34px;width:146px;font-size:9px;padding:4px 6px}.ch-clock{font-size:14px}.ch-seal{margin:2px 0 0;font-size:9.5px}.ch-chartw{display:none}.ch-demo{display:none}.mk-stage .mk-story{top:auto;bottom:10px;left:10px;right:54px;text-align:left;font-size:11.5px;line-height:1.35}.mk-stage .mk-hint{display:none}.ch-joint{right:6px;top:34px;width:150px;font-size:8.5px;padding:3px 4px}.ch-pk-l{display:none}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.ch-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:48px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.ch-chartw{display:none}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 41</span><h1>Challenger</h1><span class="mk-sub">Launch</span></header>
+.ch-meter{position:absolute;left:12px;top:40px;width:196px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px)}.ch-clock{font-size:20px;font-variant-numeric:tabular-nums}.ch-clock span{font-size:12px;opacity:.7;margin-right:3px}.ch-clock small{font-size:11px;color:#9ad1ff;margin-left:6px}.ch-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:3px 0;font-variant-numeric:tabular-nums}.ch-rows span{opacity:.85}.ch-seal{font-weight:600;margin:4px 0 5px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}.ch-meter[data-seal=ok] .ch-seal{color:#7fe0a0}.ch-meter[data-seal=warn] .ch-seal{color:#f2c45a}.ch-meter[data-seal=bad] .ch-seal,.ch-meter[data-seal=lost] .ch-seal{color:#ff8a66}.ch-tline{width:100%;height:auto;display:block;margin:1px 0 4px}.ch-now{stroke:#fff;stroke-width:1.2}.ch-ct{display:block;font-size:9.5px;opacity:.75}.ch-chart{width:100%;height:auto;display:block}.ch-ax{stroke:#8a93a3;stroke-width:1}.ch-tn{fill:#9aa3b2;font-size:8px;text-anchor:middle}.ch-pt{fill:#7fa7d9}.ch-pt.dmg{fill:#ff8a66}.ch-today{stroke:#f2c45a;stroke-width:1.4;stroke-dasharray:2 2}.ch-tl{fill:#f2c45a;font-size:8px}.ch-joint{position:absolute;right:12px;top:40px;width:280px;padding:5px 6px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:10px;pointer-events:none}.ch-joint canvas{display:block;width:100%;height:auto}.ch-pk-head{display:flex;justify-content:space-between;gap:6px;margin-bottom:2px}.ch-pk-t{opacity:.75}.ch-pk-s{font-weight:600}.ch-pk-l{display:flex;justify-content:space-between;opacity:.6;font-size:9px}.ch-demo{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.6);color:#e9edf4;font-size:11px;pointer-events:none}.ch-demo[hidden]{display:none}.ctl{display:block}.ch-tabs{display:flex;gap:6px;margin-bottom:10px}.ch-tabs button{flex:1;text-align:center}.ctl[data-show=launch] .ch-panel:not([data-panel=launch]),.ctl[data-show=rocket] .ch-panel:not([data-panel=rocket]),.ctl[data-show=joint] .ch-panel:not([data-panel=joint]),.ctl[data-show=run] .ch-panel:not([data-panel=run]){display:none}.ch-real{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-color:#e5a33a !important}.ch-real b{font-size:14px}.ch-real span{font-size:11px;opacity:.75}.ch-sl .ctl-label{line-height:1.15}.ch-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.ch-sl .slide{flex:1;min-width:110px}.ch-sl .slide input{width:100%}.ctl output{min-width:96px;font-variant-numeric:tabular-nums}.ch-locknote{margin:0;font-size:11px;color:#e5a33a}.ch-locknote[hidden]{display:none}.ch-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:78px}}@media (max-width:700px){.ch-meter{left:6px;top:34px;width:146px;font-size:9px;padding:4px 6px}.ch-clock{font-size:14px}.ch-seal{margin:2px 0 0;font-size:9.5px}.ch-chartw{display:none}.ch-tlw{display:none}.ch-demo{display:none}.mk-stage .mk-story{top:auto;bottom:10px;left:10px;right:54px;text-align:left;font-size:11.5px;line-height:1.35}.mk-stage .mk-hint{display:none}.ch-joint{right:6px;top:34px;width:150px;font-size:8.5px;padding:3px 4px}.ch-pk-l{display:none}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.ch-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:72px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.ch-chartw{display:none}.ch-tlw{display:none}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 41</span><h1>Challenger</h1><span class="mk-sub">Launch</span></header>
 <figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Challenger: drag to rotate. Set the morning, then Launch.">
 <svg class="mk-over" viewBox="0 0 960 600" role="img" aria-label="The space shuttle stack on its launch pad by the sea: the orbiter on the side of the big orange external tank, a white solid rocket booster either side, the service tower beside it, and Gertie the cow on the tank's nose. A panel shows one booster joint cut through."><g data-part="scene"></g></svg>
 <canvas class="fx-smoke" aria-hidden="true"></canvas><div class="ch-meter" aria-hidden="true"></div><div class="ch-joint"></div><div class="ch-demo" hidden>Tour running. Press anything to take over.</div>
@@ -186,7 +186,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 <div class="mk-hint" aria-hidden="true">Drag to rotate</div>
 <div class="mk-story" id="shot" aria-live="polite"></div>
 <div class="mk-tools"><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
-</div><div class="ctl" role="group" aria-label="Controls" data-tab="launch"><div class="ch-tabs" role="tablist"><button type="button" data-tab="launch" aria-pressed="true">Launch</button><button type="button" data-tab="joint" aria-pressed="false">Joint</button><button type="button" data-tab="run" aria-pressed="false">Run</button></div><div class="ch-panel" data-panel="launch"><div class="ctl-row wide ch-sl"><label class="ctl-label" for="temp">Air</label><div class="slide"><input type="range" id="temp" min="-10" max="30" step="0.2" value="2.2" aria-label="Air temperature at launch, °C"></div><output id="temp-out">2.2 °C · 36 °F</output></div><div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="seg"><button type="button" data-shear="0" aria-pressed="false">Calm</button><button type="button" data-shear="1" aria-pressed="true">As flown</button><button type="button" data-shear="2" aria-pressed="false">Double</button></div></div><div class="ctl-row wide"><span class="ctl-label">Go</span><button type="button" class="go" data-act="launch">Launch</button></div><p class="ctl-row wide ch-locknote" hidden>Launched: the morning is set until you reset (Run tab).</p></div><div class="ch-panel" data-panel="joint"><div class="ctl-row wide"><span class="ctl-label">Fixes</span><div class="seg"><button type="button" data-opt="heaters" aria-pressed="false">Joint heaters</button><button type="button" data-opt="capture" aria-pressed="false">Capture latch</button><button type="button" data-opt="third" aria-pressed="false">Third O-ring</button></div></div><p class="ctl-row wide ch-note">The fixes the boosters flew with from 1988: heaters hold the seals at 75 °F, a latch stops the joint bending open, a third ring backs up the two.</p></div><div class="ch-panel" data-panel="run"><div class="ctl-row wide"><span class="ctl-label">Time</span><button type="button" data-act="slow" aria-pressed="false">Slow ×¼</button><button type="button" data-act="warp" aria-pressed="false">Warp ×10</button></div><div class="ctl-row wide"><span class="ctl-label">Again</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="replay">Replay</button><button type="button" data-act="tour" aria-pressed="false">Tour</button></div><div class="ctl-row wide"><span class="ctl-label">Sound</span><button type="button" data-act="sound" aria-pressed="false">Sound</button></div></div></div></figure>
+</div><div class="ctl" role="group" aria-label="Controls" data-show="launch"><div class="ch-tabs" role="tablist"><button type="button" data-tab="launch" aria-pressed="true">Launch</button><button type="button" data-tab="rocket" aria-pressed="false">Rocket</button><button type="button" data-tab="joint" aria-pressed="false">Joint</button><button type="button" data-tab="run" aria-pressed="false">Run</button></div><div class="ch-panel" data-panel="launch"><button type="button" class="ch-real" data-preset="real"><b>28 January 1986</b><span>The real morning, played through on its own</span></button><div class="ctl-row wide"><span class="ctl-label">Go</span><button type="button" class="go" data-act="launch">Launch</button></div><div class="ctl-row wide"><span class="ctl-label">Try</span><div class="seg"><button type="button" data-preset="warm">Warm day</button><button type="button" data-preset="cold">Cold snap</button><button type="button" data-preset="soft">Soft boosters</button><button type="button" data-preset="hot">Hot boosters</button><button type="button" data-preset="heavy">Overloaded</button><button type="button" data-preset="fixed">Fixed joint</button></div></div><div class="ctl-row wide ch-sl"><label class="ctl-label" for="temp">Air</label><div class="slide"><input type="range" id="temp" min="-10" max="30" step="0.2" value="2.2" aria-label="Air temperature at launch, °C"></div><output id="temp-out">2.2 °C · 36 °F</output></div><div class="ctl-row wide"><span class="ctl-label">Wind</span><div class="seg"><button type="button" data-shear="0" aria-pressed="false">Calm</button><button type="button" data-shear="1" aria-pressed="true">As flown</button><button type="button" data-shear="2" aria-pressed="false">Double</button></div></div><p class="ctl-row wide ch-locknote" hidden>Launched: the setup is locked until you reset (Run tab).</p></div><div class="ch-panel" data-panel="rocket"><div class="ctl-row wide ch-sl"><label class="ctl-label" for="srbThrust">Booster thrust</label><div class="slide"><input type="range" id="srbThrust" min="50" max="120" step="5" value="100" aria-label="Booster thrust, % of the real boosters'" data-o="srbThrust"></div><output id="srbThrust-out">100 %</output></div><div class="ctl-row wide ch-sl"><label class="ctl-label" for="srbFuel">Booster fuel</label><div class="slide"><input type="range" id="srbFuel" min="50" max="130" step="5" value="100" aria-label="Booster propellant, % of a full load" data-o="srbFuel"></div><output id="srbFuel-out">100 %</output></div><div class="ctl-row wide ch-sl"><label class="ctl-label" for="tankFuel">Tank fuel</label><div class="slide"><input type="range" id="tankFuel" min="50" max="130" step="5" value="100" aria-label="External tank propellant, % of a full load" data-o="tankFuel"></div><output id="tankFuel-out">100 %</output></div><div class="ctl-row wide ch-sl"><label class="ctl-label" for="payload">Payload</label><div class="slide"><input type="range" id="payload" min="0" max="30" step="1" value="22" aria-label="Payload in the bay, tonnes" data-o="payload"></div><output id="payload-out">22 t</output></div><div class="ctl-row wide"><span class="ctl-label">Engine out</span><div class="seg"><button type="button" data-eout="" aria-pressed="true">None</button><button type="button" data-eout="60" aria-pressed="false">At 60 s</button><button type="button" data-eout="300" aria-pressed="false">At 300 s</button></div></div><p class="ctl-row wide ch-note" id="tw">Lift-off thrust to weight 1.55</p></div><div class="ch-panel" data-panel="joint"><div class="ctl-row wide"><span class="ctl-label">Fixes</span><div class="seg"><button type="button" data-opt="heaters" aria-pressed="false">Joint heaters</button><button type="button" data-opt="capture" aria-pressed="false">Capture latch</button><button type="button" data-opt="third" aria-pressed="false">Third O-ring</button></div></div><p class="ctl-row wide ch-note">The fixes the boosters flew with from 1988: heaters hold the seals at 75 °F, a latch stops the joint bending open, a third ring backs up the two.</p></div><div class="ch-panel" data-panel="run"><div class="ctl-row wide"><span class="ctl-label">Warp</span><div class="seg"><button type="button" data-warp="1" aria-pressed="true">×1</button><button type="button" data-warp="5" aria-pressed="false">×5</button><button type="button" data-warp="10" aria-pressed="false">×10</button><button type="button" data-warp="50" aria-pressed="false">×50</button><button type="button" data-act="skip">Next event ⏭</button></div></div><div class="ctl-row wide ch-sl"><label class="ctl-label" for="throttle">Main engines</label><div class="slide"><input type="range" id="throttle" min="65" max="109" step="1" value="104" aria-label="Main engine throttle, % of rated thrust" data-live="1"></div><output id="throttle-out">104 %</output></div><div class="ctl-row wide"><span class="ctl-label">Stage</span><button type="button" data-act="drop">Drop the boosters now</button><button type="button" data-act="slow" aria-pressed="false">Slow ×¼</button></div><div class="ctl-row wide"><span class="ctl-label">Again</span><button type="button" data-act="reset">Reset</button><button type="button" data-act="replay">Replay</button><button type="button" data-act="tour" aria-pressed="false">Tour</button></div><div class="ctl-row wide"><span class="ctl-label">Sound</span><button type="button" data-act="sound" aria-pressed="false">Sound</button></div><p class="ctl-row wide ch-note">Keys: , and . change the warp. Warp drops back to ×1 at every event.</p></div></div></figure>
 <p class="mk-cap">The shuttle's boosters were built in sections, and every joint was sealed by two rubber O-rings. At ignition the pressure bends each joint open by under a millimetre in about half a second, and the rubber has to spring back fast enough to follow it. Cold rubber is slow. On the real morning the air was 2 °C, colder than any launch before, and the lower joint on the right booster let hot gas by. Set the morning yourself (warmer, calmer, or with the joint the boosters flew with afterwards) and launch.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> the joint opening 0.028 to 0.042 in at ignition in about 0.6 s, and the O-ring springing back about 0.020 in at room temperature, 0.010 in at 30 °F and 0.002 in at 22 °F (the presidential commission's report, vol. 2, app. L); the real morning's air at 36 °F, smoke from 0.68 to 2.7 s, wind shear from 37 to 64 s, the flame at 58.8 s and the loss at 73 s at Mach 1.9; the stack's masses and thrusts (ESA); the earlier flights' joint damage against temperature; the later fixes (heaters holding 75 °F, a capture latch, a third O-ring). Fitted to those: the rubber's recovery between the tested temperatures, the glaze of burnt propellant, the shear's bend, the burn-through rate, the drag, pitch programme and booster thrust curve. <b>Made up:</b> the joint running 8 °F below the air; how far the capture latch lets it open; the losses on the pad in the colder cases, which never happened; the calm-morning orbit, which only this model says; the guidance after the boosters go; the fireball. Gertie and her canopy (Supercow. The one made-up joke). No people are shown.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/challenger">Source</a></p></main><script type="module">// Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
@@ -992,17 +992,18 @@ function springback(Tf, t) {
   return JT.squeeze * (1 - Math.exp(-Math.pow(t / tau, JT.beta)));
 }
 // the seal gap during the pressure rise (in), held by the capture latch if fitted
-function gapAt(t, capture) {
-  const x = Math.max(0, Math.min(1, t / JT.pRise)), g = JT.gapMax * x * x * (3 - 2 * x);
+// scale: the boosters' chamber pressure as a fraction of the real one (the joint opens in proportion to it)
+function gapAt(t, capture, scale) {
+  const x = Math.max(0, Math.min(1, t / JT.pRise)), g = JT.gapMax * (scale || 1) * x * x * (3 - 2 * x);
   return capture ? Math.min(g, JT.captureGap) : g;
 }
 function makeJoint(o) {
-  o = Object.assign({ jointF: 60, capture: false, third: false }, o || {});
+  o = Object.assign({ jointF: 60, capture: false, third: false, pressure: 1 }, o || {});
   const j = { o, t: 0, gap: 0, blowby: false, leak: 0, smoke: 0, rings: [0, 1].map(() => ({ pos: 0, contact: true, seated: false, eroded: 0, gas: false })) };
   // flexIn: extra gap from the booster bending (wind shear), in
   j.step = (dt, flexIn) => {
     j.t += dt;
-    j.gap = gapAt(j.t, o.capture) + Math.max(0, flexIn || 0);
+    j.gap = gapAt(j.t, o.capture, o.pressure) + Math.max(0, flexIn || 0);
     j.rings.forEach((r, i) => {
       r.pos = springback(o.jointF, j.t);
       if (!r.seated) r.contact = r.pos >= j.gap - JT.tol;
@@ -1033,6 +1034,10 @@ const FL = {
   tank: { gross: 756e3, prop: 729.5e3 }, orbiter: 110e3, gMax: 3, guide: { h: 120e3, k1: 0.05, k2: 0.02 },
   CdA: 20, cd: [[0, 0.5], [0.8, 0.55], [1.05, 0.95], [1.4, 0.8], [2, 0.6], [3, 0.45], [6, 0.35]],
   pitch: [[0, 0], [8, 0], [20, 8], [40, 27], [60, 40], [75, 42], [90, 39], [110, 39], [124, 40]],
+  // the same program by speed through the air (the shuttle's first stage steered by a pitch-against-relative-velocity
+  // table), read off the nominal run, so a heavier or punchier stack still pitches over at the right speed
+  pitchV: [[0, 0], [44, 0], [122, 8], [248, 27], [400, 40], [589, 42], [830, 39], [1184, 39], [1311, 40]],
+  payload: 22, // t: about what the real flight carried, inside the orbiter's 110 t
 };
 const lerpT = (tab, x) => { if (x <= tab[0][0]) return tab[0][1]; for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [x0, y0] = tab[i - 1], [x1, y1] = tab[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return tab[tab.length - 1][1]; };
 function atmos(h) {
@@ -1044,13 +1049,21 @@ function atmos(h) {
   return { rho: p / (287.05 * T), a: Math.sqrt(1.4 * 287.05 * T), p };
 }
 const SRB_FRAC_INT = (() => { let s = 0; for (let t = 0; t < FL.srb.burn; t += 0.01) s += lerpT(FL.srb.curve, t) * 0.01; return s; })();
-function makeFlight() {
-  const f = { t: 0, x: 0, y: FL.RE, vx: FL.spin, vy: 0, phase: "pad", srbProp: FL.srb.prop, tankProp: FL.tank.prop, boosters: true };
-  const mass = () => FL.orbiter + FL.tank.gross - FL.tank.prop + f.tankProp + (f.boosters ? FL.srb.n * (FL.srb.gross - FL.srb.prop + f.srbProp) : 0);
+// o: srbThrust and srbFuel (fractions of the real boosters'), tankFuel, payload (t), engineOut (s, or null).
+// Live: f.throttleCap (fraction of 104 %), f.dropBoosters().
+function makeFlight(o) {
+  o = Object.assign({ srbThrust: 1, srbFuel: 1, tankFuel: 1, payload: FL.payload, engineOut: null }, o || {});
+  const srbProp0 = FL.srb.prop * o.srbFuel, tankProp0 = FL.tank.prop * o.tankFuel;
+  const f = { o, t: 0, x: 0, y: FL.RE, vx: FL.spin, vy: 0, phase: "pad", srbProp: srbProp0, tankProp: tankProp0, boosters: true, throttleCap: 1,
+    srbBurn: (FL.srb.burn * o.srbFuel) / o.srbThrust, left: false, stuck: false, dryAt: null, dropAt: null, maxQ: 0, engines: FL.ssme.n };
+  const mass = () => FL.orbiter + (o.payload - FL.payload) * 1000 + FL.tank.gross - FL.tank.prop + f.tankProp + (f.boosters ? FL.srb.n * (FL.srb.gross - FL.srb.prop + f.srbProp) : 0);
   Object.defineProperty(f, "mass", { get: mass });
-  const srbThrust = (t) => { if (!f.boosters || t >= FL.srb.burn) return 0; const fr = lerpT(FL.srb.curve, t); return fr > 0 ? FL.srb.n * (FL.srb.F0 * fr + (101325 - atmos(f.alt || 0).p) * FL.srb.Ae * Math.min(1, fr / 0.5)) : 0; };
-  const ssmeThrust = (thr, p) => FL.ssme.n * thr * (FL.ssme.Fvac - ((FL.ssme.Fvac - FL.ssme.Fsl) * p) / 101325);
-  f.thrust = (t) => srbThrust(t) + ssmeThrust(1, atmos(f.alt || 0).p);
+  // the boosters' thrust curve, stretched in time by how much propellant there is and how hard it burns
+  const srbFr = (t) => lerpT(FL.srb.curve, (t * FL.srb.burn) / f.srbBurn);
+  const srbThrust = (t) => { if (!f.boosters || t >= f.srbBurn) return 0; const fr = srbFr(t); return fr > 0 ? FL.srb.n * (FL.srb.F0 * o.srbThrust * fr + (101325 - atmos(f.alt || 0).p) * FL.srb.Ae * Math.min(1, fr / 0.5)) : 0; };
+  const ssmeThrust = (thr, p) => f.engines * thr * (FL.ssme.Fvac - ((FL.ssme.Fvac - FL.ssme.Fsl) * p) / 101325);
+  f.thrust = (t) => srbThrust(t) + ssmeThrust(Math.min(1, f.throttleCap), atmos(f.alt || 0).p);
+  f.dropBoosters = () => { if (f.boosters && f.left) { f.boosters = false; f.dropAt = f.t; if (f.phase === "boosters") f.phase = "core"; } };
   f.state = () => {
     const r = Math.hypot(f.x, f.y), alt = r - FL.RE, ux = f.x / r, uy = f.y / r;
     // the air turns with the Earth: speed through the air is the speed less the ground's
@@ -1059,13 +1072,15 @@ function makeFlight() {
   };
   f.step = (dt) => {
     if (f.phase === "pad") f.phase = "boosters";
-    const s = f.state(); f.alt = s.alt;
+    if (o.engineOut !== null && f.t >= o.engineOut) f.engines = FL.ssme.n - 1;
+    const s = f.state(); f.alt = s.alt; if (s.q > f.maxQ) f.maxQ = s.q;
+    const x0 = f.x, y0 = f.y;
     let Fx = 0, Fy = 0, m = mass(), th = f.th || 0;
-    if (f.phase !== "orbit") {
+    if (f.phase === "boosters" || f.phase === "core") {
       // with the boosters: thrust along the pitch program, measured from the local vertical towards downrange. After
       // them: steer for the target height, putting just enough thrust upwards to hold the climb the height error asks for
       // and the rest into speed (a simple stand-in for the real closed-loop guidance)
-      const ex = s.uy, ey = -s.ux; th = (lerpT(FL.pitch, f.t) * Math.PI) / 180;
+      const ex = s.uy, ey = -s.ux; th = (lerpT(FL.pitchV, s.vAir) * Math.PI) / 180;
       if (!f.boosters) {
         const vr = f.vx * s.ux + f.vy * s.uy, vh = f.vx * ex + f.vy * ey, gEff = FL.mu / (s.r * s.r) - (vh * vh) / s.r;
         const aUp = gEff + FL.guide.k1 * (FL.guide.h - s.alt) / 1000 - FL.guide.k2 * vr;
@@ -1073,29 +1088,32 @@ function makeFlight() {
         th = Math.acos(Math.max(-0.2, Math.min(1, aUp / Math.max(1e-6, aT))));
       }
       const dx = Math.cos(th) * s.ux + Math.sin(th) * ex, dy = Math.cos(th) * s.uy + Math.sin(th) * ey;
-      let thr = lerpT(FL.ssme.throttle, f.t);
+      let thr = Math.min(lerpT(FL.ssme.throttle, f.t), f.throttleCap);
       const Fs = srbThrust(f.t);
-      const Fe0 = ssmeThrust(1, s.at.p); if (!f.boosters) thr = Math.max(FL.ssme.min, Math.min(thr, (FL.gMax * FL.g0 * m) / Fe0));
+      const Fe0 = ssmeThrust(1, s.at.p); if (!f.boosters) thr = Math.max(Math.min(FL.ssme.min, f.throttleCap), Math.min(f.throttleCap, (FL.gMax * FL.g0 * m) / Fe0));
       const Fe = f.tankProp > 0 ? ssmeThrust(thr, s.at.p) : 0, F = Fs + Fe;
       Fx += F * dx; Fy += F * dy;
       // burn the propellant
-      if (f.boosters) f.srbProp = Math.max(0, f.srbProp - (FL.srb.prop * lerpT(FL.srb.curve, f.t) * dt) / SRB_FRAC_INT);
-      if (Fe > 0) f.tankProp = Math.max(0, f.tankProp - (FL.ssme.n * thr * FL.ssme.Fvac * dt) / (FL.g0 * FL.ssme.isp));
+      if (f.boosters) f.srbProp = Math.max(0, f.srbProp - (srbProp0 * srbFr(f.t) * (FL.srb.burn / f.srbBurn) * dt) / SRB_FRAC_INT);
+      if (Fe > 0) f.tankProp = Math.max(0, f.tankProp - (f.engines * thr * FL.ssme.Fvac * dt) / (FL.g0 * FL.ssme.isp));
       // drag against the air-relative velocity
       if (s.vAir > 0.1) { const D = s.q * FL.CdA * lerpT(FL.cd, s.mach); Fx -= (D * s.ax) / s.vAir; Fy -= (D * s.ay) / s.vAir; }
-    }
+    } else if (f.phase === "coast" && !f.down && s.vAir > 0.1) { const D = s.q * FL.CdA * lerpT(FL.cd, s.mach); Fx -= (D * s.ax) / s.vAir; Fy -= (D * s.ay) / s.vAir; }
     f.th = th; // the pitch from the local vertical (rad), for drawing
     const g = FL.mu / (s.r * s.r);
     m = mass();
     f.vx += (Fx / m - g * s.ux) * dt; f.vy += (Fy / m - g * s.uy) * dt;
-    // on the pad until thrust beats weight
-    if (f.t < 0.5 && f.vy < 0) f.vy = 0;
     f.x += f.vx * dt; f.y += f.vy * dt; f.t += dt;
-    if (f.boosters && f.t >= FL.srb.burn) { f.boosters = false; f.phase = "core"; }
+    // held on the pad until thrust beats weight (the hold-down posts are let go at ignition; the ground holds it up)
+    if (!f.left) { if (Math.hypot(f.x, f.y) - FL.RE < 0) { f.x = x0; f.y = y0; f.vx = FL.spin; f.vy = 0; } else if (Math.hypot(f.x, f.y) - FL.RE > 1) { f.left = true; f.liftAt = f.t; } }
+    if (f.boosters && f.t >= f.srbBurn) { f.boosters = false; if (f.left) f.phase = "core"; else { f.stuck = true; f.phase = "stuck"; } }
     if (f.phase === "core") {
       const s2 = f.state(), vc = Math.sqrt(FL.mu / s2.r), radial = (f.vx * s2.ux + f.vy * s2.uy);
-      if ((s2.v >= vc && Math.abs(radial) < 60) || f.tankProp <= 0) f.phase = "orbit";
+      if (s2.v >= vc && Math.abs(radial) < 60) f.phase = "orbit";
+      else if (f.tankProp <= 0) { f.phase = "coast"; f.dryAt = f.t; }
     }
+    // coasting back down: stop at the ground (or the sea)
+    if (f.phase === "coast" && Math.hypot(f.x, f.y) - FL.RE < 0) { const r = Math.hypot(f.x, f.y); f.x *= FL.RE / r; f.y *= FL.RE / r; f.vx = 0; f.vy = 0; f.down = true; }
     return f.state();
   };
   return f;
@@ -1114,24 +1132,35 @@ function makeFlight() {
 const MS = {
   dt: 0.02, offsetF: 8, smokeDelay: 0.438, plugAfter: 2.055, plugGap: 0.025,
   shear: [37, 62, 64], flexMax: 0.01, plugHold: 0.008715, // in: the flex at the shear's peak, and what the glaze holds
+  // the shear layer by height (where the real flight met it: 4.1 km at 37 s, strongest at 10.4 km at 62 s, through by
+  // 11.0 km at 64 s), and the bending scaled by the air load (fitted so the real flight's glaze still cracks at 58.8 s)
+  shearAlt: [4058, 10428, 11032], qRef: 32300,
   burn: 14.34, gapRef: 0.0195, padAlt: 1000,
+  qLimit: 48000, // Pa: made up, the stack breaks up above this air load (the real flights peaked near 32 kPa)
 };
 const toF = (c) => (c * 9) / 5 + 32;
 // the wind shear's bending of the booster, 0 to 1 (rises from 37 s to its peak at 62 s, gone by 64 s)
 function shearShape(t) { const [a, p, b] = MS.shear; return t < a || t > b ? 0 : t <= p ? (t - a) / (p - a) : (b - t) / (b - p); }
+function shearAt(h) { const [a, p, b] = MS.shearAlt; return h < a || h > b ? 0 : h <= p ? (h - a) / (p - a) : (b - h) / (b - p); }
 function makeMission(opts) {
-  const o = Object.assign({ airC: 15, shear: 1, heaters: false, capture: false, third: false }, opts || {});
+  const o = Object.assign({ airC: 15, shear: 1, heaters: false, capture: false, third: false, srbThrust: 1, srbFuel: 1, tankFuel: 1, payload: FL.payload, engineOut: null }, opts || {});
   const jointF = o.heaters ? 75 : toF(o.airC) - MS.offsetF;
-  const m = { o, jointF, t: 0, joint: makeJoint({ jointF, capture: o.capture, third: o.third }), flight: makeFlight(),
+  const m = { o, jointF, t: 0, joint: makeJoint({ jointF, capture: o.capture, third: o.third, pressure: o.srbThrust }), flight: makeFlight({ srbThrust: o.srbThrust, srbFuel: o.srbFuel, tankFuel: o.tankFuel, payload: o.payload, engineOut: o.engineOut }),
     plug: "none", leakAt: null, smokeFrom: null, smokeTo: null, flameAt: null, burn: 0, burnTime: MS.burn, outcome: null, failAt: null, failAlt: null, failMach: null, events: [], last: null };
   const ev = (kind) => m.events.push({ t: Math.round(m.t * 1000) / 1000, kind });
-  m.flex = () => (o.capture ? 0 : o.shear * shearShape(m.t) * MS.flexMax);
+  m.flex = () => (o.capture || !m.last ? 0 : o.shear * shearAt(m.last.alt) * (m.last.q / MS.qRef) * MS.flexMax);
   m.openGap = () => Math.max(0, m.joint.gap - springback(jointF, m.t));
   m.smoking = () => m.smokeFrom !== null && m.t >= m.smokeFrom && m.plug === "none" && m.flameAt === null;
   m.step = (dt) => {
-    if (m.outcome === "flight" || m.outcome === "pad") { m.t += dt; return m; }
+    if (m.outcome === "flight" || m.outcome === "pad" || m.outcome === "maxq") { m.t += dt; return m; }
     m.t += dt;
+    const was = m.was || { left: false, boosters: true, engines: m.flight.engines };
     const fs = m.flight.step(dt); m.last = fs;
+    if (m.outcome === "short") return m; // the empty stack coasting down: only the flight goes on
+    if (!was.left && m.flight.left) ev("lift");
+    if (was.boosters && !m.flight.boosters) ev(m.flight.dropAt !== null ? "drop" : "sep");
+    if (was.engines > m.flight.engines) ev("engine-out");
+    m.was = { left: m.flight.left, boosters: m.flight.boosters, engines: m.flight.engines };
     if (m.t <= 2 * JT.pRise || m.flameAt === null) m.joint.step(dt, 0); else m.joint.t += dt;
     if (m.joint.leak > 0 && m.leakAt === null) { m.leakAt = m.t; m.smokeFrom = m.t + MS.smokeDelay; }
     if (m.smokeFrom !== null && m.plug === "none" && m.flameAt === null && m.t >= m.smokeFrom) {
@@ -1147,6 +1176,8 @@ function makeMission(opts) {
       m.burn = Math.min(1, (m.t - m.flameAt) / m.burnTime);
       if (m.burn >= 1) { m.failAt = m.t; m.failAlt = fs.alt; m.failMach = fs.mach; m.outcome = fs.alt < MS.padAlt ? "pad" : "flight"; ev(m.outcome); }
     }
+    if (m.outcome === null && fs.q > MS.qLimit) { m.failAt = m.t; m.failAlt = fs.alt; m.failMach = fs.mach; m.outcome = "maxq"; ev("maxq"); }
+    if (m.outcome === null && fs.phase === "coast") { m.failAt = m.t; m.failAlt = fs.alt; m.failMach = fs.mach; m.outcome = "short"; ev("dry"); }
     if (m.outcome === null && fs.phase === "orbit") { m.outcome = "orbit"; ev("orbit"); }
     return m;
   };
@@ -1661,18 +1692,33 @@ function chartSvg() {
   s += '<line class="ch-today" x1="0" y1="8" x2="0" y2="64"/><text class="ch-tl" x="0" y="7">today</text></svg>';
   return s;
 }
+// the first 80 s on a square-root scale (the first three seconds matter as much as the last minute): the real flight's
+// events above the line, this run's below, and now
+const TL_REAL = [[0.678, "smoke"], [2.733, "glaze"], [37, "shear"], [58.788, "flame"], [73.124, "lost"]];
+const tlX = (t) => 8 + 160 * Math.sqrt(Math.max(0, Math.min(80, t)) / 80);
+const TL_COL = { smoke: "#9a948d", sealed: "#f2c45a", glaze: "#f2c45a", shear: "#7fa7d9", flame: "#ff8a66", lost: "#ff5a4a", flight: "#ff5a4a", pad: "#ff5a4a", maxq: "#ff5a4a", lift: "#7fe0a0", sep: "#9ad1ff", drop: "#9ad1ff", dry: "#ff8a66", "engine-out": "#ff8a66", orbit: "#7fe0a0" };
+function timelineSvg() {
+  let s = '<svg class="ch-tline" viewBox="0 0 176 30" aria-hidden="true"><line class="ch-ax" x1="8" y1="15" x2="168" y2="15"/>';
+  for (const t of [0, 1, 3, 10, 30, 60, 80]) s += '<text class="ch-tn" x="' + tlX(t).toFixed(1) + '" y="29">' + t + "</text>";
+  for (const [t, k] of TL_REAL) s += '<path d="M' + tlX(t).toFixed(1) + ' 13 l-2.5 -5 h5 z" fill="' + TL_COL[k] + '"><title>1986: ' + k + " at " + t + ' s</title></path>';
+  return s + '<g class="ch-tl-run"></g><line class="ch-now" x1="8" y1="4" x2="8" y2="22"/></svg>';
+}
 function makeHud(el) {
   el.innerHTML = '<div class="ch-clock"><span>T+</span><b data-m="t">0.0</b><small data-m="warp"></small></div>'
     + '<div class="ch-rows"><span>Height <b data-m="alt">0.0</b> km</span><span>Speed <b data-m="mach">0.00</b> Mach</span><span>Air load <b data-m="q">0</b> kPa</span><span>Joint <b data-m="joint">0</b> °F</span></div>'
     + '<div class="ch-seal" data-m="seal">On the pad</div>'
+    + '<div class="ch-tlw"><span class="ch-ct">1986 ▲ this run ▼ (first 80 s)</span>' + timelineSvg() + "</div>"
     + '<div class="ch-chartw"><span class="ch-ct">Earlier flights: joint damage by launch temperature (°F)</span>' + chartSvg() + "</div>";
   const q = (k) => el.querySelector("[data-m=" + k + "]"), today = el.querySelector(".ch-today"), tl = el.querySelector(".ch-tl");
   const set = (k, t) => { const n = q(k); if (n.textContent !== t) n.textContent = t; };
-  const H = { el };
+  const H = { el }, run = el.querySelector(".ch-tl-run"), now = el.querySelector(".ch-now"); let nEv = -1;
   H.update = (st) => {
     set("t", st.t.toFixed(1)); set("warp", st.warp > 1 ? " ×" + st.warp + " time" : "");
     set("alt", (st.alt / 1000).toFixed(1)); set("mach", st.mach.toFixed(2)); set("q", (st.q / 1000).toFixed(0)); set("joint", st.jointF.toFixed(0));
     set("seal", st.seal); el.dataset.seal = st.sealKind;
+    const ev = st.events || [];
+    if (ev.length !== nEv) { nEv = ev.length; run.innerHTML = ev.filter((e) => e.t <= 80).map((e) => '<circle cx="' + tlX(e.t).toFixed(1) + '" cy="19.5" r="2.4" fill="' + (TL_COL[e.kind] || "#ccc") + '"><title>' + e.kind + " at " + e.t + ' s</title></circle>').join(""); }
+    const nx = tlX(st.t).toFixed(1); now.setAttribute("x1", nx); now.setAttribute("x2", nx);
     const airF = st.airF, x = 14 + ((Math.max(25, Math.min(85, airF)) - 25) / 60) * 150;
     today.setAttribute("x1", x.toFixed(1)); today.setAttribute("x2", x.toFixed(1)); tl.setAttribute("x", (x - 10).toFixed(1));
   };
@@ -1762,8 +1808,11 @@ E.bindTools(stage);
 const hud = makeHud(document.querySelector(".ch-meter")), panel = makePanel(document.querySelector(".ch-joint")), sound = makeSound(window.AudioContext || window.webkitAudioContext);
 const q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
 const GU = 1.5, KIT = gertieKit("stand", GU); // Gertie at one and a half times life size, so she shows on a 56 m stack
-const DEF = { airC: 2.2, shear: 1, heaters: false, capture: false, third: false };
-const S = { t: 0, lastDt: 0, acc: 0, phase: "pad", warp: 1, slow: false, sound: false, noRender: false, said: "", touring: false, tourLoops: 0, tourSeen: [], tourSaid: [] };
+const DEF = { airC: 2.2, shear: 1, heaters: false, capture: false, third: false, srbThrust: 1, srbFuel: 1, tankFuel: 1, payload: FL.payload, engineOut: null };
+// the presets: a setup to start from (only the real morning launches itself)
+const PRESET = { real: {}, warm: { airC: 20 }, cold: { airC: -8 }, soft: { srbThrust: 0.8 }, hot: { airC: 20, srbThrust: 1.15 }, heavy: { airC: 20, srbThrust: 0.7, srbFuel: 1.3, tankFuel: 1.3, payload: 30 }, fixed: { heaters: true, capture: true, third: true } };
+const WARPS = [1, 5, 10, 50];
+const S = { t: 0, lastDt: 0, acc: 0, phase: "pad", warp: 1, skip: false, auto: false, throttle: 104, slow: false, sound: false, noRender: false, said: "", touring: false, tourLoops: 0, tourSeen: [], tourSaid: [] };
 let opts = Object.assign({}, DEF), mission = null, fall = null, bang = null, srbs = null, orbitT = -1, lastOpts = null;
 const earthImg = new Image(); earthImg.src = D.EARTH;
 const say = (t) => { if (t !== S.said) { shot.innerHTML = t; S.said = t; } };
@@ -1785,12 +1834,12 @@ function stackPose() {
 const locked = () => S.phase !== "pad";
 function launch() {
   if (locked()) return;
-  lastOpts = Object.assign({}, opts); mission = makeMission(opts); S.phase = "flight"; S.acc = 0; S.warp = 1; orbitT = -1; fall = null; bang = null; srbs = null;
+  lastOpts = Object.assign({}, opts); mission = makeMission(opts); mission.flight.throttleCap = S.throttle / 104; S.phase = "flight"; S.acc = 0; S.warp = 1; S.skip = false; orbitT = -1; fall = null; bang = null; srbs = null;
   say("Ignition. The boosters' pressure climbs to 1,000 psi in 0.6 s and the joints bend open. The O-rings have to keep up.");
   E.goal.zoom = 0.8; if (!S.touring) setTab("run"); sync();
 }
 function reset() {
-  S.landT = undefined; S.phase = "pad"; mission = null; fall = null; bang = null; srbs = null; orbitT = -1; S.warp = 1; S.acc = 0; E.globe = null;
+  S.landT = undefined; S.heldSaid = false; S.phase = "pad"; mission = null; fall = null; bang = null; srbs = null; orbitT = -1; S.warp = 1; S.skip = false; S.auto = false; S.acc = 0; E.globe = null;
   E.home(); say(""); if (!S.touring) setTab("launch"); sync();
 }
 // ---------- the controls ----------
@@ -1798,49 +1847,85 @@ const fmtC = (c) => c.toFixed(1) + " °C · " + ((c * 9) / 5 + 32).toFixed(0) + 
 q("#temp").addEventListener("input", (e) => { if (locked()) { e.target.value = opts.airC; return; } opts.airC = +e.target.value; q("#temp-out").textContent = fmtC(opts.airC); sync(); });
 for (const b of qa("[data-shear]")) b.addEventListener("click", () => { if (!locked()) { opts.shear = +b.dataset.shear; sync(); } });
 for (const b of qa("[data-opt]")) b.addEventListener("click", () => { if (!locked()) { opts[b.dataset.opt] = !opts[b.dataset.opt]; sync(); } });
+// the rocket's sliders (booster thrust and propellant, tank propellant in %, payload in t) and the engine-out choice
+const oVal = (k, v) => (k === "payload" ? v : v / 100), oShow = (k, v) => (k === "payload" ? v.toFixed(0) + " t" : Math.round(v * 100) + " %");
+for (const i of qa("input[data-o]")) i.addEventListener("input", () => { const k = i.dataset.o; if (locked()) { i.value = k === "payload" ? opts[k] : opts[k] * 100; return; } opts[k] = oVal(k, +i.value); syncInputs(); sync(); });
+for (const b of qa("[data-eout]")) b.addEventListener("click", () => { if (!locked()) { opts.engineOut = b.dataset.eout ? +b.dataset.eout : null; sync(); } });
+// the presets (the real morning launches and plays itself through)
+for (const b of qa("[data-preset]")) b.addEventListener("click", () => { takeOverToPad(); if (locked()) reset(); opts = Object.assign({}, DEF, PRESET[b.dataset.preset]); syncInputs(); sync(); if (b.dataset.preset === "real") { launch(); S.auto = true; say("28 January 1986. Air 2.2 °C (36 °F), the right booster's aft joint near 28 °F. Played through on its own: it slows down for everything that matters."); } });
+// live in flight: the main engines' throttle, the warp, dropping the boosters
+q("#throttle").addEventListener("input", (e) => { takeOver(); S.throttle = +e.target.value; q("#throttle-out").textContent = S.throttle + " %"; if (mission) mission.flight.throttleCap = S.throttle / 104; });
+const setWarp = (w) => { S.warp = w; S.skip = false; S.auto = false; for (const b of qa("[data-warp]")) b.setAttribute("aria-pressed", String(+b.dataset.warp === S.warp)); };
+for (const b of qa("[data-warp]")) b.addEventListener("click", () => { takeOver(); setWarp(+b.dataset.warp); });
+document.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" && e.target.type !== "range") return; const i = WARPS.indexOf(S.warp); if (e.key === ".") setWarp(WARPS[Math.min(WARPS.length - 1, i + 1)]); else if (e.key === ",") setWarp(WARPS[Math.max(0, i - 1)]); });
 const ACT = {
   launch, reset,
   replay: () => { if (!lastOpts) { say("Launch one first, then replay it."); return; } reset(); opts = Object.assign({}, lastOpts); syncInputs(); launch(); },
   slow: () => { S.slow = !S.slow; },
-  warp: () => { if (canWarp()) S.warp = S.warp > 1 ? 1 : 10; else say("Time warp works once the boosters are gone, or while Gertie floats down."); },
+  warp: () => setWarp(S.warp > 1 ? 1 : 10),
+  skip: () => { if (!mission || S.phase === "orbit" || (fall && fall.landed)) { say("Nothing more to skip to."); return; } setWarp(1); S.skip = true; },
+  drop: () => { const f = mission && mission.flight; if (!f || !f.boosters || !f.left || mission.outcome) return; f.dropBoosters(); },
   sound: () => { S.sound = !S.sound; if (S.sound) sound.on(); else sound.off(); },
   tour: () => { if (S.touring) takeOver(); else startTour(); },
 };
 // taking a setting (or Launch) from the tour puts the stack back on the pad first, so the setting applies
 function takeOverToPad() { const was = S.touring; takeOver(); if (was && locked()) reset(); }
-for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a === "launch") takeOverToPad(); else if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); sync(); });
-for (const b of qa(".ctl input, [data-shear], [data-opt]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOverToPad(), true);
-const setTab = (k) => { q(".ctl").dataset.tab = k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
+for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a === "launch") takeOverToPad(); else if (a !== "sound" && a !== "tour") takeOver(); if (a !== "skip" && a !== "sound") S.auto = false; ACT[a](); sync(); });
+for (const b of qa(".ctl input:not([data-live]), [data-shear], [data-opt], [data-eout]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOverToPad(), true);
+const setTab = (k) => { q(".ctl").dataset.show = k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
 for (const b of qa("button[data-tab]")) b.addEventListener("click", () => { takeOver(); setTab(b.dataset.tab); });
 stage.addEventListener("pointerdown", () => takeOver());
-const canWarp = () => (S.phase === "flight" && mission && mission.flight.phase !== "boosters") || S.phase === "bang" || S.phase === "orbit";
-function syncInputs() { q("#temp").value = opts.airC; q("#temp-out").textContent = fmtC(opts.airC); }
+function syncInputs() {
+  q("#temp").value = opts.airC; q("#temp-out").textContent = fmtC(opts.airC);
+  for (const i of qa("input[data-o]")) { const k = i.dataset.o; i.value = k === "payload" ? opts[k] : Math.round(opts[k] * 100); q("#" + i.id + "-out").textContent = oShow(k, opts[k]); }
+  const f0 = makeFlight(opts), tw = f0.thrust(0) / (f0.mass * FL.g0);
+  q("#tw").textContent = "Lift-off thrust to weight " + tw.toFixed(2) + (tw < 1 ? ": too heavy to lift until it has burnt some off" : "") + ". Mass " + Math.round(f0.mass / 1000) + " t.";
+}
 function sync() {
   const lk = locked() && !S.touring;
   q("#temp").disabled = lk;
   for (const b of qa("[data-shear]")) { b.setAttribute("aria-pressed", String(+b.dataset.shear === opts.shear)); b.disabled = lk; }
   for (const b of qa("[data-opt]")) { b.setAttribute("aria-pressed", String(!!opts[b.dataset.opt])); b.disabled = lk; }
+  for (const i of qa("input[data-o]")) i.disabled = lk;
+  for (const b of qa("[data-eout]")) { b.setAttribute("aria-pressed", String((b.dataset.eout ? +b.dataset.eout : null) === opts.engineOut)); b.disabled = lk; }
+  const f = mission && mission.flight; q('[data-act="drop"]').disabled = !(f && f.boosters && f.left && !mission.outcome);
   q('[data-act="launch"]').disabled = lk;
   q('[data-act="slow"]').setAttribute("aria-pressed", String(S.slow)); q('[data-act="sound"]').setAttribute("aria-pressed", String(S.sound));
-  q('[data-act="warp"]').setAttribute("aria-pressed", String(S.warp > 1)); q('[data-act="tour"]').setAttribute("aria-pressed", String(S.touring));
+  for (const b of qa("[data-warp]")) b.setAttribute("aria-pressed", String(+b.dataset.warp === S.warp)); q('[data-act="tour"]').setAttribute("aria-pressed", String(S.touring));
   q(".ch-locknote").hidden = !lk;
 }
 // ---------- what happens, as it happens ----------
 function watch(m, prev) {
   if (!prev.smoke && m.smoking()) say("Smoke at the right booster's lower joint, " + m.smokeFrom.toFixed(2) + " s after ignition. Gas got past both O-rings before they could follow the gap.");
   if (prev.plug !== "sealed" && m.plug === "sealed") say("The smoke stops: burnt propellant has glazed the gap shut. For now.");
-  if (!prev.shear && m.t >= MS.shear[0] && m.o.shear > 0 && m.plug === "sealed") say("Wind shear. It bends the booster, and the joint flexes against the glaze.");
+  if (!prev.shear && m.last && shearAt(m.last.alt) > 0 && m.o.shear > 0 && m.plug === "sealed") say("Wind shear at " + (m.last.alt / 1000).toFixed(1) + " km. It bends the booster, and the joint flexes against the glaze.");
+  const fl = m.flight, nev = m.events.slice(prev.nEv);
+  for (const e of nev) {
+    if (e.kind === "lift" && e.t > 2) say("Lift-off at T+" + e.t.toFixed(0) + " s: it has burnt off enough to weigh less than its thrust.");
+    if (e.kind === "engine-out") say("A main engine shuts down at T+" + e.t.toFixed(0) + " s. Two left, burning longer for less push.");
+    if (e.kind === "drop") { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 12, P.v[2] + 20], tilt: P.tilt, w: 0.5 * sd, age: 0 })); say("Boosters dropped at T+" + e.t.toFixed(0) + " s, still burning (they fly off on their own; in real life they couldn't be let go until burnout). Main engines on their own."); }
+    if (e.kind === "maxq") boom(m);
+    if (e.kind === "dry") bail(m);
+  }
+  if (!m.flight.left && m.t > 2 && !S.heldSaid) { S.heldSaid = true; const f0 = m.flight, tw = f0.thrust(m.t) / (f0.mass * FL.g0); say("Held down by its own weight: thrust is " + Math.round(tw * 100) + " % of it. The boosters can't be shut off, so it sits there roaring until it has burnt enough off."); }
   if (prev.flame === null && m.flameAt !== null) say(m.plug === "broken" ? "The glaze cracks. A flame from the joint, playing on the big orange tank." : "The gap's too wide for the glaze to bridge: a flame from the joint, right off the pad.");
-  if (!prev.outcome && m.outcome && m.outcome !== "orbit") boom(m);
-  if (prev.phase === "boosters" && m.flight.phase === "core") { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 6, P.v[2] - 4], tilt: P.tilt, w: 0.3 * sd, age: 0 })); say("The boosters burn out and drop away, 2 minutes up. " + (m.plug === "sealed" ? "The glaze held all the way." : "The O-rings held.") + " Main engines from here."); }
+  if (!prev.outcome && (m.outcome === "flight" || m.outcome === "pad")) boom(m);
+  if (prev.phase === "boosters" && m.flight.phase === "core" && m.flight.dropAt === null) { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 6, P.v[2] - 4], tilt: P.tilt, w: 0.3 * sd, age: 0 })); say("The boosters burn out and drop away, 2 minutes up. " + (m.plug === "sealed" ? "The glaze held all the way." : "The O-rings held.") + " Main engines from here."); }
   if (!prev.outcome && m.outcome === "orbit") { S.phase = "orbit"; orbitT = 0; S.warp = 1; say("Main engines off: orbit, " + Math.floor(m.t / 60) + " min " + Math.round(m.t % 60) + " s after launch. Gertie waves from the tank's nose."); }
+}
+// out of propellant short of orbit: no bang, the empty stack coasts on and down, and Gertie bails
+function bail(m) {
+  const P = stackPose(), M = tiltM(P.tilt, P.pos);
+  bang = { at: apply(M, [0, 0, 30]), v: P.v.slice(), age: 0, quiet: true }; S.phase = "bang";
+  fall = makeFall({ from: apply(M, DIM.seat), v0: P.v, kick: 25 });
+  say("Tank dry at T+" + m.t.toFixed(0) + " s, " + (m.last.v / 1000).toFixed(2) + " km/s: orbit needs about 7.8. It falls back. Gertie bails.");
 }
 function boom(m) {
   const P = stackPose(), at = apply(tiltM(P.tilt, P.pos), [0, 0, 30]);
   bang = { at, v: P.v.slice(), age: 0 }; S.phase = "bang";
   const seat = apply(tiltM(P.tilt, P.pos), DIM.seat);
   fall = makeFall({ from: seat, v0: P.v, kick: m.outcome === "pad" ? 60 : 25 });
-  say(m.outcome === "pad" ? "Gone, " + Math.round(Math.max(0, m.failAlt)) + " m up. Gertie's thrown clear." : "The tank lets go. Gertie kicks off the nose.");
+  say(m.outcome === "maxq" ? "Air load " + Math.round(m.last.q / 1000) + " kPa at Mach " + m.last.mach.toFixed(1) + ": over the limit, and the stack breaks up. Gertie kicks off the nose." : m.outcome === "pad" ? "Gone, " + Math.round(Math.max(0, m.failAlt)) + " m up. Gertie's thrown clear." : "The tank lets go. Gertie kicks off the nose.");
   if (S.sound) sound.bang();
 }
 // ---------- drawing ----------
@@ -1850,16 +1935,16 @@ function scene() {
   const objs = [], P = stackPose(), M = tiltM(P.tilt, P.pos);
   let F = apply(M, [0, 0, 26]);
   // the camera stays on the fireball for three seconds, then pans to Gertie over two
-  if (bang && fall) { const k = Math.min(1, Math.max(0, (bang.age - 3) / 2)), e = k * k * (3 - 2 * k); F = [0, 1, 2].map((i) => bang.at[i] * (1 - e) + fall.pos[i] * e); }
+  if (bang && fall) { const c0 = bang.quiet ? F : bang.at, k = Math.min(1, Math.max(0, (bang.age - 3) / 2)), e = k * k * (3 - 2 * k); F = [0, 1, 2].map((i) => c0[i] * (1 - e) + fall.pos[i] * e); }
   if (orbitT >= 4) return orbitScene();
   F[2] = Math.max(F[2], 20);
   if (F[2] < 3000) objs.push({ cache: "pad", rev: 1, m: shift(ID, F), parts: () => padParts(E, TH) });
   // out at sea, off the coast: open water under her
   if (F[2] < 3000 && Math.hypot(F[0], F[1]) > 300) objs.push({ cache: "sea", rev: 1, m: shift([1, 0, 0, 0, 1, 0, 0, 0, 1, F[0], F[1], 0], F), parts: () => [E.box(-400, 400, -400, 400, -1.4, -0.9, lightTheme ? "#4f86b8" : "#163552")] });
-  if (!bang) {
+  if (!bang || bang.quiet) {
     objs.push({ cache: "core", rev: 1, m: shift(M, F), parts: () => coreParts(E, TH) });
     if (!srbs) for (const sd of [1, -1]) objs.push({ cache: "srb" + sd, rev: 1, m: shift(M, F), parts: () => srbParts(E, sd, TH) });
-    objs.push({ cache: "gertie", rev: 1, m: shift(M.slice(0, 9).concat(apply(M, DIM.seat)), F), parts: () => gertieAll(KIT, { hat: true }) });
+    if (!fall) objs.push({ cache: "gertie", rev: 1, m: shift(M.slice(0, 9).concat(apply(M, DIM.seat)), F), parts: () => gertieAll(KIT, { hat: true }) });
     if (mission && mission.outcome === null) {
       const fl = mission.flight, boosters = fl.phase === "boosters" ? 1 : 0, air = Math.min(1, atmos(P.pos[2]).rho / 1.225), lng = Math.round((1 - air) * 4) / 4;
       objs.push({ cache: "plume" + boosters + lng, rev: 1, m: shift(M, F), parts: () => plumeParts(E, { boosters, mains: 1, long: lng }) });
@@ -1867,7 +1952,7 @@ function scene() {
     if (mission) jointFx(objs, mission, M, F);
   }
   if (srbs) for (const b of srbs) if (b.age < 25) objs.push({ cache: "srb" + b.side, rev: 1, m: shift(tiltM(b.tilt, b.pos), F), parts: () => srbParts(E, b.side, TH) });
-  if (bang) objs.push({ tag: "bang", parts: bangParts(E, sub(bang.at, F), bang.age) });
+  if (bang && !bang.quiet) objs.push({ tag: "bang", parts: bangParts(E, sub(bang.at, F), bang.age) });
   if (fall) {
     const gm = [1, 0, 0, 0, Math.cos(fall.canopy ? 0 : fall.spin), -Math.sin(fall.canopy ? 0 : fall.spin), 0, Math.sin(fall.canopy ? 0 : fall.spin), Math.cos(fall.canopy ? 0 : fall.spin)].concat(sub(fall.pos, F));
     objs.push({ cache: "gertie-nohat", rev: 1, m: gm, parts: () => gertieAll(KIT, { hat: false }) });
@@ -1911,7 +1996,7 @@ function startCase(i) {
 }
 // the tour's own clock: real time for the joint, the shear and the bang, fast through the quiet parts
 function tourSpeed() {
-  if (S.tourStep !== 1 || !mission) return 1;
+  if ((S.touring && S.tourStep !== 1) || !mission) return 1;
   if (S.phase === "bang") return bang && bang.age < 5 ? 1 : 40;
   if (S.phase === "orbit") return 1;
   const t = mission.t;
@@ -1931,20 +2016,24 @@ function tick(now) {
   // a long gap (a background tab, a debugger) counts as one tenth of a second
   const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   S.lastDt = dt;
-  if (S.warp > 1 && !canWarp()) S.warp = 1;
-  const speed = S.touring ? tourSpeed() : S.warp, sim = dt * (S.slow ? 0.25 : 1) * speed; S.speed = speed; S.t += dt;
+  if (S.skip && mission && S.skipFrom === undefined) S.skipFrom = mission.t;
+  if (!S.skip) S.skipFrom = undefined; else if (mission && mission.t - S.skipFrom > 900) { setWarp(1); say("Nothing else happens for a long while."); }
+  const speed = S.touring || S.auto ? tourSpeed() : S.skip ? 200 : S.warp, sim = dt * (S.slow ? 0.25 : 1) * speed; S.speed = speed; S.t += dt;
   if (mission) {
     const m = mission;
     S.acc += sim;
     for (; S.acc >= MS.dt - 1e-9; S.acc -= MS.dt) {
-      const prev = { smoke: m.smoking(), plug: m.plug, flame: m.flameAt, outcome: m.outcome, phase: m.flight.phase, shear: m.t >= MS.shear[0] };
-      if (m.outcome === null) m.step(MS.dt); else m.t += MS.dt;
+      const prev = { smoke: m.smoking(), plug: m.plug, flame: m.flameAt, outcome: m.outcome, phase: m.flight.phase, shear: !!(m.last && shearAt(m.last.alt) > 0), nEv: m.events.length, canopy: fall && fall.canopy, landed: fall && fall.landed };
+      if (m.outcome === null || m.outcome === "short") m.step(MS.dt); else m.t += MS.dt;
       if (fall && !fall.landed) fall.step(MS.dt);
       if (bang) { bang.age += MS.dt; const k = Math.exp(-MS.dt / 1.5); for (let i = 0; i < 3; i++) { bang.v[i] *= k; bang.at[i] += bang.v[i] * MS.dt; } }
       if (srbs) for (const b of srbs) { b.age += MS.dt; b.v[2] -= 9.81 * MS.dt; for (let i = 0; i < 3; i++) b.pos[i] += b.v[i] * MS.dt; b.tilt += b.w * MS.dt; }
       if (orbitT >= 0) orbitT += MS.dt;
       watch(m, prev);
       if (fall && fall.landed && !S.landSaid) { S.landSaid = true; say("Gertie's down safe, under her canopy. Her hat isn't."); }
+      // warp drops back to x1 at every event, so nothing gets missed (the rest of this frame's time is let go)
+      const happened = m.events.length > prev.nEv || (fall && (fall.canopy !== !!prev.canopy || fall.landed !== !!prev.landed)) || (!prev.smoke && m.smoking()) || (prev.plug !== m.plug) || (prev.flame === null && m.flameAt !== null) || (!prev.shear && m.plug === "sealed" && m.last && shearAt(m.last.alt) > 0) || (bang && bang.age < MS.dt * 1.5);
+      if (happened && (S.warp > 1 || S.skip)) { setWarp(1); S.acc = 0; S.events = (S.events || 0) + 1; break; }
     }
     if (!fall) S.landSaid = false;
   }
@@ -1952,8 +2041,10 @@ function tick(now) {
   const P = stackPose(), m = mission, fv = fall ? Math.hypot(fall.v[0], fall.v[1], fall.v[2]) : 0, fa = fall ? atmos(Math.max(0, fall.pos[2])) : null;
   const s = fall ? { alt: fall.pos[2], mach: fv / fa.a, q: 0.5 * fa.rho * fv * fv } : P.s;
   hud.update({ t: m ? m.t : 0, warp: S.speed, alt: s ? Math.max(0, s.alt) : 0, mach: s ? s.mach : 0, q: s ? s.q : 0, jointF: m ? m.jointF : opts.heaters ? 75 : (opts.airC * 9) / 5 + 32 - MS.offsetF, airF: (opts.airC * 9) / 5 + 32,
-    seal: !m ? "On the pad" : m.outcome === "orbit" ? "Orbit" : m.outcome ? "Lost at T+" + m.failAt.toFixed(1) + " s" + (!fall ? "" : fall.landed ? ". Gertie: down safe" : fall.canopy ? ". Gertie: canopy open" : ". Gertie: falling") : m.flameAt !== null ? "Flame at the joint" : m.plug === "sealed" ? "Glazed shut" : m.smoking() ? "Smoke at the joint" : "Sealed",
-    sealKind: !m ? "" : m.outcome === "orbit" ? "ok" : m.outcome ? "lost" : m.flameAt !== null || m.smoking() ? "bad" : m.plug === "sealed" ? "warn" : "ok" });
+    events: m ? m.events : [],
+    seal: !m ? "On the pad" : m.outcome === "orbit" ? "Orbit" : m.outcome ? (m.outcome === "short" ? "Short of orbit at T+" : m.outcome === "maxq" ? "Broke up at T+" : "Lost at T+") + m.failAt.toFixed(1) + " s" + (!fall ? "" : fall.landed ? ". Gertie: down safe" : fall.canopy ? ". Gertie: canopy open" : ". Gertie: falling") : m.flameAt !== null ? "Flame at the joint" : !m.flight.left && m.t > 1 ? "Held down: too heavy" : m.plug === "sealed" ? "Glazed shut" : m.smoking() ? "Smoke at the joint" : "Sealed",
+    sealKind: !m ? "" : m.outcome === "orbit" ? "ok" : m.outcome ? "lost" : m.flameAt !== null || m.smoking() ? "bad" : m.plug === "sealed" || !m.flight.left ? "warn" : "ok" });
+  if (m) q('[data-act="drop"]').disabled = !(m.flight.boosters && m.flight.left && !m.outcome);
   panel.draw(m, S.t);
   if (S.sound && m) { const fl = m.flight, on = !m.outcome || m.outcome === "orbit" && orbitT < 0 ? 1 : 0; sound.update(fl.phase === "boosters" ? on : on * 0.4, Math.min(1, atmos(P.pos[2]).rho / 1.225)); }
   else if (S.sound) sound.update(0, 1);

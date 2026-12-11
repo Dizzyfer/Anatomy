@@ -33,12 +33,13 @@ function makeMission(opts) {
   m.step = (dt) => {
     if (m.outcome === "flight" || m.outcome === "pad" || m.outcome === "maxq") { m.t += dt; return m; }
     m.t += dt;
-    const was = { left: m.flight.left, boosters: m.flight.boosters, engines: m.flight.engines };
+    const was = m.was || { left: false, boosters: true, engines: m.flight.engines };
     const fs = m.flight.step(dt); m.last = fs;
     if (m.outcome === "short") return m; // the empty stack coasting down: only the flight goes on
     if (!was.left && m.flight.left) ev("lift");
     if (was.boosters && !m.flight.boosters) ev(m.flight.dropAt !== null ? "drop" : "sep");
     if (was.engines > m.flight.engines) ev("engine-out");
+    m.was = { left: m.flight.left, boosters: m.flight.boosters, engines: m.flight.engines };
     if (m.t <= 2 * JT.pRise || m.flameAt === null) m.joint.step(dt, 0); else m.joint.t += dt;
     if (m.joint.leak > 0 && m.leakAt === null) { m.leakAt = m.t; m.smokeFrom = m.t + MS.smokeDelay; }
     if (m.smokeFrom !== null && m.plug === "none" && m.flameAt === null && m.t >= m.smokeFrom) {

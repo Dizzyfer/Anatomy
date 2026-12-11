@@ -72,12 +72,12 @@ test("time warp across separation and cutoff gives the same cutoff", async () =>
   assert.ok(Math.abs(ra.t - rb.t) <= 0.1, ra.t + " vs " + rb.t); assert.ok(Math.abs(ra.v - rb.v) <= 1, ra.v + " vs " + rb.v);
   await a.page.close(); await b.page.close();
 });
-test("warp is refused while the boosters burn, and the run says why", async () => {
+test("warp works any time, even with the boosters burning", async () => {
   const { page } = await open("index.html");
   await start(page, 20);
   await page.evaluate(() => window.__frames(10, 100));
-  await page.click('[data-act="warp"]');
-  assert.equal(await page.evaluate(() => window.__fig.S.warp), 1);
-  assert.match(await page.textContent("#shot"), /warp/i);
+  await page.click('[data-tab="run"]'); await page.click('[data-warp="10"]');
+  assert.equal(await page.evaluate(() => window.__fig.S.warp), 10);
+  assert.equal(await page.evaluate(() => window.__fig.mission.flight.phase), "boosters");
   await page.close();
 });
