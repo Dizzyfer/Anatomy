@@ -16,17 +16,17 @@ const earthImg = new Image(); earthImg.src = D.EARTH;
 const say = (t) => { if (t !== S.said) { shot.innerHTML = t; S.said = t; } };
 // ---------- transforms ----------
 const ID = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-// tilt about y: +z leans towards -x (downrange) by a radians, then move to p
-const tiltM = (a, p) => { const s = Math.sin(-a), c = Math.cos(-a); return [c, 0, s, 0, 1, 0, -s, 0, c, p[0], p[1], p[2]]; };
+// tilt about y: +z leans towards +x (downrange, the orbiter's side, so she flies heads down as the real ascents did) by a radians, then move to p
+const tiltM = (a, p) => { const s = Math.sin(a), c = Math.cos(a); return [c, 0, s, 0, 1, 0, -s, 0, c, p[0], p[1], p[2]]; };
 const apply = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[9], m[3] * v[0] + m[4] * v[1] + m[5] * v[2] + m[10], m[6] * v[0] + m[7] * v[1] + m[8] * v[2] + m[11]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const shift = (m, F) => { const o = m.slice(); o[9] -= F[0]; o[10] -= F[1]; o[11] -= F[2]; return o; };
-// the stack's place in the world (metres from the pad, z up, downrange along -x) and its tilt
+// the stack's place in the world (metres from the pad, z up, downrange along +x) and its tilt
 function stackPose() {
   if (!mission) return { pos: [0, 0, 0], tilt: 0, v: [0, 0, 0] };
   const s = mission.last || mission.flight.state(), f = mission.flight;
   const rad = s.ax * s.ux + s.ay * s.uy, hor = s.ax * s.uy - s.ay * s.ux;
-  return { pos: [-s.x, 0, Math.max(0, s.alt)], tilt: f.th || 0, v: [-hor, 0, rad], s };
+  return { pos: [s.x, 0, Math.max(0, s.alt)], tilt: f.th || 0, v: [hor, 0, rad], s };
 }
 // ---------- the morning, the launch, the reset ----------
 const locked = () => S.phase !== "pad";
@@ -34,11 +34,11 @@ function launch() {
   if (locked()) return;
   lastOpts = Object.assign({}, opts); mission = makeMission(opts); S.phase = "flight"; S.acc = 0; S.warp = 1; orbitT = -1; fall = null; bang = null; srbs = null;
   say("Ignition. The boosters' pressure climbs to 1,000 psi in 0.6 s and the joints bend open. The O-rings have to keep up.");
-  E.goal.zoom = 0.8; sync();
+  E.goal.zoom = 0.8; setTab("run"); sync();
 }
 function reset() {
   S.landT = undefined; S.phase = "pad"; mission = null; fall = null; bang = null; srbs = null; orbitT = -1; S.warp = 1; S.acc = 0; E.globe = null;
-  E.home(); say(""); sync();
+  E.home(); say(""); setTab("launch"); sync();
 }
 // ---------- the controls ----------
 const fmtC = (c) => c.toFixed(1) + " °C · " + ((c * 9) / 5 + 32).toFixed(0) + " °F";
@@ -55,7 +55,8 @@ const ACT = {
 };
 for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") takeOver(); ACT[a](); sync(); });
 for (const b of qa(".ctl input, [data-shear], [data-opt]")) b.addEventListener(b.tagName === "INPUT" ? "input" : "click", () => takeOver(), true);
-for (const b of qa("[data-tab]")) b.addEventListener("click", () => { q(".ctl").dataset.tab = b.dataset.tab; for (const t of qa("[data-tab]")) t.setAttribute("aria-pressed", String(t === b)); });
+const setTab = (k) => { q(".ctl").dataset.tab = k; for (const t of qa("[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
+for (const b of qa("[data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
 const canWarp = () => (S.phase === "flight" && mission && mission.flight.phase !== "boosters") || S.phase === "bang" || S.phase === "orbit";
 function syncInputs() { q("#temp").value = opts.airC; q("#temp-out").textContent = fmtC(opts.airC); }
 function sync() {
@@ -76,7 +77,7 @@ function watch(m, prev) {
   if (prev.flame === null && m.flameAt !== null) say(m.plug === "broken" ? "The glaze cracks. A flame from the joint, playing on the big orange tank." : "The gap's too wide for the glaze to bridge: a flame from the joint, right off the pad.");
   if (!prev.outcome && m.outcome && m.outcome !== "orbit") boom(m);
   if (prev.phase === "boosters" && m.flight.phase === "core") { const P = stackPose(); srbs = [1, -1].map((sd) => ({ side: sd, pos: P.pos.slice(), v: [P.v[0], sd * 6, P.v[2] - 4], tilt: P.tilt, w: 0.3 * sd, age: 0 })); say("The boosters burn out and drop away, 2 minutes up. The joint did its job today. Main engines from here."); }
-  if (!prev.outcome && m.outcome === "orbit") { S.phase = "orbit"; orbitT = 0; S.warp = 1; say("Main engines off: orbit, 8 min 45 s after launch. Gertie waves from the tank's nose."); }
+  if (!prev.outcome && m.outcome === "orbit") { S.phase = "orbit"; orbitT = 0; S.warp = 1; say("Main engines off: orbit, " + Math.floor(m.t / 60) + " min " + Math.round(m.t % 60) + " s after launch. Gertie waves from the tank's nose."); }
 }
 function boom(m) {
   const P = stackPose(), at = apply(tiltM(P.tilt, P.pos), [0, 0, 30]);
@@ -110,7 +111,7 @@ function scene() {
     if (mission) jointFx(objs, mission, M, F);
   }
   if (srbs) for (const b of srbs) if (b.age < 25) objs.push({ cache: "srb" + b.side, rev: 1, m: shift(tiltM(b.tilt, b.pos), F), parts: () => srbParts(E, b.side, TH) });
-  if (bang) objs.push({ parts: bangParts(E, sub(bang.at, F), bang.age) });
+  if (bang) objs.push({ tag: "bang", parts: bangParts(E, sub(bang.at, F), bang.age) });
   if (fall) {
     const gm = [1, 0, 0, 0, Math.cos(fall.canopy ? 0 : fall.spin), -Math.sin(fall.canopy ? 0 : fall.spin), 0, Math.sin(fall.canopy ? 0 : fall.spin), Math.cos(fall.canopy ? 0 : fall.spin)].concat(sub(fall.pos, F));
     objs.push({ cache: "gertie-nohat", rev: 1, m: gm, parts: () => gertieAll(KIT, { hat: false }) });
@@ -121,7 +122,7 @@ function scene() {
       const lift = (2.6 * GU + 14) * (1 - settle), R = (FALL.chute.D / 2) * (0.18 + 0.82 * op), base = sub(fall.pos, F), top = [base[0], base[1], base[2] + 1.8];
       objs.push({ cache: "canopy" + op, rev: 1, m: [1, 0, 0, 0, 1, 0, 0, 0, 1].concat([base[0], base[1], base[2] + lift]), parts: () => [gertieCanopy(op, FALL.chute.D)] });
       // the rigging lines, rim to harness
-      if (settle < 1) { const L = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; L.push(E.tube([[base[0] + R * Math.cos(a), base[1] + R * Math.sin(a), base[2] + lift], top], 0.06, "#d8d6d2")); } objs.push({ parts: L }); }
+      if (settle < 1) { const L = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; L.push(E.tube([[base[0] + R * Math.cos(a), base[1] + R * Math.sin(a), base[2] + lift], top], 0.06, "#d8d6d2")); } objs.push({ tag: "lines", parts: L }); }
     }
   }
   stage.style.background = skyAt(F[2]);
@@ -135,11 +136,12 @@ function jointFx(objs, m, M, F) {
 }
 // the view from orbit: the Earth (Blue Marble), the orbit to scale, the orbiter going round
 function orbitScene() {
-  if (!E.globe) { E.globe = { img: earthImg, rev: 1, c: [0, 0, 20], glow: 1.1 }; E.goal.zoom = 1.25; E.goal.el = 18; }
+  // the cut: start close on the globe and pull out to the whole Earth and the orbit
+  if (!E.globe) { E.globe = { img: earthImg, rev: 1, c: [0, 0, 20], glow: 1.1 }; E.view.zoom = 2.6; E.goal.zoom = 0.85; E.goal.el = 22; }
   stage.style.background = "#020306";
   const R = 40, s = mission.last, Rr = R * (s.r / FL.RE), ph = (orbitT - 4) * 0.03 + 0.1, pts = [];
   for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; pts.push([Rr * Math.sin(a), 0, 20 + Rr * Math.cos(a)]); }
-  return [{ parts: [E.sphere([0, 0, 20], R, "#164a85", { tex: true, lat: 28.6, lon: -80.6, mat: "satin" }), E.tube(pts, 0.12, "#9ad1ff", { emit: ["#9ad1ff", 0.6] }), E.sphere([Rr * Math.sin(ph), 0, 20 + Rr * Math.cos(ph)], 0.7, "#ffffff", { emit: ["#ffffff", 1] })] }];
+  return [{ tag: "globe", parts: [E.sphere([0, 0, 20], R, "#164a85", { tex: true, lat: 56, lon: 112, mat: "satin" })] }, { tag: "orbit-line", parts: [E.tube(pts, 0.22, "#9ad1ff", { emit: ["#9ad1ff", 0.7] }), E.sphere([Rr * Math.sin(ph), 0, 20 + Rr * Math.cos(ph)], 0.7, "#ffffff", { emit: ["#ffffff", 1] })] }];
 }
 // ---------- the tour: five measured mornings ----------
 function startTour() { S.touring = true; S.tourT0 = S.t; S.tourSeen = []; S.tourSaid = []; startCase(0); }
@@ -190,7 +192,8 @@ function tick(now) {
     sealKind: !m ? "" : m.outcome === "orbit" ? "ok" : m.outcome ? "lost" : m.flameAt !== null || m.smoking() ? "bad" : m.plug === "sealed" ? "warn" : "ok" });
   panel.draw(m, S.t);
   if (S.sound && m) { const fl = m.flight, on = !m.outcome || m.outcome === "orbit" && orbitT < 0 ? 1 : 0; sound.update(fl.phase === "boosters" ? on : on * 0.4, Math.min(1, atmos(P.pos[2]).rho / 1.225)); }
-  if (!S.noRender) E.render(scene());
+  const objs = scene(); S.drawn = objs.map((o) => o.cache || o.tag || "");
+  if (!S.noRender) E.render(objs);
   requestAnimationFrame(tick);
 }
 const fig = (window.__fig = { E, S, ok: true, panel, act: (a) => ACT[a]() });

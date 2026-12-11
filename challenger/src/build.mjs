@@ -30,8 +30,8 @@ const CONTROLS = '<div class="ctl" role="group" aria-label="Controls" data-tab="
   + '<div class="ch-panel" data-panel="launch">'
   + '<div class="ctl-row wide ch-sl"><label class="ctl-label" for="temp">Air</label><div class="slide"><input type="range" id="temp" min="-10" max="30" step="0.2" value="2.2" aria-label="Air temperature at launch, °C"></div><output id="temp-out">2.2 °C · 36 °F</output></div>'
   + row("Wind", '<div class="seg">' + btn('data-shear="0"', "Calm", false) + btn('data-shear="1"', "As flown", true) + btn('data-shear="2"', "Double", false) + "</div>")
-  + row("Go", btn('class="go" data-act="launch"', "Launch") + btn('data-act="reset"', "Reset"))
-  + '<p class="ctl-row wide ch-locknote" hidden>Launched: the morning is set until you reset.</p>'
+  + row("Go", btn('class="go" data-act="launch"', "Launch"))
+  + '<p class="ctl-row wide ch-locknote" hidden>Launched: the morning is set until you reset (Run tab).</p>'
   + "</div>"
   + '<div class="ch-panel" data-panel="joint">'
   + row("Fixes", '<div class="seg">' + btn('data-opt="heaters"', "Joint heaters", false) + btn('data-opt="capture"', "Capture latch", false) + btn('data-opt="third"', "Third O-ring", false) + "</div>")
@@ -39,7 +39,7 @@ const CONTROLS = '<div class="ctl" role="group" aria-label="Controls" data-tab="
   + "</div>"
   + '<div class="ch-panel" data-panel="run">'
   + row("Time", btn('data-act="slow"', "Slow ×¼", false) + btn('data-act="warp"', "Warp ×10", false))
-  + row("Again", btn('data-act="replay"', "Replay") + btn('data-act="tour"', "Tour", false))
+  + row("Again", btn('data-act="reset"', "Reset") + btn('data-act="replay"', "Replay") + btn('data-act="tour"', "Tour", false))
   + row("Sound", btn('data-act="sound"', "Sound", false))
   + "</div></div>";
 const CSS = [
