@@ -9,11 +9,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = [].map(src).join("\n");
+const MODULES = ["joint.js", "flight.js", "mission.js", "tour.js", "chart.js", "models.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one, in metres. REF metres fit across the stage at zoom 1 (the pad close up).
 const REF = 150;
-const P = { origin: [W / 2, H * 0.62], scale: W / REF / Math.sqrt(1.6), azimuth: -58, elevation: 14 };
+const P = { origin: [W / 2, H * 0.62], scale: W / REF / Math.sqrt(1.6), azimuth: 55, elevation: 12 };
 const DATA = { W, H, P, REF, theme, EARTH };
 
 const LIVE = engineScript() + "\nconst D = __DATA__;\n" + MODULES + "\n" + src("page.js");

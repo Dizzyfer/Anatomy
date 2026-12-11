@@ -6,7 +6,8 @@ const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 20], ao: 0.8, ink: 0.4
 E.bindTools(stage);
 const S = { t: 0, lastDt: 0 };
 function scene() {
-  return [{ parts: [E.box(-60, 60, -60, 60, -1, 0, lightTheme ? "#b8b2a2" : "#3a3a3c"), E.cyl(0, 0, 4.2, 0, 56, "#d86a2c")] }];
+  const th = lightTheme ? "light" : "dark";
+  return [{ cache: "pad", rev: 1, parts: () => padParts(E, th) }, { cache: "core", rev: 1, parts: () => coreParts(E, th) }, { cache: "srbR", rev: 1, parts: () => srbParts(E, 1, th) }, { cache: "srbL", rev: 1, parts: () => srbParts(E, -1, th) }];
 }
 let last = null;
 function tick(now) {
