@@ -93,3 +93,16 @@ test("70 % of the tank: short of orbit, the empty stack falls on, Gertie bails w
   assert.deepEqual(errors, []);
   await page.close();
 });
+test("the joint panel says what's happening in plain words, step by step on the real morning", async () => {
+  const { page } = await open("index.html"); await quiet(page);
+  await setRange(page, "temp", 2.2); await page.evaluate(() => window.__frames(2, 50));
+  assert.match(await page.textContent(".ch-pk-say"), /squeezed tight/);
+  await page.click('[data-act="launch"]');
+  await until(page, () => window.__fig.mission.t >= 0.35, 400, 1, 20); await page.evaluate(() => window.__frames(1, 20));
+  assert.match(await page.textContent(".ch-pk-say"), /Ring 1 is too cold/);
+  await until(page, () => window.__fig.mission.t >= 1.2, 400, 1, 20); await page.evaluate(() => window.__frames(1, 20));
+  assert.match(await page.textContent(".ch-pk-say"), /past both rings/);
+  await until(page, () => window.__fig.mission.t >= 5, 400, 5, 100); await page.evaluate(() => window.__frames(1, 20));
+  assert.match(await page.textContent(".ch-pk-say"), /like a cork/); assert.match(await page.textContent(".ch-pk-num"), /mm/);
+  await page.close();
+});
