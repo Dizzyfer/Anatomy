@@ -45,3 +45,10 @@ test("the throttle cap slows the climb; dropping the boosters at 60 s leaves the
   const a = flyO({}, 40).s, b = flyO({}, 40, (f) => { f.throttleCap = 0.65 / 1.04; }).s; assert.ok(b.alt < a.alt);
   const r = flyO({}, 61, (f) => { if (f.t >= 60 && f.boosters) f.dropBoosters(); }); assert.equal(r.f.boosters, false); assert.equal(r.s.phase, "core");
 });
+test("downrange is measured over the turning ground: the stack goes straight up off the pad, not sideways at the Earth's spin", () => {
+  const f = makeFlight(); let s; for (let i = 0; i < 250; i++) s = f.step(0.02);
+  within(s.t, 4.99, 5.01); within(Math.abs(s.x), 0, 5, "downrange at 5 s (m)"); within(s.alt, 40, 100, "height at 5 s");
+  const g = makeFlight({ srbThrust: 0.7, srbFuel: 1.3, tankFuel: 1.3 }); let h; for (let i = 0; i < 1000; i++) h = g.step(0.02);
+  within(Math.abs(h.x), 0, 0.01, "held on the pad: downrange"); within(h.alt, -0.01, 0.01, "held on the pad: height");
+  const m = flyO({}, 130).s; within(m.x, 30e3, 90e3, "downrange at separation (m)");
+});

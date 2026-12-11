@@ -118,8 +118,8 @@ function watch(m, prev) {
 function bail(m) {
   const P = stackPose(), M = tiltM(P.tilt, P.pos);
   bang = { at: apply(M, [0, 0, 30]), v: P.v.slice(), age: 0, quiet: true }; S.phase = "bang";
-  // she leaves with the stack's own speed along the drawn ground track (up here the air barely matters)
-  const f = m.flight, s0 = m.last, vg = [((f.vx * s0.uy - f.vy * s0.ux) * FL.RE) / s0.r, 0, f.vx * s0.ux + f.vy * s0.uy];
+  // she leaves with the stack's own speed over the ground, along the drawn track (up here the air barely matters)
+  const s0 = m.last, vg = [((s0.ax * s0.uy - s0.ay * s0.ux) * FL.RE) / s0.r, 0, s0.ax * s0.ux + s0.ay * s0.uy];
   fall = makeFall({ from: apply(M, DIM.seat), v0: vg, kick: 25 });
   say("Tank dry at T+" + m.t.toFixed(0) + " s, " + (m.last.v / 1000).toFixed(2) + " km/s: orbit needs about 7.8. It falls back. Gertie bails.");
 }

@@ -48,13 +48,12 @@ function makeFlight(o) {
     const r = Math.hypot(f.x, f.y), alt = r - FL.RE, ux = f.x / r, uy = f.y / r;
     // the air turns with the Earth: speed through the air is the speed less the ground's
     const ax = f.vx - FL.spin * uy * (r / FL.RE), ay = f.vy + FL.spin * ux * (r / FL.RE), va = Math.hypot(ax, ay), at = atmos(alt);
-    return { t: f.t, alt, x: Math.atan2(f.x, f.y) * FL.RE, v: Math.hypot(f.vx, f.vy), vAir: va, mach: va / at.a, q: 0.5 * at.rho * va * va, phase: f.phase, mass: mass(), r, ux, uy, ax, ay, at };
+    return { t: f.t, alt, x: (Math.atan2(f.x, f.y) - (FL.spin / FL.RE) * f.t) * FL.RE, v: Math.hypot(f.vx, f.vy), vAir: va, mach: va / at.a, q: 0.5 * at.rho * va * va, phase: f.phase, mass: mass(), r, ux, uy, ax, ay, at };
   };
   f.step = (dt) => {
     if (f.phase === "pad") f.phase = "boosters";
     if (o.engineOut !== null && f.t >= o.engineOut) f.engines = FL.ssme.n - 1;
     const s = f.state(); f.alt = s.alt; if (s.q > f.maxQ) f.maxQ = s.q;
-    const x0 = f.x, y0 = f.y;
     let Fx = 0, Fy = 0, m = mass(), th = f.th || 0;
     if (f.phase === "boosters" || f.phase === "core") {
       // with the boosters: thrust along the pitch program, measured from the local vertical towards downrange. After
@@ -85,7 +84,8 @@ function makeFlight(o) {
     f.vx += (Fx / m - g * s.ux) * dt; f.vy += (Fy / m - g * s.uy) * dt;
     f.x += f.vx * dt; f.y += f.vy * dt; f.t += dt;
     // held on the pad until thrust beats weight (the hold-down posts are let go at ignition; the ground holds it up)
-    if (!f.left) { if (Math.hypot(f.x, f.y) - FL.RE < 0) { f.x = x0; f.y = y0; f.vx = FL.spin; f.vy = 0; } else if (Math.hypot(f.x, f.y) - FL.RE > 1) { f.left = true; f.liftAt = f.t; } }
+    // the pad turns with the Earth: while held there the stack rides round with it
+    if (!f.left) { if (Math.hypot(f.x, f.y) - FL.RE < 0) { const a = (FL.spin / FL.RE) * f.t; f.x = FL.RE * Math.sin(a); f.y = FL.RE * Math.cos(a); f.vx = FL.spin * Math.cos(a); f.vy = -FL.spin * Math.sin(a); } else if (Math.hypot(f.x, f.y) - FL.RE > 1) { f.left = true; f.liftAt = f.t; } }
     if (f.boosters && f.t >= f.srbBurn) { f.boosters = false; if (f.left) f.phase = "core"; else { f.stuck = true; f.phase = "stuck"; } }
     if (f.phase === "core") {
       const s2 = f.state(), vc = Math.sqrt(FL.mu / s2.r), radial = (f.vx * s2.ux + f.vy * s2.uy);
