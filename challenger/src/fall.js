@@ -1,7 +1,7 @@
 // ===================== Gertie's way down =====================
 // Supercow. The one made-up joke: she rides the external tank's nose, and when it goes she kicks off, falls with her own
 // drag (680 kg, 2.0 m2 of drag area, as Fig 37 has her) through the real atmosphere (atmos() from flight.js), and opens
-// her canopy at 3 km. Unlike the little Fig 37 canopy, this one is sized for a 680 kg cow to land at about 6 m/s: 20 m
+// her canopy at 3 km. Unlike the little Fig 37 canopy, this one is sized for a 680 kg cow to land at about 6.6 m/s: 20 m
 // across with a drag coefficient of 0.8 (2 m g / (rho v^2 Cd) for the area). Her hat goes in the bang, as always.
 // The canopy's look (her face, in squares) is Fig 37's, copied from the coal mine figure.
 const FALL = { mass: 680, cda: 2.0, chute: { D: 20, CD: 0.8, at: 3000, open: 2.0 }, g: 9.81 };

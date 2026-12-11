@@ -41,12 +41,12 @@ function makeFlight() {
   f.step = (dt) => {
     if (f.phase === "pad") f.phase = "boosters";
     const s = f.state(); f.alt = s.alt;
-    let Fx = 0, Fy = 0, m = mass();
+    let Fx = 0, Fy = 0, m = mass(), th = f.th || 0;
     if (f.phase !== "orbit") {
       // with the boosters: thrust along the pitch program, measured from the local vertical towards downrange. After
       // them: steer for the target height, putting just enough thrust upwards to hold the climb the height error asks for
       // and the rest into speed (a simple stand-in for the real closed-loop guidance)
-      const ex = s.uy, ey = -s.ux; let th = (lerpT(FL.pitch, f.t) * Math.PI) / 180;
+      const ex = s.uy, ey = -s.ux; th = (lerpT(FL.pitch, f.t) * Math.PI) / 180;
       if (!f.boosters) {
         const vr = f.vx * s.ux + f.vy * s.uy, vh = f.vx * ex + f.vy * ey, gEff = FL.mu / (s.r * s.r) - (vh * vh) / s.r;
         const aUp = gEff + FL.guide.k1 * (FL.guide.h - s.alt) / 1000 - FL.guide.k2 * vr;
@@ -65,6 +65,7 @@ function makeFlight() {
       // drag against the air-relative velocity
       if (s.vAir > 0.1) { const D = s.q * FL.CdA * lerpT(FL.cd, s.mach); Fx -= (D * s.ax) / s.vAir; Fy -= (D * s.ay) / s.vAir; }
     }
+    f.th = th; // the pitch from the local vertical (rad), for drawing
     const g = FL.mu / (s.r * s.r);
     m = mass();
     f.vx += (Fx / m - g * s.ux) * dt; f.vy += (Fy / m - g * s.uy) * dt;

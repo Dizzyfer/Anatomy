@@ -9,7 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const W = 960, H = 600;
 const src = (f) => readFileSync(join(HERE, f), "utf8");
-const MODULES = ["joint.js", "flight.js", "mission.js", "tour.js", "chart.js", "models.js"].map(src).join("\n");
+const MODULES = ["joint.js", "flight.js", "mission.js", "tour.js", "chart.js", "models.js", "gertie.js", "fall.js", "hud.js", "panel.js", "sound.js"].map(src).join("\n");
 
 // The camera is the kit's orthographic one, in metres. REF metres fit across the stage at zoom 1 (the pad close up).
 const REF = 150;
@@ -23,10 +23,42 @@ const stage = stageHtml({
   label: "The space shuttle stack on its launch pad by the sea: the orbiter on the side of the big orange external tank, a white solid rocket booster either side, the service tower beside it, and Gertie the cow on the tank's nose. A panel shows one booster joint cut through.",
   keysHelp: "Challenger: drag to rotate. Set the morning, then Launch.",
 });
+const row = (label, inner) => '<div class="ctl-row wide"><span class="ctl-label">' + label + "</span>" + inner + "</div>";
+const btn = (attr, text, pressed) => '<button type="button" ' + attr + (pressed === undefined ? "" : ' aria-pressed="' + pressed + '"') + ">" + text + "</button>";
 const CONTROLS = '<div class="ctl" role="group" aria-label="Controls" data-tab="launch">'
-  + '<div class="ctl-row wide"><span class="ctl-label">Go</span><button type="button" class="go" data-act="launch">Launch</button></div>'
-  + "</div>";
-const CSS = [".ch-meter{position:absolute;left:14px;top:40px}", ".ch-joint{position:absolute;right:58px;bottom:14px}"].join("");
+  + '<div class="ch-tabs" role="tablist">' + ["Launch", "Joint", "Run"].map((t, i) => '<button type="button" data-tab="' + t.toLowerCase() + '" aria-pressed="' + (i === 0) + '">' + t + "</button>").join("") + "</div>"
+  + '<div class="ch-panel" data-panel="launch">'
+  + '<div class="ctl-row wide ch-sl"><label class="ctl-label" for="temp">Air</label><div class="slide"><input type="range" id="temp" min="-10" max="30" step="0.2" value="2.2" aria-label="Air temperature at launch, °C"></div><output id="temp-out">2.2 °C · 36 °F</output></div>'
+  + row("Wind", '<div class="seg">' + btn('data-shear="0"', "Calm", false) + btn('data-shear="1"', "As flown", true) + btn('data-shear="2"', "Double", false) + "</div>")
+  + row("Go", btn('class="go" data-act="launch"', "Launch") + btn('data-act="reset"', "Reset"))
+  + '<p class="ctl-row wide ch-locknote" hidden>Launched: the morning is set until you reset.</p>'
+  + "</div>"
+  + '<div class="ch-panel" data-panel="joint">'
+  + row("Fixes", '<div class="seg">' + btn('data-opt="heaters"', "Joint heaters", false) + btn('data-opt="capture"', "Capture latch", false) + btn('data-opt="third"', "Third O-ring", false) + "</div>")
+  + '<p class="ctl-row wide ch-note">The fixes the boosters flew with from 1988: heaters hold the seals at 75 °F, a latch stops the joint bending open, a third ring backs up the two.</p>'
+  + "</div>"
+  + '<div class="ch-panel" data-panel="run">'
+  + row("Time", btn('data-act="slow"', "Slow ×¼", false) + btn('data-act="warp"', "Warp ×10", false))
+  + row("Again", btn('data-act="replay"', "Replay") + btn('data-act="tour"', "Tour", false))
+  + row("Sound", btn('data-act="sound"', "Sound", false))
+  + "</div></div>";
+const CSS = [
+  ".ch-meter{position:absolute;left:12px;top:40px;width:196px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px)}",
+  ".ch-clock{font-size:20px;font-variant-numeric:tabular-nums}.ch-clock span{font-size:12px;opacity:.7;margin-right:3px}.ch-clock small{font-size:11px;color:#9ad1ff;margin-left:6px}",
+  ".ch-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:3px 0;font-variant-numeric:tabular-nums}.ch-rows span{opacity:.85}",
+  ".ch-seal{font-weight:600;margin:4px 0 5px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}.ch-meter[data-seal=ok] .ch-seal{color:#7fe0a0}.ch-meter[data-seal=warn] .ch-seal{color:#f2c45a}.ch-meter[data-seal=bad] .ch-seal,.ch-meter[data-seal=lost] .ch-seal{color:#ff8a66}",
+  ".ch-ct{display:block;font-size:9.5px;opacity:.75}.ch-chart{width:100%;height:auto;display:block}.ch-ax{stroke:#8a93a3;stroke-width:1}.ch-tn{fill:#9aa3b2;font-size:8px;text-anchor:middle}.ch-pt{fill:#7fa7d9}.ch-pt.dmg{fill:#ff8a66}.ch-today{stroke:#f2c45a;stroke-width:1.4;stroke-dasharray:2 2}.ch-tl{fill:#f2c45a;font-size:8px}",
+  ".ch-joint{position:absolute;right:12px;top:40px;width:280px;padding:5px 6px;border-radius:10px;background:rgba(8,10,16,.62);color:#e9edf4;font-size:10px;pointer-events:none}.ch-joint canvas{display:block;width:100%;height:auto}.ch-pk-head{display:flex;justify-content:space-between;gap:6px;margin-bottom:2px}.ch-pk-t{opacity:.75}.ch-pk-s{font-weight:600}.ch-pk-l{display:flex;justify-content:space-between;opacity:.6;font-size:9px}",
+  ".ch-demo{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.6);color:#e9edf4;font-size:11px;pointer-events:none}.ch-demo[hidden]{display:none}",
+  ".ctl{display:block}.ch-tabs{display:flex;gap:6px;margin-bottom:10px}.ch-tabs button{flex:1;text-align:center}",
+  ".ctl[data-tab=launch] .ch-panel:not([data-panel=launch]),.ctl[data-tab=joint] .ch-panel:not([data-panel=joint]),.ctl[data-tab=run] .ch-panel:not([data-panel=run]){display:none}",
+  ".ch-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}",
+  ".ch-sl .slide{flex:1;min-width:110px}.ch-sl .slide input{width:100%}.ctl output{min-width:96px;font-variant-numeric:tabular-nums}.ch-locknote{margin:0;font-size:11px;color:#e5a33a}.ch-locknote[hidden]{display:none}.ch-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}",
+  "@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:54px}}",
+  "@media (max-width:700px){.ch-meter{left:6px;top:34px;width:150px;font-size:9.5px;padding:5px 7px}.ch-clock{font-size:15px}.ch-chartw{display:none}.ch-joint{right:6px;top:34px;width:150px;font-size:8.5px;padding:3px 4px}.ch-pk-l{display:none}}",
+  "@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.ch-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:48px}}",
+  "@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.ch-chartw{display:none}}",
+].join("");
 const foot = footHtml({ theme, slug: "challenger", real: "to come.", made: "to come." });
 const name = theme === "light" ? "light.html" : "index.html";
 writeFileSync(join(HERE, name), pageMk2({

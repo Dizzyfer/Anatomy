@@ -37,8 +37,8 @@ function padParts(E, theme) {
   const lt = theme === "light", p = [], rust = lt ? "#a24a2e" : "#8a3e28";
   p.push(E.box(-26, 26, -22, 22, DIM.pad.base, DIM.pad.top, lt ? "#9b9a95" : "#55565a"));
   p.push(E.box(-130, 130, -130, 130, DIM.pad.base - 0.6, DIM.pad.base, lt ? "#c9c3ad" : "#3b3a35"));
-  p.push(E.box(-900, 900, 120, 900, DIM.pad.base - 1.4, DIM.pad.base - 0.9, lt ? "#4f86b8" : "#163552"));
-  p.push(E.box(-900, 900, -900, 120, DIM.pad.base - 1.2, DIM.pad.base - 0.65, lt ? "#d9cfae" : "#4a4538"));
+  p.push(E.box(-320, 320, 120, 320, DIM.pad.base - 1.4, DIM.pad.base - 0.9, lt ? "#4f86b8" : "#163552"));
+  p.push(E.box(-320, 320, -320, 120, DIM.pad.base - 1.2, DIM.pad.base - 0.65, lt ? "#d9cfae" : "#4a4538"));
   // the service tower: four corner posts, a floor every 6 m, cross braces, a lightning mast
   const x0 = -5, x1 = 5, y0 = -26, y1 = -16, top = 75;
   for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) p.push(E.box(x - 0.4, x + 0.4, y - 0.4, y + 0.4, 0, top, rust));
@@ -63,11 +63,13 @@ function plumeParts(E, o) {
 // the fireball where the stack was: a flash, a ball, then a cloud of smoke and vapour, gone after 12 s (no debris)
 function bangParts(E, at, age) {
   if (!(age >= 0) || age > 12) return [];
-  const p = [], ball = 34 * (1 - Math.exp(-age / 0.5)), heat = Math.max(0, 1 - age / 2.5);
+  // opaque balls (the engine draws see-through spheres as rims only): hot orange cooling to grey, shrinking away at the end
+  const p = [], fade = age > 8 ? 1 - (age - 8) / 4 : 1, ball = 34 * (1 - Math.exp(-age / 0.5)) * fade, heat = Math.max(0, 1 - age / 2.5);
+  const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
   const offs = [[0, 0, 0], [14, 6, 8], [-12, 9, 4], [6, -13, 12], [-8, -8, -6], [10, 12, -10], [-15, -2, 16]];
   offs.forEach((o, i) => {
-    const r = ball * (0.55 + 0.1 * (i % 3)), c = [at[0] + o[0] * (ball / 34) * 1.4, at[1] + o[1] * (ball / 34) * 1.4, at[2] + o[2] * (ball / 34) * 1.4 + age * 2.5];
-    p.push(E.sphere(c, r, heat > 0.05 ? "#ffb25a" : "#d8d6d2", { emit: ["#ffcf6a", heat], opacity: Math.max(0.15, 0.9 - age / 14) }));
+    const r = ball * (0.55 + 0.1 * (i % 3)), k = ball / 34 / Math.max(0.05, fade), c = [at[0] + o[0] * k * 1.4, at[1] + o[1] * k * 1.4, at[2] + o[2] * k * 1.4 + age * 2.5];
+    if (r > 0.05) p.push(E.sphere(c, r, mix("#ffb25a", i % 2 ? "#8d8a86" : "#a9a6a1", Math.min(1, age / 3)), { emit: ["#ff9a3a", 0.6 * heat], lat: 10, lon: 16 }));
   });
   return p;
 }
