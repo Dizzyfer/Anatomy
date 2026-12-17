@@ -32,5 +32,8 @@ document.querySelector(".ctl").addEventListener("pointerdown", (e) => { if (!e.t
 document.querySelector(".ctl").addEventListener("input", () => takeOver(), true);
 stage.addEventListener("pointerdown", () => takeOver(), true);
 document.addEventListener("keydown", () => takeOver(), true);
+// the tabs (the container's own attribute is data-show, so a test clicking a tab never lands on the container)
+const setTab = (k) => { document.querySelector(".ctl").dataset.show = k; for (const b of document.querySelectorAll("button[data-tab]")) b.setAttribute("aria-pressed", String(b.dataset.tab === k)); };
+for (const b of document.querySelectorAll("button[data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
 Object.assign(window.__fig, { S: TS, tour: tourStart, takeOver });
 if (!still.matches) tourStart(); else syncRun();
