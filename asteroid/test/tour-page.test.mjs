@@ -22,6 +22,7 @@ test("the tour plays its five hits in order, says what each was, and starts agai
 });
 test("Sound leaves the tour running; anything else takes over", async () => {
   const { page, errors } = await open("index.html");
+  await page.click('button[data-tab="run"]'); assert.equal(await page.evaluate(() => window.__fig.S.touring), true);
   await page.click("#sound"); assert.equal(await page.evaluate(() => window.__fig.S.touring), true);
   assert.equal(await page.evaluate(() => window.__fig.S.sound), true);
   await page.click("#pace"); assert.equal(await page.evaluate(() => window.__fig.S.touring), false);
@@ -34,8 +35,9 @@ test("Sound leaves the tour running; anything else takes over", async () => {
 test("Replay runs the same hit again with the same numbers", async () => {
   const { page } = await open("index.html");
   await page.evaluate(() => { window.__fig.S.noRender = true; });
-  await page.click("#ev-tung");
+  await page.click('button[data-tab="real"]'); await page.click("#ev-tung");
   await page.evaluate(() => window.__frames(200, 50));
+  await page.click('button[data-tab="run"]');
   const a = await page.evaluate(() => JSON.stringify([window.__fig.run.o.zBurst, window.__fig.run.o.rTimber, window.__fig.cfg.lat]));
   await page.click("#replay");
   for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__fig.run)); i++) await page.evaluate(() => window.__frames(2, 50));

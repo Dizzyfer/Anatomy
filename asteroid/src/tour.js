@@ -28,7 +28,7 @@ function tourTick(dt) {
 $("replay").addEventListener("click", () => { takeOver(); lookAt(cfg.lat, cfg.lon); launch(); });
 $("tour").addEventListener("click", () => { if (TS.touring) takeOver(); else tourStart(); });
 $("sound").addEventListener("click", () => { TS.sound = !TS.sound; if (TS.sound) snd.on(); else snd.off(); syncRun(); });
-document.querySelector(".ctl").addEventListener("pointerdown", (e) => { if (!e.target.closest("#sound, #tour")) takeOver(); }, true);
+document.querySelector(".ctl").addEventListener("pointerdown", (e) => { if (!e.target.closest("#sound, #tour, button[data-tab]")) takeOver(); }, true);
 document.querySelector(".ctl").addEventListener("input", () => takeOver(), true);
 stage.addEventListener("pointerdown", () => takeOver(), true);
 document.addEventListener("keydown", () => takeOver(), true);
