@@ -44,6 +44,7 @@ function launch() {
 // what the air, the ground and the sea do with it, once each
 function fire1(R, name, fn) { if (!R.did[name]) { R.did[name] = 1; fn(); } }
 function onZero(R) {      // the burst or the hit
+  if (TS.sound && !R.quiet) snd.bang();
   const o = R.o, sc = R.sc, at = [0, 0, R.zEnd / sc], big = clamp(Math.log10(o.E0 / 4.184e12) / 6, 0.15, 1.6);
   shakeA = o.airburst ? (R.quiet ? 0 : 3) : clamp(2 + o.quake * 1.1, 3, 14);
   for (let i = 0; i < 3; i++) puff(at, [0, 0, 0], { max: 0.5 + i * 0.25, r: 8 + 26 * big + i * 6, col: HOT, a: 0.95, add: true, kind: 1, grow: 30 * big });
@@ -258,7 +259,8 @@ function tick(tm) {
   ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : scene === "coast" ? drawCoast(dtw, objs) : drawLocal(dtw, objs);
   if (ZOFF) for (const ob of objs) { if (ob.cache) { ob.m = ob.m ? ob.m.slice() : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; ob.m[11] += ZOFF; } else ob.xf = (v) => [v[0], v[1], v[2] + ZOFF]; }
   fxStep(dtw);
-  const svg = E.render(objs); sceneG.innerHTML = svg + hud;
+  tourTick(dt);
+  if (!TS.noRender) { const svg = E.render(objs); sceneG.innerHTML = svg + hud; }
   const R = run; let rd;
   if (!R) rd = fmtLen(cfg.L) + " of " + (cfg.stuff === 3 ? "Gertie" : D.STUFF[cfg.stuff].name.toLowerCase()) + " · " + fmtV(cfg.v) + " · " + cfg.ang + "°";
   else { const ts = R.phase === "shore" && R.C ? "at the shore, +" + fmtTime(R.C.tc) : R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : scene === "coast" && R.C ? " · shore, block " + fmtDist(R.C.p.W) + " wide" : ""); }

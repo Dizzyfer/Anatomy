@@ -16,7 +16,7 @@ const DATA = { W, H, P, PLATE };
 Object.assign(DATA, { K, STUFF, EVENTS, TEXT, MASK_W, MASK_H, MASK_RLE, EARTH });
 
 // the page's script: the engine, then the figure's plain-script modules in order (LIVE-safe: no backticks, no dollar-brace, no backslashes)
-const MODULES = ["setup.js", "impact.js", "water.js", "shore.js", "stage.js", "earth.js", "gertie.js", "ground.js", "fx.js", "coastview.js", "observer.js", "main.js", "dials.js"];
+const MODULES = ["setup.js", "impact.js", "water.js", "shore.js", "stage.js", "earth.js", "gertie.js", "ground.js", "fx.js", "coastview.js", "observer.js", "main.js", "dials.js", "sound.js", "tour.js"];
 const LIVE = "\n" + engineScript() + "\nconst D = __DATA__;\n" + MODULES.map((f) => readFileSync(join(HERE, f), "utf8").replace(/\n$/, "")).join("\n") + "\n";
 
 const CSS = `.slide{position:relative}.slide .mark{position:absolute;top:-5px;width:2px;height:9px;margin-left:7px;background:var(--mk-warn);border-radius:1px;pointer-events:none}.slide .mark::after{content:attr(data-t);position:absolute;left:5px;top:-4px;font:600 9px var(--anatomy-mono);color:var(--mk-warn);letter-spacing:.04em;white-space:nowrap}
@@ -32,6 +32,7 @@ body[data-theme=light] .veil{background:#f3f1ea}
 .mk-over .rule{stroke:#c9d3de;stroke-width:1.4;fill:none;opacity:.8}
 body[data-theme=light] .mk-over .tag{fill:#10243a;stroke:#fff}body[data-theme=light] .mk-over .lead,body[data-theme=light] .mk-over .rule{stroke:#10243a}
 body[data-theme=light] .mk-over .tag.fire{fill:#a34a00}body[data-theme=light] .mk-over .tag.blast{fill:#a3271c}body[data-theme=light] .mk-over .tag.wave{fill:#00627a}body[data-theme=light] .mk-over .tag.scale{fill:#3a4756}
+.as-demo{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:var(--mk-panel-hi);color:var(--anatomy-text);font-size:11px;pointer-events:none;white-space:nowrap}.as-demo[hidden]{display:none}
 .mk-stage .mk-story:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(640px,calc(100% - 32px));padding:6px 12px;border-radius:10px;background:var(--mk-panel-hi);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:none}
 @media (max-width:560px){.card{width:62%;top:auto;bottom:50px;left:8px;font-size:10px;padding:5px 7px}.card dt{font-size:8.5px}.mk-story{top:40px}.ctl output{min-width:96px;font-size:.9em}}`;
 
@@ -48,7 +49,8 @@ const CONTROLS = `<div class="ctl" role="group" aria-label="Asteroid controls">
   <div class="ctl-row"><span class="ctl-label">Angle</span><div class="slide"><input id="ang" type="range" min="10" max="90" step="1" value="45" aria-label="Angle of approach above the horizontal"><i class="mark" data-t="likeliest" style="left:calc(43.75% - 6px)" title="45 degrees is the most likely angle"></i></div><output id="ang-out"></output></div>
   <div class="ctl-row"><span class="ctl-label">Made of</span><button type="button" id="stuff0" aria-pressed="false">Comet ice</button><button type="button" id="stuff1" aria-pressed="true">Stone</button><button type="button" id="stuff2" aria-pressed="false">Iron</button><button type="button" id="stuff3" aria-pressed="false" title="Gertie, 1,050 kg a cubic metre, from 1 km long">Gertie</button></div>
   <div class="ctl-row"><span class="ctl-label">Time</span><div class="slide"><input id="pace" type="range" min="0" max="7" step="1" value="4" aria-label="Pace: paused at the left, then slow motion, normal, and up to eight times faster"></div><output id="pace-out">As it comes</output></div>
-  <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="go" class="danger" title="Send it (Space)">Launch</button><button type="button" id="reset" title="Put the Earth back (R)">New Earth</button></div>
+  <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="go" class="danger" title="Send it (Space)">Launch</button><button type="button" id="reset" title="Put the Earth back (R)">New Earth</button><button type="button" id="replay" title="The same again">Replay</button></div>
+  <div class="ctl-row"><span class="ctl-label">Show</span><button type="button" id="tour" aria-pressed="false">Tour</button><button type="button" id="sound" aria-pressed="false">Sound</button></div>
   <div class="ctl-row wide"><span class="ctl-label">Real ones</span><button type="button" id="ev-chel" aria-pressed="false">Chelyabinsk 2013</button><button type="button" id="ev-tung" aria-pressed="false">Tunguska 1908</button><button type="button" id="ev-barr" aria-pressed="false">Meteor Crater</button><button type="button" id="ev-chix" aria-pressed="false">Chicxulub</button></div>
   <div class="ctl-row"><span class="ctl-label">Not real</span><button type="button" id="mega" class="danger" title="5 km of Gertie at 20 km/s into the Nullarbor (C)">Mega Gertie</button></div>
 </div>`;
