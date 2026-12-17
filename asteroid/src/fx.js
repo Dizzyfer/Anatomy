@@ -35,3 +35,4 @@ function card(R) {
   if (R.C) { const C = R.C, s = C.s; let dm = 0, um = 0; for (let i = 0; i < C.sh.N; i++) if (C.sh.z[i] > 0) { if (s.maxD[i] > dm) dm = s.maxD[i]; if (s.maxU[i] > um) um = s.maxU[i]; } rows.length = 2; add("Wave at this shore", fmtH(C.Ac)); add("Water reaches", s.reach > 1 ? fmtDist(s.reach) + " inland" : "not yet"); add("Up to", fmtH(s.runup) + " above the sea"); add("Deepest on land", fmtH(dm)); add("Fastest flow", Math.round(um * 3.6) + " km/h"); add("Timber houses lost", C.lost[0] + " of " + C.count[0]); add("Brick blocks lost", C.lost[1] + " of " + C.count[1]); add("Towers lost", C.lost[2] + " of " + C.count[2]); }
   const h = rows.join(""); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; el.hidden = false; }
 }
+

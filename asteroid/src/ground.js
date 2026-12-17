@@ -96,3 +96,4 @@ function seabedParts(R) {
   if (R.o.crater && R.cProg > 0) { const rc = Math.min(BW * 0.9, (craterR(R.o.crater, R.cProg)) / R.sc); if (rc > 0.4) o.push(lathe([[0, 0.02], [rc * 0.85, 0.02], [rc, 0.5], [rc * 1.15, 0.02]], "#3a332b", { c: [0, 0, -R.floorU], axis: "z", seg: 28, mat: "concrete" })); }
   return o;
 }
+

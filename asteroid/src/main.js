@@ -39,7 +39,7 @@ function launch() {
   if (R.regime === "local" && land) makeTokens(R); else { R.trees = []; R.blds = []; }
   R.ev = D.EVENTS.find((e) => cfg.L === e.L && cfg.v === e.v && cfg.ang === e.ang && cfg.stuff === e.stuff && Math.abs(cfg.lat - e.lat) < 0.01) || null;
   run = R; parts = []; card(R);
-  tell(fill(TX.approach, { S: sizeLike(cfg.L), M: st.name.toLowerCase(), L: fmtLen(cfg.L), V: fmtV(cfg.v), A: cfg.ang, P: placeName(cfg.lat, cfg.lon, land) }), true);
+  tell(fill(cfg.stuff === 3 ? TX.cowGo : TX.approach, { S: sizeLike(cfg.L), M: st.name.toLowerCase(), L: fmtLen(cfg.L), V: fmtV(cfg.v), A: cfg.ang, P: placeName(cfg.lat, cfg.lon, land) }), true);
 }
 // what the air, the ground and the sea do with it, once each
 function fire1(R, name, fn) { if (!R.did[name]) { R.did[name] = 1; fn(); } }
@@ -153,7 +153,7 @@ function drawGlobe(dtw, objs) {
   }
   if (R) {
     const o = R.o, ang = cfg.ang * DEG, q = vadd(vmul(f.up, R.sn), vmul(f.e, R.cs)), rad = Math.max(0.5, o.L / 2 / MPU);
-    if (R.phase === "approach") { const k = Math.min(1, R.wt / 2.3), dist = lerpN(RG * 2.3 + rad, rad * 0.6, k * k * (3 - 2 * k)), pos = vadd(P, vmul(q, dist)); objs.push(rockObj(pos, rad, R.wt * 1.3, R.kind)); if (dist < RG * 0.5) { E.sprite([pos[0], pos[1], pos[2] + ZOFF], rad * 2.2 + 2.5, FIRE, 0.75, true, 1); puff(vadd(pos, vmul(q, rad)), vmul(q, 4), { max: 0.7, r: rad * 0.8 + 0.8, col: FIRE, add: true, kind: 1, a: 0.6, drag: 1 }); } if (rad <= 0.5 && facing(pos)) hud += svgLabel(vadd(pos, [0, 0, 1]), fmtLen(o.L) + " (drawn bigger than it is)", "aim", 18); }
+    if (R.phase === "approach") { const k = Math.min(1, R.wt / 2.3), dist = lerpN(RG * 2.3 + rad, rad * 0.6, k * k * (3 - 2 * k)), pos = vadd(P, vmul(q, dist)); if (R.kind === 3) objs.push(...cowImp(pos, Math.max(rad, 4.5), vmul(q, -1), f.up, true, "g")); else objs.push(rockObj(pos, rad, R.wt * 1.3, R.kind)); if (dist < RG * 0.5) { if (R.kind === 3) { E.sprite([pos[0], pos[1], pos[2] + ZOFF], Math.max(rad, 4.5) * 1.3 + 1.5, MILK, 0.5, false, 0); puff(vadd(pos, vmul(q, Math.max(rad, 4.5))), vmul(q, 4), { max: 1.2, r: rad * 0.8 + 0.9, col: rn() < 0.5 ? MILK : MILK2, a: 0.8, drag: 1, grow: 0.6 }); } else { E.sprite([pos[0], pos[1], pos[2] + ZOFF], rad * 2.2 + 2.5, FIRE, 0.75, true, 1); puff(vadd(pos, vmul(q, rad)), vmul(q, 4), { max: 0.7, r: rad * 0.8 + 0.8, col: FIRE, add: true, kind: 1, a: 0.6, drag: 1 }); } } if (rad <= 0.5 && facing(pos)) hud += svgLabel(vadd(pos, [0, 0, 1]), fmtLen(o.L) + " (drawn bigger than it is)", "aim", 18); }
     const t = R.t;
     if (R.phase === "after" || (R.phase === "done" && R.regime === "local" && scene === "globe")) {
       const live = R.phase === "after", zb = o.airburst ? o.zBurst : 0, front = Math.sqrt(Math.max(0, Math.pow(KK.C0 * t, 2) - zb * zb)), A = (r) => r / KK.R_EARTH, lab = (r, text, cls, b, dy) => { const p = vmul(f.up, RG * 1.012); if (facing(p)) hud += svgLabel(p, text, cls, dy || 16); };
@@ -166,6 +166,7 @@ function drawGlobe(dtw, objs) {
     }
     if (R.phase === "gimpact" || (R.phase === "done" && R.regime === "global")) {
       const as = (5000 * t) / KK.R_EARTH, wt = R.gw || 0;
+      if (R.kind === 3) { const cr = Math.min(Math.max(o.L / 2 / MPU, 4.5), RG * 0.16); if (!R.broke && wt > 2.4) { const up = sstepN(2.4, 4.2, wt); objs.push(...cowImp(vmul(f.up, RG + lerpN(-cr, cr * 0.62, up)), cr, f.e, f.up, false, "go")); fire1(R, "cowout", () => tell(fill(TX.cowOut, { L: fmtLen(cfg.L) }))); } else if (R.broke) { const tw = R.gw - (R.gwB || R.gw), pos = vadd(vmul(f.up, RG * 0.55), vmul(f.e, RG * (1.25 + 0.05 * tw))); objs.push(...cowImp(pos, cr, [Math.cos(tw * 0.4), Math.sin(tw * 0.4), 0.2], f.up, false, "gb")); if (tw > 1.5) fire1(R, "cowout", () => tell(fill(TX.cowOut, { L: fmtLen(cfg.L) }))); } }
       if (!R.broke) {
         const af = Math.min(1.15, o.fireball > 0 ? o.fireball / KK.R_EARTH : 0.35), g = Math.min(1, wt / 1.2), cool = Math.max(0, 1 - Math.max(0, wt - 1.2) / 2.2);
         if (cool > 0.02) objs.push({ parts: [capParts(f, Math.max(0.02, af * g), RG * 1.014, (k) => (k < 0.35 ? "#fff2cc" : k < 0.7 ? "#ffc266" : "#ff8a2e"), { flat: true, emit: ["#ffa040", 0.5 * cool], opacity: 0.85 * cool, mat: "matte" })] });
@@ -196,10 +197,20 @@ function drawLocal(dtw, objs) {
   const at = (alt) => [((alt - R.zEnd) / (R.sn / R.cs)) / sc, 0, alt / sc], rad = Math.max(0.42, o.L / 2 / sc);
   if (R.phase === "entry") {
     const alt = R.zEnd - t * o.v0 * R.sn, p = at(alt), heat = clamp(1.25 - alt / 90e3, 0.08, 1), brk = o.zStar > 0 && alt < o.zStar ? clamp((o.zStar - alt) / Math.max(1, o.zStar - R.zEnd), 0, 1) : 0;
+    if (R.kind === 3) {
+      const cr = Math.max(rad, 7), dir = [-R.cs, 0, -R.sn];
+      fire1(R, "milk", () => tell(TX.cowMilk));
+      objs.push(...cowImp(p, cr, dir, [0, 0, 1], false, "e"));
+      // a trail of milk: thrown off her front, left hanging in the air behind her, and drops falling out of it
+      E.sprite(vadd(p, vmul(dir, cr * 0.9)), cr * 1.5 + 1.5 * heat, MILK, 0.6 * heat, false, 0);
+      for (let k = 0; k < 3; k++) puff(vadd(p, [(rn() - 0.5) * cr, (rn() - 0.5) * cr, (rn() - 0.5) * cr * 0.6]), [R.cs * 7 + (rn() - 0.5) * 2, (rn() - 0.5) * 2, R.sn * 7 + (rn() - 0.5) * 2], { max: 3 + rn() * 4 * heat, r: cr * 0.5 + 0.8 + heat, col: rn() < 0.6 ? MILK : MILK2, a: 0.75, drag: 0.9, grow: 0.9 });
+      if (rn() < 0.7) puff(vadd(p, [(rn() - 0.5) * cr, (rn() - 0.5) * cr, -cr * 0.3]), [R.cs * 4 + (rn() - 0.5) * 3, (rn() - 0.5) * 3, R.sn * 2], { max: 2 + rn() * 2, r: 0.35 + rn() * 0.4, col: MILK, a: 0.95, gr: -14, drag: 0.4 });
+    } else {
     const nb = brk > 0 ? 6 : 1; for (let i = 0; i < nb; i++) { const off = i ? [hash1(i * 3.3) - 0.5, hash1(i * 7.1) - 0.5, hash1(i * 1.9) - 0.5] : [0, 0, 0], sp = brk * (2.5 + Math.min(6, (o.spread / sc) * 0.5)), q = vadd(p, vmul(off, sp * 2)), rr = rad * (i ? 0.55 : brk > 0 ? 0.75 : 1); if (i === 0 || brk < 0.92) objs.push(rockObj(q, rr, now * 2 + i, R.kind)); E.sprite(q, rr * 2 + 1.2 + 3 * heat, i % 2 ? FIRE : HOT, 0.85 * heat, true, 1);
       if (rn() < 0.9) puff(vadd(q, [(rn() - 0.5) * 0.6, (rn() - 0.5) * 0.6, 0]), [R.cs * 6 + (rn() - 0.5) * 2, (rn() - 0.5) * 2, R.sn * 6], { max: 0.5 + heat * 0.9, r: rr * 0.9 + 0.6 + heat, col: rn() > 0.4 ? FIRE : HOT, a: 0.7 * heat, add: true, kind: 1, drag: 1.5 });
       if (rn() < 0.35 * heat) puff(q, [(rn() - 0.5), (rn() - 0.5), 0.4], { max: 5 + rn() * 5, r: 0.9 + rad * 0.4, col: SMOKE, a: 0.32, drag: 0.6, grow: 0.5 }); }
     if (brk > 0) fire1(R, "brk", () => { for (let i = 0; i < 2; i++) puff(p, [0, 0, 0], { max: 0.35, r: 5 + i * 4, col: HOT, a: 0.8, add: true, kind: 1, grow: 14 }); });
+    }
     hud += svgLabel(vadd(p, [0, 0, rad + 0.6]), fmtDist(Math.max(0, alt)) + " up", "aim", 16);
   }
   if (R.phase === "main" || R.phase === "done") {
@@ -225,6 +236,14 @@ function drawLocal(dtw, objs) {
       if (t > Tw * 1.2 && t < Tw * 2.4) for (let i = 0; i < 3; i++) puff([(rn() - 0.5) * 2, (rn() - 0.5) * 2, 1], [(rn() - 0.5) * 4, (rn() - 0.5) * 4, 20 + rn() * 26], { max: 1.8 + rn(), r: 1.2 + rn() * 2, gr: -18, drag: 0.3, col: STEAMC, a: 0.8, floor: -0.6 });
       if (R.waveR && R.waveR / sc < BW * 0.98) hud += svgLabel([R.waveR / sc, 0, R.waveA / sc + 0.5], "wave " + fmtH(R.waveA) + " high", "wave", 18); }
     if (o.airburst && w < 6) hud += svgLabel([0, 0, zb / sc + 1], "burst " + fmtDist(zb) + " up", "aim", 20);
+    if (R.kind === 3 && w > 2.6) {      // and out she climbs. Drawn big enough to see: she is a speck next to what she did
+      const cr = Math.max(rad, 9), up = sstepN(2.6, 4.4, w), floor = o.sea ? 0 : o.crater && R.land ? craterZ(0, o.crater, R.cProg, 0) / sc : 0, t2 = E.cam ? E.cam().t : [1, 0, 0];
+      const face = [t2[0], t2[1], 0], pz = floor + lerpN(-cr * 1.6, cr * 0.62, up) + (o.sea ? 0.25 * Math.sin(now * 1.6) * cr * 0.1 : 0);
+      objs.push(...cowImp([0, 0, pz], cr, face, [0, 0, 1], false, "o"));
+      fire1(R, "cowout", () => tell(fill(TX.cowOut, { L: fmtLen(cfg.L) })));
+      if (rn() < 0.5) puff([(rn() - 0.5) * cr, (rn() - 0.5) * cr, pz + cr * 0.6], [(rn() - 0.5), (rn() - 0.5), 1.5 + rn()], { max: 3 + rn() * 3, r: 0.6 + cr * 0.25, col: o.sea ? STEAMC : SMOKE, a: 0.3, drag: 0.6, grow: 0.6 });
+      const big = cr / Math.max(o.L / 2 / sc, 1e-6); if (up > 0.6) hud += svgLabel([0, 0, pz + cr * 1.4], "Gertie" + (big >= 1.5 ? ", drawn " + (big < 10 ? big.toFixed(1) : Math.round(big)) + "× her size" : ""), "aim", 18);
+    }
   }
   // a ruler along one edge and a height stick at one corner, so the block means something
   const bar = nice(34 * sc), bu = bar / sc; hud += svgLine([-BW + 4, -BW, 0.4], [-BW + 4 + bu, -BW, 0.4], "bar") + svgText([-BW + 4 + bu / 2, -BW - 5, 0.4], fmtDist(bar), "scale");
@@ -240,8 +259,9 @@ function tick(tm) {
   fxStep(dtw);
   const svg = E.render(objs); sceneG.innerHTML = svg + hud;
   const R = run; let rd;
-  if (!R) rd = fmtLen(cfg.L) + " of " + D.STUFF[cfg.stuff].name.toLowerCase() + " · " + fmtV(cfg.v) + " · " + cfg.ang + "°";
+  if (!R) rd = fmtLen(cfg.L) + " of " + (cfg.stuff === 3 ? "Gertie" : D.STUFF[cfg.stuff].name.toLowerCase()) + " · " + fmtV(cfg.v) + " · " + cfg.ang + "°";
   else { const ts = R.phase === "shore" && R.C ? "at the shore, +" + fmtTime(R.C.tc) : R.phase === "approach" ? "inbound" : R.t < 0 ? "T−" + fmtTime(-R.t) : "T+" + fmtTime(R.t); rd = ts + (R.phase !== "approach" && R.phase !== "done" && simRate * PACES[paceIx] > 0 ? " · ×" + (simRate * PACES[paceIx] < 1 ? (simRate * PACES[paceIx]).toFixed(2) : simRate * PACES[paceIx] < 10 ? (simRate * PACES[paceIx]).toFixed(1) : Math.round(simRate * PACES[paceIx]).toLocaleString("en-AU")) : "") + (scene === "local" ? " · block " + fmtDist(R.Wm) + " wide" : scene === "coast" && R.C ? " · shore, block " + fmtDist(R.C.p.W) + " wide" : ""); }
   if (readout.textContent !== rd) readout.textContent = rd; storyTick();
   requestAnimationFrame(tick);
 }
+

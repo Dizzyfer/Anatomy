@@ -45,3 +45,4 @@ function planCoast(Ac, hc, T) {
   const up = (x) => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 5 ? 5 : m <= 7.5 ? 7.5 : 10) * e; };
   return { W: xs + Math.max(400, Xest), d0, A0, slope, T, lam, Rest, xs, up };
 }
+

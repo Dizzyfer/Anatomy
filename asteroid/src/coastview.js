@@ -52,3 +52,4 @@ function drawCoast(dtw, objs) {
   if (s.reach > 1) { const xr = SHORE_U + s.reach / C.sc; hud += svgLabel([Math.min(BW - 2, xr), -BW, coastZ(C, Math.min(BW - 2, xr)) + 0.3], "water got to here: " + fmtDist(s.reach) + " inland, " + fmtH(s.runup) + " above the sea", "wave", 30); }
   return hud;
 }
+

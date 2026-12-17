@@ -62,3 +62,4 @@ function impact(p) {
   o.fate = E0 >= KE.E_BIND ? "gone" : E0 >= KE.E_MELT ? "melted" : E0 >= KE.E_OCEANS ? "boiled" : E0 >= KE.E_KT_EXTINCT ? "extinction" : "local";
   return o;
 }
+
