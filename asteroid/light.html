@@ -2186,6 +2186,8 @@ function drawLocal(dtw, objs) {
 function tick(tm) {
   const dt = Math.min(0.05, Math.max(0.001, (tm - last) / 1000)); last = tm; now += dt; const dtw = dt * PACES[paceIx]; nowP += dtw;
   if (swapTo && now >= swapAt) { if (swapTo === "local" && scene === "globe") gView = [E.goal.az, E.goal.el]; const v = swapTo === "local" ? [-36, 20] : swapTo === "coast" ? [62, 17] : gView || [E.goal.az, E.goal.el]; scene = swapTo; swapTo = null; E.goal.az = E.view.az = v[0]; E.goal.el = E.view.el = v[1]; E.goal.zoom = scene === "globe" ? 1.02 : 1.08; E.view.zoom = E.goal.zoom; parts = []; if (swapFn) swapFn(); swapFn = null; if (veil) veil.style.opacity = "0"; }
+  // tests can run the physics without drawing (sprites draw straight away, so they are held back too)
+  if (!E.spriteOn) E.spriteOn = E.sprite; E.sprite = TS.noRender ? () => {} : E.spriteOn;
   advance(dtw); spin += dtw;
   ZOFF = scene === "globe" ? 16 : 0; if (E.globe) E.globe.c = [0, 0, ZOFF]; const objs = [], hud = scene === "globe" ? drawGlobe(dtw, objs) : scene === "coast" ? drawCoast(dtw, objs) : drawLocal(dtw, objs);
   if (ZOFF) for (const ob of objs) { if (ob.cache) { ob.m = ob.m ? ob.m.slice() : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; ob.m[11] += ZOFF; } else ob.xf = (v) => [v[0], v[1], v[2] + ZOFF]; }

@@ -38,7 +38,7 @@ test("Replay runs the same hit again with the same numbers", async () => {
   await page.evaluate(() => window.__frames(200, 50));
   const a = await page.evaluate(() => JSON.stringify([window.__fig.run.o.zBurst, window.__fig.run.o.rTimber, window.__fig.cfg.lat]));
   await page.click("#replay");
-  await page.evaluate(() => window.__frames(5, 50));
+  for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__fig.run)); i++) await page.evaluate(() => window.__frames(2, 50));
   const b = await page.evaluate(() => JSON.stringify([window.__fig.run.o.zBurst, window.__fig.run.o.rTimber, window.__fig.cfg.lat]));
   assert.equal(b, a); assert.ok(["approach", "entry"].includes(await page.evaluate(() => window.__fig.run.phase)));
   await page.close();
