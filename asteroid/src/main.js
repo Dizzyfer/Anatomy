@@ -193,6 +193,7 @@ function drawLocal(dtw, objs) {
   const R = run; if (!R) return ""; const o = R.o, sc = R.sc, t = R.t; let hud = "";
   if (R.land) { E.water = null; objs.push({ cache: "terr", rev: Math.round(R.cProg * 60) + "_" + Math.round(R.eProg * 20) + "_" + Math.round(R.burnK * 12) + "_" + R.Wm, m: null, parts: () => terrainParts(R) }); tokenObjs(R, objs); }
   else { seaT += dtw; seaSetup(R, seaT); objs.push({ parts: seabedParts(R) }); }
+  if (R.regime === "local") hud += gertieLocal(R, dtw, objs);
   // the way in: along the block's x, from the east and above
   const at = (alt) => [((alt - R.zEnd) / (R.sn / R.cs)) / sc, 0, alt / sc], rad = Math.max(0.42, o.L / 2 / sc);
   if (R.phase === "entry") {

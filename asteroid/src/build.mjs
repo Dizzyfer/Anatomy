@@ -16,7 +16,7 @@ const DATA = { W, H, P, PLATE };
 Object.assign(DATA, { K, STUFF, EVENTS, TEXT, MASK_W, MASK_H, MASK_RLE, EARTH });
 
 // the page's script: the engine, then the figure's plain-script modules in order (LIVE-safe: no backticks, no dollar-brace, no backslashes)
-const MODULES = ["setup.js", "impact.js", "water.js", "shore.js", "stage.js", "earth.js", "gertie.js", "ground.js", "fx.js", "coastview.js", "main.js", "dials.js"];
+const MODULES = ["setup.js", "impact.js", "water.js", "shore.js", "stage.js", "earth.js", "gertie.js", "ground.js", "fx.js", "coastview.js", "observer.js", "main.js", "dials.js"];
 const LIVE = "\n" + engineScript() + "\nconst D = __DATA__;\n" + MODULES.map((f) => readFileSync(join(HERE, f), "utf8").replace(/\n$/, "")).join("\n") + "\n";
 
 const CSS = `.slide{position:relative}.slide .mark{position:absolute;top:-5px;width:2px;height:9px;margin-left:7px;background:var(--mk-warn);border-radius:1px;pointer-events:none}.slide .mark::after{content:attr(data-t);position:absolute;left:5px;top:-4px;font:600 9px var(--anatomy-mono);color:var(--mk-warn);letter-spacing:.04em;white-space:nowrap}
