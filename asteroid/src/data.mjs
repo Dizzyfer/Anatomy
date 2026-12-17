@@ -33,7 +33,7 @@ const STUFF = [
 // events you can check the toy against. Sizes and speeds are the published estimates; where they give a range the middle was taken.
 const EVENTS = [
   { key: "chel", name: "Chelyabinsk 2013", L: 19, v: 19200, ang: 18, stuff: 1, lat: 54.8, lon: 61.1, note: "The real one burst about 30 km up with 400 to 500 kilotons, and broke enough windows to hurt about 1,500 people. These sums get the height and the energy right and miss the windows: a burst this high and this shallow is where they are weakest." },
-  { key: "tung", name: "Tunguska 1908", L: 60, v: 15300, ang: 30, stuff: 1, lat: 60.9, lon: 101.9, note: "The real one burst 5 to 10 km up with something like 10 to 15 megatons, and flattened about 2,150 square km of forest: a patch roughly 50 km across." },
+  { key: "tung", name: "Tunguska 1908", L: 60, v: 15300, ang: 30, stuff: 1, lat: 60.9, lon: 101.9, note: "The real one burst 5 to 10 km up with something like 10 to 15 megatons, and flattened about 2,150 square km of forest: a patch roughly 50 km across. The sums here come up well short on that: nine trees in ten down to about 3 km, and odd ones to 17. Rules of thumb like these are rough for a burst this high and this big." },
   { key: "barr", name: "Meteor Crater", L: 50, v: 12800, ang: 45, stuff: 2, lat: 35.03, lon: -111.02, note: "The real one, about 50,000 years ago: a crater 1.2 km across and about 170 m deep as it stands today, from about 10 megatons." },
   { key: "chix", name: "Chicxulub", L: 10000, v: 20000, ang: 60, stuff: 1, lat: 21.4, lon: -89.5, note: "The real one, 66 million years ago: a crater 180 to 200 km across. The scaling law used here digs a smaller hole from the same 10 km body." }
 ];

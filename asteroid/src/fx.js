@@ -13,7 +13,8 @@ const fill = (t, o) => { for (const k in o) t = t.split("#" + k).join(o[k]); ret
 const tell = (t, first) => { if (first) { storyQ = []; storyAt = nowP; say(t); } else storyQ.push(t); };
 function storyTick() { if (storyQ.length && nowP - storyAt > 3.9) { storyAt = nowP; say(storyQ.shift()); } }
 const isoZ = (p) => iso([p[0], p[1], p[2] + ZOFF]);
-const svgLabel = (p, text, cls, dy) => { const q = isoZ(p); return '<g><path class="lead ' + (cls || "") + '" d="M' + q[0].toFixed(1) + " " + (q[1] - 3).toFixed(1) + "V" + (q[1] - (dy || 22)).toFixed(1) + '"/><text class="tag ' + (cls || "") + '" x="' + q[0].toFixed(1) + '" y="' + (q[1] - (dy || 22) - 5).toFixed(1) + '" text-anchor="middle">' + text + "</text></g>"; };
+// a tag on a short lead; the words are kept inside the frame (about 6.5 px a character), the lead stays on its point
+const svgLabel = (p, text, cls, dy) => { const q = isoZ(p), half = text.length * 3.3 + 6, tx = Math.min(D.W - half, Math.max(half, q[0])); return '<g><path class="lead ' + (cls || "") + '" d="M' + q[0].toFixed(1) + " " + (q[1] - 3).toFixed(1) + "V" + (q[1] - (dy || 22)).toFixed(1) + '"/><text class="tag ' + (cls || "") + '" x="' + tx.toFixed(1) + '" y="' + (q[1] - (dy || 22) - 5).toFixed(1) + '" text-anchor="middle">' + text + "</text></g>"; };
 const svgLine = (a, b, cls) => { const p = isoZ(a), q = isoZ(b); return '<path class="rule ' + (cls || "") + '" d="M' + p[0].toFixed(1) + " " + p[1].toFixed(1) + "L" + q[0].toFixed(1) + " " + q[1].toFixed(1) + '"/>'; };
 const svgText = (p, text, cls, anchor) => { const q = isoZ(p); return '<text class="tag ' + (cls || "") + '" x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" text-anchor="' + (anchor || "middle") + '">' + text + "</text>"; };
 // ---- the card: what the sums say, filled in as each thing happens ----

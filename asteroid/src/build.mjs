@@ -32,6 +32,7 @@ body[data-theme=light] .veil{background:#f3f1ea}
 .mk-over .rule{stroke:#c9d3de;stroke-width:1.4;fill:none;opacity:.8}
 body[data-theme=light] .mk-over .tag{fill:#10243a;stroke:#fff}body[data-theme=light] .mk-over .lead,body[data-theme=light] .mk-over .rule{stroke:#10243a}
 body[data-theme=light] .mk-over .tag.fire{fill:#a34a00}body[data-theme=light] .mk-over .tag.blast{fill:#a3271c}body[data-theme=light] .mk-over .tag.wave{fill:#00627a}body[data-theme=light] .mk-over .tag.scale{fill:#3a4756}
+.mk-stage .mk-story:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(640px,calc(100% - 32px));padding:6px 12px;border-radius:10px;background:var(--mk-panel-hi);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:none}
 @media (max-width:560px){.card{width:62%;top:auto;bottom:50px;left:8px;font-size:10px;padding:5px 7px}.card dt{font-size:8.5px}.mk-story{top:40px}.ctl output{min-width:96px;font-size:.9em}}`;
 
 const stage = stageHtml({
