@@ -1,0 +1,42 @@
+// The house layout: tabs of controls beside the stage on a desktop, a sheet up from the bottom on a phone, a meter and a
+// panel on the stage, and the page put together from plain-script modules. Used by a figure's build.mjs.
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { engineScript, stageHtml, pageMk2, footHtml } from "./shell.mjs";
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+export const row = (label, inner) => '<div class="ctl-row wide"><span class="ctl-label">' + label + '</span><div class="seg">' + inner + "</div></div>";
+export const btn = (attr, text, pressed) => '<button type="button" ' + attr + (pressed === undefined ? "" : ' aria-pressed="' + pressed + '"') + ">" + text + "</button>";
+export const sl = (id, label, min, max, step, val, out, aria) => '<div class="ctl-row wide hs-sl"><label class="ctl-label" for="' + id + '">' + label + '</label><div class="slide"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + aria + '"></div><output id="' + id + '-out">' + out + "</output></div>";
+export const big = (attr, title, sub) => '<button type="button" class="hs-real" ' + attr + "><b>" + title + "</b><span>" + sub + "</span></button>";
+export const note = (t, id) => '<p class="ctl-row wide hs-note"' + (id ? ' id="' + id + '"' : "") + ">" + t + "</p>";
+// the last tab every figure has
+export const runTab = (warps, keys) => ({ id: "run", label: "Run", html: row("Speed", warps.map((w) => btn('data-warp="' + w + '"', "×" + w, w === 1)).join("") + btn('data-act="slow"', "Slow ×¼", false))
+  + row("Again", btn('data-act="reset"', "Reset") + btn('data-act="replay"', "Replay") + btn('data-act="tour"', "Tour", false)) + row("Sound", btn('data-act="sound"', "Sound", false)) + note(keys) });
+const controls = (title, tabs) => '<div class="ctl" role="group" aria-label="' + title + ' controls" data-show="' + tabs[0].id + '"><div class="hs-tabs" role="tablist">' + tabs.map((t, i) => btn('data-tab="' + t.id + '"', t.label, i === 0)).join("") + "</div>"
+  + tabs.map((t, i) => '<div class="hs-panel" data-panel="' + t.id + '"' + (i ? " hidden" : "") + ">" + t.html + "</div>").join("") + "</div>";
+const CSS = [
+  ".hs-meter,.hs-side{position:absolute;top:40px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.68);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px);font-variant-numeric:tabular-nums}",
+  ".hs-meter{left:12px;width:204px}.hs-side{right:12px;width:290px}.hs-side:empty{display:none}.hs-side canvas{display:block;width:100%;height:auto;border-radius:6px}.hs-side h4{margin:0 0 4px;font-size:11px}.hs-side p{margin:5px 0 0;font-size:11.5px;line-height:1.35;font-weight:600}.hs-side p[data-kind=bad]{color:#ff9a7a}.hs-side p[data-kind=warn]{color:#f2c45a}.hs-side p[data-kind=ok]{color:#8fe3ae}",
+  ".hs-big{font-size:20px;line-height:1.2}.hs-big small{font-size:11px;color:#9ad1ff;margin-left:6px}.hs-rows{display:grid;grid-template-columns:1fr auto;gap:1px 8px;margin:3px 0}.hs-rows span{opacity:.82}.hs-rows b{text-align:right}",
+  ".hs-state{font-weight:600;margin:4px 0;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}[data-kind=ok]>.hs-state{color:#7fe0a0}[data-kind=warn]>.hs-state{color:#f2c45a}[data-kind=bad]>.hs-state{color:#ff8a66}.hs-meter canvas{display:block;width:100%;height:auto;margin-top:4px}.hs-cap{display:block;font-size:9.5px;opacity:.75;margin-top:3px}",
+  ".hs-demo{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.72);color:#e9edf4;font-size:11px;pointer-events:none;white-space:nowrap}.hs-demo[hidden]{display:none}.hs-demo:not([hidden])~.mk-hint{display:none}.mk-stage .mk-read{display:none}",
+  ".mk-stage .mk-story:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 120px));padding:6px 12px;border-radius:10px;background:rgba(8,10,16,.72);color:#f2f5fa;text-shadow:none}",
+  ".mk-lab{pointer-events:none}.ctl{display:block}.hs-tabs{display:flex;gap:6px;margin-bottom:10px}.hs-tabs button{flex:1;text-align:center;padding-left:4px;padding-right:4px}.hs-panel[hidden]{display:none}",
+  ".hs-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.hs-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}",
+  ".hs-real{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-color:#e5a33a !important}.hs-real b{font-size:14px}.hs-real span{font-size:11px;opacity:.75}.hs-sl .slide{flex:1;min-width:90px}.hs-sl .slide input{width:100%}.ctl output{min-width:88px}",
+  "@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:74px}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}}",
+  "@media (max-width:700px){.hs-meter{left:6px;top:34px;width:142px;font-size:9px;padding:4px 6px}.hs-big{font-size:14px}.hs-state{margin:2px 0 0;font-size:9.5px}.hs-meter canvas,.hs-cap,.hs-rows .x{display:none}.hs-demo{display:none}.mk-stage .mk-story:not(:empty){top:auto;bottom:8px;left:8px;right:52px;transform:none;width:auto;max-width:none;text-align:left;font-size:11.5px;line-height:1.35;padding:5px 8px}.mk-stage .mk-hint{display:none}.hs-side{right:6px;top:34px;width:172px;padding:4px 5px}.hs-side h4{font-size:9.5px}.hs-side p{font-size:9.5px;margin:3px 0 0}.mk-tools{flex-direction:column}}",
+  "@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.hs-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:66px}}",
+  "@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.hs-meter canvas,.hs-cap,.hs-demo{display:none}.hs-meter{width:150px;font-size:9.5px;top:28px}.hs-side{width:150px;top:28px;padding:4px 5px}.hs-side p{font-size:9px}.mk-stage .mk-story:not(:empty){font-size:11px;padding:4px 8px;bottom:6px}.mk-stage .mk-hint,.mk-tools button[data-mk=zin],.mk-tools button[data-mk=zout]{display:none}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}.hs-big{font-size:14px}.hs-rows .x{display:none}}",
+].join("");
+// here = the figure's src folder; modules = its plain-script files, in order (no backticks, no dollar-brace, no backslashes)
+export function buildHouse(k, { here, slug, fig, title, hint, W, H, P, data = {}, modules, tabs, label, keysHelp, caption, real, made, css = "" }) {
+  const theme = process.argv.includes("--light") ? "light" : "dark", src = (f) => readFileSync(join(here, f), "utf8");
+  const script = engineScript() + "\nconst D = __DATA__;\n" + ["house-live.js", "gertie.js"].map((f) => readFileSync(join(HERE, f), "utf8")).join("\n") + "\n" + modules.map(src).join("\n");
+  const stage = stageHtml({ W, H, fig, title, xray: false, label, keysHelp, extra: '<div class="hs-meter" aria-hidden="true"></div><div class="hs-side" aria-hidden="true"></div><div class="hs-demo" hidden>Tour running. Press anything to take over.</div>' });
+  const name = theme === "light" ? "light.html" : "index.html";
+  writeFileSync(join(here, name), pageMk2({ k, title, fig, hint, theme, W, H, stage, controls: controls(title, tabs), css: CSS + css, caption, foot: footHtml({ theme, slug, real, made }), script: script.replace("__DATA__", () => JSON.stringify({ W, H, P, theme, ...data })) }));
+  console.log("wrote", name);
+}

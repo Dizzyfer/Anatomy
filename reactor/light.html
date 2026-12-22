@@ -118,7 +118,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 .mk-top .mk-figno{font-size:12px;color:var(--mk-accent);letter-spacing:.08em;text-transform:uppercase}
 .mk-top .mk-sub{font-size:12px;color:var(--anatomy-muted);letter-spacing:.06em;text-transform:uppercase;margin-left:auto;text-align:right}
 .mk-fig{margin:0;display:grid;gap:14px}
-.mk-stage{position:relative;aspect-ratio:960/640;max-height:calc(100vh - 92px);min-height:260px;width:100%;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 58%,var(--mk-stage-a) 0%,var(--mk-stage-b) 78%);box-shadow:0 0 0 1px var(--mk-line),0 18px 50px -24px #000;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.mk-stage{position:relative;aspect-ratio:960/600;max-height:calc(100vh - 92px);min-height:260px;width:100%;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 58%,var(--mk-stage-a) 0%,var(--mk-stage-b) 78%);box-shadow:0 0 0 1px var(--mk-line),0 18px 50px -24px #000;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .mk-stage:focus-visible{box-shadow:0 0 0 2px var(--mk-accent)}
 .mk-stage.mk-drag{cursor:grabbing}
 .mk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -177,31 +177,17 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 @media (max-width:820px){.ctl{grid-template-columns:1fr}.mk-top .mk-sub{display:none}}
 @media (max-width:820px) and (orientation:portrait){.mk-fig:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}}
 @media (max-width:560px){.mk-page{width:calc(100% - 16px);margin-top:18px}.mk-stage{border-radius:10px;aspect-ratio:1/1.08}.mk-story{font-size:12.5px;top:42px;bottom:auto;left:12px;right:12px}.mk-inset{top:auto;bottom:10px;left:10px}.mk-tools{flex-direction:row;right:10px;bottom:10px}.mk-tools button[data-mk="xray"]{position:static}.mk-hint{top:auto;bottom:56px;left:auto;right:10px;transform:none}.ctl{padding:12px}.ctl-label{width:64px}.ctl button small{display:none}.ctl output{min-width:78px}.mk-hud.tl span{display:none}.mk-read{font-size:11px;padding:5px 9px}.mk-tools button{width:30px;height:30px}.mk-tools button[data-mk="zin"],.mk-tools button[data-mk="zout"]{display:none}}
-.fx-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle 60% at 50% 50%,#ffffff 0%,#dfe8ff 30%,rgba(150,180,255,0) 100%)}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 23</span><h1>Nuclear reactor</h1><span class="mk-sub">Same abuse, two reactors</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Nuclear reactor: drag to rotate, X for x-ray, up and down move the rods, S scrams, P trips the pumps, T swaps RBMK and PWR">
-<svg class="mk-over" viewBox="0 0 960 640" role="img" aria-label="A nuclear reactor cut open: either an RBMK-1000 in its plain building, with the graphite core, fuel channels and control rods, or a pressurised water reactor inside its containment dome, with the pressure vessel, steam generators and pressuriser."><g data-part="scene"></g></svg>
-<canvas class="fx-smoke" aria-hidden="true"></canvas><div class="fx-flash" aria-hidden="true"></div>
+.hs-meter,.hs-side{position:absolute;top:40px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.68);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px);font-variant-numeric:tabular-nums}.hs-meter{left:12px;width:204px}.hs-side{right:12px;width:290px}.hs-side:empty{display:none}.hs-side canvas{display:block;width:100%;height:auto;border-radius:6px}.hs-side h4{margin:0 0 4px;font-size:11px}.hs-side p{margin:5px 0 0;font-size:11.5px;line-height:1.35;font-weight:600}.hs-side p[data-kind=bad]{color:#ff9a7a}.hs-side p[data-kind=warn]{color:#f2c45a}.hs-side p[data-kind=ok]{color:#8fe3ae}.hs-big{font-size:20px;line-height:1.2}.hs-big small{font-size:11px;color:#9ad1ff;margin-left:6px}.hs-rows{display:grid;grid-template-columns:1fr auto;gap:1px 8px;margin:3px 0}.hs-rows span{opacity:.82}.hs-rows b{text-align:right}.hs-state{font-weight:600;margin:4px 0;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}[data-kind=ok]>.hs-state{color:#7fe0a0}[data-kind=warn]>.hs-state{color:#f2c45a}[data-kind=bad]>.hs-state{color:#ff8a66}.hs-meter canvas{display:block;width:100%;height:auto;margin-top:4px}.hs-cap{display:block;font-size:9.5px;opacity:.75;margin-top:3px}.hs-demo{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.72);color:#e9edf4;font-size:11px;pointer-events:none;white-space:nowrap}.hs-demo[hidden]{display:none}.hs-demo:not([hidden])~.mk-hint{display:none}.mk-stage .mk-read{display:none}.mk-stage .mk-story:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 120px));padding:6px 12px;border-radius:10px;background:rgba(8,10,16,.72);color:#f2f5fa;text-shadow:none}.mk-lab{pointer-events:none}.ctl{display:block}.hs-tabs{display:flex;gap:6px;margin-bottom:10px}.hs-tabs button{flex:1;text-align:center;padding-left:4px;padding-right:4px}.hs-panel[hidden]{display:none}.hs-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.hs-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}.hs-real{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-color:#e5a33a !important}.hs-real b{font-size:14px}.hs-real span{font-size:11px;opacity:.75}.hs-sl .slide{flex:1;min-width:90px}.hs-sl .slide input{width:100%}.ctl output{min-width:88px}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:74px}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}}@media (max-width:700px){.hs-meter{left:6px;top:34px;width:142px;font-size:9px;padding:4px 6px}.hs-big{font-size:14px}.hs-state{margin:2px 0 0;font-size:9.5px}.hs-meter canvas,.hs-cap,.hs-rows .x{display:none}.hs-demo{display:none}.mk-stage .mk-story:not(:empty){top:auto;bottom:8px;left:8px;right:52px;transform:none;width:auto;max-width:none;text-align:left;font-size:11.5px;line-height:1.35;padding:5px 8px}.mk-stage .mk-hint{display:none}.hs-side{right:6px;top:34px;width:172px;padding:4px 5px}.hs-side h4{font-size:9.5px}.hs-side p{font-size:9.5px;margin:3px 0 0}.mk-tools{flex-direction:column}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.hs-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:66px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.hs-meter canvas,.hs-cap,.hs-demo{display:none}.hs-meter{width:150px;font-size:9.5px;top:28px}.hs-side{width:150px;top:28px;padding:4px 5px}.hs-side p{font-size:9px}.mk-stage .mk-story:not(:empty){font-size:11px;padding:4px 8px;bottom:6px}.mk-stage .mk-hint,.mk-tools button[data-mk=zin],.mk-tools button[data-mk=zout]{display:none}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}.hs-big{font-size:14px}.hs-rows .x{display:none}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 23</span><h1>Nuclear reactor</h1><span class="mk-sub">Start the test</span></header>
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Nuclear reactor: drag to turn it. Space starts the test, R resets.">
+<svg class="mk-over" viewBox="0 0 960 600" role="img" aria-label="Unit 4 of the Chernobyl power station cut open at night: a cylinder of graphite 12 metres across in a concrete vault, glowing as hard as its neutrons are working, with control rods hanging in it and Gertie the cow standing on the lid. A panel shows the core from bottom to top."><g data-part="scene"></g></svg>
+<canvas class="fx-smoke" aria-hidden="true"></canvas><div class="hs-meter" aria-hidden="true"></div><div class="hs-side" aria-hidden="true"></div><div class="hs-demo" hidden>Tour running. Press anything to take over.</div>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 23</b><span>Nuclear reactor</span></div>
 <div class="mk-read" data-readout aria-live="off"></div>
 <div class="mk-hint" aria-hidden="true">Drag to rotate</div>
 <div class="mk-story" id="shot" aria-live="polite"></div>
-<div class="mk-tools"><button type="button" data-mk="xray" aria-pressed="false" title="X-ray: see inside (X)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16.5 6v8L10 17.5 3.5 14V6Z"/><path d="M3.5 6 10 9.5 16.5 6M10 9.5v8" opacity=".55"/></svg>X-ray</button><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
-</div><div class="ctl" role="group" aria-label="Controls">
-  <div class="ctl-row"><span class="ctl-label">Reactor</span><button type="button" data-type="rbmk" aria-pressed="true">RBMK-1000<small>Chernobyl</small></button><button type="button" data-type="pwr" aria-pressed="false">PWR<small>modern, AP1000-style</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Rods</span><div class="slide"><input id="rods" type="range" min="0" max="100" step="1" value="50" aria-label="Control rods, percent inserted"></div><output id="rods-out">50 % in</output></div>
-  <div class="ctl-row"><span class="ctl-label">Pumps</span><div class="slide"><input id="pump" type="range" min="0" max="120" step="1" value="100" aria-label="Coolant flow, percent"></div><output id="pump-out">100 %</output></div>
-  <div class="ctl-row"><span class="ctl-label">Do</span><button type="button" id="scram" class="danger">AZ-5</button><button type="button" id="trippumps">Trip pumps</button><button type="button" id="wait">Wait an hour<small>xenon</small></button><button type="button" id="safe" aria-pressed="false">Safety systems on</button><button type="button" id="test">Run the 1986 test<small>01:23:04</small></button></div>
-  <div class="ctl-row"><span class="ctl-label">Power</span><div class="meter"><span id="pw-fill" class="fill"></span><span class="mark" style="left:60%" data-label="100 %"></span></div><output id="pw-out">100 %</output></div>
-  <div class="ctl-row"><span class="ctl-label">React.</span><div class="meter"><span id="rho-fill" class="fill"></span><span class="mark" style="left:75%" data-label="prompt critical"></span></div><output id="rho-out">0 $</output></div>
-  <div class="ctl-row"><span class="ctl-label">Fuel</span><div class="meter"><span id="tf-fill" class="fill"></span><span class="mark" style="left:93.3%" data-label="melts"></span></div><output id="tf-out">900 °C</output></div>
-  <div class="ctl-row"><span class="ctl-label">Steam</span><div class="meter"><span id="v-fill" class="fill"></span></div><output id="v-out">30 %</output></div>
-  <div class="ctl-row"><span class="ctl-label">Xenon</span><div class="meter"><span id="x-fill" class="fill"></span></div><output id="x-out">2.5 $</output></div>
-  <div class="ctl-row"><span class="ctl-label" id="o-label">ORM</span><div class="meter"><span id="o-fill" class="fill"></span></div><output id="o-out">30 rods</output></div>
-  <div class="ctl-row wide"><span class="ctl-label">Plant</span><span id="stats"></span></div>
-  <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="fresh">Reset</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
-</div></figure>
-<p class="mk-cap">A reactor runs on a chain reaction: each uranium fission frees neutrons, a moderator slows them down, and slow ones split the next atoms. Control rods soak up neutrons to hold it steady. A fraction of a percent of the neutrons come out seconds late, and that's what makes it controllable; add more than that fraction's worth of reactivity (one dollar) and it's prompt critical, running away in milliseconds. What keeps it safe is feedback: in a PWR, water is both coolant and moderator, so heat or steam slows the reaction down. In Chernobyl's RBMK graphite did the moderating and water only absorbed, so at low power with the rods out, steam sped it up. And the emergency rods made it worse for the first few seconds.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> point kinetics with delayed neutrons and the one-dollar prompt-critical line, Doppler feedback, the RBMK's positive void coefficient at low power and low margin against a PWR's negative one, xenon-135 piling up after a power cut, the RBMK's graphite displacers adding reactivity at the bottom of the core when AZ-5 drives in rods that were fully out (the positive scram), decay heat, and containment. The 1986 sequence follows World Nuclear Association's timeline (30 MWt, back to 200 MWt, margin at 8 rods against a minimum of 15, emergency cooling isolated, test at 01:23:04, AZ-5 at 01:23:40). Three Mile Island (1979) was a meltdown that the containment held. <b>Made up:</b> one delayed group and every coefficient, the sped-up xenon, decay heat and melting, the geometry and the explosion.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/reactor">Source</a></p></main><script type="module">
-// Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
+<div class="mk-tools"><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
+</div><div class="ctl" role="group" aria-label="Nuclear reactor controls" data-show="night"><div class="hs-tabs" role="tablist"><button type="button" data-tab="night" aria-pressed="true">Night</button><button type="button" data-tab="fix" aria-pressed="false">Fixes</button><button type="button" data-tab="drive" aria-pressed="false">Drive</button><button type="button" data-tab="run" aria-pressed="false">Run</button></div><div class="hs-panel" data-panel="night"><button type="button" class="hs-real" data-act="preset" data-p="real"><b>26 April 1986, 01:23</b><span>The real night, played through on its own</span></button><div class="ctl-row wide"><span class="ctl-label">Go</span><div class="seg"><button type="button" class="go" data-act="go">Start the test</button><button type="button" class="danger" data-act="az5">AZ-5: rods in</button></div></div><div class="ctl-row wide"><span class="ctl-label">Try</span><div class="seg"><button type="button" data-act="preset" data-p="rods">Better rods</button><button type="button" data-act="preset" data-p="nobutton">Don't press it</button><button type="button" data-act="preset" data-p="planned">As planned</button><button type="button" data-act="preset" data-p="core">Better core</button><button type="button" data-act="preset" data-p="full">Full power</button><button type="button" data-act="preset" data-p="pwr">The other kind</button></div></div><p class="ctl-row wide hs-note">AZ-5 was the button that sent every rod in to shut the reactor down.</p></div><div class="hs-panel" data-panel="fix" hidden><div class="ctl-row wide"><span class="ctl-label">Reactor</span><div class="seg"><button type="button" data-act="set" data-o="kind:rbmk" aria-pressed="true">RBMK, 1986</button><button type="button" data-act="set" data-o="kind:pwr" aria-pressed="false">PWR</button></div></div><div class="ctl-row wide"><span class="ctl-label">Start from</span><div class="seg"><button type="button" data-act="set" data-o="plan:night" aria-pressed="true">The real day before</button><button type="button" data-act="set" data-o="plan:planned" aria-pressed="false">The plan</button><button type="button" data-act="set" data-o="plan:full" aria-pressed="false">Full power</button></div></div><div class="ctl-row wide"><span class="ctl-label">Rods</span><div class="seg"><button type="button" data-act="set" data-o="rods:1986" aria-pressed="true">1986</button><button type="button" data-act="set" data-o="rods:after" aria-pressed="false">Redesigned</button></div></div><div class="ctl-row wide"><span class="ctl-label">Core</span><div class="seg"><button type="button" data-act="set" data-o="core:1986" aria-pressed="true">1986</button><button type="button" data-act="set" data-o="core:after" aria-pressed="false">After 1986</button></div></div><div class="ctl-row wide"><span class="ctl-label">Extra</span><div class="seg"><button type="button" data-act="set" data-o="fast:true" aria-pressed="false">24 fast rods</button><button type="button" data-act="set" data-o="fast:false" aria-pressed="true">None</button></div></div><div class="ctl-row wide"><span class="ctl-label">Trips</span><div class="seg"><button type="button" data-act="set" data-o="safety:true" aria-pressed="false">Automatic</button><button type="button" data-act="set" data-o="safety:false" aria-pressed="true">Off</button></div></div><div class="ctl-row wide"><span class="ctl-label">01:23:40</span><div class="seg"><button type="button" data-act="set" data-o="button:true" aria-pressed="true">Press AZ-5</button><button type="button" data-act="set" data-o="button:false" aria-pressed="false">Leave it</button></div></div><p class="ctl-row wide hs-note">These are the changes made to every RBMK afterwards. Each one starts the night again.</p></div><div class="hs-panel" data-panel="drive" hidden><div class="ctl-row wide hs-sl"><label class="ctl-label" for="power">Hold at</label><div class="slide"><input type="range" id="power" min="60" max="3520" step="10" value="200" aria-label="Power the regulator holds, megawatts of heat"></div><output id="power-out">200 MW</output></div><div class="ctl-row wide"><span class="ctl-label">Regulator</span><div class="seg"><button type="button" data-act="hold" aria-pressed="true">Holding</button></div></div><div class="ctl-row wide hs-sl"><label class="ctl-label" for="rods">Rods in</label><div class="slide"><input type="range" id="rods" min="0" max="187" step="1" value="15" aria-label="Rods in the core"></div><output id="rods-out">15 of 187</output></div><div class="ctl-row wide"><span class="ctl-label">Break it</span><div class="seg"><button type="button" class="danger" data-act="pumps">Trip every pump</button><button type="button" class="danger" data-act="cool" hidden>No cooling at all</button><button type="button" class="danger" data-act="az5">AZ-5: rods in</button></div></div><p class="ctl-row wide hs-note">Move the rods yourself and the regulator lets go. Rods travel two at a time.</p></div><div class="hs-panel" data-panel="run" hidden><div class="ctl-row wide"><span class="ctl-label">Speed</span><div class="seg"><button type="button" data-warp="1" aria-pressed="true">×1</button><button type="button" data-warp="5" aria-pressed="false">×5</button><button type="button" data-warp="20" aria-pressed="false">×20</button><button type="button" data-act="slow" aria-pressed="false">Slow ×¼</button></div></div><div class="ctl-row wide"><span class="ctl-label">Again</span><div class="seg"><button type="button" data-act="reset">Reset</button><button type="button" data-act="replay">Replay</button><button type="button" data-act="tour" aria-pressed="false">Tour</button></div></div><div class="ctl-row wide"><span class="ctl-label">Sound</span><div class="seg"><button type="button" data-act="sound" aria-pressed="false">Sound</button></div></div><p class="ctl-row wide hs-note">Keys: Space starts the test, R resets, comma and full stop change the speed. It drops back to ×1 whenever something happens.</p></div></div></figure>
+<p class="mk-cap">In the early hours of 26 April 1986 the crew of Chernobyl's Unit 4 finished a test, or tried to, and pressed the button that shuts the reactor down. Seconds later it was gone. This runs that night through a model of the core, from the bottom to the top: neutrons, xenon, steam, and where every rod is. Nothing in it is told to blow up. Press 26 April 1986 to watch it, then change one thing at a time and see which one saves it.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> the layout of the core (7 m high, 187 rods from the top, a 4.5 m graphite displacer under each with 1.25 m of water either side of it, 18 seconds to go in); the power history from 01:06 on 25 April; the four pumps running down on the turbine; one-group neutron diffusion with six groups of delayed neutrons; iodine and xenon decay; steam and water at 69 bar; +4.7 dollars for boiling all the water away before the accident and under a dollar after it; the changes made since (new rods, extra absorbers and richer fuel, 24 fast rods, 12 second insertion). Fuel is taken to shatter at 963 J/g (230 cal/g). Sources are in the README. Fitted, so that the model's rod margin follows the recorded 13, 26 and 8 rods and its power passes 530 MW about three seconds after the button: how far neutrons wander, how much the xenon and the water under the rods soak up, the fuel's own reactivity, how close to boiling the water came in. What happens after that, and in every what-if, is what comes out. <b>Made up:</b> one dimension, so no left or right and no hot corner; a hottest pellet at twice the average of its slice; 24 bottom rods left out; the steam's slip and the fuel's dry-out; that nothing breaks until the fuel does. The recorded signs of burst channels came nine seconds after the button; the model's fuel goes a couple of seconds sooner. The PWR is the same sums with round numbers for a big modern plant, and its meltdown is a heat balance. What follows the burst (the lid, the fire, the pieces) is drawn, not solved. Gertie on the lid, her canopy and her hat: Supercow. The one made-up joke. No people are shown.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/reactor">Source</a></p></main><script type="module">// Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
 // Immediate mode: every frame the page hands over its parts (prisms, lathes, tubes, spheres) and they are meshed and drawn.
@@ -224,6 +210,8 @@ function mk2(stage, P, opt = {}) {
     P.azimuth = view.az; P.elevation = view.el; P.scale = base.scale * view.zoom;
     const s1 = flat(pivot, view.az, view.el, P.scale * UNIT);
     P.origin = [W / 2 + (ax - W / 2) * view.zoom - s1[0], H / 2 + (ay - H / 2) * view.zoom - s1[1]];
+    // an optional pan, in world units: the point view.off is brought to where the world origin was (figures that follow something)
+    if (view.off) { const so = flat(view.off, view.az, view.el, P.scale * UNIT); P.origin = [P.origin[0] - so[0], P.origin[1] - so[1]]; }
     const a = view.az * RAD, e = view.el * RAD, sA = Math.sin(a), cA = Math.cos(a), sE = Math.sin(e), cE = Math.cos(e);
     cam = { sA, cA, sE, cE, k: P.scale * UNIT, ox: P.origin[0], oy: P.origin[1], r: [sA, -cA, 0], u: [-cA * sE, -sA * sE, cE], t: [cA * cE, sA * cE, sE] };
   }
@@ -256,6 +244,8 @@ function mk2(stage, P, opt = {}) {
   const tris = (list, col, o = {}) => ({ tris: list, col, ...o });
   // loft: a skin over a row of cross-sections (each a ring of 3D points, all the same length)
   const loft = (rings, col, o = {}) => ({ loft: rings, col, ...o });
+  // a ready-made mesh: points, triangle indices, and optionally a normal and a colour for every point
+  const mesh = (pts, idx, col, o = {}) => ({ mesh: pts, idx, col, ...o });
   // polygon with rounded corners; r is one radius or one per corner. Always (n + 1) points per corner, so sections line up for a loft.
   function roundPoly(pts, r, n = 4) {
     const m = pts.length, out = [];
@@ -326,7 +316,7 @@ function mk2(stage, P, opt = {}) {
     if (part.emit && part.emit[1] > 0) { const g = lin(part.emit[0]), t = part.emit[1], k = part.emitK ?? 1.6; c = [c[0] + (g[0] - c[0]) * t * 0.7, c[1] + (g[1] - c[1]) * t * 0.7, c[2] + (g[2] - c[2]) * t * 0.7]; er = g[0] * t * k; eg = g[1] * t * k; eb = g[2] * t * k; }
     cr = c[0]; cg = c[1]; cb = c[2];
     const m = part.mat ?? ob.mat ?? E.mat, mm = typeof m === "string" ? MATS[m] || MATS.satin : m;
-    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.flat ? 1 : 0;
+    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.tex ? 2 : part.flat ? 1 : 0;
     ca = part.opacity ?? (m === "glass" ? 0.22 : m === "water" ? 0.55 : 1);
   }
   const SM = Math.cos(0.62); // corners sharper than about 35 degrees stay crisp
@@ -441,6 +431,17 @@ function mk2(stage, P, opt = {}) {
     if (part.caps !== false) { setMat(part, ob, true); for (const ring of [R[0], R[m - 1]]) { const c = [0, 1, 2].map((k) => ring.reduce((t, p) => t + p[k], 0) / n), nn = newell(ring); for (let i = 0; i < n; i++) flatTri(b, c, ring[i], ring[(i + 1) % n], nn); } }
     if (edges) { const q = Math.max(1, Math.round(n / 4)); for (let s = 0; s < m; s++) for (let i = 0; i < n; i++) { if (s === 0 || s === m - 1 || s % 2 === 0) edgeLine(R[s][i], R[s][(i + 1) % n]); if (s < m - 1 && i % q === 0) edgeLine(R[s][i], R[s + 1][i]); } }
   }
+  function emitMesh(b, part, xf, ob) {
+    setMat(part, ob, false);
+    const P0 = part.mesh, P = xf === ID ? P0 : P0.map(xf), N0 = part.norm, I = part.idx, vc = part.vcol, e = part.eps || 1e-3;
+    const N = !N0 ? null : xf === ID ? N0 : N0.map((n, k) => { const q = P0[k]; return nrm(sub(xf([q[0] + n[0] * e, q[1] + n[1] * e, q[2] + n[2] * e]), P[k])); });
+    const C = vc ? vc.map(lin) : null;
+    for (let t = 0; t < I.length; t += 3) {
+      const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], fn = N ? null : faceN(P[i0], P[i1], P[i2]);
+      need(b, ST * 3);
+      for (const k of [i0, i1, i2]) { if (C) { const c = C[k]; cr = c[0]; cg = c[1]; cb = c[2]; } const n = N ? N[k] : fn; vtx(b, P[k], n[0], n[1], n[2]); }
+    }
+  }
   function emitTris(b, part, xf, ob) { setMat(part, ob, false); for (const t of part.tris) { const p0 = xf(t[0]), p1 = xf(t[1]), p2 = xf(t[2]); flatTri(b, p0, p1, p2, faceN(p0, p1, p2)); } }
   const ID = (p) => p;
   function emitBlob(part) { // flat patch with its own per-vertex alpha (soft shadows on the table)
@@ -456,7 +457,7 @@ function mk2(stage, P, opt = {}) {
     const glassy = ca < 1;
     const b = shell && xr > 0.01 && !glassy ? bufS : glassy ? bufT : bufO, start = b.n, edges = b === bufS;
     track = b !== bufT;
-    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob);
+    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob); else if (part.mesh) emitMesh(b, part, xf, ob);
     if (b === bufT && b.n > start) { const a = b.a; let d = 0, k = 0; for (let i = start; i < b.n; i += ST * 3) { d += depthOf([a[i], a[i + 1], a[i + 2]]); k++; } tRanges.push({ start: start / ST, count: (b.n - start) / ST, d: d / k }); }
   }
   // lines (screen-space width, in stage pixels) and sprites (soft round blobs, world-space radius)
@@ -489,6 +490,14 @@ function mk2(stage, P, opt = {}) {
     return '<g class="mk-co" opacity="' + alpha.toFixed(2) + '">' + out + "</g>";
   }
 
+  // an SVG transform that lays overlay content flat on a plane in the scene: origin o, u = one unit to the right, v = one unit down.
+  // Returns "" when the plane is seen from behind (so text on the back of a box doesn't show through the front).
+  function faceMatrix(o, u, v) {
+    const p0 = project(o), p1 = project([o[0] + u[0], o[1] + u[1], o[2] + u[2]]), p2 = project([o[0] + v[0], o[1] + v[1], o[2] + v[2]]);
+    const a = p1[0] - p0[0], b = p1[1] - p0[1], c = p2[0] - p0[0], d = p2[1] - p0[1];
+    if (a * d - b * c <= 1e-9) return "";
+    return "matrix(" + [a, b, c, d, p0[0], p0[1]].map((n) => n.toFixed(4)).join(" ") + ")";
+  }
   // ---------------- frame bookkeeping ----------------
   let open = false, pending = false, haveFrame = false;
   function begin() {
@@ -555,7 +564,7 @@ function mk2(stage, P, opt = {}) {
   let lastFlush = 0;
   if (!gl) {
     stage.classList.add("mk-nogl");
-    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
+    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
     return E0;
   }
   const VS_CAM = `uniform vec4 uCam;uniform vec3 uOK;uniform vec4 uScr;uniform vec2 uDep;
@@ -575,7 +584,7 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 in vec3 vPos;in vec3 vNrm;in vec4 vCol;in vec3 vEmi;in vec3 vMat;
 uniform vec3 uR,uU,uT,uL,uLX,uLY,uLZ,uLC;uniform float uLR,uShT;uniform sampler2DShadow uSh;
-uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;
+uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;uniform sampler2D uEarth,uOver;uniform vec4 uGc;
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float shadow(vec3 p,vec3 n,float nl){
@@ -596,8 +605,13 @@ vec3 tone(vec3 c){vec3 x=max(c-.72,0.);c=min(c,.72)+.28*(1.-exp(-x*3.2));return 
 void main(){
   vec3 N=normalize(vNrm);if(dot(N,uT)<0.)N=-N;
   vec3 base=vCol.rgb;float metal=vMat.x,rough=clamp(vMat.y,.05,1.),nv=max(dot(N,uT),0.);
+  vec3 gEm=vec3(0.);float gOn=0.;
+  if(vMat.z>1.5){vec3 q=normalize(vPos-uGc.xyz);vec2 uv=vec2(atan(-q.y,q.x)*.15915494+.5,.5-asin(clamp(q.z,-1.,1.))*.31830989);
+    vec3 tx=pow(textureLod(uEarth,uv,0.).rgb,vec3(2.2));vec4 ov=textureLod(uOver,uv,0.);vec3 oc=pow(ov.rgb,vec3(2.2));
+    float wt=smoothstep(0.,.02,tx.b-max(tx.r,tx.g)*1.2);tx+=wt*vec3(.0,.006,.022);rough=mix(.85,.34,wt);metal=0.;
+    base=mix(tx,oc,ov.a*.8);gEm=oc*ov.a*uGc.w;gOn=1.;}
   vec3 surf,gloss=vec3(0.);
-  if(vMat.z>.5){surf=base;}else{
+  if(vMat.z>.5&&vMat.z<1.5){surf=base;}else{
     float nl=dot(N,uL),sh=nl>0.?shadow(vPos,N,nl):0.,dif=max(nl,0.)*sh;
     vec3 amb=mix(uGnd,uSky,N.z*.5+.5);
     vec3 Hh=normalize(uL+uT);float nh=max(dot(N,Hh),0.);
@@ -608,6 +622,7 @@ void main(){
     gloss=F*D*.25*dif*uKey*1.6+env(reflect(-uT,N),rough)*Fr*mix(.4,1.,sh)*(1.-rough*.55);
     surf=base*(1.-metal)*(amb+uKey*dif);
   }
+  if(gOn>.5){float rim=pow(1.-nv,2.6);surf+=vec3(.16,.4,.95)*rim*.5+gEm;}
   vec3 nvw=vec3(dot(N,uR),dot(N,uU),nv);
   if(uMode==0){
     o0=vec4(tone(surf+gloss+vEmi),1.);
@@ -680,6 +695,93 @@ vec4 A=.5*(texture(uC,vUv+dir*(1./3.-.5))+texture(uC,vUv+dir*(2./3.-.5)));vec4 B
 vec4 c=(lB<lMin||lB>lMax)?A:B;
 vec3 bl=(texture(uB1,vUv).rgb*.55+texture(uB2,vUv).rgb*.8+texture(uB3,vUv).rgb*1.)*uBloom;
 o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
+  // ---- water: a block of sea with a moving surface. The scene behind it is read back and tinted by how much water the eye looks through ----
+  const VS_WATER = `#version 300 es
+layout(location=0) in vec2 aUV;layout(location=1) in vec3 aKN;
+${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];uniform sampler2D uProf;uniform vec4 uProfI;uniform float uProfR;
+out vec3 vP;out vec3 vN;out float vKind;out float vCrest;out float vSurf;
+void main(){vec2 xy=mix(uBox.xy,uBox.zw,aUV),w=xy+uOff;vec3 d=vec3(0.),n=vec3(0.,0.,1.);float cr=0.;
+for(int i=0;i<8;i++){float a=uW[i].z;if(a<=0.)continue;float th=dot(uW[i].xy,w)-uW[i].w*uTime+uWq[i].x,s=sin(th),c=cos(th),kk=length(uW[i].xy);vec2 dir=uW[i].xy/kk;
+d.z+=a*s;d.xy+=uWq[i].y*a*dir*c;n.xy-=uW[i].xy*a*c;n.z-=uWq[i].y*kk*a*s;cr+=kk*a*s;}
+for(int i=0;i<6;i++){float w=uRing2[i].x;if(w<=0.)continue;vec2 q=xy-uRing[i].xy;float rr=length(q),dd=rr-uRing[i].z,g=uRing[i].w*exp(-dd*dd/(w*w));d.z+=g;if(rr>1e-4)n.xy+=(q/rr)*g*2.*dd/(w*w);cr+=max(g,0.)*uRing2[i].y;}
+if(uProfI.w>1.5){vec2 q=xy-uProfI.xy;float rr=length(q),f=clamp((rr-uProfR)/(uProfI.z-uProfR),0.,1.)*(uProfI.w-1.),i0=floor(f);float h0=texelFetch(uProf,ivec2(int(i0),0),0).r,h1=texelFetch(uProf,ivec2(int(min(i0+1.,uProfI.w-1.)),0),0).r,sl=(h1-h0)*(uProfI.w-1.)/(uProfI.z-uProfR);d.z+=mix(h0,h1,f-i0);if(rr>1e-4)n.xy-=(q/rr)*sl;cr+=abs(sl)*.22;}
+float e=min(min(aUV.x,1.-aUV.x),min(aUV.y,1.-aUV.y));d.xy*=smoothstep(0.,.05,e);
+vec3 p=vec3(xy+d.xy,d.z);vSurf=d.z;if(aKN.x>1.5)p.z=uZf;
+vKind=aKN.x>.5?1.:0.;vN=vKind>.5?vec3(aKN.yz,0.):n;vCrest=cr;vP=p;gl_Position=clip(scr(p));}`;
+  const FS_WATER = `#version 300 es
+precision highp float;
+in vec3 vP;in vec3 vN;in float vKind;in float vCrest;in float vSurf;
+uniform sampler2D uPre,uD,uFoam;uniform vec2 uRes,uDep,uOff;uniform vec3 uT,uL,uR,uU;uniform vec4 uBox,uFoamRect;uniform float uZf,uTime,uRip,uCrest,uHoleOn,uFoamOn;
+uniform vec3 uDeep,uShal,uSkyA,uSkyB,uSun,uAbs,uFoamCol;uniform vec4 uHole[3];uniform vec4 uHole2[3];
+layout(location=0) out vec4 o0;
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+void main(){
+vec2 suv=gl_FragCoord.xy*uRes;float d=texture(uD,suv).r,zw=uDep.x-(gl_FragCoord.z*2.-1.)*uDep.y,zs=uDep.x-(d*2.-1.)*uDep.y;
+if(zs>zw+.03)discard;
+bool top=vKind<.5;vec3 N=normalize(vN);
+if(!top&&dot(N,uT)<=0.)discard;
+vec2 wxy=vP.xy+uOff;
+if(top&&uHoleOn>.5){for(int i=0;i<3;i++){if(uHole[i].z<=0.)continue;vec2 q=vP.xy-uHole[i].xy,l=vec2(q.x*uHole2[i].x+q.y*uHole2[i].y,-q.x*uHole2[i].y+q.y*uHole2[i].x);l.x-=uHole2[i].z;float f=abs(l.x)/uHole[i].z;if(f<1.&&abs(l.y)<uHole[i].w*(1.-f*f*f*f))discard;}}
+float thick=d>=.99999?1e4:zw-zs;
+vec3 rd=-uT;float tx=1e4;if(rd.z<0.)tx=min(tx,(uZf-vP.z)/rd.z);
+if(rd.x>1e-4)tx=min(tx,(uBox.z-vP.x)/rd.x);else if(rd.x<-1e-4)tx=min(tx,(uBox.x-vP.x)/rd.x);
+if(rd.y>1e-4)tx=min(tx,(uBox.w-vP.y)/rd.y);else if(rd.y<-1e-4)tx=min(tx,(uBox.y-vP.y)/rd.y);
+float path=min(thick,max(tx,0.));
+if(top){float r1=n2(wxy*.9+vec2(uTime*.7,uTime*.4)),r2=n2(wxy*2.3-vec2(uTime*.9,uTime*1.3));N=normalize(N+vec3((r1-.5),(r2-.5),0.)*uRip);}
+vec2 off=vec2(dot(N,uR),-dot(N,uU))*.012*clamp(path*.08,0.,1.)*(top?1.:.25);
+vec2 s2=suv+off;float d2=texture(uD,s2).r;if(uDep.x-(d2*2.-1.)*uDep.y>zw)s2=suv;
+vec4 sc=texture(uPre,s2);
+vec3 Tr=exp(-path*uAbs);float below=top?0.:max(vSurf-vP.z,0.);
+vec3 deep=mix(uShal,uDeep,1.-exp(-(path*.022+below*.03)));
+vec3 body=sc.rgb*Tr+deep*(1.-Tr*sc.a);
+vec3 col;
+if(top){
+float nv=max(dot(N,uT),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-uT,N);
+vec3 sky=mix(uSkyB,uSkyA,clamp(R.z*1.4,0.,1.));
+col=mix(body,sky,F)+uSun*pow(max(dot(R,uL),0.),160.)+uShal*.1*(dot(N.xy,uL.xy));
+float ns=n2(wxy*1.7+uTime*.3)*.6+n2(wxy*4.1-uTime*.5)*.4;
+float shore=d>=.99999?0.:smoothstep(1.1,0.,thick)*smoothstep(.25,.75,ns+.25);
+float crest=smoothstep(uCrest,uCrest+.3,vCrest+ns*.25-.12)*smoothstep(.3,.7,ns);
+float fm=0.;if(uFoamOn>.5){vec2 fu=(vP.xy-uFoamRect.xy)/uFoamRect.zw;if(fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){float f=texture(uFoam,fu).r;fm=smoothstep(.12,.6,f*(.55+ns*.9));}}
+col=mix(col,uFoamCol,clamp(max(max(shore,crest),fm),0.,1.)*.95);
+}else{
+col=body+uSkyB*.035;col+=uFoamCol*.5*smoothstep(.55,0.,below);col*=mix(1.,.72,smoothstep(0.,1.,below/max(1.,vSurf-uZf)));
+}
+o0=vec4(col,1.);}`;
+  let pWater = null, gW = null, foamTex = null, foamRev = -1, profTex = null;
+  function waterMesh(nx, ny) {
+    const a = []; const q = (u0, v0, u1, v1) => { a.push(u0, v0, 0, 0, 0, u1, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v1, 0, 0, 0); };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) q(i / nx, j / ny, (i + 1) / nx, (j + 1) / ny);
+    const wall = (u0, v0, u1, v1, nxx, nyy) => { a.push(u0, v0, 1, nxx, nyy, u1, v1, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 2, nxx, nyy); };
+    for (let i = 0; i < nx; i++) { wall(i / nx, 0, (i + 1) / nx, 0, 0, -1); wall(i / nx, 1, (i + 1) / nx, 1, 0, 1); }
+    for (let j = 0; j < ny; j++) { wall(0, j / ny, 0, (j + 1) / ny, -1, 0); wall(1, j / ny, 1, (j + 1) / ny, 1, 0); }
+    const g = mkVao([2, 3], 5); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); g.count = a.length / 5; g.key = nx + "x" + ny; return g;
+  }
+  function drawWater(r, lt, Ld) {
+    const w = E.water; if (!w || !w.on) return;
+    if (!pWater) pWater = prog(VS_WATER, FS_WATER);
+    const key = (w.nx || 120) + "x" + (w.ny || 48); if (!gW || gW.key !== key) gW = waterMesh(w.nx || 120, w.ny || 48);
+    // copy what has been drawn so far, so the water can look through itself at it
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.fB0); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fPre); gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fW); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const p = pWater; gl.useProgram(p.p); camUniforms(p, r);
+    bindTex(0, T.pre); gl.uniform1i(p.u("uPre"), 0); bindTex(1, T.dep); gl.uniform1i(p.u("uD"), 1);
+    if (w.foam) { if (!foamTex) { foamTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, foamTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } bindTex(2, foamTex); if (w.foamRev !== foamRev) { foamRev = w.foamRev; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, w.foam); } gl.uniform1i(p.u("uFoam"), 2); }
+    gl.uniform1f(p.u("uFoamOn"), w.foam ? 1 : 0); const fr = w.foamRect || [w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0]; gl.uniform4f(p.u("uFoamRect"), fr[0], fr[1], fr[2], fr[3]);
+    gl.uniform2f(p.u("uRes"), 1 / T.w, 1 / T.h); gl.uniform4f(p.u("uBox"), w.x0, w.y0, w.x1, w.y1); gl.uniform1f(p.u("uZf"), w.floor); gl.uniform1f(p.u("uTime"), w.t || 0); gl.uniform2f(p.u("uOff"), w.off ? w.off[0] : 0, w.off ? w.off[1] : 0); { const rg = new Float32Array(24), rg2 = new Float32Array(24); (w.rings || []).slice(0, 6).forEach((q, n) => { rg[n * 4] = q[0]; rg[n * 4 + 1] = q[1]; rg[n * 4 + 2] = q[2]; rg[n * 4 + 3] = q[3]; rg2[n * 4] = q[4]; rg2[n * 4 + 1] = q[5] || 0; }); gl.uniform4fv(p.u("uRing"), rg); gl.uniform4fv(p.u("uRing2"), rg2); }
+    { const pf = w.prof; if (!profTex) { profTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, profTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1)); }
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, profTex); if (pf && pf.h) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pf.h.length, 1, 0, gl.RED, gl.FLOAT, pf.h); gl.uniform1i(p.u("uProf"), 5); gl.uniform4f(p.u("uProfI"), pf ? pf.x : 0, pf ? pf.y : 0, pf ? pf.rMax : 1, pf && pf.h ? pf.h.length : 0); gl.uniform1f(p.u("uProfR"), pf ? pf.rMin || 0 : 0); gl.activeTexture(gl.TEXTURE0); }
+    const W8 = new Float32Array(32), Q8 = new Float32Array(32); (w.waves || []).slice(0, 8).forEach((v, i) => { W8[i * 4] = v[0] * v[2]; W8[i * 4 + 1] = v[1] * v[2]; W8[i * 4 + 2] = v[3]; W8[i * 4 + 3] = v[4]; Q8[i * 4] = v[5] || 0; Q8[i * 4 + 1] = v[6] ?? 0.4; });
+    for (let i = 0; i < 8; i++) if (W8[i * 4] === 0 && W8[i * 4 + 1] === 0) W8[i * 4] = 1;
+    gl.uniform4fv(p.u("uW"), W8); gl.uniform4fv(p.u("uWq"), Q8);
+    gl.uniform3fv(p.u("uT"), cam.t); gl.uniform3fv(p.u("uR"), cam.r); gl.uniform3fv(p.u("uU"), cam.u); gl.uniform3fv(p.u("uL"), Ld);
+    const c = lt ? w.light || w.pal : w.pal; for (const k of ["Deep", "Shal", "SkyA", "SkyB", "Sun", "Abs", "FoamCol"]) gl.uniform3fv(p.u("u" + k), c[k]);
+    gl.uniform1f(p.u("uRip"), w.rip ?? 0.25); gl.uniform1f(p.u("uCrest"), w.crest ?? 0.5);
+    const H = new Float32Array(12), H2 = new Float32Array(12); (w.holes || []).slice(0, 3).forEach((h, i) => { H[i * 4] = h.x; H[i * 4 + 1] = h.y; H[i * 4 + 2] = h.L; H[i * 4 + 3] = h.B; H2[i * 4] = Math.cos(h.a || 0); H2[i * 4 + 1] = Math.sin(h.a || 0); H2[i * 4 + 2] = h.c || 0; });
+    gl.uniform4fv(p.u("uHole"), H); gl.uniform4fv(p.u("uHole2"), H2); gl.uniform1f(p.u("uHoleOn"), (w.holes || []).length ? 1 : 0);
+    gl.bindVertexArray(gW.vao); gl.drawArrays(gl.TRIANGLES, 0, gW.count);
+  }
   function prog(vs, fs) {
     const p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error("mk2 shader", gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -707,8 +809,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     const col = R8(w, h), emi = R8(w, h), nor = R8(w, h, gl.NEAREST), dep = tex(w, h, gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT24, gl.UNSIGNED_INT, gl.NEAREST), res = R8(w, h);
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), ao = R8(hw, hh);
     const bl = [1, 2, 3].map((i) => { const bw = Math.max(1, w >> i), bh = Math.max(1, h >> i); const a = R8(bw, bh), b = R8(bw, bh); return { w: bw, h: bh, a, b, fa: fbo([a]), fb: fbo([b]) }; });
-    T = { w, h, hw, hh, col, emi, nor, dep, res, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep) };
-    T.all = [col, emi, nor, dep, res, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, ...bl.flatMap((b) => [b.fa, b.fb])];
+    const pre = R8(w, h, gl.NEAREST), wrb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, wrb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    const fW = fbo([res]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, wrb);
+    if (T && T.wrb) gl.deleteRenderbuffer(T.wrb);
+    T = { w, h, hw, hh, col, emi, nor, dep, res, pre, wrb, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep), fPre: fbo([pre]), fW };
+    T.all = [col, emi, nor, dep, res, pre, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, T.fPre, T.fW, ...bl.flatMap((b) => [b.fa, b.fb])];
   }
   let quality = opt.quality || 1, slowFrames = 0, fastFrames = 0;
   function resize() {
@@ -719,6 +824,16 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     return r;
   }
   const bindTex = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+  // a picture wrapped round a sphere (E.globe = { img, rev, over, overRev, c: [x, y, z], glow }): parts made with tex: true take their colour from it
+  let blankTex = null, gTex = null, gRev = null, oTex = null, oRev = null;
+  const picTex = (t, src, rep) => { t = t || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  function globeTextures() {
+    if (!blankTex) { blankTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blankTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+    const G = E.globe;
+    if (G && G.img) { if (!gTex || gRev !== G.rev) { gTex = picTex(gTex, G.img, true); gRev = G.rev; } if (G.over && (!oTex || oRev !== G.overRev)) { oTex = picTex(oTex, G.over, true); oRev = G.overRev; } }
+    bindTex(5, G && G.img && gTex ? gTex : blankTex); bindTex(6, G && G.over && oTex ? oTex : blankTex); gl.uniform1i(pMain.u("uEarth"), 5); gl.uniform1i(pMain.u("uOver"), 6);
+    const c = (G && G.c) || [0, 0, 0]; gl.uniform4f(pMain.u("uGc"), c[0], c[1], c[2], G ? G.glow ?? 1 : 0); gl.activeTexture(gl.TEXTURE0);
+  }
   function camUniforms(p, r) {
     const s = Math.min(r.width / W, r.height / H);
     gl.uniform4f(p.u("uCam"), cam.sA, cam.cA, cam.sE, cam.cE); gl.uniform3f(p.u("uOK"), cam.ox, cam.oy, cam.k);
@@ -748,7 +863,7 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     // 2 opaque geometry: colour, glow, normals, depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fA); gl.viewport(0, 0, T.w, T.h);
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 2, [0.5, 0.5, 0, 0]); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain);
+    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain); globeTextures();
     gl.uniform3fv(pMain.u("uR"), cam.r); gl.uniform3fv(pMain.u("uU"), cam.u); gl.uniform3fv(pMain.u("uT"), cam.t); gl.uniform3fv(pMain.u("uL"), Ld);
     gl.uniform1f(pMain.u("uShT"), 2 / SH); bindTex(0, shTex); gl.uniform1i(pMain.u("uSh"), 0);
     const L = E.light;
@@ -767,11 +882,13 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     bindTex(0, T.col); gl.uniform1i(pRes.u("uC"), 0); bindTex(1, T.nor); gl.uniform1i(pRes.u("uN"), 1); bindTex(2, T.dep); gl.uniform1i(pRes.u("uD"), 2); bindTex(3, T.ao); gl.uniform1i(pRes.u("uA"), 3);
     gl.uniform2f(pRes.u("uTx"), 1 / T.w, 1 / T.h); gl.uniform2f(pRes.u("uTa"), 1 / T.hw, 1 / T.hh);
     gl.uniform4f(pRes.u("uInk"), lt ? 0.16 : 0, lt ? 0.16 : 0, lt ? 0.19 : 0, E.ink * (lt ? 0.75 : 1)); gl.uniform1f(pRes.u("uAo"), E.ao);
-    gl.uniform1f(pRes.u("uEd"), (0.045 / (dHalf * 2)) * (1 / view.zoom)); gl.uniform1f(pRes.u("uEw"), Math.max(1, ss * 0.75));
+    gl.uniform1f(pRes.u("uEd"), (E.inkDepth / cam.k) / (dHalf * 2)); // depth edges: a step of about 1.5 px worth of world, whatever the scene's scale gl.uniform1f(pRes.u("uEw"), Math.max(1, ss * 0.75));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // 4b the sea, if the figure has one
+    drawWater(r, lt, Ld);
     // 5 see-through things on top: x-ray shells, glass, lines, sprites
-    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(pMain.p); bindTex(0, shTex);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pMain.p); bindTex(0, shTex); globeTextures();
     if (gS.count) { gl.uniform1i(pMain.u("uMode"), 2); gl.bindVertexArray(gS.vao); gl.drawArrays(gl.TRIANGLES, 0, gS.count); }
     if (tRanges.length) { gl.uniform1i(pMain.u("uMode"), 1); gl.bindVertexArray(gT.vao); for (const t of tRanges.sort((a, b) => a.d - b.d)) gl.drawArrays(gl.TRIANGLES, t.start, t.count); }
     if (gL.count) { gl.useProgram(pLine.p); camUniforms(pLine, r); gl.uniform1f(pLine.u("uAddOK"), 1); gl.bindVertexArray(gL.vao); gl.drawArrays(gl.TRIANGLES, 0, gL.count); }
@@ -803,10 +920,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   function stepView() {
     const k = 0.28;
     view.az += (goal.az - view.az) * k; view.el += (goal.el - view.el) * k; view.zoom += (goal.zoom - view.zoom) * k;
+    if (goal.off) { if (!view.off) view.off = [0, 0, 0]; for (let i = 0; i < 3; i++) view.off[i] += (goal.off[i] - view.off[i]) * (goal.offK || k); }
     E.xray += (xrGoal - E.xray) * 0.16; if (Math.abs(xrGoal - E.xray) < 0.004) E.xray = xrGoal;
     applyView();
   }
-  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004;
+  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004 || (goal.off && view.off && Math.hypot(goal.off[0] - view.off[0], goal.off[1] - view.off[1], goal.off[2] - view.off[2]) > 0.05);
   let idleOn = false;
   function idle() { idleOn = false; if (!moving()) return; if (performance.now() - lastFlush > 60 && haveFrame && !open) { stepView(); drawFrame(); if (E.onIdle) E.onIdle(); } kick(); }
   function kick() { if (!idleOn) { idleOn = true; requestAnimationFrame(idle); } }
@@ -838,364 +956,914 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   new ResizeObserver(() => { if (haveFrame && !open && !window.__mk2skip) { drawFrame(); } }).observe(cv);
 
   const E = {
-    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
+    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
     project, depthOf, px: () => cam.k, rgb, lin, view, goal, home, setXray, bindTools, get xrayOn() { return !!xrGoal; },
-    xray: 0, mat: opt.mat || "satin", bevel: opt.bevel ?? 1.2 / (base.scale * UNIT), ao: opt.ao ?? 0.85, aoRadius: opt.aoRadius ?? 26 / (base.scale * UNIT), ink: opt.ink ?? 0.5, bloom: opt.bloom ?? 1,
-    plate: opt.plate || null, shadowBox: opt.shadowBox || null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
+    xray: 0, mat: opt.mat || "satin", bevel: opt.bevel ?? 1.2 / (base.scale * UNIT), ao: opt.ao ?? 0.85, aoRadius: opt.aoRadius ?? 26 / (base.scale * UNIT), ink: opt.ink ?? 0.5, inkDepth: opt.inkDepth ?? 1.5, bloom: opt.bloom ?? 1,
+    plate: opt.plate || null, shadowBox: opt.shadowBox || null, water: null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
     light: { sky: [0.4, 0.43, 0.48], gnd: [0.15, 0.145, 0.14], key: [0.98, 0.94, 0.88], skyL: [0.6, 0.61, 0.64], gndL: [0.34, 0.33, 0.32], keyL: [0.78, 0.76, 0.72] },
     get VIEW() { return cam.t; },
   };
   return E;
 }
 
-const D = {"W":960,"H":640,"P":{"origin":[480,474.4400536965078],"scale":6.783448992071036,"azimuth":45,"elevation":30},"PLATE":{"x":-24,"y":-24,"w":48,"d":48,"r":2}};
-const stage = document.querySelector(".mk-stage");
-const readout = document.querySelector("[data-readout]");
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lightTheme = document.body.dataset.theme === "light";
-const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 12], plate: { ...D.PLATE, h: 2, foot: 1 }, shadowBox: [-26, -26, -4, 26, 26, 50] });
-const { box, cyl, prism, circle, lathe, tube, sphere, loft, roundPoly, rrect, tris } = E;
-E.bindTools(stage);
-const xbtn = stage.querySelector('[data-mk="xray"]');
-const setX = (on) => { E.setXray(on); if (xbtn) xbtn.setAttribute("aria-pressed", String(on)); };
-const sceneG = stage.querySelector('[data-part="scene"]');
-const iso = (p) => E.project(p), depthOf = (p) => E.depthOf(p);
-const shakeEls = [stage.querySelector(".mk-gl"), stage.querySelector(".mk-over")];
-const setShake = (x, y) => { const t = x || y ? "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" : ""; for (const e of shakeEls) if (e.style.transform !== t) e.style.transform = t; };
-let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-// ---------------- physics (toy point kinetics, one delayed group, in dollars) ----------------
-const BETA = 0.0065, LAM = 1e-3, LD = 0.08;
-const TYPES = {
-  rbmk: { name: "RBMK-1000", mwt: 3200, W: 12, rho0: 9.28, rate: 0.08, dopp: -0.0018, tf0: 300, mtc: 0, tipMax: 1.1, scramT: 18, voidK: 0.35, voidA: (r) => 1.0 + 3.6 * clamp(1 - r / 0.5, 0, 1) },
-  pwr: { name: "PWR", mwt: 3400, W: 10, rho0: 9.75, rate: 0.05, dopp: -0.003, tf0: 300, mtc: -0.03, tipMax: 0, scramT: 2.2, voidK: 0, voidA: () => -20 },
-};
-let type = "rbmk", T = TYPES.rbmk;
-let n = 1, C = 1, rods = 0.5, rodT = 0.5, rodEff = 0.5, flow = 1, Tf = 900, Tc = 320, voidF = 0.3, I = 1, X = 0.395, rho = 0, tip = 0, scramAt = null, scramFrom = 0;
-let vgain = 1, safety = true, eccs = true, subcool = 0.1, auto = null, Pset = 1, dead = null, melt = 0, cpress = 1, h2 = 0, fireT = -9, energy = 0, tripped = false, decayT = 0, Tcore = 600;
-let now = 0, last = 0, frame = 0, visible = false, touring = true, slow = false, tourClock = 0, tourStep = -1, actions = [], lastShot = "", lastEvent = "", lastEventAt = -10, flashT = -9, shake = 0;
-let test = null;
-const event = (t) => { lastEvent = t; lastEventAt = now; };
-const XSC = 6.33; // xenon in dollars per normalised unit
-function equilibrium() {
-  n = 1; C = 1; rods = 0.5; rodT = 0.5; rodEff = 0.5; flow = 1; Tf = 900; Tc = 320; voidF = type === "rbmk" ? 0.3 : 0; I = 1; X = 0.395; tip = 0; scramAt = null; auto = null; subcool = 0.05;
-  dead = null; melt = 0; cpress = 1; h2 = 0; energy = 0; tripped = false; decayT = 0; Tcore = 600; test = null; safety = true; eccs = true; Pset = 1; vgain = 1;
+const D = {"W":960,"H":600,"P":{"origin":[480,360],"scale":8.824960912097803,"azimuth":45,"elevation":26},"theme":"light"};
+// ===================== the house: the stage, the clock, the tour, the controls, puffs of smoke, and the sound =====================
+// Concatenated after the engine. A figure calls house({...}) at the end with its physics step, its drawing and its tour.
+const stage = document.querySelector(".mk-stage"), shot = document.querySelector("#shot"), sceneG = stage.querySelector('[data-part="scene"]');
+const lightTheme = D.theme === "light", q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
+const hclamp = (v, a, b) => Math.min(b, Math.max(a, v)), hsm = (t) => { t = hclamp(t, 0, 1); return t * t * (3 - 2 * t); };
+let hSeed = 11; const rnd = () => { hSeed = (hSeed * 16807) % 2147483647; return (hSeed - 1) / 2147483646; };
+const S = { t: 0, sim: 0, acc: 0, warp: 1, slow: false, sound: false, noRender: false, said: "", touring: false, tourLoops: 0, tourSeen: [], tourSaid: [], tourCase: -1, tourStep: 0, auto: false };
+const say = (t) => { if (t !== S.said) { shot.innerHTML = t; S.said = t; if (S.touring && S.tourCase >= 0) S.tourSaid.push(t); } };
+const setTab = (k) => { q(".ctl").dataset.show = k; for (const p of qa(".hs-panel")) p.hidden = p.dataset.panel !== k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
+const press = (sel, on) => { for (const b of qa(sel)) b.setAttribute("aria-pressed", String(typeof on === "function" ? !!on(b) : !!on)); };
+const move = (p) => [1, 0, 0, 0, 1, 0, 0, 0, 1, p[0], p[1], p[2]];
+// turned by a about the z axis (and tipped by b about its own y axis), then moved to p
+const pose = (p, a, b) => { const c = Math.cos(a || 0), s = Math.sin(a || 0), d = Math.cos(b || 0), e = Math.sin(b || 0); return [c * d, -s, c * e, s * d, c, s * e, -e, 0, d, p[0], p[1], p[2]]; };
+let labels = [];
+const lab = (p, text, col, size) => labels.push([p, text, col, size]);
+// ---------- puffs: smoke, dust, steam, fire and sparks. They only ever follow the physics, never lead it ----------
+let puffs = [];
+const puff = (o) => { if (puffs.length < 900) puffs.push(Object.assign({ p: [0, 0, 0], v: [0, 0, 0], r: 1, grow: 1, life: 0, max: 2, col: "#888888", a: 0.6, add: false, kind: 0, g: 0, drag: 0.6 }, o)); };
+function puffStep(dt) {
+  let n = 0;
+  for (const p of puffs) { p.life += dt; if (p.life > p.max) continue; const k = Math.exp(-p.drag * dt); for (let i = 0; i < 3; i++) { p.v[i] *= k; p.p[i] += p.v[i] * dt; } p.v[2] -= p.g * dt; if (p.floor !== undefined && p.p[2] < p.floor) { p.p[2] = p.floor; p.v[2] = 0; } puffs[n++] = p; }
+  puffs.length = n;
 }
-function xenon(dt, p) { const lI = 2.9e-5, lX = 2.1e-5, b = 6e-5, g = 3e-6; I += dt * lI * (p - I); X += dt * (g * p + lI * I - lX * X - b * p * X); }
-function reactivity() {
-  const Tc2 = Tc;
-  return T.rho0 - T.W * rodEff + T.voidA(rods) * voidF + T.dopp * (Tf - T.tf0) + T.mtc * (Tc2 - 305) - X * XSC + tip + (type === "pwr" && voidF > 0 ? 0 : 0);
+function puffDraw(E) {
+  for (const p of puffs) { const t = p.life / p.max, a = p.a * (p.fade === "late" ? 1 - t * t * t : Math.min(1, t * 8) * (1 - t)); if (p.line) E.line([p.p[0] - p.v[0] * 0.03, p.p[1] - p.v[1] * 0.03, p.p[2] - p.v[2] * 0.03], p.p, p.line, p.col, a, true); else E.sprite(p.p, p.r * (1 + p.grow * t), p.cols ? p.cols[Math.min(p.cols.length - 1, Math.floor(t * p.cols.length))] : p.col, a, p.add, p.kind); }
 }
-function physics(dt) {
-  if (dead && dead.kind === "boom") { n = Math.max(0, n * Math.exp(-dt * 3)); return; }
-  // control rods: scram drives them in; the RBMK's graphite displacers add reactivity at the bottom for the first few seconds
-  if (scramAt !== null) {
-    const t = now - scramAt;
-    rods = Math.min(1, scramFrom + t / T.scramT); rodT = rods;
-    // in the RBMK the absorbers start in the top of the core where the flux was low, so for the first few seconds they barely bite
-    const bite = type === "rbmk" ? (t < 4 ? 0.12 : Math.min(1, 0.12 + (t - 4) / 2)) : 1;
-    rodEff = scramFrom + (rods - scramFrom) * bite;
-    const out = clamp(1 - scramFrom / 0.4, 0, 1);
-    tip = T.tipMax * out * (t < 3 ? Math.sin(Math.PI * t / 6) * 1 : Math.max(0, 1 - (t - 3) / 2));
-  } else { tip = 0; if (auto) rodT = clamp(rodT + dt * clamp((n - auto.p) * 2, -0.04, 0.04), 0, 1); rods += clamp(rodT - rods, -T.rate * dt, T.rate * dt); rodEff = rods; }
-  // flow, boiling, coolant temperature
-  Tc += ((type === "pwr" ? 290 + 30 * n / Math.max(flow, 0.03) : 270 + 14 * n / Math.max(flow, 0.05)) - Tc) * Math.min(1, dt / 1.5);
-  let vT;
-  if (type === "rbmk") vT = clamp(T.voidK * vgain * n / Math.max(flow, 0.05) - subcool, 0, 0.85);
-  else vT = clamp((Tc - 345) / 60, 0, 0.8);
-  voidF += (vT - voidF) * Math.min(1, dt / 0.8);
-  Tf += (T.tf0 + 600 * n - Tf) * Math.min(1, dt / 2.5);
-  // kinetics in 2 ms steps
-  const steps = Math.ceil(dt / 0.002), h = dt / steps;
-  for (let i = 0; i < steps; i++) {
-    rho = reactivity();
-    const r = rho * BETA;
-    const dn = ((r - BETA) / LAM) * n + (BETA / LAM) * C, dC = LD * (n - C);
-    n = Math.max(1e-6, n + h * dn); C = Math.max(0, C + h * dC);
-    if (n > 150) n = 150;
+const FIRE = ["#fff0b8", "#ffc04a", "#ff8a26", "#d84a16", "#5a2a1c"];
+// ---------- sound: filtered noise that follows a level, a bang, an alarm tone. Off until the button is pressed ----------
+function makeSound(AC) {
+  const s = { ctx: null };
+  s.on = () => {
+    if (s.ctx) { if (s.ctx.resume) s.ctx.resume(); s.master.gain.setTargetAtTime(0.7, s.ctx.currentTime, 0.05); return; }
+    const C = AC && new AC(); if (!C) return; s.ctx = C; s.master = C.createGain(); s.master.gain.value = 0.7; s.master.connect(C.destination);
+    const n = C.sampleRate * 2, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.noise = buf;
+    const src = C.createBufferSource(); src.buffer = buf; src.loop = true; s.lp = C.createBiquadFilter(); s.lp.type = "lowpass"; s.lp.frequency.value = 200; s.roar = C.createGain(); s.roar.gain.value = 0; src.connect(s.lp); s.lp.connect(s.roar); s.roar.connect(s.master); src.start();
+    s.osc = C.createOscillator(); s.osc.type = "triangle"; s.osc.frequency.value = 50; s.hum = C.createGain(); s.hum.gain.value = 0; s.osc.connect(s.hum); s.hum.connect(s.master); s.osc.start();
+  };
+  s.off = () => { if (s.ctx) s.master.gain.setTargetAtTime(0, s.ctx.currentTime, 0.05); };
+  s.bang = (k) => { if (!s.ctx || !S.sound) return; const C = s.ctx, src = C.createBufferSource(), g = C.createGain(), f = C.createBiquadFilter(), t = C.currentTime; src.buffer = s.noise; f.type = "lowpass"; f.frequency.value = 420; g.gain.setValueAtTime(1.3 * (k || 1), t); g.gain.exponentialRampToValueAtTime(1e-3, t + 2.6); src.connect(f); f.connect(g); g.connect(s.master); src.start(t); src.stop(t + 2.7); };
+  s.level = (roar, freq, hum, hz) => { if (!s.ctx) return; const t = s.ctx.currentTime; s.roar.gain.setTargetAtTime(roar, t, 0.1); s.lp.frequency.setTargetAtTime(freq || 200, t, 0.1); s.hum.gain.setTargetAtTime((hum || 0) * 0.25, t, 0.1); if (hz) s.osc.frequency.setTargetAtTime(hz, t, 0.1); };
+  return s;
+}
+const sound = makeSound(window.AudioContext || window.webkitAudioContext);
+// ---------- Gertie in the air: 680 kg of cow, real drag, then a 20 m canopy that lets her down at about 6.6 m/s ----------
+const COW = { m: 680, cda: 2, D: 20, cd: 0.8, rho: 1.2 };
+function makeFall(from, v) {
+  const g = { p: from.slice(), v: v.slice(), open: 0, canopy: false, landed: false, vLand: 0, t: 0, spin: 0, set: 0 };
+  g.step = (dt, floor) => {
+    g.t += dt; if (g.landed) { g.set = Math.min(1, g.set + dt / 2); return; }
+    if (!g.canopy && g.v[2] < 0 && g.t > 0.3) g.canopy = true; if (g.canopy) g.open = Math.min(1, g.open + dt / 1.2); else g.spin += dt * 5;
+    const sp = Math.hypot(g.v[0], g.v[1], g.v[2]), k = (0.5 * COW.rho * (COW.cda + Math.PI * COW.D * COW.D * 0.25 * COW.cd * g.open * g.open) * sp) / COW.m;
+    for (let i = 0; i < 3; i++) g.v[i] /= 1 + k * dt; g.v[2] -= 9.81 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+    if (g.p[2] <= (floor || 0)) { g.p[2] = floor || 0; g.landed = true; g.vLand = Math.hypot(g.v[0], g.v[1], g.v[2]); }
+  };
+  return g;
+}
+// her canopy: white with Holstein patches and her face on one side, in squares like the rest of her
+const G_FACE = ["BBBBBBWBBBBBB", "BBBBBWWWBBBBB", "BLLLBWWWBLLLB", "BEKEBWWWBEKEB", "BEEEBWWWBEEEB", "BBBBBWWWBBBBB", "BBBBBBWBBBBBB", "PPPPPPPPPPPPP", "PPNNPPPPPNNPP", "PPPPPPPPPPPPP", "PPPMMMMMMMPPP", "PPPPPPPPPPPPP"];
+const gHash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function gertieCanopy(open, D0) {
+  const CC = { B: G_COL.black, W: G_COL.white, P: G_COL.pink, E: G_COL.eye, K: "#0c0c0e", L: G_COL.lid, N: G_COL.nostril, M: G_COL.mouth };
+  const NA = 48, NR = 16, R = (D0 / 2) * (0.18 + 0.82 * open), Hh = (D0 / 2) * (1.3 - 0.42 * open), P = [], N = [], Cc = [], I = [];
+  const at = (u, a) => { const ang = Math.pow(u, 0.6) * Math.PI * 0.5, sc = 1 + 0.05 * Math.cos(12 * a) * Math.sin(Math.PI * u), rr = R * Math.sin(ang) * (1 + 0.06 * Math.sin(Math.PI * u)) * sc; return [rr * Math.cos(a), rr * Math.sin(a), Hh * Math.cos(ang)]; };
+  for (let i = 0; i < NR; i++) for (let g = 0; g < NA; g++) {
+    const d = ((g + NA / 2) % NA) - NA / 2, c0 = d + 6, r0 = i - 3; let col = gHash(g >> 2, i >> 2) > 0.7 || gHash((g + 9) >> 3, (i + 3) >> 3) > 0.8 ? G_COL.black : G_COL.white;
+    if (c0 >= 0 && c0 < 13 && r0 >= 0 && r0 < G_FACE.length) col = CC[G_FACE[r0][c0]]; else if (i < 2) col = G_COL.white;
+    const a0 = (g / NA) * Math.PI * 2, a1 = ((g + 1) / NA) * Math.PI * 2, u0 = i / NR, u1 = (i + 1) / NR, am = (a0 + a1) / 2, um = Math.pow((u0 + u1) / 2, 0.6) * 1.5708, nn = [Math.cos(am) * Math.sin(um), Math.sin(am) * Math.sin(um), Math.cos(um)], b = P.length;
+    P.push(at(u0, a0), at(u1, a0), at(u1, a1), at(u0, a1)); N.push(nn, nn, nn, nn); Cc.push(col, col, col, col); I.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
-  xenon(dt * 150, n);
-  // decay heat after shutdown
-  if (n < 0.08) decayT += dt; else decayT = 0;
-  const decay = n < 0.08 ? 0.066 * Math.pow(Math.max(1, decayT * 600), -0.2) : 0;
-  // protection system
-  if (safety && !tripped && scramAt === null && (n > 1.12 || (type === "pwr" && flow < 0.6 && n > 0.2))) { scram(true); }
-  // excursion: energy into the fuel
-  if (n > 3) energy += (n - 3) * dt;
-  if (type === "rbmk" && !dead && (energy > 3 || n > 40 || (rho > 1.1 && n > 1.5))) boom();
-  if (type === "pwr" && !dead && energy > 6) { dead = { kind: "fuel", t: now }; event("Fuel damage from overpower with the protection switched off. Even so, the negative feedback held the power down; the vessel and containment are intact."); }
-  // core heat-up with no cooling (decay heat keeps going after shutdown)
-  const cooling = Math.max(flow, eccs && safety ? 0.35 : 0);
-  if (cooling < 0.05) Tcore += dt * (n + decay * 14) * 600; else Tcore += ((600 + n * 300 / cooling) - Tcore) * Math.min(1, dt / 3);
-  if (Tcore > 2200) melt = Math.min(1, melt + dt * 0.08);
-  if (type === "pwr") { cpress += ((1 + melt * 2.6 + (Tcore > 1200 ? (Tcore - 1200) / 1500 : 0)) - cpress) * Math.min(1, dt / 4); h2 = Math.min(1, h2 + (Tcore > 1200 ? dt * 0.05 : 0)); if (h2 > 0.6 && !dead) { dead = { kind: "melt", t: now }; flashT = now; shake = 0.4; event("Meltdown inside the vessel and a hydrogen burn in the containment, like Three Mile Island in 1979. The containment held: the steel and concrete shell is the whole point."); } }
-  if (type === "rbmk" && melt > 0.5 && !dead) boom();
-  // the 1986 test
-  if (test) testStep(dt);
+  return { mesh: P, idx: I, norm: N, vcol: Cc, col: G_COL.white, mat: "satin" };
 }
-function scram(auto2) {
-  if (scramAt !== null) return;
-  scramAt = now; scramFrom = rods; tripped = true; auto = null;
-  if (type === "rbmk") event(auto2 ? "Automatic trip: the rods start in at 0.4 m/s and take 18 s." : "AZ-5 pressed. The rods take 18 s to go in, and the ones that were right out push water out of the bottom of the core with their graphite tips first." + (scramFrom < 0.2 ? " With almost every rod pulled, that's a lot of reactivity, right where it hurts." : ""));
-  else event((auto2 ? "Reactor trip: " : "SCRAM: ") + "the rods are held up by electromagnets; cut the power and they fall in by gravity in about 2 s.");
+// what to draw for her: on her feet at p facing a (hat on or off), or on her way down
+function gertieObjs(E, kit, U, o) {
+  const out = [], f = o.fall;
+  if (!f) return [{ cache: "gertie" + (o.hat === false ? 0 : 1), rev: 1, m: pose(o.p, o.a || 0), parts: () => gertieAll(kit, { hat: o.hat !== false }) }];
+  out.push({ cache: "gertie0", rev: 1, m: f.canopy ? pose(f.p, o.a || 0) : pose(f.p, o.a || 0, f.spin), parts: () => gertieAll(kit, { hat: false }) });
+  if (f.canopy) {
+    const op = Math.round(f.open * (1 - 0.88 * f.set) * 10) / 10, lift = (2.4 * U + COW.D * 0.7) * (1 - f.set), k = o.scale || 1, R = (COW.D / 2) * (0.18 + 0.82 * op) * k;
+    const m = pose([f.p[0] - 3 * k * f.set, f.p[1], f.p[2] + lift * k], o.a || 0); for (let i = 0; i < 9; i++) m[i] *= k;
+    out.push({ cache: "canopy" + op, rev: 1, m, parts: () => [gertieCanopy(op, COW.D)] });
+    if (f.set < 0.6) { const L = [], top = [f.p[0], f.p[1], f.p[2] + 1.5 * U]; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; L.push(E.tube([[f.p[0] + R * Math.cos(a), f.p[1] + R * Math.sin(a), f.p[2] + lift * k], top], 0.05 * U, "#d8d6d2", { seg: 4 })); } out.push({ parts: L }); }
+  }
+  return out;
+}
+// ---------- little charts drawn on a canvas at twice its size ----------
+function chart(el, w, h) { const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; el.appendChild(c); const x = c.getContext("2d"); x.scale(2, 2); return { c, x, w, h }; }
+// ---------- the clock, the controls and the tour ----------
+// cfg: E, dt (physics step), step(dt) (true if something worth slowing down for happened), draw() (objects to render), hud(), reset(), go(),
+// acts (more buttons by data-act), tour [{ id, name, say: [before, after], start(), done() }], speed() (tour and auto speed), snap() (state for Replay)
+function house(cfg) {
+  const E = cfg.E, WARPS = qa("[data-warp]").map((b) => +b.dataset.warp);
+  const sync = () => { press("[data-warp]", (b) => +b.dataset.warp === S.warp); press('[data-act="slow"]', S.slow); press('[data-act="sound"]', S.sound); press('[data-act="tour"]', S.touring); q(".hs-demo").hidden = !S.touring; if (cfg.sync) cfg.sync(); };
+  const setWarp = (w) => { S.warp = w; S.auto = false; sync(); };
+  const stop = () => { if (!S.touring) return false; S.touring = false; S.tourCase = -1; sync(); return true; };
+  const startCase = (i) => { const c = cfg.tour[i]; S.tourCase = i; S.tourT = S.t; S.tourStep = 0; S.tourSeen.push(c.id); cfg.reset(); c.start(); sync(); say("<b>" + c.name + ".</b> " + c.say[0]); };
+  const startTour = () => { S.touring = true; S.auto = false; S.warp = 1; S.slow = false; S.tourSeen = []; S.tourSaid = []; S.tourT0 = S.t; startCase(0); };
+  const tourTick = () => {
+    if (!S.touring) return; const c = cfg.tour[S.tourCase], t = S.t - S.tourT;
+    if (S.tourStep === 0 && t > (c.lead || 4)) { S.tourStep = 1; cfg.go(); } else if (S.tourStep === 1 && c.done()) { S.tourStep = 2; S.tourT = S.t; say(typeof c.say[1] === "function" ? c.say[1]() : c.say[1]); }
+    else if (S.tourStep === 2 && t > (c.hold || 7)) { if (S.tourCase + 1 < cfg.tour.length) startCase(S.tourCase + 1); else { S.tourLoops++; S.tourLoopS = S.t - S.tourT0; S.tourSeenLast = S.tourSeen; S.tourSaidLast = S.tourSaid; startTour(); } }
+  };
+  const ACT = Object.assign({
+    go: () => { S.last = cfg.snap(); cfg.go(); }, reset: () => { cfg.reset(); setTab(qa("button[data-tab]")[0].dataset.tab); say(cfg.idle || ""); },
+    replay: () => { if (!S.last) { say("Run one first, then replay it."); return; } cfg.reset(); cfg.restore(S.last); cfg.go(); },
+    slow: () => { S.slow = !S.slow; }, sound: () => { S.sound = !S.sound; if (S.sound) sound.on(); else sound.off(); }, tour: () => { if (S.touring) stop(); else startTour(); },
+  }, cfg.acts || {});
+  // taking a control from the tour puts everything back to the start first, so that what was pressed is what happens
+  const take = (fresh) => { if (stop() && fresh) { cfg.reset(); say(""); } };
+  for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") take(a !== "slow" && a !== "replay"); ACT[a](b); sync(); });
+  for (const b of qa("[data-warp]")) b.addEventListener("click", () => { take(false); setWarp(+b.dataset.warp); });
+  for (const b of qa("button[data-tab]")) b.addEventListener("click", () => { take(false); setTab(b.dataset.tab); });
+  for (const i of qa(".ctl input")) i.addEventListener("input", () => { take(true); cfg.input(i.id, +i.value); sync(); });
+  stage.addEventListener("pointerdown", () => take(false));
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === "BUTTON" && e.key === " ")) return; const i = WARPS.indexOf(S.warp), k = e.key.toLowerCase(); if (k === " ") { e.preventDefault(); take(true); ACT.go(); } else if (k === "r") { take(false); ACT.reset(); } else if (k === ".") setWarp(WARPS[Math.min(WARPS.length - 1, i + 1)]); else if (k === ",") setWarp(WARPS[Math.max(0, i - 1)]); else return; sync(); });
+  let last = null;
+  const tick = (now) => {
+    const dt = last === null ? 0 : hclamp((now - last) / 1000, 0, 0.1); last = now; S.t += dt;
+    const sp = (S.touring || S.auto ? cfg.speed() : S.warp) * (S.slow ? 0.25 : 1), m = sp * dt; S.speed = sp; S.acc += m;
+    let n = 0; while (S.acc >= cfg.dt - 1e-9) { S.acc -= cfg.dt; S.sim += cfg.dt; if (cfg.step(cfg.dt) && S.warp > 1 && !S.touring) { setWarp(1); S.acc = 0; break; } if (++n > 6000) { S.acc = 0; break; } }
+    tourTick(); if (cfg.frame) cfg.frame(dt, m); puffStep(Math.min(0.1, m)); cfg.hud(); labels = []; const objs = cfg.draw(dt); S.drawn = objs.length;
+    if (!S.noRender) { puffDraw(E); let svg = E.render(objs); for (const [p, t, col, size] of labels) { const s = E.project(p); svg += '<text class="mk-lab" text-anchor="middle" x="' + s[0].toFixed(1) + '" y="' + s[1].toFixed(1) + '"' + (col ? ' style="fill:' + col + (size ? ";font-size:" + size + "px" : "") + '"' : "") + ">" + t + "</text>"; } sceneG.innerHTML = svg; }
+    requestAnimationFrame(tick);
+  };
+  window.__fig = { E, S, ok: true, act: (a) => { ACT[a](); sync(); }, startTour, stop, cfg };
+  sync(); cfg.reset();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) startTour(); else say(cfg.idle || "");
+  requestAnimationFrame(tick);
+  return { sync, setWarp, take, startTour };
+}
+
+// Gertie, one model for every figure: blocky, a hard hat with a chin strap, an orange vest, Africa on one flank and Australia on
+// the other. Plain script, no backslashes. gertieKit(pose, U) gives her parts, gertieAll(kit, { hat }) the whole cow.
+const D_AFRICA = [[[16.45,-28.62],[14.97,-26.32],[14.46,-22.45],[11.78,-18],[11.75,-15.83],[12.55,-13.44],[13.69,-12.12],[13.85,-11.05],[13,-9.05],[13.38,-8.37],[12.28,-6.12],[13.07,-5.87],[12.24,-5.81],[11.78,-4.57],[9.62,-2.37],[8.7,-0.59],[9.3,-0.35],[9.35,0.34],[10,0.2],[9.33,0.55],[9.95,3.08],[9.69,4.06],[9,4.09],[8.25,4.92],[8.29,4.56],[7.08,4.72],[6.92,4.39],[6.77,4.72],[6.86,4.37],[6.08,4.29],[5.49,4.84],[5.46,5.61],[3.72,6.6],[1.31,6.15],[-2,4.76],[-3.15,5.35],[-4.36,5.3],[-7.66,4.37],[-12.49,7.39],[-13.69,9.93],[-15.39,11.22],[-15.07,11.6],[-15.5,11.78],[-15.08,11.97],[-15.94,11.79],[-16.79,12.47],[-16.44,12.61],[-16.77,12.63],[-16.75,13.43],[-15.43,13.47],[-16.44,13.35],[-16.62,14.04],[-17.53,14.75],[-16.57,15.73],[-16.03,17.89],[-16.52,19.36],[-16.21,20.23],[-16.88,21.09],[-17.1,20.86],[-16.93,21.9],[-15.9,23.84],[-14.91,24.72],[-14.41,26.25],[-13.58,26.74],[-12.95,27.91],[-11.55,28.31],[-10.2,29.38],[-9.67,30.11],[-9.81,31.42],[-9.25,32.57],[-6.9,33.97],[-5.92,35.79],[-5.28,35.9],[-4.63,35.21],[-1.91,35.09],[1.26,36.52],[3.78,36.9],[5.29,36.65],[6.49,37.09],[7.91,36.86],[9.69,37.34],[10.41,36.73],[11.13,36.87],[10.49,36.26],[11.12,35.24],[10.06,34.21],[10.31,33.73],[12.28,32.86],[15.18,32.39],[15.71,31.43],[18.94,30.29],[20.01,30.8],[20.12,32.22],[21.63,32.94],[24.88,31.98],[25.23,31.53],[29.07,30.83],[31.08,31.6],[31.89,31.54],[32.1,31.09],[34.2,31.32],[34.9,29.48],[34.22,27.76],[33.25,28.57],[32.56,29.97],[32.4,29.53],[35.78,23.94],[35.7,22.95],[36.83,22.1],[37.47,18.82],[38.57,18.07],[39.5,15.53],[41.18,14.62],[43.3,12.46],[43.34,12.03],[42.54,11.51],[43.16,11.57],[44.28,10.47],[44.94,10.44],[51.26,11.83],[51.03,10.44],[51.39,10.39],[50.93,10.34],[50.82,9.43],[47.98,4.5],[40.22,-2.69],[39.23,-4.67],[38.8,-6.07],[39.54,-7.02],[39.3,-8.44],[39.72,-10],[40.61,-10.66],[40.43,-12.94],[40.83,-14.79],[39.84,-16.44],[37.51,-17.57],[36.41,-18.77],[34.65,-19.7],[35.54,-22.3],[35.49,-24.07],[32.79,-25.64],[32.54,-28.2],[30.29,-30.97],[26.61,-33.71],[24.83,-34.17],[22.55,-34.01],[19.64,-34.75],[18.35,-34.19],[17.85,-32.83],[18.33,-32.5],[18.21,-31.74]],[[49.54,-12.43],[50.41,-15.63],[50.19,-15.96],[49.66,-15.52],[49.36,-18.34],[47.18,-24.79],[45.11,-25.54],[44.03,-25],[43.26,-22.38],[44.4,-19.92],[43.98,-17.39],[44.48,-16.22],[46.4,-15.93],[47.35,-14.77],[47.97,-14.67],[47.94,-13.66],[48.8,-13.27],[49.21,-12.08]]];
+const D_AUSTRALIA = [[[143.18,-11.96],[143.75,-14.35],[144.47,-14.23],[145.29,-14.94],[145.43,-16.41],[145.91,-16.91],[146.03,-18.27],[146.38,-18.98],[148.76,-20.29],[148.88,-20.48],[148.68,-20.58],[149.21,-21.12],[149.71,-22.44],[149.98,-22.55],[150.08,-22.16],[150.54,-22.56],[150.67,-22.42],[150.84,-23.46],[151.83,-24.12],[153.17,-25.96],[153.12,-27.19],[153.62,-28.67],[152.95,-31.43],[152.47,-32.44],[151.29,-33.58],[150.8,-35.01],[150.2,-35.83],[149.93,-37.53],[147.88,-37.93],[146.86,-38.66],[146.22,-38.73],[146.47,-38.84],[146.4,-39.15],[145.4,-38.54],[145.48,-38.24],[144.96,-38.5],[144.72,-38.34],[145.12,-38.09],[144.89,-37.9],[143.54,-38.82],[142.46,-38.39],[141.43,-38.36],[140.39,-37.9],[139.78,-37.25],[139.73,-36.37],[138.97,-35.58],[139.29,-35.61],[139.28,-35.38],[138.19,-35.61],[138.51,-35.02],[138.09,-34.17],[137.69,-35.14],[136.88,-35.24],[137.02,-34.92],[137.39,-34.91],[137.49,-34.16],[137.93,-33.58],[137.78,-32.58],[137.24,-33.63],[136.43,-34.03],[135.89,-34.66],[135.97,-34.98],[135.65,-34.94],[135.12,-34.59],[135.45,-34.58],[135.22,-33.96],[134.72,-33.26],[134.3,-33.17],[134.23,-32.55],[131.14,-31.5],[128.95,-31.7],[127.32,-32.26],[125.92,-32.3],[124.24,-33.01],[123.51,-33.92],[119.85,-33.97],[117.86,-35.05],[116.52,-34.99],[115.01,-34.26],[114.99,-33.51],[115.36,-33.64],[115.68,-33.19],[115.7,-31.7],[115.08,-30.56],[114.86,-29.14],[114.17,-28.08],[114.03,-27.35],[113.18,-26.18],[113.36,-26.08],[113.58,-26.56],[113.83,-26.5],[113.45,-25.6],[113.72,-26.13],[114.22,-26.29],[114.21,-25.85],[113.42,-24.44],[114.02,-21.88],[114.14,-22.48],[114.71,-21.82],[116.71,-20.65],[117.41,-20.72],[119.11,-19.99],[121,-19.6],[122.35,-18.11],[122.14,-17.43],[122.33,-17.06],[122.97,-16.44],[123.56,-17.52],[123.59,-17.03],[123.83,-17.12],[123.88,-16.92],[123.49,-16.49],[123.61,-16.22],[124.77,-16.4],[124.4,-16.3],[124.65,-15.87],[124.38,-15.76],[124.44,-15.49],[124.69,-15.27],[125.06,-15.44],[124.84,-15.16],[125.36,-15.12],[125.18,-14.72],[125.63,-14.26],[125.66,-14.53],[126.02,-14.5],[126.05,-13.98],[126.57,-14.16],[126.9,-13.74],[127.46,-14.03],[128.18,-14.71],[128.07,-15.33],[128.58,-14.77],[129.64,-15.14],[129.64,-14.85],[129.85,-14.83],[129.38,-14.39],[130.62,-12.43],[130.87,-12.56],[131.29,-12.07],[131.44,-12.28],[132.71,-12.12],[132.67,-11.65],[132.07,-11.47],[131.82,-11.3],[131.96,-11.18],[135.03,-12.19],[135.92,-11.83],[135.71,-12.21],[135.94,-12.15],[136.08,-12.42],[136.54,-11.96],[136.95,-12.35],[136.46,-13.23],[135.93,-13.3],[135.95,-13.93],[135.45,-14.92],[138.25,-16.72],[139.01,-16.9],[139.25,-17.33],[140.04,-17.7],[140.51,-17.63],[140.83,-17.41],[141.41,-16.07],[141.63,-15.06],[141.47,-13.8],[141.61,-12.94],[141.92,-12.8],[141.69,-12.35],[141.96,-12.05],[142.17,-10.95],[142.61,-10.75],[142.87,-11.82]],[[145.04,-40.79],[146.32,-41.16],[148.22,-40.85],[148.34,-42.22],[148.22,-41.97],[148.02,-42.26],[147.98,-43.16],[147.3,-42.79],[146.87,-43.61],[146.04,-43.55],[146.21,-43.32],[145.49,-42.93],[145.2,-42.23],[145.52,-42.35],[144.77,-41.39],[144.72,-40.67]]];
+
+// ===================== Gertie: Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, GBKL =====================
+// One model, the same in every figure, and built out of blocks. Everything is in metres in her own frame: x towards her nose,
+// z up, and (the stage being left-handed) +y is her RIGHT side. The origin is on the ground between her four feet.
+const GERTIE = {
+  MASS: 680, WITHERS: 1.47,            // a mature Holstein: about 1,500 lb and 58 in at the shoulder (Oklahoma State University, Breeds of Livestock)
+  LENGTH: 2.4,                         // nose to rump on this model: an estimate, not a measured Holstein
+  HAT_MASS: 0.4,
+};
+const G_COL = { white: "#f3f0e8", black: "#1d1c20", pink: "#eea0aa", udder: "#f2b3b6", hoof: "#2b2622", hat: "#f8f8f3", vest: "#ff6a12", strip: "#e6ecef", tag: "#ffd31c", ink: "#16161a", eye: "#f6f4ee", lid: "#5a5563", mouth: "#9c5560", nostril: "#5a2e36" };
+// her blocks when she is standing: [x0, x1, y0, y1, z0, z1]. Her back is the 1.47 m; the rest is drawn to suit
+const G_B = { body: [-0.93, 0.76, -0.36, 0.36, 0.67, 1.47], head: [0.71, 1.27, -0.25, 0.25, 1.17, 1.72], snout: [1.22, 1.47, -0.19, 0.19, 1.19, 1.49], legX: [-0.7, 0.6], legY: 0.22, legW: 0.095 };
+const G_POSE = {
+  stand: { dz: 0, splay: 0, head: [0, 0] },
+  brace: { dz: -0.05, splay: 0.26, head: [0.05, -0.14] },      // feet planted wide, head down
+  lie: { dz: -0.67, splay: 0, head: [0, 0], lie: true },       // belly on the ground, front legs out ahead like a sphinx
+  ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },
+  walk: { dz: 0, splay: 0, head: [0, 0], noLegs: true },             // standing, with her legs left off so that they can be drawn swinging          // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
+};
+const gSgnPow = (c, e) => (c < 0 ? -Math.pow(-c, e) : Math.pow(c, e));
+const gMix = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
+const gSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], gAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const gCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const gNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; };
+// a mesh from a grid of points fn(i, j): smooth normals from the neighbours, turned to face away from the middle of each row
+function gGrid(nu, nv, fn, wrap, mid) {
+  const P = [], N = [], I = [];
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) P.push(fn(i, j));
+  const at = (i, j) => P[Math.min(nu - 1, Math.max(0, i)) * nv + (wrap ? (j + nv) % nv : Math.min(nv - 1, Math.max(0, j)))];
+  for (let i = 0; i < nu; i++) { const c = mid ? mid(i) : null; for (let j = 0; j < nv; j++) { if (!c) { N.push(gNorm(gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))))); continue; } const cr = gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))); let n = gNorm(cr); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-12) n = gNorm(d); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
+  const jn = wrap ? nv : nv - 1;
+  for (let i = 0; i < nu - 1; i++) for (let j = 0; j < jn; j++) { const a = i * nv + j, b = i * nv + ((j + 1) % nv), c = (i + 1) * nv + ((j + 1) % nv), d = (i + 1) * nv + j; I.push(a, b, c, a, c, d); }
+  return { P, N, I };
+}
+// a limb: rings round a bent line, closed at both ends
+function gLimb(pts, rad, seg) {
+  const m = pts.length, F = []; let t0 = gNorm(gSub(pts[1], pts[0])), nn = Math.abs(t0[2]) < 0.9 ? gNorm(gCross(t0, [0, 0, 1])) : gNorm(gCross(t0, [1, 0, 0]));
+  for (let i = 0; i < m; i++) { const t = gNorm(gSub(pts[Math.min(m - 1, i + 1)], pts[Math.max(0, i - 1)])), d = nn[0] * t[0] + nn[1] * t[1] + nn[2] * t[2]; nn = gNorm([nn[0] - t[0] * d, nn[1] - t[1] * d, nn[2] - t[2] * d]); F.push([nn, gCross(t, nn)]); }
+  return gGrid(m + 2, seg, (i, j) => { const k = Math.min(m - 1, Math.max(0, i - 1)), r = i === 0 || i === m + 1 ? 0 : rad[k], a = (j / seg) * Math.PI * 2, f = F[k]; return gAdd(gAdd(pts[k], f[0], Math.cos(a) * r), f[1], Math.sin(a) * r); }, true, (i) => pts[Math.min(m - 1, Math.max(0, i - 1))]);
+}
+// ear clipping, then keep halving any edge longer than lmax so that the patch can follow a curved hide
+function gPatchTris(poly, lmax) {
+  const n = poly.length, cz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  let area = 0; for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const ccw = area > 0, idx = poly.map((_, i) => i), tris = []; let guard = n * n;
+  while (idx.length > 3 && guard-- > 0) {
+    let found = false;
+    for (let k = 0; k < idx.length; k++) {
+      const m = idx.length, ia = idx[(k + m - 1) % m], ib = idx[k], ic = idx[(k + 1) % m], a = poly[ia], b = poly[ib], c = poly[ic], z = cz(a, b, c);
+      if (ccw ? z <= 1e-12 : z >= -1e-12) continue;
+      let inside = false;
+      for (let j = 0; j < m && !inside; j++) { const q = idx[j]; if (q === ia || q === ib || q === ic) continue; const p = poly[q], d1 = cz(a, b, p), d2 = cz(b, c, p), d3 = cz(c, a, p); if (ccw ? d1 >= 0 && d2 >= 0 && d3 >= 0 : d1 <= 0 && d2 <= 0 && d3 <= 0) inside = true; }
+      if (inside) continue;
+      tris.push([a, b, c]); idx.splice(k, 1); found = true; break;
+    }
+    if (!found) { tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]); idx.splice(1, 1); }
+  }
+  if (idx.length === 3) tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]);
+  const out = [], l2 = lmax * lmax, d2 = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
+  while (tris.length) { const t = tris.pop(), e = [d2(t[0], t[1]), d2(t[1], t[2]), d2(t[2], t[0])], k = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2; if (e[k] <= l2) { out.push(t); continue; } const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; tris.push([a, mid, c], [mid, b, c]); }
+  return out;
+}
+// flat 2D triangles laid on a surface: map(u, v) gives [point, normal]
+function gDecal(tris, map, off) {
+  const P = [], N = [], I = [];
+  for (const t of tris) for (const q of t) { const r = map(q[0], q[1]); I.push(P.length); P.push(gAdd(r[0], r[1], off)); N.push(r[1]); }
+  return { P, N, I };
+}
+const gJoin = (gs) => { const P = [], N = [], I = []; for (const g of gs) { const b = P.length; for (const p of g.P) P.push(p); for (const n of g.N) N.push(n); for (const i of g.I) I.push(i + b); } return { P, N, I }; };
+// a block with its edges planed off, as a mesh. bv = how much is planed off; d = the longest any cell of a face may be (the
+// pressure paint is done corner by corner, so a big face wants cutting up); m = lean: y moves by m for every metre above z0
+function gBlock(x0, x1, y0, y1, z0, z1, bv, d, m) {
+  const lo = [x0, y0, z0], hi = [x1, y1, z1], P = [], N = [], I = [];
+  bv = Math.min(bv || 0, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45); d = d || 99; m = m || 0;
+  const put = (p, n) => { P.push(m ? [p[0], p[1] + m * (p[2] - z0), p[2]] : p); N.push(m ? gNorm([n[0], n[1], n[2] - m * n[1]]) : n); };
+  const grid = (f, nu, nv, n) => { const b = P.length; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) put(f(i / nu, j / nv), n); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = b + i * (nv + 1) + j; I.push(a, a + nv + 1, a + nv + 2, a, a + nv + 2, a + 1); } };
+  const cells = (k) => Math.max(1, Math.ceil((hi[k] - lo[k] - 2 * bv) / d)), along = (k, f) => lo[k] + bv + (hi[k] - lo[k] - 2 * bv) * f;
+  for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const s of [-1, 1]) { const n = [0, 0, 0]; n[a] = s; grid((fu, fv) => { const p = [0, 0, 0]; p[a] = s > 0 ? hi[a] : lo[a]; p[u] = along(u, fu); p[v] = along(v, fv); return p; }, cells(u), cells(v), n); } }
+  if (bv > 0) {
+    for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const su of [-1, 1]) for (const sv of [-1, 1]) { const n = [0, 0, 0]; n[u] = su * Math.SQRT1_2; n[v] = sv * Math.SQRT1_2; grid((fa, f) => { const p = [0, 0, 0]; p[a] = along(a, fa); p[u] = (su > 0 ? hi[u] : lo[u]) - (f > 0.5 ? su * bv : 0); p[v] = (sv > 0 ? hi[v] : lo[v]) - (f > 0.5 ? 0 : sv * bv); return p; }, cells(a), 1, n); } }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const s = [sx, sy, sz], n = gNorm(s), b = P.length; for (let k = 0; k < 3; k++) { const p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = (s[q] > 0 ? hi[q] : lo[q]) - (q === k ? 0 : s[q] * bv); put(p, n); } I.push(b, b + 1, b + 2); }
+  }
+  return { P, N, I };
+}
+// a square rope through a row of points (her tail), flat sided, kept the same way up all the way along
+function gSquareTube(pts, hw) {
+  const n = pts.length, F = [], P = [], N = [], I = []; let n1 = [1, 0, 0];
+  for (let i = 0; i < n; i++) { const t = gNorm(gSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])), c = gCross([0, 1, 0], t); if (Math.hypot(c[0], c[1], c[2]) > 0.2) n1 = gNorm(c); else { const d = n1[0] * t[0] + n1[1] * t[1] + n1[2] * t[2]; n1 = gNorm([n1[0] - t[0] * d, n1[1] - t[1] * d, n1[2] - t[2] * d]); } F.push([n1, gCross(t, n1), t]); }
+  const corner = (i, a, b) => gAdd(gAdd(pts[i], F[i][0], a * hw[i]), F[i][1], b * hw[i]), quad = (a, b, c, d, na, nb) => { const k = P.length; P.push(a, b, c, d); N.push(na, na, nb, nb); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const S4 = [[1, 0, [1, -1], [1, 1]], [0, 1, [1, 1], [-1, 1]], [-1, 0, [-1, 1], [-1, -1]], [0, -1, [-1, -1], [1, -1]]];
+  for (let i = 0; i < n - 1; i++) for (const s of S4) { const nn = (k) => (s[0] ? [F[k][0][0] * s[0], F[k][0][1] * s[0], F[k][0][2] * s[0]] : [F[k][1][0] * s[1], F[k][1][1] * s[1], F[k][1][2] * s[1]]); quad(corner(i, s[2][0], s[2][1]), corner(i, s[3][0], s[3][1]), corner(i + 1, s[3][0], s[3][1]), corner(i + 1, s[2][0], s[2][1]), nn(i), nn(i + 1)); }
+  for (const e of [0, n - 1]) { const t = F[e][2], nn = e ? t : [-t[0], -t[1], -t[2]]; quad(corner(e, 1, -1), corner(e, 1, 1), corner(e, -1, 1), corner(e, -1, -1), nn, nn); }
+  return { P, N, I };
+}
+// a coastline as pixels: rings of [u, v] become squares px on a side. A square counts if most of it is land
+function gPixels(rings, px) {
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const r of rings) for (const q of r) { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); }
+  u0 = Math.floor(u0 / px) * px; v0 = Math.floor(v0 / px) * px; const nu = Math.ceil((u1 - u0) / px), nv = Math.ceil((v1 - v0) / px), cells = new Uint8Array(nu * nv);
+  const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { let hits = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = u0 + (i + (a + 0.5) / 3) * px, y = v0 + (j + (b + 0.5) / 3) * px; for (const r of rings) if (inside(r, x, y)) { hits++; break; } } if (hits >= 5) cells[j * nu + i] = 1; }
+  const on = (i, j) => i >= 0 && j >= 0 && i < nu && j < nv && cells[j * nu + i] === 1;
+  // the square nearest a place that has land on all four sides (for the towns: Perth is on the coast, and a white square on the edge would read as a bay)
+  const near = (u, v) => { const ci = Math.floor((u - u0) / px), cj = Math.floor((v - v0) / px); let best = null, bd = 1e9; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (on(i, j) && on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1)) { const d = (i - ci) * (i - ci) + (j - cj) * (j - cj); if (d < bd) { bd = d; best = [i, j]; } } return best; };
+  return { px, u0, v0, nu, nv, on, near };
+}
+// those pixels as flat 2D triangles, in strips no more than cut squares long
+function gPixelTris(px, cut) {
+  const out = [], w = px.px;
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; out.push([[a, c], [b, c], [b, d]], [[a, c], [b, d], [a, d]]); i = e; } }
+  return out;
+}
+// and as a raised slab on a flat face: at(u, v) is the point on the face, n the way out, eu and ev the ways u and v run, t how proud
+function gPixelSlab(px, at, n, eu, ev, t, cut) {
+  const P = [], N = [], I = [], w = px.px, neg = (q) => [-q[0], -q[1], -q[2]], top = (u, v) => gAdd(at(u, v), n, t);
+  const quad = (a, b, c, d, nn) => { const k = P.length; P.push(a, b, c, d); N.push(nn, nn, nn, nn); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; quad(top(a, c), top(b, c), top(b, d), top(a, d), n); i = e; } }
+  for (let j = 0; j < px.nv; j++) for (let i = 0; i < px.nu; i++) { if (!px.on(i, j)) continue; const a = px.u0 + i * w, b = a + w, c = px.v0 + j * w, d = c + w;
+    if (!px.on(i - 1, j)) quad(at(a, c), at(a, d), top(a, d), top(a, c), neg(eu));
+    if (!px.on(i + 1, j)) quad(at(b, c), at(b, d), top(b, d), top(b, c), eu);
+    if (!px.on(i, j - 1)) quad(at(a, c), at(b, c), top(b, c), top(a, c), neg(ev));
+    if (!px.on(i, j + 1)) quad(at(a, d), at(b, d), top(b, d), top(a, d), ev); }
+  return { P, N, I };
+}
+const G_FONT = { G: ".###.#...##....#.####...##...#.###.", B: "####.#...##...#####.#...##...#####.", K: "#...##..#.#.#..##...#.#..#..#.#...#", L: "#....#....#....#....#....#....#####", C: ".###.#...##....#....#....#...#.###.", S: ".#####....#.....###.....#....#####.", O: ".###.#...##...##...##...##...#.###.", 0: ".###.#...##..###.#.###..##...#.###.", 3: "####.....#....#.###.....#....#####." };
+// text as little squares, for the ear tag: returns 2D triangles with the text centred on (0, 0), px = size of one square
+function gPixelText(str, px) {
+  const out = [], w = str.length * 6 - 1; let x0 = (-w * px) / 2;
+  for (const ch of str) { const g = G_FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === "#") { const x = x0 + c * px, y = (3.5 - r) * px; out.push([[x, y], [x + px, y], [x + px, y - px]], [[x, y], [x + px, y - px], [x, y - px]]); } x0 += 6 * px; }
+  return out;
+}
+
+
+// everything about one pose: where the parts are, the meshes, and the same shape as a solid for the wind tunnel
+function gertieKit(poseName, U) {
+  const ps = G_POSE[poseName], kit = { pose: poseName, U }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
+  const skin = [], extra = [], marks = [], vest = [];   // skin and marks take the pressure paint; extra and vest (eyes, hooves, her kit) keep their own colours
+  const addSkin = (g, col, vcol, o) => skin.push({ g, col, vcol, o: o || {} });
+  const part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {});
+  const fix = (g, col, mat) => extra.push(part(g, col, mat ? { mat } : null));
+  const boxes = [];              // the solid, for the blocks: [x0, x1, y0, y1, z0, z1, lean, is a leg]
+  let torsoF = null, flank = null, back = null;
+  if (ps.ball) {
+    const R = ps.R, zc = ps.zc, C = [0, 0, zc];
+    kit.ball = { R, c: C };
+    const g = gGrid(33, 48, (i, j) => { const f = (i / 32) * Math.PI, a = (j / 48) * Math.PI * 2; return [-R * Math.cos(f), R * Math.sin(f) * Math.cos(a), zc + R * Math.sin(f) * Math.sin(a)]; }, true, () => C);
+    addSkin(g, G_COL.white);
+    torsoF = (x, y, z) => (x * x + y * y + (z - zc) * (z - zc)) / (R * R) - 1;
+    flank = (x, z, side) => { const q = R * R - x * x - (z - zc) * (z - zc), y = side * Math.sqrt(Math.max(0.0004, q)), p = [x, y, z]; return [p, gNorm(gSub(p, C))]; };
+    back = (x, y) => { const q = R * R - x * x - y * y, p = [x, y, zc + Math.sqrt(Math.max(0.0004, q))]; return [p, gNorm(gSub(p, C))]; };
+    kit.front = (y, z) => { const q = R * R - y * y - (z - zc) * (z - zc), p = [Math.sqrt(Math.max(0.0004, q)), y, z]; return [p, gNorm(gSub(p, C))]; };
+    kit.hatSeat = { o: [0.06, 0, zc + R - 0.005], ex: gNorm([1, 0, -0.11]), ey: [0, 1, 0], ez: gNorm([0.11, 0, 1]) };
+    kit.tailRoot = [-R + 0.01, 0, zc + 0.12];
+    kit.stance = { halfY: 0.3, xFront: 0.3, xRear: -0.3, comX: 0, comZ: zc };   // she sits in a ring 0.6 m across
+    kit.top = zc + R;
+  } else {
+    const dz = ps.dz, B = G_B, hd = ps.head, w = B.legW;
+    const body = [B.body[0], B.body[1], B.body[2], B.body[3], B.body[4] + dz, B.body[5] + dz], HW = body[3], top = body[5];
+    const head = [B.head[0] + hd[0], B.head[1] + hd[0], B.head[2], B.head[3], B.head[4] + dz + hd[1], B.head[5] + dz + hd[1]];
+    const snout = [B.snout[0] + hd[0], B.snout[1] + hd[0], B.snout[2], B.snout[3], B.snout[4] + dz + hd[1], B.snout[5] + dz + hd[1]];
+    const blk = (b, bev, m) => gBlock(b[0], b[1], b[2], b[3], b[4], b[5], bev, 0.07, m), solidBox = (b, m, leg) => boxes.push([b[0], b[1], b[2], b[3], b[4], b[5], m || 0, leg ? 1 : 0]);
+    addSkin(blk(body, 0.03), G_COL.white); solidBox(body);
+    addSkin(blk(head, 0.026), G_COL.black); solidBox(head);
+    addSkin(blk(snout, 0.02), G_COL.pink); solidBox(snout);
+    flank = (x, z, side) => [[x, side * HW, z], [0, side, 0]];
+    back = (x, y) => [[x, y, top], [0, 0, 1]];
+    // a black saddle over her rump, and a patch on her back. Her flanks are kept for the continents
+    addSkin(gBlock(body[0] - 0.012, body[0] + 0.27, -HW - 0.012, HW + 0.012, top - 0.2, top + 0.012, 0.012, 0.07), G_COL.black);
+    addSkin(gJoin([gBlock(-0.44, -0.14, -0.24, 0.06, top - 0.02, top + 0.012, 0.008, 0.07), gBlock(-0.26, 0.04, -0.04, 0.2, top - 0.02, top + 0.012, 0.008, 0.07)]), G_COL.black);
+    // her face: a white blaze, a flat mouth, and eyes with the lids half down, always
+    const fx = head[1], hz = head[4];
+    addSkin(gBlock(fx - 0.22, fx + 0.008, -0.07, 0.07, hz + 0.33, head[5] + 0.008, 0.006, 0.07), G_COL.white);
+    fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, -0.125, 0.125, snout[4] + 0.058, snout[4] + 0.074, 0.002), G_COL.mouth);
+    for (const s of [-1, 1]) {
+      const y0 = s > 0 ? 0.088 : -0.218, y1 = y0 + 0.13;
+      fix(gBlock(fx - 0.01, fx + 0.006, y0, y1, hz + 0.355, hz + 0.47, 0.003), G_COL.eye, "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.009, y0 + 0.034, y1 - 0.034, hz + 0.363, hz + 0.428, 0.002), "#0c0c0e", "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.013, y0 - 0.007, y1 + 0.007, hz + 0.418, hz + 0.478, 0.003), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => gBlock(fx - 0.01, fx + 0.0135, y0 - 0.007, y1 + 0.007, hz + 0.418 - 0.07 * b, hz + 0.478, 0.003) });
+      fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, s * 0.085 - 0.027, s * 0.085 + 0.027, snout[4] + 0.165, snout[4] + 0.215, 0.002), G_COL.nostril);
+      const ear = [head[0] + 0.09, head[0] + 0.23, s > 0 ? 0.24 : -0.39, s > 0 ? 0.39 : -0.24, hz + 0.33, hz + 0.47];
+      addSkin(blk(ear, 0.014), G_COL.black);
+      fix(gBlock(ear[1] - 0.01, ear[1] + 0.004, s > 0 ? 0.275 : -0.365, s > 0 ? 0.365 : -0.275, ear[4] + 0.025, ear[5] - 0.025, 0.003), G_COL.pink);
+      if (s < 0) kit.tagAt = { o: [ear[0] + 0.07, -0.32, ear[4] - 0.09], n: [1, 0, 0], top: [ear[0] + 0.07, -0.32, ear[4] + 0.03], k: 1.65 };
+    }
+    // legs and feet. The back left one is black
+    const zt = body[4] + 0.03;
+    if (ps.lie) {
+      for (const s of [-1, 1]) {
+        const f = [0.62, 1.1, s > 0 ? 0.07 : -0.26, s > 0 ? 0.26 : -0.07, 0, 0.19], h = [-0.8, -0.26, s > 0 ? 0.3 : -0.49, s > 0 ? 0.49 : -0.3, 0, 0.19];
+        addSkin(blk(f, 0.016), G_COL.white); addSkin(blk(h, 0.016), s < 0 ? G_COL.black : G_COL.white); solidBox(f, 0, true); solidBox(h, 0, true);
+        for (const q of [f, h]) fix(gBlock(q[1] - 0.085, q[1] + 0.005, q[2] - 0.005, q[3] + 0.005, 0, 0.195, 0.012), G_COL.hoof, "satin");
+      }
+    } else {
+      for (const lx of B.legX) for (const s of [-1, 1]) {
+        const yc = s * (B.legY + ps.splay), m = (-s * ps.splay) / zt;
+        if (!ps.noLegs) { addSkin(gBlock(lx - w, lx + w, yc - w, yc + w, 0, zt, 0.016, 0.07, m), lx < 0 && s < 0 ? G_COL.black : G_COL.white); fix(gBlock(lx - w - 0.005, lx + w + 0.005, yc - w - 0.005, yc + w + 0.005, 0, 0.09, 0.012, 0, m), G_COL.hoof, "satin"); }
+        solidBox([lx - w, lx + w, yc - w, yc + w, 0, zt], m, true);
+      }
+      const ud = [-0.5, -0.16, -0.17, 0.17, body[4] - 0.17, body[4] + 0.03];
+      addSkin(blk(ud, 0.02), G_COL.udder); solidBox(ud);
+      for (const sx of [-0.42, -0.24]) for (const sy of [-0.09, 0.09]) fix(gBlock(sx - 0.022, sx + 0.022, sy - 0.022, sy + 0.022, ud[4] - 0.05, ud[4] + 0.01, 0.006), G_COL.pink);
+    }
+    // her kit: an orange vest round her chest with two reflective strips, and CSO in squares on both sides
+    const vb = (x0, x1, off) => gBlock(x0, x1, -HW - off, HW + off, Math.max(0.002, body[4] - off), top + off, 0.01);
+    vest.push(part(vb(0.24, 0.774, 0.014), G_COL.vest, { mat: "matte" }), part(vb(0.265, 0.325, 0.018), G_COL.strip, { mat: "gloss" }), part(vb(0.655, 0.715, 0.018), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.016), (u, v) => [[0.49 + s * u, s * HW, body[4] + 0.43 + v], [0, s, 0]], 0.0155), G_COL.ink, { mat: "matte" }));
+    const hx = (head[0] + head[1]) / 2;
+    kit.hatSeat = { o: [hx, 0, head[5]], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
+    kit.chin = [hx, 0, head[4]];
+    kit.tailRoot = [body[0] - 0.012, 0, top - 0.1];
+    kit.pts = { nose: [snout[1], 0, snout[4] + 0.2], eye: [fx, 0.155, hz + 0.41], vest: [0.49, HW, body[4] + 0.64], afr: [-0.2, HW, body[4] + 0.4] };
+    let vol = 0, mx = 0, mz = 0; for (const b of boxes) { const v = (b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4]); vol += v; mx += (v * (b[0] + b[1])) / 2; mz += (v * (b[4] + b[5])) / 2; }
+    // what she stands on, and where her weight is: every block at the one density. Not a measured cow
+    kit.stance = { halfY: ps.lie ? 0.49 : B.legY + ps.splay + w, xFront: ps.lie ? 1.1 : B.legX[1] + w, xRear: ps.lie ? body[0] : B.legX[0] - w, comX: mx / vol, comZ: mz / vol };
+    kit.top = head[5] + 0.22; kit.bounds = [body[0] - 0.05, snout[1] + 0.05, -0.62, 0.62];
+    kit.hull = [];
+    for (const b of boxes) for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) kit.hull.push([x, y + b[6] * (z - b[4]), z]);
+    for (const x of [hx - 0.2, hx + 0.2]) for (const y of [-0.18, 0.18]) kit.hull.push([x, y, head[5] + 0.14]);
+    for (const s of [-1, 1]) kit.hull.push([head[0] + 0.16, s * 0.39, hz + 0.47]);
+  }
+  kit.flank = flank; kit.back = back;
+  // ---- her markings: Africa on the right flank, Australia on the left, in squares ----
+  const k1 = ps.ball ? 0.0079 : 0.0095, k2 = ps.ball ? 0.0166 : 0.02, cx = ps.ball ? -0.06 : -0.2, cz2 = ps.ball ? ps.zc : 1.07 + ps.dz, c27 = Math.cos((27 * Math.PI) / 180), PX = ps.ball ? 0.016 : 0.02;
+  const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2];
+  const lands = [[gPixels(D_AFRICA.map((r) => r.map((q) => afr(q[0], q[1]))), PX), 1, afr(28.05, -26.2)], [gPixels(D_AUSTRALIA.map((r) => r.map((q) => aus(q[0], q[1]))), PX), -1, aus(115.86, -31.95)]];
+  for (const L of lands) {
+    const px = L[0], s = L[1], town = px.near(L[2][0], L[2][1]), tu = px.u0 + town[0] * PX, tv = px.v0 + town[1] * PX;   // Joburg and Perth: one white square each
+    if (ps.ball) {
+      marks.push({ g: gDecal(gPixelTris(px, 2), (u, v) => flank(u, v, s), 0.004), col: G_COL.black });
+      marks.push({ g: gDecal([[[tu, tv], [tu + PX, tv], [tu + PX, tv + PX]], [[tu, tv], [tu + PX, tv + PX], [tu, tv + PX]]], (u, v) => flank(u, v, s), 0.0065), col: G_COL.white, fixed: true });
+    } else {
+      const at = (u, v) => flank(u, v, s)[0], n = [0, s, 0];
+      marks.push({ g: gPixelSlab(px, at, n, [1, 0, 0], [0, 0, 1], 0.012, 4), col: G_COL.black });
+      const y = flank(0, 0, s)[0][1]; marks.push({ g: gBlock(tu, tu + PX, Math.min(y + s * 0.006, y + s * 0.017), Math.max(y + s * 0.006, y + s * 0.017), tv, tv + PX, 0.002), col: G_COL.white, fixed: true });
+    }
+  }
+  if (ps.ball) {
+    // ---- the spherical cow keeps her kit and her face ----
+    const R = ps.R, zc = ps.zc, band = (x0, x1, off, nx) => gGrid(nx, 48, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = (j / 48) * Math.PI * 2, r = Math.sqrt(R * R - x * x) + off; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => [x0 + ((x1 - x0) * i) / (nx - 1), 0, zc]);
+    vest.push(part(band(0.2, 0.42, 0.012, 8), G_COL.vest, { mat: "matte" }), part(band(0.215, 0.25, 0.016, 2), G_COL.strip, { mat: "gloss" }), part(band(0.37, 0.405, 0.016, 2), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.0062), (u, v) => flank(0.31 + s * u, zc + 0.085 + v, s), 0.0175), G_COL.ink, { mat: "matte" }));
+    const rect = (y0, y1, z0, z1) => gPatchTris([[y0, z0], [y1, z0], [y1, z1], [y0, z1]], 0.05), onFace = (tr, off) => gDecal(tr, (u, v) => kit.front(u, v), off);
+    marks.push({ g: onFace(rect(-0.15, 0.15, zc - 0.22, zc - 0.04), 0.005), col: G_COL.pink, fixed: true });
+    fix(onFace(rect(-0.1, 0.1, zc - 0.192, zc - 0.178), 0.0075), G_COL.mouth);
+    for (const s of [-1, 1]) {
+      const y0 = s > 0 ? 0.09 : -0.22, y1 = y0 + 0.13, zb = zc + 0.07;
+      marks.push({ g: onFace(rect(y0 - 0.035, y1 + 0.035, zb - 0.03, zb + 0.155), 0.004), col: G_COL.black });
+      fix(onFace(rect(y0, y1, zb, zb + 0.115), 0.006), G_COL.eye, "gloss");
+      fix(onFace(rect(y0 + 0.034, y1 - 0.034, zb + 0.008, zb + 0.073), 0.008), "#0c0c0e", "gloss");
+      fix(onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063, zb + 0.123), 0.01), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063 - 0.07 * b, zb + 0.123), 0.0105) });
+      fix(onFace(rect(s * 0.06 - 0.022, s * 0.06 + 0.022, zc - 0.125, zc - 0.085), 0.0075), G_COL.nostril);
+      const ear = [0.1, 0.24, s > 0 ? 0.33 : -0.6, s > 0 ? 0.6 : -0.33, zc + 0.3, zc + 0.44]; addSkin(gBlock(ear[0], ear[1], ear[2], ear[3], ear[4], ear[5], 0.014, 0.07), G_COL.black);
+      if (s < 0) kit.tagAt = { o: [0.17, -0.53, ear[4] - 0.07], n: [1, 0, 0], top: [0.17, -0.53, ear[4] + 0.03], k: 1.2 };
+    }
+  }
+  // the yellow ear tag: GBKL 003
+  if (kit.tagAt) { const t = kit.tagAt, n = t.n, k = t.k, rt = [n[1], -n[0], 0], to3 = (u, v, off) => [t.o[0] + rt[0] * u + n[0] * off, t.o[1] + rt[1] * u + n[1] * off, t.o[2] + v + n[2] * off];
+    const plate = [[-0.036, -0.047], [0.036, -0.047], [0.036, 0.03], [0.014, 0.047], [-0.014, 0.047], [-0.036, 0.03]].map((q) => [q[0] * k, q[1] * k]), face = gPatchTris(plate, 1), edge = [];
+    for (const o of [0.004, -0.004]) vest.push(part(gDecal(face, (u, v) => [to3(u, v, 0), o > 0 ? n : [-n[0], -n[1], -n[2]]], Math.abs(o)), G_COL.tag, { mat: "plastic" }));
+    for (let i = 0; i < plate.length; i++) { const a = plate[i], b = plate[(i + 1) % plate.length], e = gNorm([(b[1] - a[1]), -(b[0] - a[0]), 0]), nn = [rt[0] * e[0], rt[1] * e[0], e[1]], q = edge.length; edge.push([to3(a[0], a[1], 0.004), nn], [to3(b[0], b[1], 0.004), nn], [to3(b[0], b[1], -0.004), nn], [to3(a[0], a[1], -0.004), nn]); }
+    { const P = edge.map((q) => q[0]), N = edge.map((q) => q[1]), I = []; for (let q = 0; q < P.length; q += 4) I.push(q, q + 1, q + 2, q, q + 2, q + 3); vest.push(part({ P, N, I }, G_COL.tag, { mat: "plastic" })); }
+    vest.push(part(gLimb([gAdd(t.top, [0, 0, 1], -0.03), to3(0, 0.04 * k, 0)], [0.007 * k, 0.007 * k], 6), G_COL.tag));
+    const txt = gPixelText("GBKL", 0.0026 * k).map((tr) => tr.map((q) => [q[0], q[1] + 0.012 * k])).concat(gPixelText("003", 0.0037 * k).map((tr) => tr.map((q) => [q[0], q[1] - 0.019 * k])));
+    vest.push(part(gDecal(txt, (u, v) => [to3(u, v, 0), n], 0.0052), G_COL.ink, { mat: "matte", flat: true }));
+  }
+  // the parts to draw. paint(p, n) gives a step on the colour ramp (or -1) for a point of her hide (metres, her own frame); k says how strongly it shows
+  const luts = {};
+  kit.parts = (paint, k, ramp) => {
+    const out = [], pk = paint ? Math.round((k || 0) * 20) / 20 : 0;
+    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c) => gMix(base, c, kk))); };
+    const tint = (g, base, col, kk) => g.P.map((p, i) => { const b = base ? base[i] : col, l = paint(p, g.N[i]); return l < 0 ? b : lut(b, kk)[l]; });
+    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? tint(s.g, s.vcol, s.col, pk) : s.vcol || undefined }, s.o));
+    for (const m of marks) out.push({ mesh: m.meshU || (m.meshU = m.g.P.map(S)), idx: m.g.I, norm: m.g.N, col: m.col, vcol: pk > 0 && !m.fixed ? tint(m.g, null, m.col, pk * 0.8) : undefined });
+    for (const e of extra) out.push(e);
+    for (const v of vest) out.push(v);
+    return out;
+  };
+  // the same shape as a solid, for the wind tunnel and for measuring her outline
+  // fat: extra thickness for her legs, so that a coarse grid cannot miss them
+  kit.solid = (x, y, z, fat) => {
+    if (z < 0) return false;
+    if (torsoF) return torsoF(x, y, z) < 0;
+    for (const b of boxes) { const f = fat && b[7] ? fat : 0, yy = y - b[6] * (z - b[4]); if (x > b[0] - f && x < b[1] + f && yy > b[2] - f && yy < b[3] + f && z > b[4] && z < b[5]) return true; }
+    return false;
+  };
+  kit.hatSolid = (x, y, z) => { const h = kit.hatSeat, d = [x - h.o[0], y - h.o[1], z - h.o[2]], u = d[0] * h.ex[0] + d[2] * h.ex[2], v = d[1], w = d[0] * h.ez[0] + d[2] * h.ez[2]; return w > -0.012 && w < 0.2 && u > -0.235 && u < (w < 0.02 ? 0.335 : 0.2) && Math.abs(v) < (w < 0.02 ? 0.215 : 0.175); };
+  return kit;
+}
+// the hard hat, in its own frame: origin at the middle of the rim, x towards the peak, z up through the crown
+function gertieHat(U, strap) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {}), out = [];
+  out.push(part(gJoin([gBlock(-0.235, 0.235, -0.215, 0.215, -0.012, 0.022, 0.008), gBlock(0.2, 0.335, -0.165, 0.165, -0.012, 0.016, 0.008), gBlock(-0.195, 0.195, -0.175, 0.175, 0.02, 0.145, 0.026), gBlock(-0.15, 0.15, -0.13, 0.13, 0.12, 0.205, 0.026), gBlock(-0.185, 0.185, -0.032, 0.032, 0.02, 0.228, 0.01)]), G_COL.hat, { mat: "plastic" }));
+  if (strap !== false) out.push(part(gJoin([gBlock(-0.018, 0.018, 0.247, 0.263, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, -0.247, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, 0.263, -0.567, -0.551, 0.003)]), "#8d96a0", { mat: "matte" }));
+  return out;
+}
+// the tail: white, square, with a black tuft; pts run from the root to the tip, in whatever frame the caller draws them
+function gertieTail(pts, U) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], n = pts.length, cut = Math.max(1, n - 3), out = [];
+  const a = gSquareTube(pts.slice(0, cut + 1), pts.slice(0, cut + 1).map(() => 0.026)), b = gSquareTube(pts.slice(cut), pts.slice(cut).map(() => 0.05));
+  out.push({ mesh: a.P.map(S), idx: a.I, norm: a.N, col: G_COL.white }, { mesh: b.P.map(S), idx: b.I, norm: b.N, col: G_COL.black });
+  return out;
+}
+// 3x4 matrix that puts the hat on her head (her frame, scaled), for a cached object
+function gertieHatM(kit) { const h = kit.hatSeat, U = kit.U; return [h.ex[0], h.ey[0], h.ez[0], h.ex[1], h.ey[1], h.ez[1], h.ex[2], h.ey[2], h.ez[2], h.o[0] * U, h.o[1] * U, h.o[2] * U]; }
+// where her tail hangs when nothing is blowing it about
+function gertieTailRest(kit) { const r = kit.tailRoot, out = [], n = 10, len = kit.ball ? 0.5 : 1.0; for (let i = 0; i < n; i++) { const t = i / (n - 1); out.push([r[0] - 0.05 * Math.sin(t * 2.2) - 0.03 * t, 0, Math.max(0.03, r[2] - len * t * (0.25 + 0.75 * t) - 0.02)]); } return out; }
+// all of her as one set of parts, for figures that just want to put her somewhere: her frame, scaled by kit.U.
+// o.off moves her (metres); o.hat: true (on her head, the default), false (gone), or "flat" (squashed on the ground beside her)
+function gertieAll(kit, o) {
+  o = o || {}; const U = kit.U, d = o.off || [0, 0, 0], out = [];
+  const move = (ps, f, nf) => { for (const p of ps) if (p.mesh) out.push(Object.assign({}, p, { mesh: p.mesh.map(f), norm: p.norm && nf ? p.norm.map(nf) : p.norm })); else out.push(p); };
+  const at = (q) => [q[0] + d[0] * U, q[1] + d[1] * U, q[2] + d[2] * U];
+  move(kit.parts(null, 0), at);
+  move(gertieTail(gertieTailRest(kit), U), at);
+  const h = kit.hatSeat;
+  if (o.hat === undefined || o.hat === true) move(gertieHat(U), (q) => at([q[0] + h.o[0] * U, q[1] + h.o[1] * U, q[2] + h.o[2] * U]));
+  else if (o.hat === "flat") { const fa = o.flatAt || [kit.ball ? 0.7 : 1.75, kit.ball ? 0 : 0.55, 0]; move(gertieHat(U, false), (q) => at([q[0] + fa[0] * U, q[1] + fa[1] * U, (q[2] + 0.012 * U) * 0.22 + fa[2] * U]), (n) => gNorm([n[0] * 0.22, n[1] * 0.22, n[2]])); }
+  return out;
+}
+
+
+// one leg on its own, for walking: hung from its hip (the top of the leg), in her frame. zt is where the leg meets her body
+function gertieLeg(lx, side) {
+  const w = G_B.legW, zt = G_B.body[4] + 0.03, yc = side * G_B.legY, out = [];
+  const p = (g, col, mat) => ({ mesh: g.P, idx: g.I, norm: g.N, col, mat });
+  out.push(p(gBlock(lx - w, lx + w, yc - w, yc + w, 0, zt + 0.04, 0.016, 0.07), lx < 0 && side < 0 ? G_COL.black : G_COL.white, "satin"));
+  out.push(p(gBlock(lx - w - 0.005, lx + w + 0.005, yc - w - 0.005, yc + w + 0.005, 0, 0.09, 0.012, 0), G_COL.hoof, "satin"));
+  return { parts: out, hip: [lx, yc, zt] };
+}
+// a cargo harness: two black bands round her and a ring on her back where the risers meet
+function gertieHarness() {
+  const B = G_B.body, HW = B[3], out = [], p = (g, col, mat) => ({ mesh: g.P, idx: g.I, norm: g.N, col, mat });
+  for (const x of [-0.55, 0.12]) out.push(p(gBlock(x - 0.045, x + 0.045, -HW - 0.022, HW + 0.022, B[4] - 0.022, B[5] + 0.022, 0.008), "#1b1b1e", "matte"));
+  out.push(p(gBlock(-0.6, 0.17, -0.03, 0.03, B[5] + 0.015, B[5] + 0.04, 0.006), "#1b1b1e", "matte"));
+  out.push(p(gBlock(-0.25, -0.15, -0.05, 0.05, B[5] + 0.03, B[5] + 0.09, 0.01), "#9aa3ad", "steel"));
+  return { parts: out, ring: [-0.2, 0, B[5] + 0.08] };
+}
+
+
+// ===================== the core: neutrons, xenon, steam and rods, from the bottom of the core to the top =====================
+// One dimension, in slices 0.25 m thick for the RBMK. Every slice has its own neutron level, six groups of delayed neutrons,
+// iodine and xenon, fuel temperature, water enthalpy and steam. Neutrons leak from slice to slice (one-group diffusion,
+// stepped implicitly). Reactivity is counted in dollars: one dollar is the share of neutrons that come late.
+// Nothing in here knows what is supposed to happen: a positive scram, or a runaway, is only ever the sum of the slices.
+const KIN = { // six delayed groups for U-235 (Keepin): share of the total, and decay constant per second
+  b: [0.033, 0.219, 0.196, 0.395, 0.115, 0.042], l: [0.0124, 0.0305, 0.111, 0.301, 1.14, 3.01] };
+const XE = { lI: 2.93e-5, lX: 2.11e-5, gI: 0.0639, gX: 0.00237 }; // iodine-135 and xenon-135 decay and fission yields
+const HSAT = { hf: 1262, hfg: 1511, rl: 742, rg: 36, cp: 5.3 }; // water at 6.9 MPa: kJ/kg, kg/m3, kJ/kg K
+const CORES = {
+  rbmk: { name: "RBMK-1000", NZ: 28, H: 7, ext: 0.5, P0: 3200, beta: 0.0048, gen: 0.17, M2: 0.019, W0: 10400, hin0: 1262 - 78, tin: 270, area: 3.5,
+    voidB: 4.7, dopp: -0.0025, fuelC: 65, tau: 10, xeB: 5.2, burn: 1.6e-4, slip: 1.5, rods: 187, inD: 0.64, rodW: 0.1, waterW: 0.06, scramT: 18, disp: [1.25, 5.75], orm0: 29, peak: 2 },
+  pwr: { name: "PWR", NZ: 28, H: 3.66, ext: 0.1, P0: 3400, beta: 0.0065, gen: 0.0035, M2: 0.006, W0: 17500, hin0: 1300, tin: 292, area: 5.0,
+    voidB: -26, modB: -0.075, dopp: -0.0042, fuelC: 39, tau: 4.5, xeB: 4.0, burn: 7e-5, slip: 1.2, rods: 53, inD: 0.6, rodW: 0.25, waterW: 0, scramT: 2.2, disp: null, orm0: 4, peak: 1.7 },
+};
+const cclamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// what a rod does to each slice when its absorber is in by d (0 to 1 of the core's height): the share of the slice that
+// holds absorber, and the share that holds water where the graphite displacer has left (or not yet reached)
+function rodSlices(T, d, fix) {
+  const N = T.NZ, H = T.H, dz = H / N, tip = H - d * H, ab = new Float64Array(N), wa = new Float64Array(N);
+  const cover = (z0, z1, a, b) => Math.max(0, Math.min(z1, b) - Math.max(z0, a)) / dz;
+  for (let i = 0; i < N; i++) {
+    const z0 = i * dz, z1 = z0 + dz; ab[i] = cover(z0, z1, tip, H + 9);
+    if (T.disp) { // the displacer hangs under the absorber: with the rod right out it sits centred, with water above and below
+      const lo = fix ? -9 : T.disp[0] - d * H, hi = fix ? tip : T.disp[1] - d * H;
+      wa[i] = cclamp(1 - ab[i] - cover(z0, z1, lo, hi), 0, 1);
+    }
+  }
+  return { ab, wa };
+}
+function makeCore(kind, o) {
+  o = Object.assign({ void: null, rodFix: false, fast: false, scramT: null }, o || {});
+  const T = CORES[kind], N = T.NZ, dz = T.H / N, voidB = o.void === null ? T.voidB : o.void;
+  const F = () => new Float64Array(N), S = { kind, T, o, n: F(), C: KIN.b.map(F), I: F(), X: F(), Tf: F(), h: F(), a: F(), k: F(), t: 0, nin: 40, inD: 0, outD: 0, fastD: 0, flow: 1, hin: T.hin0, k0: 0, P: 1, rho: 0, scramAt: null, Tw: F() };
+  const L = T.M2 / T.beta / (dz * dz), edge = 1 / (0.5 + T.ext / dz); // leakage, and what gets out of the two ends
+  const A = F(), B = F(), G = F(), Dv = F(), tmp = F();
+  // reactivity of each slice in dollars, apart from leakage
+  const rodAt = (nb, inD, outD) => {
+    const b = rodSlices(T, inD, o.rodFix), u = rodSlices(T, outD, o.rodFix), nu = T.rods - nb, r = F();
+    for (let i = 0; i < N; i++) r[i] = -(nb * (b.ab[i] * T.rodW + b.wa[i] * T.waterW) + nu * (u.ab[i] * T.rodW + u.wa[i] * T.waterW)) - (o.fast ? 24 * T.rodW * S.fastD : 0);
+    return r;
+  };
+  S.inD = T.inD; let rodR = rodAt(40, T.inD, 0), rodKey = "";
+  S.reactivity = () => {
+    const key = S.nin.toFixed(4) + "|" + S.inD.toFixed(5) + "|" + S.outD.toFixed(5) + "|" + S.fastD.toFixed(4); if (key !== rodKey) { rodKey = key; rodR = rodAt(S.nin, S.inD, S.outD); }
+    for (let i = 0; i < N; i++) S.k[i] = S.k0 + rodR[i] + voidB * S.a[i] + (T.modB ? T.modB * (S.Tw[i] - 308) : 0) + T.dopp * (S.Tf[i] - 700) - T.xeB * S.X[i];
+    return S.k;
+  };
+  const tri = (diag, rhs, out) => { // solve diag*x - L*neighbours = rhs
+    let cp = 0; for (let i = 0; i < N; i++) { const m = diag[i] - (i ? L * G[i - 1] : 0); G[i] = L / m; Dv[i] = (rhs[i] + (i ? L * Dv[i - 1] : 0)) / m; }
+    out[N - 1] = Dv[N - 1]; for (let i = N - 2; i >= 0; i--) out[i] = Dv[i] + G[i] * out[i + 1]; return cp;
+  };
+  const lap = (i) => L * ((i ? 1 : edge) + (i < N - 1 ? 1 : edge));
+  const quality = (h) => Math.max(0, (h - HSAT.hf) / HSAT.hfg);
+  const voidOf = kind === "pwr" ? (h) => { const x = Math.max(0, (h - 1620) / 980); return x <= 0 ? 0 : 1 / (1 + ((1 - Math.min(x, 0.99)) / Math.min(x, 0.99)) * 0.17 * T.slip); }
+    : (h) => { const x = Math.min(0.99, quality(h)); return x <= 0 ? 0 : 1 / (1 + ((1 - x) / x) * (HSAT.rg / HSAT.rl) * T.slip); };
+  S.meanPower = () => { let s = 0; for (let i = 0; i < N; i++) s += S.n[i]; return s / N; };
+  // everything but the neutrons settled at power p for the present shape
+  const settle = (p) => {
+    const m = S.meanPower() || 1; let h = S.hin;
+    for (let i = 0; i < N; i++) { S.n[i] *= p / m; h += (S.n[i] * T.P0 * 1000) / N / (T.W0 * S.flow); S.h[i] = h; S.a[i] = voidOf(h); S.Tw[i] = T.tin + (h - S.hin) / HSAT.cp; S.Tf[i] = Math.min(T.tin + 15, 285) + ((S.n[i] * T.P0) / T.fuelC) * T.tau; }
+  };
+  // the reactivity of the whole core as it stands (dollars above critical), by inverse iteration on the shape
+  S.eigen = (iters) => {
+    let mu = 0; S.reactivity();
+    let shift = -1e9; for (let i = 0; i < N; i++) shift = Math.max(shift, S.k[i]); shift += 0.5;
+    for (let q = 0; q < (iters || 12); q++) { for (let i = 0; i < N; i++) A[i] = lap(i) + shift - S.k[i]; tri(A, S.n, tmp); let s0 = 0, s1 = 0; for (let i = 0; i < N; i++) { s0 += S.n[i] * tmp[i]; s1 += tmp[i] * tmp[i]; } mu = shift - s0 / s1; const p = S.meanPower(); let m = 0; for (let i = 0; i < N; i++) m += tmp[i]; m /= N; for (let i = 0; i < N; i++) S.n[i] = (tmp[i] / m) * p; }
+    return mu;
+  };
+  // pull or push in as many rods as it takes for the core to be exactly critical at power p with the xenon it has. Returns how many are in, or -1 if it can't be done
+  S.balance = (p) => {
+    let lo = 0, hi = T.rods, e = 0;
+    const at = (d) => { S.nin = d; for (let q = 0; q < 10; q++) { settle(p); e = S.eigen(6); } return e; };
+    if (at(0) < 0) { S.nin = 0; return -1; }
+    for (let q = 0; q < 22; q++) { const m = (lo + hi) / 2; if (at(m) > 0) lo = m; else hi = m; }
+    settle(p); S.steady(p); return S.nin;
+  };
+  S.steady = (p) => { settle(p); for (let j = 0; j < 6; j++) for (let i = 0; i < N; i++) S.C[j][i] = (KIN.b[j] * S.n[i]) / KIN.l[j]; S.P = p; S.reactivity(); };
+  S.xeSteady = () => { if (kind === "pwr") { S.I.fill(1); S.X.fill(1); return; } for (let i = 0; i < N; i++) { S.I[i] = S.n[i]; S.X[i] = ((XE.gI + XE.gX) * S.n[i]) / ((XE.lX + T.burn * S.n[i]) * XNORM); } };
+  // xenon in units of what a slice at full power settles to
+  const XNORM = (XE.gI + XE.gX) / (XE.lX + T.burn);
+  S.xeStep = (dt) => { if (kind === "pwr") return; const m = Math.max(1, Math.ceil(dt / 120)), d = dt / m; for (let q = 0; q < m; q++) for (let i = 0; i < N; i++) { S.X[i] += d * ((XE.gI * XE.lI * (S.I[i] / XE.lI) + XE.gX * S.n[i]) / XNORM - (XE.lX + T.burn * S.n[i]) * S.X[i]); S.I[i] += d * XE.lI * (S.n[i] - S.I[i]); } };
+  // the operating reactivity margin: how many fully inserted rods the regulating rods are worth where they stand
+  S.orm = () => { // each slice of rod counts by the square of the neutron level there, as it does in a real core
+    const b = rodSlices(T, S.inD, o.rodFix); let s = 0, w = 0; for (let i = 0; i < N; i++) { const z = Math.sin((Math.PI * (i + 0.5 + T.ext / dz)) / (N + (2 * T.ext) / dz)), q = z * z; s += b.ab[i] * q; w += q; } return (S.nin * s) / w; };
+  S.enth = () => { let m = 0; for (let i = 0; i < N; i++) m = Math.max(m, S.Tf[i]); return 0.3 * (285 + (m - 285) * T.peak); }; // J/g in the hottest pellet
+  // one step of real time: neutrons (implicit), delayed neutrons, fuel, water
+  S.step = (dt) => {
+    S.reactivity(); const g = T.gen / dt;
+    for (let i = 0; i < N; i++) { let s = 0; for (let j = 0; j < 6; j++) s += KIN.l[j] * S.C[j][i]; A[i] = g + 1 - S.k[i] + lap(i); B[i] = g * S.n[i] + s + 1e-9; }
+    tri(A, B, S.n);
+    for (let i = 0; i < N; i++) {
+      const n = (S.n[i] = Math.max(1e-12, S.n[i])); for (let j = 0; j < 6; j++) S.C[j][i] = (S.C[j][i] + dt * KIN.b[j] * n) / (1 + dt * KIN.l[j]);
+    }
+    // heat: 95 % made in the fuel, the rest straight into the graphite and water; the fuel passes it on with its own time constant
+    let hi = S.hin; const W = T.W0 * Math.max(0.02, S.flow), QN = (T.P0 * 1000) / N, base = Math.min(T.tin + 15, 285), dec = S.decay || 0;
+    for (let i = 0; i < N; i++) {
+      const q = ((S.Tf[i] - base) * T.fuelC) / (T.tau * (1 + 9 * cclamp((S.a[i] - 0.86) / 0.08, 0, 1))) / T.P0, qw = QN * (q * 0.95 + S.n[i] * 0.05);
+      S.Tf[i] += (dt * (S.n[i] + dec - q) * T.P0) / T.fuelC; S.q = q;
+      const M = T.area * dz * (HSAT.rl * (1 - S.a[i]) + HSAT.rg * S.a[i]), r = (dt * W) / M;
+      S.h[i] = (S.h[i] + r * hi + (dt * qw) / M) / (1 + r); hi = S.h[i]; S.a[i] = voidOf(S.h[i]); S.Tw[i] = T.tin + Math.min(kind === "pwr" ? 60 : 15, (S.h[i] - S.hin) / HSAT.cp);
+    }
+    const p0 = S.P; S.P = S.meanPower(); S.t += dt; S.period = S.P > p0 * 1.000001 ? dt / Math.log(S.P / p0) : Infinity; return S;
+  };
+  // rods on the move: the button sends every rod down together
+  S.scram = () => { if (S.scramAt === null) S.scramAt = S.t; };
+  S.moveRods = (dt) => { if (S.scramAt === null) return; const v = dt / (o.scramT || T.scramT); S.inD = Math.min(1, S.inD + v); S.outD = Math.min(1, S.outD + v); if (o.fast) S.fastD = Math.min(1, S.fastD + dt / 2.4); };
+  // a fresh core at full power: xenon settled, rods at their normal margin, and k0 (the fuel's own excess) set so that it is critical
+  S.fresh = () => {
+    for (let i = 0; i < N; i++) S.n[i] = Math.sin((Math.PI * (i + 0.5)) / N); S.nin = 1; settle(1); S.nin = T.orm0 / S.orm();
+    for (let q = 0; q < 40; q++) { settle(1); S.xeSteady(); const e = S.eigen(kind === "pwr" ? 60 : 6); S.k0 -= e; }
+    S.steady(1); return S;
+  };
+  S.fresh(); return S;
+}
+
+// ===================== the run: getting to the test, the test, the button, and how it ends =====================
+// The clock is seconds from 01:23:04, when the test started. The hours before it are stepped through as a string of steady
+// states with the published power history, which is what leaves the xenon and the rods where they are at the start.
+const NT = { dt: 0.005, fail: 963, button: 36, sub: 4, wTest: 1.18 }; // 963 J/g is 230 calories a gram: fuel that hot shatters
+const HIST = [[0, 3200], [2.7, 1600], [22.07, 1600], [22.98, 720], [23.37, 500], [23.4, 30], [23.6, 60], [23.9, 200], [24.3, 200]]; // hours after 01:06 on the 25th, MW of heat
+const PLANNED = [[0, 3200], [2.7, 1600], [12.0, 1600], [13.0, 700], [13.3, 700]]; // the plan: straight down to 700 MW and test that afternoon
+const histAt = (H, t) => { for (let i = 1; i < H.length; i++) if (t <= H[i][0]) { const a = H[i - 1], b = H[i]; return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]); } return H[H.length - 1][1]; };
+const clockAt = (h) => { const m = Math.round(66 + h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+// the hours before, for a core: returns the margin along the way. The core is left at the last power, critical, regulators holding
+function bringDown(S, plan) {
+  const H = plan === "planned" ? PLANNED : HIST, end = H[H.length - 1][0], log = [], n = Math.round(end / 0.2), dh = end / n;
+  for (let k = 0; k <= n; k++) {
+    const t = k * dh, p = histAt(H, t), late = p < 250 && t > 23.8;
+    S.flow = late ? NT.wTest : 1; S.hin = HSAT.hf - (late ? NT.sub : t > 22.1 && plan !== "planned" ? 30 : (78 * p) / 3200 + 10);
+    const ok = S.balance(p / S.T.P0) >= 0; log.push({ h: t, mw: p, orm: S.orm(), xe: S.X.reduce((a, b) => a + b, 0) / S.T.NZ, ok }); if (!ok) break;
+    if (k < n) S.xeStep(dh * 3600);
+  }
+  return log;
+}
+const TESTDEF = { kind: "rbmk", plan: "night", core: "1986", rods: "1986", fast: false, button: true, safety: false };
+function makeNight(o) {
+  o = Object.assign({}, TESTDEF, o || {});
+  const pwr = o.kind === "pwr", fixedCore = o.core === "after", S = makeCore(o.kind, pwr ? {} : { void: fixedCore ? 0.7 : 4.7, rodFix: o.rods === "after", fast: o.fast, scramT: o.rods === "after" ? 12 : null });
+  const N = { o, S, t: 0, started: false, hold: true, set: 1, coastAt: null, coast: 0, tau: 100, tripAt: null, events: [], outcome: null, failAt: null, log: [], peak: 0, F0: 1, button: null, frac: 0 };
+  if (!pwr && o.plan !== "full") N.log = bringDown(S, o.plan);
+  N.set = S.P; N.F0 = S.flow; S.t = 0;
+  N.ev = (kind) => N.events.push({ t: +N.t.toFixed(2), kind });
+  N.stuck = N.log.length > 0 && !N.log[N.log.length - 1].ok;
+  // half the pumps run on the coasting turbine from the moment its steam is shut off: that was the test
+  N.test = () => { if (N.started) return; N.started = true; N.t = 0; S.t = 0; N.coastAt = 0; N.coast = 4; N.tau = 100; N.ev("test"); };
+  N.tripPumps = () => { N.coastAt = N.t; N.coast = 8; N.tau = 12; N.ev("pumps"); };
+  N.press = (auto) => { if (S.scramAt !== null) return; S.scram(); N.button = N.t; N.hold = false; N.ev(auto ? "auto" : "button"); };
+  N.mw = () => S.P * S.T.P0;
+  N.step = (dt) => {
+    if (N.outcome === "lost") { N.t += dt; return N; }
+    N.t += dt;
+    if (N.coastAt !== null) S.flow = N.F0 * (1 - N.coast / 8 + (N.coast / 8) * Math.max(0.05, 1 / (1 + (N.t - N.coastAt) / N.tau)));
+    if (N.started && o.button && S.scramAt === null && N.t >= NT.button) N.press(false);
+    if (o.safety && S.scramAt === null && (S.P > N.set * 1.15 + 0.01 || S.flow < 0.8 * N.F0)) N.press(true);
+    // the automatic regulator nudges rods to hold the power it was set to, two rods' worth a second at most
+    if (N.hold && S.scramAt === null) S.nin = cclamp(S.nin + cclamp((S.P / N.set - 1) * 60, -2, 2) * dt, 0, S.T.rods);
+    S.moveRods(dt); S.step(dt); N.peak = Math.max(N.peak, S.P);
+    if (!N.sur && S.P > 1.65 * N.set && S.P > 0.02) { N.sur = true; N.ev("surge"); }
+    if (S.enth() > NT.fail) { N.outcome = pwr ? "fuel" : "lost"; N.failAt = N.t; N.ev("lost"); }
+    else if (!N.outcome && S.scramAt !== null && S.inD >= 1 && S.P < 0.03) { N.outcome = "shut"; N.ev("shut"); }
+    return N;
+  };
+  return N;
+}
+// ---------- a meltdown, for the PWR: no pumps, no emergency cooling, nothing but the heat the fission products go on making ----------
+// Way and Wigner's rule for that heat; the water it has to boil off first; then bare fuel heating itself to melting.
+const DRY = { warp: 900, water: 250e3, boil: 1800, core: 45, melt: 2800, latent: 60e3 }; // time x900; kg; kJ to heat and boil a kg; MJ per degree; degC; MJ to melt it all
+function makeDry(S) {
+  const d = { s: 0, water: 1, T: 330, melt: 0, bar: 1, h2: 0, burn: false, mw: 0 };
+  d.step = (dt) => {
+    const h = dt * DRY.warp; d.s += h; d.mw = 0.0622 * S.T.P0 * (Math.pow(d.s + 10, -0.2) - Math.pow(d.s + 10 + 3e7, -0.2)); const e = d.mw * h; // MJ
+    if (d.water > 0) { d.water = Math.max(0, d.water - (e * 1000) / (DRY.water * DRY.boil)); d.bar += (1 + 2.2 * (1 - d.water) - d.bar) * Math.min(1, h / 600); }
+    if (d.water < 0.45 && d.T < DRY.melt) d.T += (e / DRY.core) * (1 - d.water / 0.45); else if (d.T >= DRY.melt) d.melt = Math.min(1, d.melt + e / DRY.latent / 1.6);
+    if (d.T > 1200) d.h2 = Math.min(1, d.h2 + h / 3600); if (d.h2 > 0.7 && !d.burn) { d.burn = true; d.bar += 1.1; } return d;
+  };
+  return d;
+}
+
+// ===================== the scene: Unit 4 cut open, or a PWR in its containment. Metres, with the RBMK's core at its real size =====================
+const A0 = Math.PI * 0.62, A1 = Math.PI * 1.88, CUT = "#d9c9a6", CZ = 2; // the wedge facing you is cut out of everything round; the core's bottom is at z = 2
+const inWedge = (x, y) => { let f = Math.atan2(y, x); if (f < -0.12 * Math.PI) f += 2 * Math.PI; return f < 0.62 * Math.PI; };
+const LID = [-3.2, -3.6, 12]; // where Gertie stands: on the 2,000 t upper shield
+const COLS = { absorber: "#3d5a86", graphite: "#c08c46", water: "#46a6e6" };
+const heatCol = (k) => { const C = [[34, 26, 24], [120, 34, 16], [226, 84, 20], [255, 176, 60], [255, 246, 214]], x = hclamp(k, 0, 0.999) * 4, i = Math.floor(x), f = x - i; return "#" + [0, 1, 2].map((j) => Math.round(C[i][j] + (C[i + 1][j] - C[i][j]) * f).toString(16).padStart(2, "0")).join(""); };
+const heatOf = (n) => hclamp((Math.log10(Math.max(n, 1e-4)) + 2.2) / 3.4, 0, 1);
+function makeModels(E) {
+  const { box, lathe, tube, cyl } = E, Cn = { mat: "concrete" }, St = { mat: "steel" }, Pt = { mat: "paint" };
+  const wedge = (pr, col, o) => lathe(pr, col, Object.assign({ a0: A0, a1: A1, cap: CUT, seg: 40 }, o || {}));
+  const CHAN = []; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const x = i * 1.05 + (j % 2 ? 0.52 : 0), y = j * 0.95; if (Math.hypot(x, y) < 5.5 && inWedge(x, y)) CHAN.push({ x, y, rod: (i * 3 + j * 5 + 100) % 3 === 0 }); }
+  const RODS = CHAN.filter((c) => c.rod), M = { CHAN, RODS };
+  const win = lightTheme ? "#9fb4c4" : "#ffd58a", wall = lightTheme ? "#d2cdc1" : "#8f8b83", wall2 = lightTheme ? "#c3bdb0" : "#7a766f", roof = lightTheme ? "#8d8a84" : "#4c4b4a";
+  // outside: the turbine hall along the back, the block between the units, and the striped stack
+  M.outside = () => {
+    const o = [box(-64, 64, -72, -26, 0, 19, wall2, Object.assign({ cap: roof }, Cn)), box(-64, -26, -25, 40, 0, 26, wall, Object.assign({ cap: roof }, Cn)), box(-60, -34, -20, 14, 26, 38, wall2, Object.assign({ cap: roof }, Cn))];
+    for (let i = 0; i < 12; i++) o.push(box(-60 + i * 10, -56 + i * 10, -26, -25.8, 6, 14, win, { layer: 2, emit: lightTheme ? undefined : [win, 0.12] }));
+    for (let i = 0; i < 9; i++) o.push(cyl(-52 + i * 13, -60, 1.6, 19, 21.4, "#6d7278", 14, St));
+    for (let i = 0; i < 8; i++) o.push(cyl(-46, -6, 4.4 - i * 0.16, 38 + i * 11, 49 + i * 11, i % 2 ? "#c23b2c" : "#e9e6df", 24, Pt));
+    for (const [x, y] of [[-49, -9], [-43, -3], [-49, -3], [-43, -9]]) o.push(tube([[x * 1.02 - 1, y, 38], [-46 + (x + 46) * 0.9, -6 + (y + 6) * 0.9, 112]], 0.3, "#8d8f92", { mat: "steel", seg: 5 }));
+    return o;
+  };
+  M.hall = (gone) => {
+    const o = [box(-21, 21, -21, 21, -0.6, 0, "#5f646a", Cn)], z1 = gone ? 21 : 36, z2 = gone ? 17 : 36;
+    o.push(box(-21, -19.5, -21, 21, 0, z1, "#a9a49a", { mat: "concrete", cap: "#8c877d" }), box(-19.5, 21, -21, -19.5, 0, z2, "#b5b0a5", { mat: "concrete", cap: "#8c877d" }));
+    if (gone) for (let i = 0; i < 9; i++) o.push(box(-21, -19.5, -20 + i * 4.4, -17.4 + i * 4.4, z1, z1 + 1 + ((i * 37) % 11) * 0.8, "#a19c92", Cn), box(-18 + i * 4.3, -15.6 + i * 4.3, -21, -19.5, z2, z2 + 1 + ((i * 53) % 13) * 0.7, "#ada89e", Cn));
+    else { o.push(box(-21, 21, -21, -11, 36, 37.2, "#77726a", Cn), box(-21, -11, -11, 21, 36, 37.2, "#77726a", Cn)); for (let i = 0; i < 6; i++) o.push(box(-19.6, -19.3, -16 + i * 6, -13 + i * 6, 22, 30, win, { layer: 2, emit: lightTheme ? undefined : [win, 0.08] })); }
+    o.push(box(-21, 21, 19.5, 21, 0, 0.8, "#6d6a64", { mat: "concrete", cap: "#8a857b" }), box(19.5, 21, -21, 19.5, 0, 0.8, "#6d6a64", { mat: "concrete", cap: "#8a857b" }));
+    const drum = [[0, -8.6], [1.2, -8.6], [1.5, -8.1], [1.5, 8.1], [1.2, 8.6], [0, 8.6]];
+    o.push(lathe(drum, "#9ca3aa", { c: [-3.5, -15, 15], axis: "x", mat: "paint", seg: 20 }), lathe(drum, "#9ca3aa", { c: [-15, -3.5, 15], axis: "y", mat: "paint", seg: 20 }));
+    for (const d of [-6, 6]) o.push(box(-3.9 + d, -3.1 + d, -15.4, -14.6, 0, 13.6, "#6f757b", St), box(-15.4, -14.6, -3.9 + d, -3.1 + d, 0, 13.6, "#6f757b", St));
+    for (const [x, y] of [[-17, -5], [-17, 0], [-17, 5], [-5, -17], [0, -17], [5, -17]]) o.push(lathe([[0, 0], [1.4, 0], [1.4, 3.2], [1.0, 3.5], [0.9, 4.6], [0, 4.7]], "#5e7f9a", { c: [x, y, 0], mat: "paint", seg: 16 }));
+    if (!gone) { o.push(box(-19, 17, -16.5, -14.5, 27, 28.6, "#c9a43a", Pt), box(-12, -8, -17.5, -13.5, 22, 30, "#d9b54a", Pt), box(-10.8, -9.2, -16.3, -14.7, 15, 22, "#b8bcc0", St)); for (let i = 0; i < 14; i++) { const a = A0 + ((A1 - A0) * (i + 0.5)) / 14, r = 7.4, p0 = [r * Math.cos(a), r * Math.sin(a), 11.6], p1 = i % 2 ? [-15, -2 + (i % 5) * 1.5, 15] : [-2 + (i % 5) * 1.5, -15, 15]; o.push(tube([p0, [p0[0] * 1.1, p0[1] * 1.1, 13.4], [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 15.2], p1], 0.13, "#8d939b", { mat: "steel", seg: 5 })); } }
+    o.push(wedge([[10, 0], [10, 14], [7.6, 14], [7.6, 0], [10, 0]], "#9b968c", { mat: "concrete", closed: true }), wedge([[0, 0], [7.6, 0], [7.6, CZ], [0, CZ]], "#a39d93", Cn));
+    return o;
+  };
+  M.lid = (whole) => [whole ? lathe([[0, -1.5], [7.5, -1.5], [7.5, 1.5], [0, 1.5]], "#b9b3a8", { mat: "concrete", seg: 36 }) : wedge([[0, 9.1], [7.5, 9.1], [7.5, 12], [0, 12]], "#b9b3a8", Cn), ...(whole ? [] : [wedge([[5.9, CZ], [7.4, CZ], [7.4, 9.1], [5.9, 9.1], [5.9, CZ]], "#4a4540", { mat: "matte", closed: true, cap: "#5a534c" })])];
+  // the graphite, slice by slice, each glowing as hard as its own neutrons are working
+  M.core = (St8, boomed, t) => {
+    const out = [], n = St8.n, N = n.length, G = 14;
+    for (let g = 0; g < G; g++) { const i = Math.floor((g * N) / G), v = (n[i] + n[Math.min(N - 1, i + 1)]) / 2, k = boomed ? 0.55 + 0.25 * Math.sin(t * 2 + g) : heatOf(v), c = heatCol(k), z0 = CZ + g * 0.5; out.push(wedge([[0, z0], [5.8, z0], [5.8, z0 + 0.5], [0, z0 + 0.5]], c, { mat: "matte", cap: c, emit: [c, 0.15 + k * 0.85], bevel: 0 })); }
+    if (boomed) return out;
+    for (const c of CHAN) if (!c.rod) out.push(tube([[c.x, c.y, CZ], [c.x, c.y, CZ + 7]], 0.1, "#1b1715", { mat: "steel", seg: 5 }));
+    // the control rods in the cut: absorber on top, the graphite displacer on its link below, and the water it leaves
+    const T = St8.T, nIn = Math.round((RODS.length * St8.nin) / T.rods);
+    RODS.forEach((c, j) => {
+      const d = (j * 5) % RODS.length < nIn ? St8.inD : St8.outD, tip = CZ + 7 - 7 * d, seg = (z0, z1, r, col, o) => { const a = Math.max(CZ, z0), b = z1; if (b - a > 0.05) out.push(tube([[c.x, c.y, a], [c.x, c.y, b]], r, col, Object.assign({ seg: 7, mat: "satin" }, o || {}))); };
+      seg(tip, tip + 7, 0.24, COLS.absorber); const lo = St8.o.rodFix ? CZ : CZ + 1.25 - 7 * d, hi = St8.o.rodFix ? tip : CZ + 5.75 - 7 * d;
+      seg(lo, hi, 0.24, COLS.graphite); seg(hi, tip, 0.2, COLS.water, { emit: [COLS.water, 0.18] }); seg(CZ, Math.min(lo, CZ + 7), 0.2, COLS.water, { emit: [COLS.water, 0.18] });
+    });
+    return out;
+  };
+  // ---------- the PWR: fuel under water in a steel vessel, inside a steel-lined concrete containment ----------
+  const ASSY = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * 0.72, y = j * 0.72; if (Math.hypot(x, y) < 3) ASSY.push({ x, y, rod: (i + j * 2 + 40) % 4 === 0 }); }
+  const VZ = (z) => 4 + (z - 6.2) * 1.4;
+  M.pwr = () => {
+    const o = [], cOut = [[21.5, 0], [21.5, 30], [19.8, 36], [15.2, 41], [8.2, 44.5], [0.1, 46]], cIn = [[0.1, 44.5], [7.6, 43.2], [14.2, 40], [18.5, 35.5], [20, 30], [20, 0]];
+    o.push(wedge(cOut.concat(cIn, [cOut[0]]), "#c9c4b9", { mat: "concrete", closed: true }), lathe([[0, 0], [20, 0], [20, 1.5], [0, 1.5]], "#8a8f94", { mat: "concrete", seg: 40 }));
+    for (const [x, y] of [[-10, 3], [3, -10]]) { o.push(lathe([[0, 1.5], [2.2, 1.5], [2.2, 17.4], [3, 18.6], [3, 25.4], [2.5, 26.5], [1.2, 27.1], [0, 27.2]], "#c8ccd1", { c: [x, y, 0], mat: "paint", seg: 22 })); for (const dz of [0.7, -0.7]) o.push(tube([[0, 0, 13 + dz], [x * 0.45, y * 0.45, 9 + dz * 0.5], [x * 0.85, y * 0.85, 5.5 + dz]], 0.55, "#aab0b6", { mat: "steel", seg: 8 })); }
+    o.push(lathe([[0, 6], [1.3, 6], [1.3, 21.2], [0.9, 22], [0, 22.3]], "#c8ccd1", { c: [-8, -8, 0], mat: "paint", seg: 18 }), box(-8.4, -7.6, -8.4, -7.6, 1.5, 6, "#6f757b", St));
+    for (const [x, y] of [[-12, -2], [-2, -12]]) o.push(lathe([[0, 1.5], [1, 1.5], [1, 4.4], [0.7, 4.8], [0.7, 6.4], [0, 6.5]], "#5e7f9a", { c: [x, y, 0], mat: "paint", seg: 14 }));
+    o.push(box(-14, 14, -15.5, -13, 32, 33.5, "#c9a43a", Pt), box(-15.5, -13, -14, 14, 32, 33.5, "#c9a43a", Pt));
+    const vO = [[6.2, 0.1], [6.6, 1.2], [7.6, 2.1], [9, 2.3], [17, 2.3], [18.4, 2.1], [19.4, 1.3], [19.8, 0.1]], vI = [[19.4, 0.1], [19, 1.1], [18.1, 1.85], [17, 2.05], [9, 2.05], [7.9, 1.85], [7, 1], [6.6, 0.1]], mm = (a) => a.map(([z, r]) => [r * 1.6, VZ(z)]);
+    o.push(wedge(mm(vO).concat(mm(vI), [mm(vO)[0]]), "#8f969d", { mat: "steel", closed: true, cap: "#b9bfc6" }));
+    for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i ? 1.5 : 0; o.push(tube([[Math.cos(a) * r, Math.sin(a) * r, 22.6], [Math.cos(a) * r, Math.sin(a) * r, 26.5]], 0.16, "#aeb4bb", { mat: "steel", seg: 5 })); }
+    return o;
+  };
+  M.pwrCore = (C, dry, t) => {
+    const out = [], melt = dry ? dry.melt : 0, hot = dry ? hclamp((dry.T - 500) / 2300, 0, 1) : 0, G = 7, N = C.n.length, z0 = 10.7 - melt * 1.5, top = 15.8 - melt * 4.6, water = dry ? dry.water : 1;
+    if (melt < 0.92) for (const a of ASSY) {
+      if (!inWedge(a.x, a.y) && Math.hypot(a.x, a.y) > 2.3) continue;
+      for (let g = 0; g < G; g++) { const v = C.n[Math.floor(((g + 0.5) * N) / G)], k = dry ? 0.1 + hot * 0.75 : heatOf(v) * 0.68, c = heatCol(k), h = (top - z0) / G; out.push(box(a.x - 0.3, a.x + 0.3, a.y - 0.3, a.y + 0.3, z0 + g * h, z0 + (g + 1) * h, c, { mat: "metal", bevel: 0, emit: [c, 0.1 + 0.6 * k] })); }
+      if (a.rod) { const zb = 15.8 - 5.1 * (C.scramAt === null ? (C.nin / C.T.rods) * 0.6 : C.outD); out.push(tube([[a.x, a.y, zb], [a.x, a.y, zb + 6.2]], 0.1, COLS.absorber, { mat: "satin", seg: 5 })); }
+    }
+    if (melt > 0.03) { const r = (0.6 + melt * 1.3) * 1.6; out.push(lathe([[0, 4.5], [r, 4.7], [r * 0.9, 4.7 + melt * 2.2], [0, 4.9 + melt * 2.4]], "#7a3a1a", { mat: "matte", emit: ["#ff7a2a", 0.75 + 0.2 * Math.sin(t * 4)], seg: 20 })); }
+    if (water > 0.02) out.push(lathe([[0, 6.4], [3.2, 7.4], [3.2, 7.4 + 13.5 * water], [0, 7.4 + 13.5 * water]], "#3f8fe0", { mat: "glass", opacity: 0.32, seg: 28, emit: ["#3d8bff", 0.1 + 0.3 * heatOf(C.P)] }));
+    return out;
+  };
+  M.ground = () => [box(-120, 110, -120, 110, -1.4, -0.6, lightTheme ? "#c9cfbf" : "#23282a", { mat: "matte" })];
+  M.chunk = (s, gr) => [box(-s, s, -s, s, -s * 1.5, s * 1.5, gr ? "#2b2826" : "#8d887f", { mat: "matte", emit: gr ? ["#ff6a2a", 0.4] : undefined })];
+  return M;
+}
+
+// ===================== the page: the test, the button, and what the core does about it =====================
+const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, 0, 9], ao: 0.8, ink: 0.4, bloom: 1.1 }); E.bindTools(stage);
+const GU = 1.5, KIT = gertieKit("stand", GU), MD = makeModels(E);
+const DEF = { kind: "rbmk", plan: "night", core: "1986", rods: "1986", fast: false, safety: false, button: true };
+const PRESET = { real: {}, planned: { plan: "planned" }, nobutton: { button: false }, rods: { rods: "after" }, core: { core: "after" }, full: { plan: "full", button: false }, pwr: { kind: "pwr", plan: "full", button: true } };
+let opts = Object.assign({}, DEF), N = null, trace = [], fall = null, gone = null, chunks = [], lid = null, dry = null, shake = 0, endAt = null, histX = null, surgeAt = null;
+const real = () => opts.kind === "rbmk" && opts.plan === "night" && opts.core === "1986" && opts.rods === "1986" && !opts.fast && !opts.safety && opts.button;
+const pct = (v) => (v * 100 < 10 ? (v * 100).toFixed(1) : Math.round(v * 100).toLocaleString("en-AU")) + " %", MW = (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-AU")) + " MW";
+const rodsIn = () => Math.round(N.S.nin), pulled = () => N.S.T.rods - rodsIn();
+const clock = (t) => { if (opts.kind === "pwr" || opts.plan === "full") return "T+" + t.toFixed(1) + " s"; if (opts.plan === "planned") return "Test +" + t.toFixed(1) + " s"; const a = 1 * 3600 + 23 * 60 + 4 + t; return "0" + Math.floor(a / 3600) + ":" + String(Math.floor(a / 60) % 60).padStart(2, "0") + ":" + String(Math.floor(a % 60)).padStart(2, "0"); };
+// ---------- the meter ----------
+const meter = q(".hs-meter"), side = q(".hs-side");
+meter.innerHTML = '<div class="hs-big"><b data-m="mw"></b><small data-m="clock"></small></div><div class="hs-rows"><span>of full power</span><b data-m="pct"></b><span data-m="ormL">Rod margin</span><b data-m="orm"></b><span>Doubles every</span><b data-m="dbl"></b><span class="x">Steam in the core</span><b class="x" data-m="void"></b><span class="x">Hottest fuel</span><b class="x" data-m="fuel"></b></div><div class="hs-state" data-m="state"></div><span class="hs-cap" data-m="cap"></span>';
+const mset = (k, t) => { const n = meter.querySelector("[data-m=" + k + "]"); if (n.textContent !== t) n.textContent = t; };
+const CH = chart(meter, 184, 92);
+function drawTrace() { // power against time on a log scale, with the two published points of the real run; before the test, the margin over the day before
+  const x = CH.x, w = CH.w, h = CH.h; x.clearRect(0, 0, w, h); x.font = "8px ui-monospace,monospace"; x.lineWidth = 1;
+  if (!N.started && N.log.length) {
+    const X = (t) => 16 + ((w - 20) * t) / N.log[N.log.length - 1].h, Y = (v) => 78 - v * 1.95; mset("cap", "Rods left in, over the day before. ● as recorded");
+    x.strokeStyle = "#ffffff22"; for (const v of [0, 15, 30]) { x.beginPath(); x.moveTo(16, Y(v)); x.lineTo(w - 4, Y(v)); x.stroke(); x.fillStyle = "#9aa3b2"; x.fillText(String(v), 3, Y(v) + 3); }
+    x.strokeStyle = "#ff8a66"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(16, Y(15)); x.lineTo(w - 4, Y(15)); x.stroke(); x.setLineDash([]); x.fillStyle = "#ff8a66"; x.fillText("15: the least allowed", 54, Y(15) - 3);
+    x.strokeStyle = "#9ad1ff"; x.lineWidth = 1.6; x.beginPath(); N.log.forEach((l, i) => x[i ? "lineTo" : "moveTo"](X(l.h), Y(l.orm))); x.stroke();
+    if (opts.plan === "night" && opts.core === "1986" && opts.rods === "1986") for (const [t, v] of [[6.07, 13.2], [22.07, 26], [24.27, 8]]) { x.fillStyle = "#f2c45a"; x.beginPath(); x.arc(X(t), Y(v), 2.6, 0, 7); x.fill(); }
+    x.fillStyle = "#9aa3b2"; x.fillText("25 April, 01:06", 16, 90); x.textAlign = "right"; x.fillText(clockAt(N.log[N.log.length - 1].h), w - 3, 90); x.textAlign = "left"; return;
+  }
+  const t1 = Math.max(50, gone ? N.failAt + 3 : N.t), t0 = Math.max(0, t1 - 60), X = (t) => 26 + ((w - 30) * (t - t0)) / (t1 - t0), Y = (v) => 78 - 13.5 * (Math.log10(Math.max(v, 3)) - 0.5); mset("cap", real() ? "Power, MW. ● as recorded" : "Power, MW");
+  x.strokeStyle = "#ffffff22"; for (const v of [10, 100, 1000, 10000, 100000]) { x.beginPath(); x.moveTo(26, Y(v)); x.lineTo(w - 4, Y(v)); x.stroke(); x.fillStyle = "#9aa3b2"; x.fillText(v >= 1000 ? v / 1000 + "k" : String(v), 3, Y(v) + 3); }
+  if (N.button !== null && N.button >= t0) { x.strokeStyle = "#ff8a66"; x.beginPath(); x.moveTo(X(N.button), 8); x.lineTo(X(N.button), 78); x.stroke(); x.fillStyle = "#ff8a66"; x.textAlign = "right"; x.fillText("button", X(N.button) - 3, 74); x.textAlign = "left"; }
+  x.strokeStyle = "#ffb04a"; x.lineWidth = 1.8; x.beginPath(); let f = true; for (const [t, v] of trace) if (t >= t0) { x[f ? "moveTo" : "lineTo"](X(t), Y(v)); f = false; } x.stroke();
+  if (real()) for (const [t, v] of [[36, 200], [39, 530]]) if (N.t >= t) { x.fillStyle = "#9ad1ff"; x.beginPath(); x.arc(X(t), Y(v), 2.6, 0, 7); x.fill(); }
+}
+// ---------- the panel: the core on its side of the page, bottom to top ----------
+side.innerHTML = '<h4 data-m="h"></h4>'; const PN = chart(side, 270, 164), psay = document.createElement("p"); side.appendChild(psay);
+function drawPanel() {
+  const x = PN.x, w = PN.w, C = N.S, T = C.T, n = C.n, M = n.length, y0 = 150, y1 = 14, Y = (f) => y0 + (y1 - y0) * f, tx = (t, a, b, c) => { x.fillStyle = c || "#c6cedb"; x.fillText(t, a, b); };
+  side.querySelector("h4").textContent = "The core, bottom to top"; x.clearRect(0, 0, w, PN.h); x.font = "8px ui-monospace,monospace"; x.fillStyle = "#1a1d24"; x.fillRect(0, y1, w, y0 - y1);
+  // two kinds of rod, drawn where they are: the pulled ones and the ones still in
+  const rod = (cx, d, name) => {
+    const H = T.H, f = (z) => Y(hclamp(z / H, 0, 1)), tip = H * (1 - d), R = (a, b, c) => { if (b - a > 0.01) { x.fillStyle = c; x.fillRect(cx - 9, f(b), 18, f(a) - f(b)); } };
+    R(0, H, T.disp ? COLS.water : "#23314a"); if (T.disp) { const lo = C.o.rodFix ? 0 : T.disp[0] - d * H, hi = C.o.rodFix ? tip : T.disp[1] - d * H; R(Math.max(0, lo), Math.max(0, hi), COLS.graphite); } R(tip, H, COLS.absorber);
+    x.strokeStyle = "#ffffff44"; x.strokeRect(cx - 9, y1, 18, y0 - y1); x.textAlign = "center"; tx(name, cx, 161); x.textAlign = "left";
+  };
+  rod(20, C.outD, pulled() + " out"); rod(56, C.inD, rodsIn() + " in");
+  const x0 = 80, x1 = w - 4; let mx = 0; for (let i = 0; i < M; i++) mx = Math.max(mx, n[i]); mx = Math.max(mx, 1e-9);
+  const cx = x.createLinearGradient(x0, 0, x1, 0); cx.addColorStop(0, "#7a2a10"); cx.addColorStop(0.6, "#f08a2c"); cx.addColorStop(1, "#ffe7a8"); x.fillStyle = cx; x.beginPath(); x.moveTo(x0, y0); for (let i = 0; i < M; i++) x.lineTo(x0 + ((x1 - x0) * 0.94 * n[i]) / mx, Y((i + 0.5) / M)); x.lineTo(x0, y1); x.fill();
+  const curve = (a, k, col) => { x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); for (let i = 0; i < M; i++) x[i ? "lineTo" : "moveTo"](x0 + (x1 - x0) * hclamp(a[i] * k, 0, 1), Y((i + 0.5) / M)); x.stroke(); };
+  curve(C.X, 0.6, "#c79bff"); curve(C.a, 1, "#8fdcff");
+  tx("neutrons", x0 + 2, 10, "#ffb04a"); tx("xenon", x0 + 54, 10, "#c79bff"); tx("steam", x0 + 92, 10, "#8fdcff"); tx("most: " + pct(mx), x0 + 126, 10, "#e9edf4");
+  tx("top", x0 + 3, y1 + 9, "#ffffff88"); tx("bottom", x0 + 3, y0 - 4, "#ffffff88");
+  let bot = 0, all = 0; for (let i = 0; i < M; i++) { all += n[i]; if (i < M * 0.35) bot += n[i]; }
+  let t, k = ""; const s = C.scramAt === null ? null : C.t - C.scramAt;
+  if (dry) { t = dry.melt > 0.05 ? "The fuel is melting, and nothing outside knows it. That is what the containment is for." : dry.water > 0.4 ? "Shut down, but still making " + Math.round(dry.mw) + " MW of heat. It is boiling the water away." : "The fuel is bare and heating itself."; k = dry.melt > 0.05 ? "bad" : "warn"; }
+  else if (N.outcome === "lost") { t = "The fuel is hotter than it can hold together. It bursts into the water."; k = "bad"; }
+  else if (N.outcome === "fuel") { t = "The fuel is damaged, but the power has already turned itself back down."; k = "bad"; }
+  else if (opts.kind === "pwr") { t = s === null ? "The rods hang on magnets above the fuel. Boil this water and the reaction slows." : "The magnets let go and the rods drop in, two seconds top to bottom."; k = s === null ? "" : "ok"; }
+  else if (s === null) { t = N.started && N.t > 12 ? "The pumps are slowing, so the water boils a little lower down. The regulator is still holding it." : C.o.rodFix ? "The new rods have graphite right to the bottom. No water left under them to push out." : pulled() + " of the " + T.rods + " rods are pulled right up. Each has graphite under it, and 1.25 m of water under that."; k = N.S.orm() < 15 && !C.o.rodFix ? "warn" : ""; }
+  else if (C.o.rodFix || (C.o.fast && C.P < 0.06)) { t = "Absorber goes in and nothing else changes. The power only falls."; k = "ok"; }
+  else if (C.outD < 0.25 && C.P > N.set * 1.1) { t = "The graphite tips push the water out of the bottom first. Water soaks up neutrons, graphite doesn't: " + Math.round((bot / all) * 100) + " % of the power is now in the bottom third."; k = "bad"; }
+  else if (C.outD < 0.25) { t = "Every rod starts down at once: absorber into the top, graphite into the bottom."; k = "warn"; }
+  else if (C.P > 0.3) { t = "The rods are still on their way. The bottom isn't waiting."; k = "bad"; }
+  else { t = "The absorber has reached the bottom and the reaction is dying away."; k = "ok"; }
+  if (psay.textContent !== t) psay.textContent = t; psay.dataset.kind = k;
+}
+// ---------- setting up, starting, stopping ----------
+function reset() {
+  N = makeNight(opts); trace = []; fall = null; gone = null; chunks = []; lid = null; dry = null; shake = 0; endAt = null; surgeAt = null; puffs = []; S.auto = false; hSeed = 11; q("#power").value = Math.round(N.mw()); q("#rods").value = N.S.nin;
+  E.goal.off = [0, 0, stage.clientWidth < 500 ? 6 : 0]; E.goal.zoom = opts.kind === "pwr" ? 1.25 : 1.75; if (N.stuck) say("With this much xenon and every rod pulled, it won't go: the reactor stalls at " + clockAt(N.log[N.log.length - 1].h) + ". Reset, or change something."); sync();
+}
+function go() { if (N.started || N.stuck) return; N.test(); if (!S.touring) { setTab(opts.button ? "run" : "drive"); } sync(); }
+const inputs = {
+  power: (v) => { N.set = v / N.S.T.P0; N.hold = true; }, rods: (v) => { N.hold = false; N.want = v; },
+};
+function setOpt(k, v) { opts[k] = v; if (k === "kind" && v === "pwr") opts.plan = "full"; reset(); }
+function sync() {
+  if (!N) return; const pw = opts.kind === "pwr";
+  press("[data-o]", (b) => { const [k, v] = b.dataset.o.split(":"); return String(opts[k]) === v; });
+  for (const b of qa("[data-o^=plan],[data-o^=core],[data-o^=rods],[data-o^=fast]")) b.disabled = pw && b.dataset.o !== "plan:full";
+  for (const b of qa('[data-act="az5"]')) { b.textContent = pw ? "SCRAM" : "AZ-5: rods in"; b.disabled = N.S.scramAt !== null || !!dry; }
+  press('[data-act="hold"]', N.hold); q('[data-act="cool"]').hidden = !pw; q('[data-act="go"]').disabled = N.started && !S.touring; q("#power").max = N.S.T.P0 * 1.1; q("#rods").max = N.S.T.rods; q("#rods").disabled = q("#power").disabled = N.S.scramAt !== null;
 }
 function boom() {
-  dead = { kind: "boom", t: now }; flashT = now; shake = 2.4; fireT = now;
-  els.lid = { t: now, z: 0, vz: 34, r: 0, vr: 1.6 };
-  els.chunks = []; for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, s2 = 6 + rnd() * 14; els.chunks.push({ p: [rnd() * 4 - 2, rnd() * 4 - 2, 10], v: [Math.cos(a) * s2, Math.sin(a) * s2, 18 + rnd() * 26], s: 0.5 + rnd() * 0.9, r: rnd() * 6, gr: rnd() < 0.7 }); }
-  for (let i = 0; i < 80; i++) spark([0, 0, 11], 1.8);
-  event("Prompt critical. Power went to about " + Math.round(n * 100) + " % in a second or two, the fuel shattered, the water flashed to steam, and the 2,000 t upper shield went up through the roof. The graphite's on fire. There is no containment.");
+  gone = { t: 0 }; shake = 2.6; sound.bang(1); lid = { z: 10.5, v: 34, a: 0, w: 1.5, x: 0 };
+  fall = makeFall([LID[0], LID[1], 14], [9, 12, 40]); chunks = [];
+  for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, s = 5 + rnd() * 17; chunks.push({ p: [rnd() * 6 - 3, rnd() * 6 - 3, 10], v: [Math.cos(a) * s, Math.sin(a) * s, 16 + rnd() * 30], s: 0.4 + rnd() * 0.8, r: rnd() * 6, gr: rnd() < 0.7, k: i % 5 }); }
+  for (let i = 0; i < 70; i++) { const a = rnd() * 6.283, s = 6 + rnd() * 26; puff({ p: [0, 0, 11], v: [Math.cos(a) * s, Math.sin(a) * s, 12 + rnd() * 40], r: 2 + rnd() * 4, grow: 2.4, max: 1.5 + rnd() * 2, cols: FIRE, a: 0.85, add: i % 3 > 0, kind: 1, drag: 1.2 }); }
+  for (let i = 0; i < 60; i++) { const a = rnd() * 6.283, s = 2 + rnd() * 10; puff({ p: [rnd() * 8 - 4, rnd() * 8 - 4, 14], v: [Math.cos(a) * s, Math.sin(a) * s, 6 + rnd() * 18], r: 4 + rnd() * 5, grow: 2.2, max: 5 + rnd() * 5, col: i % 2 ? "#3a3736" : "#6b6763", a: 0.5, drag: 0.8 }); }
+  E.goal.zoom = 0.6; E.goal.off = [4, 4, 20];
 }
-function testStep(dt) {
-  const t = now - test.t;
-  if (t < 0.1 && !test.set) { test.set = true; safety = false; eccs = false; n = 0.07; C = 0.07; I = 1.1; X = 1.15; rods = 0.165; rodT = 0.165; rodEff = 0.165; Tf = 340; voidF = 0; flow = 1.15; subcool = 0.005; vgain = 3.5; auto = { p: 0.07 }; Pset = 0.07; tripped = true; }
-  if (t > 4 && !test.started) { test.started = true; auto = null; event("01:23:04, the test starts. The turbine's cut off and four of the pumps start coasting down. Less flow, more boiling, and in this reactor more steam means more power."); }
-  if (test.started && !dead) flow = Math.max(0.55, flow - dt * 0.02);
-  if (t > 4 && (n > 0.25 || t > 40) && !test.az5) { test.az5 = true; scram(false); }
-}
-
-let parts = [];
-function spark(p, s) { const a = rnd() * Math.PI * 2; parts.push({ k: "spark", p: [...p], v: [Math.cos(a) * 10 * s, Math.sin(a) * 10 * s, 6 + rnd() * 14 * s], life: 0, max: 0.6 + rnd() * 0.8 }); }
-function smokeP(p, s) { parts.push({ k: "smoke", p: [...p], v: [(rnd() - 0.5) * 1.5, (rnd() - 0.5) * 1.5, 5 + rnd() * 4], life: 0, max: 4 + rnd() * 3, s }); }
-function flameP(p) { parts.push({ k: "flame", p: [...p], v: [(rnd() - 0.5) * 2, (rnd() - 0.5) * 2, 4 + rnd() * 5], life: 0, max: 0.6 + rnd() * 0.6 }); }
-function fogP(p) { parts.push({ k: "fog", p: [...p], v: [(rnd() - 0.5) * 3, (rnd() - 0.5) * 3, 1 + rnd() * 2], life: 0, max: 2.5 + rnd() * 2 }); }
-let neutrons = [];
-// ---------------- particles ----------------
-const flashEl = stage.querySelector(".fx-flash");
-let shakeOff = [0, 0];
-const CORE = { rbmk: { r: 5.4, z0: 2.3, z1: 8.7 }, pwr: { r: 2.7, z0: 10.9, z1: 15.6 } };
-function drawParticles(dt) {
-  // neutrons darting about in the core
-  const want = dead && dead.kind === "boom" ? 0 : Math.round(clamp(8 + 14 * Math.log10(Math.max(n, 1e-3)) + 14, 0, 70)), K = CORE[type];
-  const fresh = () => { const a = rnd() * 7, r = Math.sqrt(rnd()) * K.r; return { p: [Math.cos(a) * r, Math.sin(a) * r, K.z0 + rnd() * (K.z1 - K.z0)], a: rnd() * 7, b: rnd() * 7 }; };
-  while (neutrons.length < want) neutrons.push(fresh());
-  neutrons.length = Math.min(neutrons.length, want);
-  for (let i = 0; i < neutrons.length; i++) {
-    const nt = neutrons[i]; if (!nt.p) { neutrons[i] = fresh(); continue; }
-    nt.a += (rnd() - 0.5) * 2; nt.b += (rnd() - 0.5) * 2; const o = [nt.p[0], nt.p[1], nt.p[2]];
-    nt.p[0] += Math.cos(nt.a) * Math.cos(nt.b) * dt * 7; nt.p[1] += Math.sin(nt.a) * Math.cos(nt.b) * dt * 7; nt.p[2] += Math.sin(nt.b) * dt * 7;
-    if (Math.hypot(nt.p[0], nt.p[1]) > K.r || nt.p[2] < K.z0 || nt.p[2] > K.z1) { neutrons[i] = fresh(); continue; }
-    E.line(o, nt.p, 1.8, type === "rbmk" ? "#ffe0a0" : "#a8d8ff", 0.9, !lightTheme);
+// ---------- each physics step, and what to say about it ----------
+let tick5 = 0;
+function step(dt) {
+  if (dry) { dry.step(dt); if (!dry.said && dry.water <= 0.45) { dry.said = 1; say("The water is down to the top of the fuel after " + (dry.s / 3600).toFixed(1) + " hours. Bare fuel, still making " + Math.round(dry.mw) + " MW, starts to climb."); return true; } if (dry.said === 1 && dry.burn) { dry.said = 2; sound.bang(0.5); shake = 0.6; say("Hot cladding and steam make hydrogen. It burns inside the containment: " + dry.bar.toFixed(1) + " bar. The concrete holds."); return true; } if (dry.said < 3 && dry.melt >= 1) { dry.said = 3; say("Melted, " + (dry.s / 3600).toFixed(1) + " hours after the cooling stopped. The core is a write-off. It's still inside."); return true; } return false; }
+  const k0 = N.events.length, o0 = N.outcome;
+  if (N.want !== undefined && !N.hold && N.S.scramAt === null) { const d = hclamp(N.want - N.S.nin, -2 * dt, 2 * dt); N.S.nin += d; if (Math.abs(N.want - N.S.nin) < 0.01) N.want = undefined; }
+  if (N.started || !N.hold || N.S.scramAt !== null || N.coastAt !== null) N.step(dt); else return false;
+  if (++tick5 % 10 === 0 && !gone) { trace.push([N.t, N.mw()]); if (trace.length > 6000) trace.splice(0, 2000); }
+  if (gone) gone.t += dt; if (endAt !== null) endAt += dt;
+  let ev = false;
+  for (const e of N.events.slice(k0)) {
+    ev = true; const p = MW(N.mw());
+    if (e.kind === "test") say(opts.kind === "pwr" ? "Half the pumps lose power. In this one, hotter water means a slower reaction." : "The test starts: steam to the turbine is shut off, and four of the eight pumps run on what's left in the spinning turbine.");
+    if (e.kind === "pumps") say(opts.kind === "pwr" ? "All the pumps off. The water heats up and thins out, and the reaction backs off with it." : "All the pumps off. Less flow, more steam, and in this core steam means more power.");
+    if (e.kind === "button") say(opts.kind === "pwr" ? "SCRAM. Every rod falls in." : (real() ? "01:23:40. AZ-5, the shutdown button. " : "AZ-5, the shutdown button. ") + "All " + N.S.T.rods + " rods start down, " + (N.S.o.rodFix ? 12 : 18) + " seconds top to bottom."); if (e.kind === "auto") say("The automatic trip pushes the button for you.");
+    if (e.kind === "surge") { surgeAt = N.t; say(N.S.scramAt !== null && opts.kind === "rbmk" ? p + ", " + (N.t - N.button).toFixed(1) + " seconds after the shutdown button. Power is going up." : p + " and climbing."); }
+    if (e.kind === "shut") say("Shut down. " + (N.peak > N.set * 1.6 && opts.kind === "rbmk" ? "It went to " + MW(N.peak * N.S.T.P0) + " on the way, but the fuel held." : "Down to " + p + " and falling."));
   }
-  parts = parts.filter((p) => {
-    p.life += dt; if (p.life > p.max) return false;
-    const t = p.life / p.max;
-    if (p.k === "spark") p.v[2] -= 20 * dt;
-    const o = [p.p[0], p.p[1], p.p[2]];
-    for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * dt;
-    if (p.k === "smoke") E.sprite(p.p, (1.6 + 7 * t) * p.s, "#343232", 0.55 * (1 - t));
-    if (p.k === "flame") E.sprite(p.p, 2.2 + 3 * t, t < 0.3 ? "#ffe9a8" : t < 0.65 ? "#ff9a2e" : "#e2501a", 0.9 * (1 - t * t), true, 2);
-    if (p.k === "fog") E.sprite(p.p, 1.6 + 3.6 * t, lightTheme ? "#aab4be" : "#ebf0f5", 0.3 * Math.sin(Math.PI * t));
-    if (p.k === "spark") E.line(o, p.p, 2, t < 0.5 ? "#ffe6a0" : "#ff8a3a", 1 - t, true);
-    return true;
-  });
-  // the glow over the open core afterwards
-  if (dead && dead.kind === "boom" && now - dead.t > 1.5) for (let z = 10; z < 60; z += 4) E.sprite([0, 0, z], 5 + z * 0.04, "#8caaff", 0.16 * (1 - (z - 10) / 50), true, 1);
+  if (!o0 && N.outcome) endAt = 0;
+  if (!o0 && N.outcome === "lost") { say("About " + Math.round(N.peak) + " times full power, " + (N.button !== null ? (N.t - N.button).toFixed(1) + " seconds after the button. " : "") + "The fuel shatters, the water flashes to steam, and the 2,000-tonne lid goes. Gertie was standing on it."); boom(); }
+  if (!o0 && N.outcome === "fuel") say("Some fuel is damaged. The heat itself turned the reaction back down, and it all stays in the vessel.");
+  if (fall && !fall.landed) { fall.step(dt, 0); if (fall.landed) say("Gertie's down safe, under her canopy. Her hat isn't."); }
+  if (lid && lid.v !== null) { lid.v -= 9.81 * dt; lid.z += lid.v * dt; lid.a = Math.min(1.42, lid.a + lid.w * dt * 0.42); lid.x += dt * 0.9; if (lid.z < 10 && lid.v < 0) { lid.z = 10; lid.v = null; shake = 1; } }
+  for (const c of chunks) if (c.p[2] > 0.3 || c.v[2] > 0) { c.v[2] -= 9.81 * dt; for (let i = 0; i < 3; i++) c.p[i] += c.v[i] * dt; c.r += dt * 3; if (c.p[2] < 0.3 && c.v[2] < 0) { c.p[2] = 0.3; c.v = [0, 0, 0]; } }
+  return ev;
 }
-
-// ---------------- drawing ----------------
-const els = { lid: null, chunks: [] };
-const powerCol = () => clamp((Math.log10(Math.max(n, 1e-3)) + 2) / 3.5, 0, 1);
-// a wedge is cut out of everything round, facing the viewer, so you can see in
-const A0 = Math.PI * 0.62, A1 = Math.PI * 1.88, CUT = "#d9c9a6";
-const inWedge = (x, y) => { let f = Math.atan2(y, x); if (f < -0.12 * Math.PI) f += 2 * Math.PI; return f < 0.62 * Math.PI; };
-const wedge = (profile, col, o = {}) => lathe(profile, col, { a0: A0, a1: A1, cap: CUT, seg: 40, ...o });
-const hotOf = (k2) => (k2 < 0.6 ? "#ff7828" : "#fff0c8");
-// the channels standing in the cut-away part of the RBMK core: fuel, and control rods with their graphite followers
-const CHAN = []; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const x = i * 1.05 + (j % 2 ? 0.52 : 0), y = j * 0.95; if (Math.hypot(x, y) < 5.5 && inWedge(x, y)) CHAN.push({ x, y, rod: (i * 3 + j * 5 + 100) % 3 === 0 }); }
-function rbmkStatic(boomed) {
-  const out = [], Cn = { mat: "concrete" }, S = { shell: true };
-  out.push(box(-21, 21, -21, 21, -0.6, 0, "#5f646a", Cn));
-  out.push(box(-21, -19.5, -21, 21, 0, boomed ? 26 : 34, "#a9a49a", { ...Cn, cap: "#8c877d", ...S }), box(-19.5, 21, -21, -19.5, 0, boomed ? 22 : 34, "#b5b0a5", { ...Cn, cap: "#8c877d", ...S }));
-  if (!boomed) out.push(box(-21, 21, -21, -12, 34, 35.2, "#77726a", { ...Cn, ...S }), box(-21, -12, -12, 21, 34, 35.2, "#77726a", { ...Cn, ...S }));
-  out.push(box(-21, 21, 19.5, 21, 0, 2.5, "#a9a49a", { ...Cn, cap: CUT }), box(19.5, 21, -21, 19.5, 0, 2.5, "#a9a49a", { ...Cn, cap: CUT }));
-  // steam separator drums, main circulation pumps, the refuelling machine on its gantry
-  const drum = [[0, -8.6], [1.2, -8.6], [1.5, -8.1], [1.5, 8.1], [1.2, 8.6], [0, 8.6]];
-  out.push(lathe(drum, "#9ca3aa", { c: [-3.5, -15, 15], axis: "x", mat: "paint", seg: 20 }), lathe(drum, "#9ca3aa", { c: [-15, -3.5, 15], axis: "y", mat: "paint", seg: 20 }));
-  for (const [x, y] of [[-3.5, -15], [-15, -3.5]]) for (const d of [-6, 6]) out.push(box((y < -10 ? x + d : x) - 0.4, (y < -10 ? x + d : x) + 0.4, (y < -10 ? y : y + d) - 0.4, (y < -10 ? y : y + d) + 0.4, 0, 13.6, "#6f757b", { mat: "steel" }));
-  for (const [x, y] of [[-17, -5], [-17, 2], [-5, -17], [2, -17]]) out.push(lathe([[0, 0], [1.4, 0], [1.4, 3.2], [1.0, 3.5], [0.9, 4.6], [0, 4.7]], "#5e7f9a", { c: [x, y, 0], mat: "paint", seg: 16 }));
-  if (!boomed) out.push(box(-11, -8, -11, -8, 22, 29, "#d9b54a", { mat: "paint" }), box(-19, 5, -10.5, -8.5, 29, 30.3, "#9c8a4a", { mat: "paint" }), box(-10.5, -8.5, -19, 5, 29, 30.3, "#9c8a4a", { mat: "paint" }));
-  // the concrete vault round the core, and the lower shield it sits on
-  out.push(wedge([[10, 0], [10, 14], [7.6, 14], [7.6, 0], [10, 0]], "#9b968c", { ...Cn, closed: true }), wedge([[0, 0], [7.6, 0], [7.6, 2], [0, 2]], "#a39d93", Cn));
-  // pipes from the channel tops to the drums
-  if (!boomed) for (let i = 0; i < 14; i++) { const a = A0 + ((A1 - A0) * (i + 0.5)) / 14, r = 4 + (i % 3), p0 = [r * Math.cos(a), r * Math.sin(a), 12], p1 = i % 2 ? [-15, -2 + (i % 5) * 1.5, 15] : [-2 + (i % 5) * 1.5, -15, 15]; out.push(tube([p0, [p0[0], p0[1], 14], [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 15.5], p1], 0.13, "#8d939b", { mat: "steel", seg: 5 })); }
-  return out;
+function frame(dt, m) {
+  if (gone && m > 0) { const k = Math.min(6, m * 40); for (let i = 0; i < k; i++) if (rnd() < 0.6) puff({ p: [rnd() * 9 - 4.5, rnd() * 9 - 4.5, 8 + rnd() * 3], v: [rnd() * 2, rnd() * 2, 5 + rnd() * 5], r: 1.4 + rnd() * 1.4, grow: 1.4, max: 0.9 + rnd() * 0.6, cols: FIRE, a: 0.8, add: true, kind: 2 }); else puff({ p: [rnd() * 6 - 3, rnd() * 6 - 3, 14], v: [1.5 + rnd() * 2, rnd() * 2 - 1, 7 + rnd() * 5], r: 3 + rnd() * 3, grow: 2.6, max: 6 + rnd() * 4, col: "#2e2c2c", a: 0.42, drag: 0.25 }); }
+  if (dry && dry.water < 1 && dry.water > 0 && rnd() < 0.4) puff({ p: [rnd() * 3 - 1.5, rnd() * 3 - 1.5, 22], v: [rnd() * 2 - 1, rnd() * 2 - 1, 3 + rnd() * 3], r: 1.4, grow: 3, max: 3, col: "#dfe6ee", a: 0.35 });
+  shake = Math.max(0, shake - dt * 0.8); const a = shake * 6, tr = a > 0.05 ? "translate(" + ((rnd() - 0.5) * a).toFixed(1) + "px," + ((rnd() - 0.5) * a).toFixed(1) + "px)" : ""; for (const s of [".mk-gl", ".mk-over"]) { const e = stage.querySelector(s); if (e.style.transform !== tr) e.style.transform = tr; }
+  if (N.S.scramAt === null) { if (N.hold) q("#rods").value = N.S.nin; q("#rods-out").textContent = rodsIn() + " of " + N.S.T.rods; q("#power-out").textContent = N.hold ? MW(N.set * N.S.T.P0) : "off"; if (N.hold !== S.h0) { S.h0 = N.hold; sync(); } } else if (S.scr !== N) { S.scr = N; sync(); }
+  if (S.sound) sound.level(gone ? 0.35 : N.started ? 0.05 + 0.1 * Math.min(1, N.S.P) : 0.03, gone ? 500 : 180, gone ? 0 : 0.25, 50 * (0.6 + 0.4 * N.S.flow));
 }
-function drawRbmk(dt) {
-  const boomed = !!(dead && dead.kind === "boom"), bt = boomed ? now - dead.t : 0, objs = [], pc = powerCol();
-  objs.push({ cache: "rbmk", rev: boomed ? 1 : 0, parts: () => rbmkStatic(boomed) });
-  const live = [], glow = boomed ? 0.6 + 0.3 * Math.sin(now * 3) : pc * 0.55;
-  // the graphite stack, glowing with the power
-  live.push(wedge([[0, 2], [5.9, 2], [5.9, 9], [0, 9]], "#2a2622", { mat: "matte", emit: [hotOf(glow), boomed ? glow * 0.8 : glow * 0.3], cap: "#3a3430" }));
-  if (!boomed) {
-    for (const c of CHAN) {
-      if (c.rod) {
-        // absorber from the top; below it, on a thin link, the graphite displacer that did the damage
-        const zb = 9 - 7 * rods; live.push(tube([[c.x, c.y, zb], [c.x, c.y, zb + 7]], 0.15, "#17181b", { mat: "steel", seg: 6 }));
-        const dz0 = zb - 0.3, dz1 = Math.max(2, zb - 4.5); if (dz0 > 2.05) live.push(tube([[c.x, c.y, dz1], [c.x, c.y, dz0]], 0.13, "#6a655e", { mat: "matte", seg: 6 }));
-      } else live.push(tube([[c.x, c.y, 2.2], [c.x, c.y, 8.8]], 0.16, "#5a3d2a", { mat: "metal", seg: 6, emit: [hotOf(pc), pc * 0.7], emitK: 1.1 }));
-    }
-    // the upper shield, with a pattern of channel caps
-    live.push(wedge([[0, 9], [8.4, 9], [8.4, 12], [0, 12]], "#b9b3a8", { mat: "concrete" }));
+function hud() {
+  const C = N.S, dry1 = !!dry; mset("mw", dry1 ? MW(dry.mw) : gone ? "No reading" : MW(N.mw())); mset("clock", dry1 ? (dry.s / 3600).toFixed(1) + " h after" : N.started || N.t > 0 ? clock(N.t) : opts.kind === "rbmk" && opts.plan === "night" ? "01:23:04" : "Ready"); mset("pct", dry1 ? "decay heat" : gone ? "peak " + pct(N.peak) : pct(C.P));
+  mset("ormL", opts.kind === "pwr" ? "Containment" : "Rod margin"); mset("orm", opts.kind === "pwr" ? (dry1 ? dry.bar.toFixed(1) : "1.0") + " bar" : C.scramAt === null ? C.orm().toFixed(0) + " rods" : "all going in");
+  mset("dbl", !dry1 && C.period > 0 && C.period < 40 && C.P > 0.001 ? (C.period * 0.693).toFixed(C.period < 3 ? 2 : 0) + " s" : "steady"); let a = 0; for (const v of C.a) a += v; mset("void", dry1 ? Math.round((1 - dry.water) * 100) + " % gone" : Math.round((a / C.a.length) * 100) + " %"); mset("fuel", Math.round(dry1 ? dry.T : N.S.enth() / 0.3).toLocaleString("en-AU") + " °C");
+  const s = dry1 ? (dry.melt > 0.05 ? ["Melting, contained", "bad"] : ["No cooling at all", "warn"]) : N.outcome === "lost" ? ["Reactor destroyed", "bad"] : N.outcome === "fuel" ? ["Fuel damaged, contained", "bad"] : N.outcome === "shut" ? ["Shut down", "ok"] : N.stuck ? ["Stalled by xenon", "warn"] : C.scramAt !== null ? (C.P > N.set * 1.1 ? ["Button pressed. Power rising", "bad"] : ["Shutting down", "ok"]) : C.P > N.set * 1.5 ? ["Running away", "bad"] : opts.kind === "rbmk" && C.orm() < 15 ? ["Below the 15-rod limit", "warn"] : ["Steady", "ok"];
+  mset("state", s[0]); meter.dataset.kind = s[1]; if (!S.noRender) { drawTrace(); drawPanel(); }
+}
+function draw() {
+  const o = [{ cache: "ground", rev: 1, parts: MD.ground }];
+  if (opts.kind === "pwr") { o.push({ cache: "pwr", rev: 1, parts: MD.pwr }, { parts: MD.pwrCore(N.S, dry, S.t) }); lab([15, -15, 30], "containment"); }
+  else {
+    o.push({ cache: "outside", rev: 1, parts: MD.outside }, { cache: "hall", rev: gone ? 2 : 1, parts: () => MD.hall(!!gone) }, { parts: MD.core(N.S, !!gone, S.t) });
+    if (!gone) o.push({ cache: "lid", rev: 1, parts: () => MD.lid(false) }); else if (lid) { const m = pose([lid.x, -lid.x, lid.z], -0.8, lid.a); o.push({ cache: "lidwhole", rev: 1, m, parts: () => MD.lid(true) }); }
+    for (const c of chunks) o.push({ cache: "chunk" + c.k + (c.gr ? "g" : "c"), rev: 1, m: pose(c.p, c.r, c.r * 0.7), parts: () => MD.chunk(0.4 + c.k * 0.17, c.gr) });
+    if (!fall) o.push(...gertieObjs(E, KIT, GU, { p: LID, a: 0.7 }));
   }
-  objs.push({ parts: live });
-  // flying things
-  if (els.lid) {
-    const L2 = els.lid; if (bt < 6) { L2.vz -= 14 * dt; L2.z = Math.max(0, L2.z + L2.vz * dt); L2.r = Math.min(1.35, L2.r + L2.vr * dt); if (L2.z <= 0 && L2.vz < 0) { L2.vz = 0; L2.vr = 0; } }
-    const c = [0, 0, 10.5], cr = Math.cos(L2.r), sr = Math.sin(L2.r);
-    objs.push({ parts: [lathe([[0, 9], [8.4, 9], [8.4, 12], [0, 12]], "#b9b3a8", { mat: "concrete", seg: 32 })], xf: (p) => { const y = p[1] - c[1], z = p[2] - c[2]; return [p[0] + L2.z * 0.15, c[1] + y * cr - z * sr, c[2] + y * sr + z * cr + L2.z]; } });
-  }
-  for (const ch of els.chunks) {
-    if (ch.p[2] > 0.3) { ch.v[2] -= 14 * dt; for (let i = 0; i < 3; i++) ch.p[i] += ch.v[i] * dt; ch.r += dt * 4; } else ch.p[2] = 0.3;
-    const s4 = ch.s, c2 = Math.cos(ch.r), s5 = Math.sin(ch.r);
-    objs.push({ parts: [box(-s4, s4, -s4, s4, -s4 * 1.6, s4 * 1.6, ch.gr ? "#2b2826" : "#8d887f", { mat: "matte", emit: ch.gr && now - dead.t < 20 ? ["#ff6a2a", 0.35] : undefined, emitK: 1 })], xf: (p) => [ch.p[0] + p[0] * c2 - p[2] * s5, ch.p[1] + p[1], ch.p[2] + p[0] * s5 + p[2] * c2] });
-  }
-  if (boomed && rnd() < dt * 26) flameP([rnd() * 8 - 4, rnd() * 8 - 4, 8 + rnd() * 3]);
-  if (boomed && rnd() < dt * 8) smokeP([rnd() * 4 - 2, rnd() * 4 - 2, 12], 1.4);
-  let svg = E.render(objs);
-  if (E.xray > 0.02 && !boomed) svg += E.callouts([
-    { p: [4.2, 4.2, 6], text: "Graphite stack", sub: "the moderator: 1,700 t of it" }, { p: [CHAN[1].x, CHAN[1].y, 5], text: "Fuel channel", sub: "uranium and boiling water" }, { p: [3, 0.4, 12.6], text: "Control rod", sub: "boron on top, graphite tip below" },
-    { p: [6.5, 6.5, 10.5], text: "Upper shield", sub: "2,000 t, nothing holding it down" }, { p: [-3.5, -13.6, 15], text: "Steam drums", sub: "" }, { p: [-17, 2, 4], text: "Main pumps", sub: "" }, { p: [8, -5.5, 13], text: "Vault", sub: "concrete, but no containment" },
-  ], E.xray);
-  return svg;
+  if (opts.kind === "pwr") o.push(...gertieObjs(E, KIT, GU, { p: [15, 20, 0.2], a: -0.9, hat: !(dry && dry.burn) })); else if (fall) o.push(...gertieObjs(E, KIT, GU, { fall, a: 0.7, scale: 0.75 }));
+  if (fall && gone && gone.t > 2.5) { E.goal.off = [fall.p[0] * 0.4, fall.p[1] * 0.4, 6 + fall.p[2] * 0.4]; }
+  stage.style.background = lightTheme ? "linear-gradient(#cfdbe6,#eef1ef)" : "linear-gradient(#0b1220,#1a2230)"; return o;
 }
-// the PWR: fuel assemblies in a square grid, rods from the top in some of them
-const ASSY = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * 0.72, y = j * 0.72; if (Math.hypot(x, y) < 3.0) ASSY.push({ x, y, rod: (i + j * 2 + 40) % 4 === 0 }); }
-const VZ = (z) => 4 + (z - 6.2) * 1.4;
-function pwrStatic() {
-  const out = [], Cn = { mat: "concrete" }, S = { shell: true }, Wp = { mat: "paint" };
-  // containment: concrete cylinder and dome with a steel liner, cut open
-  const cOut = [[21.5, 0], [21.5, 30], [19.8, 36], [15.2, 41], [8.2, 44.5], [0.1, 46]], cIn = [[0.1, 44.5], [7.6, 43.2], [14.2, 40], [18.5, 35.5], [20, 30], [20, 0]];
-  out.push(wedge([...cOut, ...cIn, cOut[0]], "#c9c4b9", { ...Cn, closed: true, ...S }), wedge(cIn.map(([r, z]) => [Math.max(0.05, r - 0.06), z - 0.05]).reverse(), "#8d949b", { mat: "steel", ...S, caps: false }));
-  out.push(lathe([[0, 0], [20, 0], [20, 1.5], [0, 1.5]], "#8a8f94", { ...Cn, seg: 40 }));
-  // steam generators, pressuriser, coolant pumps, the polar crane, hot and cold legs
-  for (const [x, y] of [[-10, 3], [3, -10]]) { out.push(lathe([[0, 1.5], [2.2, 1.5], [2.2, 17.4], [3, 18.6], [3, 25.4], [2.5, 26.5], [1.2, 27.1], [0, 27.2]], "#c8ccd1", { c: [x, y, 0], ...Wp, seg: 22 })); for (const dz of [0.7, -0.7]) out.push(tube([[0, 0, 13 + dz], [x * 0.45, y * 0.45, 9 + dz * 0.5], [x * 0.85, y * 0.85, 5.5 + dz]], 0.55, "#aab0b6", { mat: "steel", seg: 8 })); }
-  out.push(lathe([[0, 6], [1.3, 6], [1.3, 21.2], [0.9, 22], [0, 22.3]], "#c8ccd1", { c: [-8, -8, 0], ...Wp, seg: 18 }), box(-8.4, -7.6, -8.4, -7.6, 1.5, 6, "#6f757b", { mat: "steel" }));
-  for (const [x, y] of [[-12, -2], [-2, -12]]) out.push(lathe([[0, 1.5], [1, 1.5], [1, 4.4], [0.7, 4.8], [0.7, 6.4], [0, 6.5]], "#5e7f9a", { c: [x, y, 0], ...Wp, seg: 14 }));
-  out.push(box(-14, 14, -15.5, -13, 32, 33.5, "#c9a43a", Wp), box(-15.5, -13, -14, 14, 32, 33.5, "#c9a43a", Wp), box(-9.5, -6.5, -15.8, -12.7, 33.5, 35, "#8d939b", { mat: "steel" }));
-  // the pressure vessel: thick steel, cut open
-  const vOut = [[6.2, 0.1], [6.6, 1.2], [7.6, 2.1], [9, 2.3], [17, 2.3], [18.4, 2.1], [19.4, 1.3], [19.8, 0.1]], vIn = [[19.4, 0.1], [19, 1.1], [18.1, 1.85], [17, 2.05], [9, 2.05], [7.9, 1.85], [7.0, 1.0], [6.6, 0.1]];
-  const M = (a) => a.map(([z, r]) => [r * 1.6, VZ(z)]);
-  out.push(wedge([...M(vOut), ...M(vIn), M(vOut)[0]], "#8f969d", { mat: "steel", closed: true, cap: "#b9bfc6", ...S }));
-  for (let i = 0; i < 4; i++) { const a = 0.3 + i * 1.57; out.push(box(Math.cos(a) * 3.3 - 0.25, Math.cos(a) * 3.3 + 0.25, Math.sin(a) * 3.3 - 0.25, Math.sin(a) * 3.3 + 0.25, 1.5, 6.5, "#6f757b", { mat: "steel" })); }
-  return out;
-}
-function drawPwr(dt) {
-  const pc = powerCol(), melted = melt > 0.05, objs = [{ cache: "pwr", rev: 0, parts: pwrStatic }], live = [];
-  // fuel assemblies (sinking into a pool of corium if it melts), control rods from the top
-  const top = 15.8 - melt * 5.4;
-  if (melt < 0.9) for (const a of ASSY) {
-    live.push(box(a.x - 0.3, a.x + 0.3, a.y - 0.3, a.y + 0.3, 10.7 - melt * 1.5, top, melted ? "#5a3d2a" : "#6a6259", { mat: "metal", bevel: 0.04, emit: melted ? ["#ff7828", 0.5 + melt * 0.5] : [hotOf(pc * 0.5), pc * 0.45] }));
-    if (a.rod) { const zb = VZ(14.8 - 3.8 * rods); live.push(tube([[a.x, a.y, zb], [a.x, a.y, zb + 6.2]], 0.1, "#17181b", { mat: "steel", seg: 5 })); }
-  }
-  if (melted) { const r = (0.6 + melt * 1.3) * 1.6; live.push(lathe([[0, 4.5], [r, 4.7], [r * 0.9, 4.7 + melt * 2.2], [0, 4.9 + melt * 2.4]], "#7a3a1a", { mat: "matte", emit: ["#ff7a2a", 0.75 + 0.2 * Math.sin(now * 4)], emitK: 2, seg: 20 })); }
-  for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i ? 1.5 : 0; live.push(tube([[Math.cos(a) * r, Math.sin(a) * r, 22.6], [Math.cos(a) * r, Math.sin(a) * r, 26.5]], 0.16, "#aeb4bb", { mat: "steel", seg: 5 })); }
-  // the water, bluer the harder the core is working, thinner as it boils
-  const boil = clamp(voidF * 1.6, 0, 1), wc = melted ? "#786e64" : "rgb(" + Math.round(40 + 90 * pc) + "," + Math.round(110 + 110 * pc) + "," + Math.round(200 + 55 * pc) + ")";
-  live.push(lathe([[0, 7.9], [3.2, 7.9], [3.2, 19.1 - boil * 3], [0, 19.1 - boil * 3]], melted ? "#786e64" : "#" + [40 + 90 * pc, 110 + 110 * pc, 200 + 55 * pc].map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""), { mat: "glass", opacity: melted ? 0.3 : 0.42 - 0.28 * boil, rough: 0.3, seg: 28, emit: melted ? undefined : ["#3d8bff", pc * 0.25] }));
-  objs.push({ parts: live });
-  if (h2 > 0.05 && rnd() < dt * 10 * h2) fogP([rnd() * 20 - 14, rnd() * 20 - 14, 6 + rnd() * 26]);
-  if (voidF > 0.05 && rnd() < dt * 10) fogP([rnd() * 2 - 1, rnd() * 2 - 1, 19]);
-  let svg = E.render(objs);
-  if (E.xray > 0.02) svg += E.callouts([
-    { p: [2.2, 2.2, 13], text: "Core", sub: "fuel assemblies under water" }, { p: [0, 0, 24.5], text: "Control rods", sub: "held up by magnets: lose power, they drop" }, { p: [3.6, -1, 18], text: "Pressure vessel", sub: "20 cm of steel" },
-    { p: [3, -10, 22], text: "Steam generator", sub: "the reactor water never leaves the building" }, { p: [-8, -8, 20], text: "Pressuriser", sub: "" }, { p: [15, -15, 30], text: "Containment", sub: "steel-lined concrete, built to hold a meltdown" }, { p: [-14, 0, 33.5], text: "Polar crane", sub: "" },
-  ], E.xray);
-  return svg;
-}
-function draw(dt) {
-  const svg = type === "rbmk" ? drawRbmk(dt) : drawPwr(dt);
-  shake = Math.max(0, shake - dt * 0.7);
-  const amp = shake * 6 + (n > 2 && !dead ? Math.min(3, n * 0.15) : 0);
-  shakeOff = amp > 0.05 ? [(rnd() - 0.5) * amp, (rnd() - 0.5) * amp] : [0, 0];
-  setShake(shakeOff[0], shakeOff[1]);
-  const ft = now - flashT; flashEl.style.opacity = ft < 0.6 ? String((1 - ft / 0.6) * 0.85) : "0";
-  drawParticles(dt);
-  sceneG.innerHTML = svg;
-  const text = dead ? (dead.kind === "boom" ? "UNIT 4 DESTROYED" : dead.kind === "melt" ? "MELTDOWN · CONTAINED" : "FUEL DAMAGED") : (n * 100 < 10 ? (n * 100).toFixed(1) : Math.round(n * 100)) + " % · " + Math.round(n * T.mwt) + " MWt · ρ " + (rho >= 0 ? "+" : "") + rho.toFixed(2) + " $";
-  if (readout.textContent !== text) readout.textContent = text;
-}
-
-// ---------------- UI ----------------
-const ui = {
-  types: [...document.querySelectorAll("[data-type]")], rods: document.querySelector("#rods"), rodsOut: document.querySelector("#rods-out"), pump: document.querySelector("#pump"), pumpOut: document.querySelector("#pump-out"),
-  scramB: document.querySelector("#scram"), trip: document.querySelector("#trippumps"), wait: document.querySelector("#wait"), safe: document.querySelector("#safe"), test: document.querySelector("#test"), fresh: document.querySelector("#fresh"),
-  slow: document.querySelector("#slow"), tour: document.querySelector("#tour"), shot: document.querySelector("#shot"),
-  pF: document.querySelector("#pw-fill"), pO: document.querySelector("#pw-out"), rF: document.querySelector("#rho-fill"), rO: document.querySelector("#rho-out"), tF: document.querySelector("#tf-fill"), tO: document.querySelector("#tf-out"),
-  vF: document.querySelector("#v-fill"), vO: document.querySelector("#v-out"), xF: document.querySelector("#x-fill"), xO: document.querySelector("#x-out"), oF: document.querySelector("#o-fill"), oO: document.querySelector("#o-out"), oL: document.querySelector("#o-label"), stats: document.querySelector("#stats"),
-};
-const say = (t) => { if (t !== lastShot) { ui.shot.textContent = t; lastShot = t; } };
-function syncUi() {
-  ui.types.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.type === type)));
-  if (document.activeElement !== ui.rods) ui.rods.value = String(Math.round(rodT * 100)); ui.rodsOut.textContent = Math.round(rods * 100) + " % in";
-  ui.pump.value = String(Math.round(flow * 100)); ui.pumpOut.textContent = Math.round(flow * 100) + " %";
-  ui.scramB.textContent = type === "rbmk" ? "AZ-5" : "SCRAM"; ui.test.hidden = type !== "rbmk";
-  ui.safe.setAttribute("aria-pressed", String(!safety)); ui.safe.textContent = safety ? "Safety systems on" : "Safety systems OFF";
-  const lp = clamp((Math.log10(Math.max(n, 1e-3)) + 3) / 5, 0, 1);
-  ui.pF.style.width = (lp * 100).toFixed(1) + "%"; ui.pF.dataset.state = n > 1.12 ? "bad" : n > 1.02 ? "warn" : "ok"; ui.pO.textContent = (n * 100 < 10 ? (n * 100).toFixed(1) : Math.round(n * 100)) + " %";
-  ui.rF.style.width = clamp((rho + 2) / 4 * 100, 0, 100).toFixed(1) + "%"; ui.rF.dataset.state = rho >= 1 ? "bad" : rho > 0.3 ? "warn" : "ok"; ui.rO.textContent = (rho >= 0 ? "+" : "") + rho.toFixed(2) + " $";
-  ui.tF.style.width = clamp(Tf / 3000 * 100, 0, 100).toFixed(1) + "%"; ui.tF.dataset.state = Tf > 2000 ? "bad" : Tf > 1300 ? "warn" : "ok"; ui.tO.textContent = Math.round(Tf) + " °C";
-  ui.vF.style.width = (voidF * 100).toFixed(1) + "%"; ui.vO.textContent = Math.round(voidF * 100) + " % · " + (T.voidA(rods) >= 0 ? "+" : "") + (T.voidA(rods) / 100).toFixed(2) + " $/%";
-  ui.xF.style.width = clamp(X * XSC / 10 * 100, 0, 100).toFixed(1) + "%"; ui.xO.textContent = (X * XSC).toFixed(1) + " $";
-  if (type === "rbmk") { const v = clamp(rods / 0.5 * 30, 0, 60); ui.oL.textContent = "ORM"; ui.oF.style.width = clamp(v / 60 * 100, 0, 100).toFixed(1) + "%"; ui.oF.dataset.state = v < 15 ? "bad" : v < 26 ? "warn" : "ok"; ui.oO.textContent = Math.round(v) + " rods"; }
-  else { ui.oL.textContent = "Contain"; ui.oF.style.width = clamp(cpress / 5 * 100, 0, 100).toFixed(1) + "%"; ui.oF.dataset.state = cpress > 3 ? "bad" : cpress > 1.6 ? "warn" : "ok"; ui.oO.textContent = cpress.toFixed(1) + " bar"; }
-  ui.stats.innerHTML = "<b>" + T.name + "</b> · " + Math.round(n * T.mwt).toLocaleString("en-AU") + " MW of heat, about <b>" + Math.round(n * T.mwt / 3.2).toLocaleString("en-AU") + " MW</b> of power · core " + Math.round(Tcore) + " °C" + (melt > 0.01 ? " · <b>" + Math.round(melt * 100) + " % melted</b>" : "") + (decayT > 0 && n < 0.08 ? " · decay heat still <b>" + Math.round(0.066 * Math.pow(Math.max(1, decayT * 600), -0.2) * T.mwt) + " MW</b>" : "");
-  ui.slow.setAttribute("aria-pressed", String(slow)); ui.tour.setAttribute("aria-pressed", String(touring));
-}
-function story() {
-  if (now - lastEventAt < 6.5 && lastEvent) return say(lastEvent);
-  if (touring && tourStep >= 0 && TOUR[tourStep].say) return say(TOUR[tourStep].say);
-  if (dead) return;
-  if (rho > 0.9) return say("Nearly a dollar of reactivity: that's prompt critical, where the chain reaction no longer waits for the delayed neutrons. Power doubles in milliseconds.");
-  if (type === "rbmk" && rods < 0.25) return say("Operating reactivity margin down to " + Math.round(clamp(rods / 0.5 * 30, 0, 60)) + " rods. The rule was never below 15: with the rods out, the void coefficient goes strongly positive, and AZ-5 itself becomes dangerous.");
-  if (type === "rbmk" && voidF > 0.4 && T.voidA(rods) > 2) return say("More steam, more power, more steam. In an RBMK the water absorbs neutrons and the graphite does the moderating, so boiling the water off speeds the reaction up.");
-  if (type === "pwr" && voidF > 0.05) return say("Boiling in the core. In a PWR the water is the moderator: steam slows fewer neutrons, so the reaction backs itself off. That's the opposite of the RBMK.");
-  if (X * XSC > 4) return say("Xenon-135 piles up for hours after you cut power and eats neutrons. Fighting it by pulling rods is how Chernobyl's operators got into trouble.");
-  if (n < 0.08 && decayT > 0) return say("Shut down, but not cold: the fission products are still making several percent of full power as heat. That's why you need the cooling to keep running.");
-  return say(type === "rbmk" ? "An RBMK-1000 at full power: 3,200 MW of heat from uranium in channels through a graphite block, cooled by boiling water. Most of the time, a perfectly good power station." : "A modern PWR: water under 155 bar is both the coolant and the moderator, the rods fall in by gravity, and the whole thing sits in a steel and concrete containment.");
-}
-function setType(t) { type = t; T = TYPES[t]; equilibrium(); els.lid = null; els.chunks = []; parts = []; neutrons = []; }
+// ---------- the tour ----------
+const use = (id) => () => { opts = Object.assign({}, DEF, PRESET[id]); reset(); };
 const TOUR = [
-  { say: "Chernobyl 4, an RBMK-1000, at full power: a graphite block with uranium and water in 1,661 channels, 211 control rods, in a plain industrial building.", acts: [[0, () => setType("rbmk")], [7, null]] },
-  { say: "The night of 25-26 April 1986: power cut for a turbine test, xenon builds up, the operators pull almost every rod to keep it going, extra pumps on, the emergency cooling isolated.", acts: [[0, () => { test = { t: now }; }], [40, null]] },
-  { say: "Same abuse, modern PWR. Pull the rods out:", acts: [[0, () => setType("pwr")], [2, () => { rodT = 0.1; }], [10, null]] },
-  { say: "Trip the coolant pumps: the core boils, the void coefficient is negative, the power falls, the rods drop.", acts: [[0, () => { equilibrium(); }], [2, () => { flow = 0.15; }], [10, null]] },
-  { say: "Station blackout with the emergency cooling off: no pumps, no water. The reactor's shut down but the decay heat keeps cooking the core.", acts: [[0, () => { equilibrium(); }], [1, () => { flow = 0; eccs = false; safety = false; scram(true); }], [28, null]] },
+  { id: "real", name: "26 April 1986, 01:23", start: use("real"), done: () => fall && fall.landed, say: ["The day before, power was held at half, and xenon built up in the core. To keep it running they pulled almost every rod.", () => "The rods meant to stop it carried graphite on their tips, and the tips went in first."] },
+  { id: "rods", name: "The same night, better rods", start: use("rods"), done: () => N.outcome && endAt > 3, say: ["Same xenon, same pumps, same button. The only change is graphite all the way to the bottom, with no water under it to push out.", "Down, straight away. Every RBMK still running had its rods changed after 1986."] },
+  { id: "nobutton", name: "The same night, nobody presses it", start: use("nobutton"), done: () => N.t > 90, say: ["The 1986 rods again, but this time nobody touches the button.", "It just sits there at 200 MW. In this model, anyway. It was the shutdown that set it off."] },
+  { id: "planned", name: "The test as planned", start: use("planned"), done: () => N.outcome && endAt > 3, say: ["No ten-hour wait at half power, and the test done at 700 MW, as the plan said.", () => "It still jumps, to " + MW(N.peak * N.S.T.P0) + ", because the rods are the same. The fuel holds and it shuts down."] },
+  { id: "pwr", name: "The other kind", start: use("pwr"), done: () => N.outcome && endAt > 3, say: ["A pressurised water reactor at full power: half its pumps lost, then the button.", "The power only ever falls. Its water is what keeps the reaction going, so losing water slows it."] },
 ];
-function tourTick() {
-  if (tourStep < 0 || !actions.length) { tourStep = (tourStep + 1) % TOUR.length; actions = TOUR[tourStep].acts.map(([w, fn]) => [tourClock + w, fn]); }
-  while (actions.length && tourClock >= actions[0][0]) { const fn = actions.shift()[1]; if (fn) fn(); else actions = []; }
-}
-function tick(t) {
-  const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
-  last = t;
-  const sdt = dt * (slow ? 0.2 : 1);
-  now += sdt;
-  if (touring) { tourClock += sdt; tourTick(); }
-  physics(sdt); draw(sdt); syncUi(); story();
-  frame = visible ? requestAnimationFrame(tick) : 0;
-}
-const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
-const takeOver = () => { if (touring) { touring = false; actions = []; tourStep = -1; } };
-const act = (fn) => (...a) => { takeOver(); fn(...a); syncUi(); run(); };
-const live = () => !dead || dead.kind === "fuel";
-ui.types.forEach((b) => b.addEventListener("click", act(() => setType(b.dataset.type))));
-ui.rods.addEventListener("input", act(() => { if (!live()) return; scramAt = null; tip = 0; auto = null; rodT = +ui.rods.value / 100; }));
-ui.pump.addEventListener("input", act(() => { if (!live()) return; flow = +ui.pump.value / 100; }));
-ui.scramB.addEventListener("click", act(() => live() && scram(false)));
-ui.trip.addEventListener("click", act(() => { if (live()) { flow = type === "rbmk" ? 0.2 : 0.1; event("Pumps tripped: the flow's coasting down."); } }));
-ui.wait.addEventListener("click", act(() => { for (let i = 0; i < 360; i++) xenon(10, n); event("An hour later: xenon now worth " + (X * XSC).toFixed(1) + " $ against you."); }));
-ui.safe.addEventListener("click", act(() => { safety = !safety; eccs = safety; }));
-ui.test.addEventListener("click", act(() => { setType("rbmk"); test = { t: now }; }));
-ui.fresh.addEventListener("click", act(() => setType(type)));
-ui.slow.addEventListener("click", () => { slow = !slow; run(); });
-ui.tour.addEventListener("click", () => { touring = !touring; if (touring) { tourStep = -1; actions = []; } syncUi(); run(); });
-stage.addEventListener("keydown", (ev) => {
-  const map = { x: () => setX(!E.xrayOn), ArrowUp: () => { rodT = clamp(rodT - 0.05, 0, 1); scramAt = null; }, ArrowDown: () => { rodT = clamp(rodT + 0.05, 0, 1); }, s: () => scram(false), p: () => { flow = 0.15; }, t: () => setType(type === "rbmk" ? "pwr" : "rbmk") };
-  if (map[ev.key] && live()) { ev.preventDefault(); act(map[ev.key])(); }
+const speed = () => { if (dry) return 1; if (!N.started) return 1; if (gone) return gone.t < 6 ? 1 : 2.5; if (N.button === null) return opts.button ? (N.t < 31 ? 5 : 1) : 9; const s = N.t - N.button; return s < 7.5 && opts.kind === "rbmk" ? 0.6 : 2; };
+const HS = house({
+  E, dt: 0.005, step, frame, draw, hud, reset, go, sync, speed, tour: TOUR, idle: "Press 26 April 1986 to watch the night play through, or change something first and start the test yourself.",
+  snap: () => ({ opts: Object.assign({}, opts) }), restore: (s) => { opts = Object.assign({}, s.opts); reset(); }, input: (id, v) => { inputs[id](v); sync(); },
+  key: () => [N.outcome, N.failAt, N.peak, N.mw(), N.S.t],
+  acts: {
+    az5: () => { if (N.stuck) return; N.press(false); }, pumps: () => { if (N.coast < 8) N.tripPumps(); }, hold: () => { N.hold = !N.hold; N.set = Math.max(N.S.P, 0.005); N.want = undefined; },
+    preset: (b) => { opts = Object.assign({}, DEF, PRESET[b.dataset.p]); reset(); if (b.dataset.p === "real") { S.last = { opts: Object.assign({}, opts) }; go(); S.auto = true; } else { const c = TOUR.find((x) => x.id === b.dataset.p); if (c) say("<b>" + c.name + ".</b> " + c.say[0]); else say("Full power, " + rodsIn() + " rods in, nothing wrong. Now drive it: the Drive tab has the rods and the pumps."); if (b.dataset.p === "full") setTab("drive"); } },
+    set: (b) => { const [k, v] = b.dataset.o.split(":"); setOpt(k, v === "true" ? true : v === "false" ? false : v); say(""); },
+    cool: () => { if (dry) return; N.press(false); dry = makeDry(N.S); dry.said = 0; say("Every pump off, no emergency cooling, no power. The rods are in, and it doesn't matter: the fission products are still making " + Math.round(0.0622 * 3400 * 0.6) + " MW. Time runs 900 times faster from here."); },
+  },
 });
-new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
-if (still.matches) touring = false;
-window.__fig = { E, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; } };
-setType("rbmk"); draw(0); syncUi(); story();
+Object.defineProperty(window.__fig, "N", { get: () => N }); Object.defineProperty(window.__fig, "dry", { get: () => dry }); Object.defineProperty(window.__fig, "fall", { get: () => fall });
 </script></body></html>
