@@ -1,37 +1,55 @@
 # Grain dust explosion
 
-A grain plant: a receiving building, a bucket elevator, a headhouse, a gallery and three silos. Let a bearing run hot and see whether you get one small bang or the whole plant.
+There is nearly always enough dust inside a bucket elevator to explode. One explosion in there is a bad day. The one that flattens the plant is the second, and its fuel is whatever is lying on the floors. Set how much that is, then let a bearing run hot.
 
 **[▶ Play with it](https://dizzyfer.github.io/Anatomy/silo/)** · [light version](https://dizzyfer.github.io/Anatomy/silo/light.html) · [all figures](https://dizzyfer.github.io/Anatomy/)
 
-![The secondary going through the plant](docs/thumb.jpg)
+![A grain terminal cut open with fire running up the headhouse and along the gallery, cladding in the air and Gertie leaving the roof](docs/thumb.jpg)
 
-## How it works
+## What it shows
 
-1. **The primary** is usually small and inside equipment: a hot bearing or a slipping belt lights the dust cloud inside the bucket elevator.
-2. **The secondary** is the killer. The primary's pressure wave shakes the whole building and throws the dust that's settled on beams, ledges and floors into the air, and the primary's flame lights it. It runs through the receiving building, the headhouse, the gallery and into the silos.
-3. **How much dust is too much:** NFPA 654 treats about 0.8 mm (1/32 in, roughly a paperclip wire) over more than 5 % of the floor as an explosion hazard. OSHA's grain handling rule caps priority areas at 3.2 mm (1/8 in).
+1. **The first one is small.** A dry bearing at the top of the elevator lights the dust inside it. The casing splits.
+2. **The wind gets there before the flame.** The burst pushes air through the pit, the headhouse and the gallery, and the air picks up the dust.
+3. **The flame arrives in rooms that are ready for it.** The panel shows it: grams of dust in each cubic metre of air, part by part, against the least that will burn.
+4. **A thin layer is a lot of dust.** 0.8 mm over the gallery's floor and ledges is about 170 g for every cubic metre of air in it. 60 is enough.
 
-## The protections
+## What you can change
 
-- **Monitoring:** bearing temperature (and belt alignment) sensors stop the elevator before anything ignites.
-- **Explosion vents on the leg:** they take the punch out of the primary and throw the fireball outside.
-- **Isolation:** chokes and flap valves stop the flame running down the spouts into the silos.
-- **Housekeeping:** takes away the fuel for the secondary. Nothing else does.
+- **Light it:** 2 mm of dust, floors swept, a sensor on the bearing, vents and valves, only one floor swept, 0.8 mm, or somebody welding on a silo while it fills.
+- **Dust:** how thick, what kind (limestone is there for a reason), how much hangs in the silos, and which parts have been swept.
+- **Guards:** a temperature sensor, explosion vents on the elevator, fast isolation valves, and where it lights.
+- **Run:** speed, slow motion, replay, the tour, sound.
 
-## What you can do
+Keys: Space lets it run hot, R resets, comma and full stop change the speed.
 
-- **Dust** layer (0 to 4 mm, with the 0.8 and 3.2 mm lines), **Monitoring** on or off, **Leg** vented or not, **Silos** isolated or open.
-- **HOT BEARING** (or tap the plant) and watch the bearing meter climb. Slow-mo and Demo tour like the others.
+## What comes out of it
 
-Keyboard: Space = hot bearing, ↑ ↓ = dust, M = monitoring, V = vents, I = isolation, S = slow-mo.
+These are results, not settings:
+
+| Run (corn dust) | What happens |
+|---|---|
+| 0.2 mm on the floors | the elevator, and nothing else |
+| 0.4 and 0.6 mm | the elevator, a flash in the pit, no walls lost |
+| 0.8 mm | 8 of the 10 parts that can lose their walls lose them |
+| 2 mm | all 10, in about a second and a half |
+| 5 mm, with vents or with valves | the elevator, and nothing else |
+| 2 mm, headhouse swept, the rest not | goes down through the pit and tunnel and up through the silos: 8 of 10 |
+| 2 mm, pit and tunnel swept, the rest not | the elevator, and nothing else |
+| 2 mm of flour | slower, 4 of 10 |
+| Sensor on the bearing | stops the belt at 80 °C, about ten minutes before the dust would have lit |
 
 ## The numbers
 
-Real: primary and secondary dust explosions, NFPA 654's 0.8 mm over 5 % of the floor (for dust around 1200 kg/m³), OSHA's 3.2 mm for priority areas in grain handling, and monitoring, venting and isolation as protections.
+**Real.** Gas goes through every opening as compressible orifice flow and carries its heat, dust and flame along. Fuel only burns if the dust and the air for it are both there. Each dust's burning speed is set from its Kst, and the tests put each one through a model of the standard one cubic metre explosion test, where it has to come back with that Kst (within 12 %) and 7 to 10 bar. The leanest cloud that burns is 60 g/m³ for corn and sugar and 100 for flour.
 
-Made up for the toy: how much dust it takes here, the timings, the fireballs and what flies where. Do a proper dust hazard analysis.
+**Rules of thumb it can be held against.** NFPA 654 treats about 0.8 mm (1/32 in) of dust over more than 5 % of the floor as an explosion hazard, and the US grain handling rule ([29 CFR 1910.272](https://www.law.cornell.edu/cfr/text/29/1910.272)) puts a limit of 3.2 mm (1/8 in) on its priority areas. Here the walls start to go between 0.6 and 0.8 mm. How easily the wind lifts a layer is a guess, though, and moving that guess around a good way moves the answer up to about 1 mm. It says those rules are in the right place. It doesn't prove them.
+
+**Typical values, not checked against a source here.** Kst of 130, 90 and 150 bar m/s for corn, flour and sugar, their layer ignition temperatures, and 550 kg/m³ for settled dust.
+
+**Made up.** The plant. The wind that lifts a layer (12 m/s) and how fast it comes up. How much extra stirring speeds the flame. Each room is one well-mixed box, so there are no shock waves and no detonation. A flame crosses an opening once the room behind it is a quarter burnt. What each wall can take. The bearing's heating curve. Valves that shut in 60 ms. The fire, the smoke and the panels in the air are drawn from the pressures.
+
+Gertie on the gallery roof: Supercow. The one made-up joke. No people are shown.
 
 ## How it's built
 
-Mark II: drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo: soft shadows, ambient occlusion, ink outlines, bloom, x-ray), on top of the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22). Drag to rotate, pinch or ctrl-scroll to zoom, double click to reset the view. To rebuild, copy this repo's `mk2/` folder into an Anatomy checkout, drop `src/build.mjs` in as `examples/silo/build.mjs` and run `node build.mjs` (`--light` for the light theme).
+Drawn in real 3D with a small WebGL2 renderer (`mk2/engine.mjs` in this repo), on the camera and page conventions of [**Anatomy**](https://github.com/wheresryan22/anatomy) by Ryan (wheresryan22, MIT). The page is plain modules in `src/`: `blast.js` the rooms, the dust and the flame, `scene.js` the models, `page.js` the rest, on the shared layout in `mk2/house.mjs` and `mk2/house-live.js`. To rebuild: `ANATOMY_KIT=<an Anatomy checkout> node -e 'import("./mk2/test/kit.mjs").then((m) => m.buildPages("silo"))'`. Tests: `node --test silo/test/*.test.mjs`.

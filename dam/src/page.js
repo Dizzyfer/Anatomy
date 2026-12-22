@@ -100,7 +100,7 @@ function draw() {
   for (const t of TREES) if (t.gone === null || t.gone < 2) { const m = pose([t.x + (t.gone || 0) * 9, t.y, t.z], t.a * (t.gone === null ? 1 : 0), t.gone === null ? 0 : Math.min(1.45, t.gone * 1.4)); for (let i = 0; i < 9; i++) m[i] *= t.s; o.push({ cache: "tree" + t.k, rev: 1, m, parts: () => MD.tree(t.k) }); }
   o.push({ parts: MD.water(V, N.breachAt !== null, N.front, S.sim) });
   if (ride) { const r = ride, bob = r.done ? 0 : Math.sin(r.t * 3) * 0.05; if (!r.done) o.push({ cache: "door", rev: 1, m: pose([r.p[0], r.p[1], r.p[2] - 0.6], 0, bob), parts: () => [E.box(-15, 13, -7, 7, -1, 0.4, "#b5533a", { mat: "paint" }), E.box(-13, -2, -5, 5, 0.4, 0.9, "#9c4530"), E.box(1, 11, -5, 5, 0.4, 0.9, "#9c4530")] }); o.push({ cache: "gertie0", rev: 1, m: pose([r.p[0], r.p[1], r.p[2]], r.done ? 0.8 : 0.05, bob), parts: () => gertieAll(KIT, { hat: false }) }); }
-  else { const b = N.blocks[6]; o.push(...gertieObjs(E, KIT, GU, { p: [4 + b.slip, b.y - 3, HD.crest + 5.6], a: 0.35, hat: !(N.quake && N.quake.t > 3) && !(N.L > HD.crest + 0.3) })); }
+  else { const b = N.blocks[6]; o.push(...gertieObjs(E, KIT, GU, { p: [4 + b.slip, b.y - 3, HD.crest + 5.6], a: 0.35, hat: !(N.quake && N.quake.t > 3) && !(endAt > 2) && N.t < 22 && !(N.L > HD.crest + 0.3) })); }
   if (N.breachAt === null) { lab([-150, 60, N.L + 6], "lake " + N.L.toFixed(0) + " m"); if (N.L > HD.crest) lab([5, 60, HD.crest + 16], "over the top", "#ff9a7a"); } else if (!N.outcome) lab([N.front - 6, river(N.front) - 30, 34], "+" + Math.round(N.t - N.breachAt) + " s", lightTheme ? "#10243a" : "#ffffff", 15);
   stage.style.background = lightTheme ? "linear-gradient(#d7e4ee,#f1f1ea)" : "linear-gradient(#101a28,#1c2430)"; return o;
 }

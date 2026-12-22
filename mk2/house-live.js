@@ -117,7 +117,7 @@ function house(cfg) {
     const dt = last === null ? 0 : hclamp((now - last) / 1000, 0, 0.1); last = now; S.t += dt;
     const sp = (S.touring || S.auto ? cfg.speed() : S.warp) * (S.slow ? 0.25 : 1), m = sp * dt; S.speed = sp; S.acc += m;
     let n = 0; while (S.acc >= cfg.dt - 1e-9) { S.acc -= cfg.dt; S.sim += cfg.dt; if (cfg.step(cfg.dt) && S.warp > 1 && !S.touring) { setWarp(1); S.acc = 0; break; } if (++n > 6000) { S.acc = 0; break; } }
-    tourTick(); if (cfg.frame) cfg.frame(dt, m); puffStep(Math.min(0.1, m)); cfg.hud(); labels = []; const objs = cfg.draw(dt); S.drawn = objs.length;
+    tourTick(); if (cfg.frame) cfg.frame(dt, m); puffStep(Math.min(0.1, m * (cfg.puffK ? cfg.puffK() : 1))); cfg.hud(); labels = []; const objs = cfg.draw(dt); S.drawn = objs.length;
     if (!S.noRender) { puffDraw(E); let svg = E.render(objs); for (const [p, t, col, size] of labels) { const s = E.project(p); svg += '<text class="mk-lab" text-anchor="middle" x="' + s[0].toFixed(1) + '" y="' + s[1].toFixed(1) + '"' + (col ? ' style="fill:' + col + (size ? ";font-size:" + size + "px" : "") + '"' : "") + ">" + t + "</text>"; } sceneG.innerHTML = svg; }
     requestAnimationFrame(tick);
   };

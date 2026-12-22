@@ -118,7 +118,7 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 .mk-top .mk-figno{font-size:12px;color:var(--mk-accent);letter-spacing:.08em;text-transform:uppercase}
 .mk-top .mk-sub{font-size:12px;color:var(--anatomy-muted);letter-spacing:.06em;text-transform:uppercase;margin-left:auto;text-align:right}
 .mk-fig{margin:0;display:grid;gap:14px}
-.mk-stage{position:relative;aspect-ratio:960/640;max-height:calc(100vh - 92px);min-height:260px;width:100%;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 58%,var(--mk-stage-a) 0%,var(--mk-stage-b) 78%);box-shadow:0 0 0 1px var(--mk-line),0 18px 50px -24px #000;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.mk-stage{position:relative;aspect-ratio:960/600;max-height:calc(100vh - 92px);min-height:260px;width:100%;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 58%,var(--mk-stage-a) 0%,var(--mk-stage-b) 78%);box-shadow:0 0 0 1px var(--mk-line),0 18px 50px -24px #000;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .mk-stage:focus-visible{box-shadow:0 0 0 2px var(--mk-accent)}
 .mk-stage.mk-drag{cursor:grabbing}
 .mk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -177,26 +177,17 @@ body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px
 @media (max-width:820px){.ctl{grid-template-columns:1fr}.mk-top .mk-sub{display:none}}
 @media (max-width:820px) and (orientation:portrait){.mk-fig:fullscreen{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}}
 @media (max-width:560px){.mk-page{width:calc(100% - 16px);margin-top:18px}.mk-stage{border-radius:10px;aspect-ratio:1/1.08}.mk-story{font-size:12.5px;top:42px;bottom:auto;left:12px;right:12px}.mk-inset{top:auto;bottom:10px;left:10px}.mk-tools{flex-direction:row;right:10px;bottom:10px}.mk-tools button[data-mk="xray"]{position:static}.mk-hint{top:auto;bottom:56px;left:auto;right:10px;transform:none}.ctl{padding:12px}.ctl-label{width:64px}.ctl button small{display:none}.ctl output{min-width:78px}.mk-hud.tl span{display:none}.mk-read{font-size:11px;padding:5px 9px}.mk-tools button{width:30px;height:30px}.mk-tools button[data-mk="zin"],.mk-tools button[data-mk="zout"]{display:none}}
-.ctl #go{font-weight:600;letter-spacing:.06em}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 17</span><h1>Grain dust explosion</h1><span class="mk-sub">Tap: hot bearing</span></header>
-<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Grain plant: drag to rotate, X for x-ray, space starts the hot bearing, up and down change the dust, M monitoring, V venting, I isolation">
-<svg class="mk-over" viewBox="0 0 960 640" role="img" aria-label="A grain handling plant: a receiving building with a conveyor and dusty beams, a bucket elevator with a headhouse on top, and a gallery running across the tops of three silos. An x-ray mode turns the walls and casings to glass to show the belt and buckets, the dust on the steel and the grain in the silos."><g data-part="scene"></g></svg>
-<canvas class="fx-smoke" aria-hidden="true"></canvas>
+.hs-meter,.hs-side{position:absolute;top:40px;padding:8px 10px;border-radius:10px;background:rgba(8,10,16,.68);color:#e9edf4;font-size:11px;line-height:1.35;pointer-events:none;backdrop-filter:blur(3px);font-variant-numeric:tabular-nums}.hs-meter{left:12px;width:204px}.hs-side{right:12px;width:290px}.hs-side:empty{display:none}.hs-side canvas{display:block;width:100%;height:auto;border-radius:6px}.hs-side h4{margin:0 0 4px;font-size:11px}.hs-side p{margin:5px 0 0;font-size:11.5px;line-height:1.35;font-weight:600}.hs-side p[data-kind=bad]{color:#ff9a7a}.hs-side p[data-kind=warn]{color:#f2c45a}.hs-side p[data-kind=ok]{color:#8fe3ae}.hs-big{font-size:20px;line-height:1.2}.hs-big small{font-size:11px;color:#9ad1ff;margin-left:6px}.hs-rows{display:grid;grid-template-columns:1fr auto;gap:1px 8px;margin:3px 0}.hs-rows span{opacity:.82}.hs-rows b{text-align:right}.hs-state{font-weight:600;margin:4px 0;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08)}[data-kind=ok]>.hs-state{color:#7fe0a0}[data-kind=warn]>.hs-state{color:#f2c45a}[data-kind=bad]>.hs-state{color:#ff8a66}.hs-meter canvas{display:block;width:100%;height:auto;margin-top:4px}.hs-cap{display:block;font-size:9.5px;opacity:.75;margin-top:3px}.hs-demo{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(8,10,16,.72);color:#e9edf4;font-size:11px;pointer-events:none;white-space:nowrap}.hs-demo[hidden]{display:none}.hs-demo:not([hidden])~.mk-hint{display:none}.mk-stage .mk-read{display:none}.mk-stage .mk-story:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 120px));padding:6px 12px;border-radius:10px;background:rgba(8,10,16,.72);color:#f2f5fa;text-shadow:none}.mk-lab{pointer-events:none}.ctl{display:block}.hs-tabs{display:flex;gap:6px;margin-bottom:10px}.hs-tabs button{flex:1;text-align:center;padding-left:4px;padding-right:4px}.hs-panel[hidden]{display:none}.hs-panel{display:grid;grid-template-columns:1fr;gap:7px}.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}.ctl button.go{border-color:#3fbf73}.ctl button:disabled{opacity:.42;cursor:default}.hs-note{margin:0;font-size:11px;opacity:.75;line-height:1.4}.hs-real{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-color:#e5a33a !important}.hs-real b{font-size:14px}.hs-real span{font-size:11px;opacity:.75}.hs-sl .slide{flex:1;min-width:90px}.hs-sl .slide input{width:100%}.ctl output{min-width:88px}@media (min-width:1000px){.mk-page{width:min(1640px,100% - 28px);margin-top:14px}.mk-fig{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.ctl{padding:12px 14px;max-height:calc(100vh - 90px);overflow:auto}.ctl-label{width:74px}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}}@media (max-width:700px){.hs-meter{left:6px;top:34px;width:142px;font-size:9px;padding:4px 6px}.hs-big{font-size:14px}.hs-state{margin:2px 0 0;font-size:9.5px}.hs-meter canvas,.hs-cap,.hs-rows .x{display:none}.hs-demo{display:none}.mk-stage .mk-story:not(:empty){top:auto;bottom:8px;left:8px;right:52px;transform:none;width:auto;max-width:none;text-align:left;font-size:11.5px;line-height:1.35;padding:5px 8px}.mk-stage .mk-hint{display:none}.hs-side{right:6px;top:34px;width:172px;padding:4px 5px}.hs-side h4{font-size:9.5px}.hs-side p{font-size:9.5px;margin:3px 0 0}.mk-tools{flex-direction:column}}@media (max-width:700px) and (orientation:portrait){body{padding-bottom:42vh}.ctl{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:40vh;overflow:auto;background:var(--anatomy-page);border-radius:16px 16px 0 0;padding:0 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35),0 0 0 1px var(--mk-line)}.hs-tabs{position:sticky;top:0;z-index:1;padding:8px 0 6px;margin:0;background:var(--anatomy-page)}.ctl button{min-height:44px}.ctl input[type=range]{height:44px}.ctl-row{min-height:44px}.ctl-label{width:66px}}@media (max-height:500px) and (orientation:landscape){.mk-page{width:calc(100% - 12px);margin:4px auto 40px}.mk-top{margin-bottom:2px}.mk-top h1{font-size:15px}.mk-fig{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:8px}.mk-stage{aspect-ratio:auto;height:calc(100vh - 44px)}.ctl{max-height:calc(100vh - 44px);overflow:auto;padding:8px 10px}.ctl button{min-height:40px}.hs-meter canvas,.hs-cap,.hs-demo{display:none}.hs-meter{width:150px;font-size:9.5px;top:28px}.hs-side{width:150px;top:28px;padding:4px 5px}.hs-side p{font-size:9px}.mk-stage .mk-story:not(:empty){font-size:11px;padding:4px 8px;bottom:6px}.mk-stage .mk-hint,.mk-tools button[data-mk=zin],.mk-tools button[data-mk=zout]{display:none}.ctl-row:has(>.seg){min-height:0;gap:3px}.ctl-row:has(>.seg)>.ctl-label{width:100%}.hs-big{font-size:14px}.hs-rows .x{display:none}}</style></head><body class="iso" data-theme="light"><main class="mk-page"><header class="mk-top"><a href="../" aria-label="All figures">&larr; Anatomy</a><span class="mk-figno">Fig 17</span><h1>Grain dust explosion</h1><span class="mk-sub">Let the bearing run hot</span></header>
+<figure class="mk-fig" data-mk-full><div class="mk-stage fx-stage" tabindex="0" role="group" aria-label="Grain dust explosion: drag to turn it. Space lets the bearing run hot, R resets.">
+<svg class="mk-over" viewBox="0 0 960 600" role="img" aria-label="A grain terminal at dusk cut open along its near side: a receiving shed with a truck, a tall headhouse with an orange bucket elevator running up through three floors, four concrete silos with grain in them, a gallery along their tops where Gertie the cow stands, and a tunnel underneath. A panel shows how much dust is in the air of each part."><g data-part="scene"></g></svg>
+<canvas class="fx-smoke" aria-hidden="true"></canvas><div class="hs-meter" aria-hidden="true"></div><div class="hs-side" aria-hidden="true"></div><div class="hs-demo" hidden>Tour running. Press anything to take over.</div>
 <div class="mk-hud tl" aria-hidden="true"><b>Fig 17</b><span>Grain dust explosion</span></div>
 <div class="mk-read" data-readout aria-live="off"></div>
 <div class="mk-hint" aria-hidden="true">Drag to rotate</div>
 <div class="mk-story" id="shot" aria-live="polite"></div>
-<div class="mk-tools"><button type="button" data-mk="xray" aria-pressed="false" title="X-ray: see inside (X)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16.5 6v8L10 17.5 3.5 14V6Z"/><path d="M3.5 6 10 9.5 16.5 6M10 9.5v8" opacity=".55"/></svg>X-ray</button><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
-</div><div class="ctl" role="group" aria-label="Test controls">
-  <div class="ctl-row"><span class="ctl-label">Dust</span><div class="slide"><span class="mark" style="left:20.0%" data-label="0.8 mm NFPA 654"></span><span class="mark" style="left:80.0%" data-label="3.2 mm"></span><input id="dust" type="range" min="0" max="40" step="1" value="20" aria-label="Settled dust layer"></div><output id="dust-out">2.0 mm</output></div>
-  <div class="ctl-row"><span class="ctl-label">Monitoring</span><button type="button" data-mon="on" aria-pressed="false">Bearing sensors</button><button type="button" data-mon="off" aria-pressed="true">None</button></div>
-  <div class="ctl-row"><span class="ctl-label">Leg</span><button type="button" data-vent="on" aria-pressed="false">Explosion vents</button><button type="button" data-vent="off" aria-pressed="true">No vents</button></div>
-  <div class="ctl-row"><span class="ctl-label">Silos</span><button type="button" data-iso="on" aria-pressed="false">Isolated<small>chokes / flap valves</small></button><button type="button" data-iso="off" aria-pressed="true">Open to the leg</button></div>
-  <div class="ctl-row"><span class="ctl-label">Bearing</span><div class="meter"><span id="h-fill" class="fill"></span><span class="mark" style="left:60%" data-label="sensor trips"></span></div><output id="h-out">0 %</output></div>
-  <div class="ctl-row wide"><span class="ctl-label">Plant</span><span id="stats"></span></div>
-  <div class="ctl-row"><span class="ctl-label">Run</span><button type="button" id="go" class="danger">HOT BEARING</button><button type="button" id="slow" aria-pressed="false">Slow-mo</button><button type="button" id="tour" aria-pressed="true">Demo tour</button></div>
-</div></figure>
-<p class="mk-cap">Grain dust burns like a gas once it's in the air. The first bang is usually small and inside equipment: a hot bearing or a slipping belt lights the dust cloud inside a bucket elevator. That primary is not what kills people. Its pressure wave shakes everything in the building and throws the dust that's settled on beams, ledges and floors into the air, and the primary's flame lights that. The secondary runs through the whole building. A layer about 0.8 mm thick, roughly a paperclip wire, over more than 5 % of the floor is enough for NFPA 654 to call it an explosion hazard. Monitoring stops the ignition, vents take the punch out of the primary, isolation keeps it out of the silos, and housekeeping takes away the fuel for the big one.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> primary and secondary dust explosions, NFPA 654's 0.8 mm (1/32 in) over 5 % of the floor (for dust around 1200 kg/m³), OSHA's 3.2 mm (1/8 in) for priority areas in grain handling, and bearing monitoring, venting and isolation as protections. <b>Made up:</b> how much dust it takes here, the timings, the fireballs and what flies where.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/silo">Source</a></p></main><script type="module">
-// Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
+<div class="mk-tools"><button type="button" data-mk="zin" title="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button type="button" data-mk="zout" title="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" data-mk="home" title="Reset the view (double click)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M3.5 3.5v3h3"/></svg></button><button type="button" data-mk="full" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button></div>
+</div><div class="ctl" role="group" aria-label="Grain dust explosion controls" data-show="try"><div class="hs-tabs" role="tablist"><button type="button" data-tab="try" aria-pressed="true">Light it</button><button type="button" data-tab="dust" aria-pressed="false">Dust</button><button type="button" data-tab="guard" aria-pressed="false">Guards</button><button type="button" data-tab="run" aria-pressed="false">Run</button></div><div class="hs-panel" data-panel="try"><button type="button" class="hs-real" data-act="preset" data-p="dusty"><b>One hot bearing, 2 mm of dust</b><span>The small bang, then the big one</span></button><div class="ctl-row wide"><span class="ctl-label">Or</span><div class="seg"><button type="button" data-act="preset" data-p="clean">Floors swept</button><button type="button" data-act="preset" data-p="sensor">A sensor</button><button type="button" data-act="preset" data-p="protect">Vents and valves</button><button type="button" data-act="preset" data-p="sweep">Sweep one floor</button><button type="button" data-act="preset" data-p="paper">0.8 mm</button><button type="button" data-act="preset" data-p="weld">Weld on a silo</button></div></div><div class="ctl-row wide"><span class="ctl-label">Go</span><div class="seg"><button type="button" class="go" data-act="go">Let it run hot</button></div></div><p class="ctl-row wide hs-note">The explosion plays about twenty-five times slower than life. All of it is over in a second or two.</p></div><div class="hs-panel" data-panel="dust" hidden><div class="ctl-row wide hs-sl"><label class="ctl-label" for="layer">On the floors</label><div class="slide"><input type="range" id="layer" min="0" max="50" step="1" value="20" aria-label="Dust layer on the floors and ledges, tenths of a millimetre"></div><output id="layer-out">2.0 mm</output></div><div class="ctl-row wide hs-sl"><label class="ctl-label" for="fill">In the silos</label><div class="slide"><input type="range" id="fill" min="0" max="200" step="10" value="90" aria-label="Dust hanging in the silos while they fill, grams a cubic metre"></div><output id="fill-out">90 g/m³</output></div><div class="ctl-row wide"><span class="ctl-label">Kind</span><div class="seg"><button type="button" data-act="dust" data-d="corn" aria-pressed="true">Corn</button><button type="button" data-act="dust" data-d="wheat" aria-pressed="false">Flour</button><button type="button" data-act="dust" data-d="sugar" aria-pressed="false">Sugar</button><button type="button" data-act="dust" data-d="stone" aria-pressed="false">Limestone</button></div></div><div class="ctl-row wide"><span class="ctl-label">Sweep</span><div class="seg"><button type="button" data-act="sweep" data-w="shed" aria-pressed="false">Shed</button><button type="button" data-act="sweep" data-w="pit" aria-pressed="false">Pit</button><button type="button" data-act="sweep" data-w="head" aria-pressed="false">Headhouse</button><button type="button" data-act="sweep" data-w="gal" aria-pressed="false">Gallery</button><button type="button" data-act="sweep" data-w="tun" aria-pressed="false">Tunnel</button></div></div></div><div class="hs-panel" data-panel="guard" hidden><div class="ctl-row wide"><span class="ctl-label">Bearing</span><div class="seg"><button type="button" data-act="kit" data-k="sensor" aria-pressed="false">Temperature sensor</button></div></div><div class="ctl-row wide"><span class="ctl-label">Elevator</span><div class="seg"><button type="button" data-act="kit" data-k="vents" aria-pressed="false">Explosion vents</button><button type="button" data-act="kit" data-k="isolate" aria-pressed="false">Isolation valves</button></div></div><div class="ctl-row wide"><span class="ctl-label">Lights at</span><div class="seg"><button type="button" data-act="start" data-s="leg2" aria-pressed="true">Elevator bearing</button><button type="button" data-act="start" data-s="silo2" aria-pressed="false">Silo, welding</button></div></div><p class="ctl-row wide hs-note">Changing anything here or under Dust starts again with a fresh plant.</p></div><div class="hs-panel" data-panel="run" hidden><div class="ctl-row wide"><span class="ctl-label">Speed</span><div class="seg"><button type="button" data-warp="1" aria-pressed="true">×1</button><button type="button" data-warp="4" aria-pressed="false">×4</button><button type="button" data-warp="12" aria-pressed="false">×12</button><button type="button" data-act="slow" aria-pressed="false">Slow ×¼</button></div></div><div class="ctl-row wide"><span class="ctl-label">Again</span><div class="seg"><button type="button" data-act="reset">Reset</button><button type="button" data-act="replay">Replay</button><button type="button" data-act="tour" aria-pressed="false">Tour</button></div></div><div class="ctl-row wide"><span class="ctl-label">Sound</span><div class="seg"><button type="button" data-act="sound" aria-pressed="false">Sound</button></div></div><p class="ctl-row wide hs-note">Keys: Space lets it run hot, R resets, comma and full stop change the speed.</p></div></div></figure>
+<p class="mk-cap">There is nearly always enough dust inside a bucket elevator to explode, and one explosion in there is a bad day. What flattens the plant is the second one. The first bang throws a wind through the building ahead of its own flame, the wind picks up whatever is lying on the floors and ledges, and the flame turns up in a room full of it. Set how much is lying about, then let the bearing go.</p><p class="mk-foot">A toy, not a simulator. <b>Real:</b> gas going through each opening as compressible orifice flow, with its heat, dust and flame; heat from burning the dust that is there with the air that is there; burning speed from each dust's Kst by the cubic law; the leanest cloud that burns (60 g/m³ for corn); the arithmetic that makes a thin layer dangerous (0.8 mm at 550 kg/m³ over the gallery's floor and ledges is about 170 g for every cubic metre of its air). Each dust is run through a model of the standard one cubic metre test, and comes out within a tenth of its Kst and at about 8.8 bar. In the plant, the second explosion starts taking walls somewhere between 0.6 and 0.8 mm; the American fire code's rule of thumb is a thirty-second of an inch, 0.8 mm. How easily wind lifts dust is a guess, and moving that guess around a good way shifts it to about 1 mm at most <b>Made up:</b> the plant; how hard the wind has to blow to lift a layer (12 m/s) and how fast it comes up; how much stirring speeds the flame past the standard test; two thirds of the heat showing up as pressure; each room being one well-mixed box, so no shock waves; a flame crossing an opening as soon as the room behind it is a quarter burnt; what each wall can take; the bearing's heating curve; valves that shut in 60 ms. Kst values are typical ones for the kind of dust, not a test of any sample. The fire, the smoke and the flying panels are drawn from the pressures. Gertie on the gallery roof, her canopy and her hat: Supercow. The one made-up joke. No people are shown.<br>Built with <a href="https://github.com/wheresryan22/anatomy">Anatomy</a> by Ryan (MIT). · <a href="index.html">Dark version</a> · <a href="../">More figures</a> · <a href="https://github.com/Dizzyfer/Anatomy/tree/main/silo">Source</a></p></main><script type="module">// Mark II renderer: a small WebGL2 engine for the figures. Same camera as the Anatomy kit (so iso(p, P) still lands on
 // the right pixel for labels), but real geometry: a depth buffer, soft shadows, ambient occlusion, ink outlines, bloom,
 // drag to rotate, and an x-ray mode that turns the parts marked "shell" to glass.
 // Immediate mode: every frame the page hands over its parts (prisms, lathes, tubes, spheres) and they are meshed and drawn.
@@ -219,6 +210,8 @@ function mk2(stage, P, opt = {}) {
     P.azimuth = view.az; P.elevation = view.el; P.scale = base.scale * view.zoom;
     const s1 = flat(pivot, view.az, view.el, P.scale * UNIT);
     P.origin = [W / 2 + (ax - W / 2) * view.zoom - s1[0], H / 2 + (ay - H / 2) * view.zoom - s1[1]];
+    // an optional pan, in world units: the point view.off is brought to where the world origin was (figures that follow something)
+    if (view.off) { const so = flat(view.off, view.az, view.el, P.scale * UNIT); P.origin = [P.origin[0] - so[0], P.origin[1] - so[1]]; }
     const a = view.az * RAD, e = view.el * RAD, sA = Math.sin(a), cA = Math.cos(a), sE = Math.sin(e), cE = Math.cos(e);
     cam = { sA, cA, sE, cE, k: P.scale * UNIT, ox: P.origin[0], oy: P.origin[1], r: [sA, -cA, 0], u: [-cA * sE, -sA * sE, cE], t: [cA * cE, sA * cE, sE] };
   }
@@ -251,6 +244,8 @@ function mk2(stage, P, opt = {}) {
   const tris = (list, col, o = {}) => ({ tris: list, col, ...o });
   // loft: a skin over a row of cross-sections (each a ring of 3D points, all the same length)
   const loft = (rings, col, o = {}) => ({ loft: rings, col, ...o });
+  // a ready-made mesh: points, triangle indices, and optionally a normal and a colour for every point
+  const mesh = (pts, idx, col, o = {}) => ({ mesh: pts, idx, col, ...o });
   // polygon with rounded corners; r is one radius or one per corner. Always (n + 1) points per corner, so sections line up for a loft.
   function roundPoly(pts, r, n = 4) {
     const m = pts.length, out = [];
@@ -321,7 +316,7 @@ function mk2(stage, P, opt = {}) {
     if (part.emit && part.emit[1] > 0) { const g = lin(part.emit[0]), t = part.emit[1], k = part.emitK ?? 1.6; c = [c[0] + (g[0] - c[0]) * t * 0.7, c[1] + (g[1] - c[1]) * t * 0.7, c[2] + (g[2] - c[2]) * t * 0.7]; er = g[0] * t * k; eg = g[1] * t * k; eb = g[2] * t * k; }
     cr = c[0]; cg = c[1]; cb = c[2];
     const m = part.mat ?? ob.mat ?? E.mat, mm = typeof m === "string" ? MATS[m] || MATS.satin : m;
-    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.flat ? 1 : 0;
+    m0 = part.metal ?? mm[0]; m1 = part.rough ?? mm[1]; m2 = part.tex ? 2 : part.flat ? 1 : 0;
     ca = part.opacity ?? (m === "glass" ? 0.22 : m === "water" ? 0.55 : 1);
   }
   const SM = Math.cos(0.62); // corners sharper than about 35 degrees stay crisp
@@ -436,6 +431,17 @@ function mk2(stage, P, opt = {}) {
     if (part.caps !== false) { setMat(part, ob, true); for (const ring of [R[0], R[m - 1]]) { const c = [0, 1, 2].map((k) => ring.reduce((t, p) => t + p[k], 0) / n), nn = newell(ring); for (let i = 0; i < n; i++) flatTri(b, c, ring[i], ring[(i + 1) % n], nn); } }
     if (edges) { const q = Math.max(1, Math.round(n / 4)); for (let s = 0; s < m; s++) for (let i = 0; i < n; i++) { if (s === 0 || s === m - 1 || s % 2 === 0) edgeLine(R[s][i], R[s][(i + 1) % n]); if (s < m - 1 && i % q === 0) edgeLine(R[s][i], R[s + 1][i]); } }
   }
+  function emitMesh(b, part, xf, ob) {
+    setMat(part, ob, false);
+    const P0 = part.mesh, P = xf === ID ? P0 : P0.map(xf), N0 = part.norm, I = part.idx, vc = part.vcol, e = part.eps || 1e-3;
+    const N = !N0 ? null : xf === ID ? N0 : N0.map((n, k) => { const q = P0[k]; return nrm(sub(xf([q[0] + n[0] * e, q[1] + n[1] * e, q[2] + n[2] * e]), P[k])); });
+    const C = vc ? vc.map(lin) : null;
+    for (let t = 0; t < I.length; t += 3) {
+      const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], fn = N ? null : faceN(P[i0], P[i1], P[i2]);
+      need(b, ST * 3);
+      for (const k of [i0, i1, i2]) { if (C) { const c = C[k]; cr = c[0]; cg = c[1]; cb = c[2]; } const n = N ? N[k] : fn; vtx(b, P[k], n[0], n[1], n[2]); }
+    }
+  }
   function emitTris(b, part, xf, ob) { setMat(part, ob, false); for (const t of part.tris) { const p0 = xf(t[0]), p1 = xf(t[1]), p2 = xf(t[2]); flatTri(b, p0, p1, p2, faceN(p0, p1, p2)); } }
   const ID = (p) => p;
   function emitBlob(part) { // flat patch with its own per-vertex alpha (soft shadows on the table)
@@ -451,7 +457,7 @@ function mk2(stage, P, opt = {}) {
     const glassy = ca < 1;
     const b = shell && xr > 0.01 && !glassy ? bufS : glassy ? bufT : bufO, start = b.n, edges = b === bufS;
     track = b !== bufT;
-    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob);
+    if (part.ring) emitPrism(b, part, xf, ob, edges); else if (part.lathe) emitLathe(b, part, xf, ob, edges); else if (part.loft) emitLoft(b, part, xf, ob, edges); else if (part.tube) emitTube(b, part, xf, ob); else if (part.sphere) emitSphere(b, part, xf, ob); else if (part.tris) emitTris(b, part, xf, ob); else if (part.mesh) emitMesh(b, part, xf, ob);
     if (b === bufT && b.n > start) { const a = b.a; let d = 0, k = 0; for (let i = start; i < b.n; i += ST * 3) { d += depthOf([a[i], a[i + 1], a[i + 2]]); k++; } tRanges.push({ start: start / ST, count: (b.n - start) / ST, d: d / k }); }
   }
   // lines (screen-space width, in stage pixels) and sprites (soft round blobs, world-space radius)
@@ -558,7 +564,7 @@ function mk2(stage, P, opt = {}) {
   let lastFlush = 0;
   if (!gl) {
     stage.classList.add("mk-nogl");
-    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, faceMatrix, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
+    const E0 = { ok: false, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line() {}, sprite() {}, project, depthOf, px: () => cam.k, rgb, xray: 0, setXray() {}, view, bevel: 0, mat: "satin", bindTools() {}, VIEW: [0, 0, 1] };
     return E0;
   }
   const VS_CAM = `uniform vec4 uCam;uniform vec3 uOK;uniform vec4 uScr;uniform vec2 uDep;
@@ -578,7 +584,7 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 in vec3 vPos;in vec3 vNrm;in vec4 vCol;in vec3 vEmi;in vec3 vMat;
 uniform vec3 uR,uU,uT,uL,uLX,uLY,uLZ,uLC;uniform float uLR,uShT;uniform sampler2DShadow uSh;
-uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;
+uniform vec3 uSky,uGnd,uKey,uXcol;uniform float uXray,uLightT,uXfill;uniform int uMode;uniform sampler2D uEarth,uOver;uniform vec4 uGc;
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float shadow(vec3 p,vec3 n,float nl){
@@ -599,8 +605,13 @@ vec3 tone(vec3 c){vec3 x=max(c-.72,0.);c=min(c,.72)+.28*(1.-exp(-x*3.2));return 
 void main(){
   vec3 N=normalize(vNrm);if(dot(N,uT)<0.)N=-N;
   vec3 base=vCol.rgb;float metal=vMat.x,rough=clamp(vMat.y,.05,1.),nv=max(dot(N,uT),0.);
+  vec3 gEm=vec3(0.);float gOn=0.;
+  if(vMat.z>1.5){vec3 q=normalize(vPos-uGc.xyz);vec2 uv=vec2(atan(-q.y,q.x)*.15915494+.5,.5-asin(clamp(q.z,-1.,1.))*.31830989);
+    vec3 tx=pow(textureLod(uEarth,uv,0.).rgb,vec3(2.2));vec4 ov=textureLod(uOver,uv,0.);vec3 oc=pow(ov.rgb,vec3(2.2));
+    float wt=smoothstep(0.,.02,tx.b-max(tx.r,tx.g)*1.2);tx+=wt*vec3(.0,.006,.022);rough=mix(.85,.34,wt);metal=0.;
+    base=mix(tx,oc,ov.a*.8);gEm=oc*ov.a*uGc.w;gOn=1.;}
   vec3 surf,gloss=vec3(0.);
-  if(vMat.z>.5){surf=base;}else{
+  if(vMat.z>.5&&vMat.z<1.5){surf=base;}else{
     float nl=dot(N,uL),sh=nl>0.?shadow(vPos,N,nl):0.,dif=max(nl,0.)*sh;
     vec3 amb=mix(uGnd,uSky,N.z*.5+.5);
     vec3 Hh=normalize(uL+uT);float nh=max(dot(N,Hh),0.);
@@ -611,6 +622,7 @@ void main(){
     gloss=F*D*.25*dif*uKey*1.6+env(reflect(-uT,N),rough)*Fr*mix(.4,1.,sh)*(1.-rough*.55);
     surf=base*(1.-metal)*(amb+uKey*dif);
   }
+  if(gOn>.5){float rim=pow(1.-nv,2.6);surf+=vec3(.16,.4,.95)*rim*.5+gEm;}
   vec3 nvw=vec3(dot(N,uR),dot(N,uU),nv);
   if(uMode==0){
     o0=vec4(tone(surf+gloss+vEmi),1.);
@@ -683,6 +695,93 @@ vec4 A=.5*(texture(uC,vUv+dir*(1./3.-.5))+texture(uC,vUv+dir*(2./3.-.5)));vec4 B
 vec4 c=(lB<lMin||lB>lMax)?A:B;
 vec3 bl=(texture(uB1,vUv).rgb*.55+texture(uB2,vUv).rgb*.8+texture(uB3,vUv).rgb*1.)*uBloom;
 o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
+  // ---- water: a block of sea with a moving surface. The scene behind it is read back and tinted by how much water the eye looks through ----
+  const VS_WATER = `#version 300 es
+layout(location=0) in vec2 aUV;layout(location=1) in vec3 aKN;
+${VS_CAM}uniform vec4 uBox;uniform float uZf,uTime;uniform vec2 uOff;uniform vec4 uW[8];uniform vec4 uWq[8];uniform vec4 uRing[6];uniform vec4 uRing2[6];uniform sampler2D uProf;uniform vec4 uProfI;uniform float uProfR;
+out vec3 vP;out vec3 vN;out float vKind;out float vCrest;out float vSurf;
+void main(){vec2 xy=mix(uBox.xy,uBox.zw,aUV),w=xy+uOff;vec3 d=vec3(0.),n=vec3(0.,0.,1.);float cr=0.;
+for(int i=0;i<8;i++){float a=uW[i].z;if(a<=0.)continue;float th=dot(uW[i].xy,w)-uW[i].w*uTime+uWq[i].x,s=sin(th),c=cos(th),kk=length(uW[i].xy);vec2 dir=uW[i].xy/kk;
+d.z+=a*s;d.xy+=uWq[i].y*a*dir*c;n.xy-=uW[i].xy*a*c;n.z-=uWq[i].y*kk*a*s;cr+=kk*a*s;}
+for(int i=0;i<6;i++){float w=uRing2[i].x;if(w<=0.)continue;vec2 q=xy-uRing[i].xy;float rr=length(q),dd=rr-uRing[i].z,g=uRing[i].w*exp(-dd*dd/(w*w));d.z+=g;if(rr>1e-4)n.xy+=(q/rr)*g*2.*dd/(w*w);cr+=max(g,0.)*uRing2[i].y;}
+if(uProfI.w>1.5){vec2 q=xy-uProfI.xy;float rr=length(q),f=clamp((rr-uProfR)/(uProfI.z-uProfR),0.,1.)*(uProfI.w-1.),i0=floor(f);float h0=texelFetch(uProf,ivec2(int(i0),0),0).r,h1=texelFetch(uProf,ivec2(int(min(i0+1.,uProfI.w-1.)),0),0).r,sl=(h1-h0)*(uProfI.w-1.)/(uProfI.z-uProfR);d.z+=mix(h0,h1,f-i0);if(rr>1e-4)n.xy-=(q/rr)*sl;cr+=abs(sl)*.22;}
+float e=min(min(aUV.x,1.-aUV.x),min(aUV.y,1.-aUV.y));d.xy*=smoothstep(0.,.05,e);
+vec3 p=vec3(xy+d.xy,d.z);vSurf=d.z;if(aKN.x>1.5)p.z=uZf;
+vKind=aKN.x>.5?1.:0.;vN=vKind>.5?vec3(aKN.yz,0.):n;vCrest=cr;vP=p;gl_Position=clip(scr(p));}`;
+  const FS_WATER = `#version 300 es
+precision highp float;
+in vec3 vP;in vec3 vN;in float vKind;in float vCrest;in float vSurf;
+uniform sampler2D uPre,uD,uFoam;uniform vec2 uRes,uDep,uOff;uniform vec3 uT,uL,uR,uU;uniform vec4 uBox,uFoamRect;uniform float uZf,uTime,uRip,uCrest,uHoleOn,uFoamOn;
+uniform vec3 uDeep,uShal,uSkyA,uSkyB,uSun,uAbs,uFoamCol;uniform vec4 uHole[3];uniform vec4 uHole2[3];
+layout(location=0) out vec4 o0;
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+void main(){
+vec2 suv=gl_FragCoord.xy*uRes;float d=texture(uD,suv).r,zw=uDep.x-(gl_FragCoord.z*2.-1.)*uDep.y,zs=uDep.x-(d*2.-1.)*uDep.y;
+if(zs>zw+.03)discard;
+bool top=vKind<.5;vec3 N=normalize(vN);
+if(!top&&dot(N,uT)<=0.)discard;
+vec2 wxy=vP.xy+uOff;
+if(top&&uHoleOn>.5){for(int i=0;i<3;i++){if(uHole[i].z<=0.)continue;vec2 q=vP.xy-uHole[i].xy,l=vec2(q.x*uHole2[i].x+q.y*uHole2[i].y,-q.x*uHole2[i].y+q.y*uHole2[i].x);l.x-=uHole2[i].z;float f=abs(l.x)/uHole[i].z;if(f<1.&&abs(l.y)<uHole[i].w*(1.-f*f*f*f))discard;}}
+float thick=d>=.99999?1e4:zw-zs;
+vec3 rd=-uT;float tx=1e4;if(rd.z<0.)tx=min(tx,(uZf-vP.z)/rd.z);
+if(rd.x>1e-4)tx=min(tx,(uBox.z-vP.x)/rd.x);else if(rd.x<-1e-4)tx=min(tx,(uBox.x-vP.x)/rd.x);
+if(rd.y>1e-4)tx=min(tx,(uBox.w-vP.y)/rd.y);else if(rd.y<-1e-4)tx=min(tx,(uBox.y-vP.y)/rd.y);
+float path=min(thick,max(tx,0.));
+if(top){float r1=n2(wxy*.9+vec2(uTime*.7,uTime*.4)),r2=n2(wxy*2.3-vec2(uTime*.9,uTime*1.3));N=normalize(N+vec3((r1-.5),(r2-.5),0.)*uRip);}
+vec2 off=vec2(dot(N,uR),-dot(N,uU))*.012*clamp(path*.08,0.,1.)*(top?1.:.25);
+vec2 s2=suv+off;float d2=texture(uD,s2).r;if(uDep.x-(d2*2.-1.)*uDep.y>zw)s2=suv;
+vec4 sc=texture(uPre,s2);
+vec3 Tr=exp(-path*uAbs);float below=top?0.:max(vSurf-vP.z,0.);
+vec3 deep=mix(uShal,uDeep,1.-exp(-(path*.022+below*.03)));
+vec3 body=sc.rgb*Tr+deep*(1.-Tr*sc.a);
+vec3 col;
+if(top){
+float nv=max(dot(N,uT),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-uT,N);
+vec3 sky=mix(uSkyB,uSkyA,clamp(R.z*1.4,0.,1.));
+col=mix(body,sky,F)+uSun*pow(max(dot(R,uL),0.),160.)+uShal*.1*(dot(N.xy,uL.xy));
+float ns=n2(wxy*1.7+uTime*.3)*.6+n2(wxy*4.1-uTime*.5)*.4;
+float shore=d>=.99999?0.:smoothstep(1.1,0.,thick)*smoothstep(.25,.75,ns+.25);
+float crest=smoothstep(uCrest,uCrest+.3,vCrest+ns*.25-.12)*smoothstep(.3,.7,ns);
+float fm=0.;if(uFoamOn>.5){vec2 fu=(vP.xy-uFoamRect.xy)/uFoamRect.zw;if(fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){float f=texture(uFoam,fu).r;fm=smoothstep(.12,.6,f*(.55+ns*.9));}}
+col=mix(col,uFoamCol,clamp(max(max(shore,crest),fm),0.,1.)*.95);
+}else{
+col=body+uSkyB*.035;col+=uFoamCol*.5*smoothstep(.55,0.,below);col*=mix(1.,.72,smoothstep(0.,1.,below/max(1.,vSurf-uZf)));
+}
+o0=vec4(col,1.);}`;
+  let pWater = null, gW = null, foamTex = null, foamRev = -1, profTex = null;
+  function waterMesh(nx, ny) {
+    const a = []; const q = (u0, v0, u1, v1) => { a.push(u0, v0, 0, 0, 0, u1, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v1, 0, 0, 0); };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) q(i / nx, j / ny, (i + 1) / nx, (j + 1) / ny);
+    const wall = (u0, v0, u1, v1, nxx, nyy) => { a.push(u0, v0, 1, nxx, nyy, u1, v1, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 1, nxx, nyy, u1, v1, 2, nxx, nyy, u0, v0, 2, nxx, nyy); };
+    for (let i = 0; i < nx; i++) { wall(i / nx, 0, (i + 1) / nx, 0, 0, -1); wall(i / nx, 1, (i + 1) / nx, 1, 0, 1); }
+    for (let j = 0; j < ny; j++) { wall(0, j / ny, 0, (j + 1) / ny, -1, 0); wall(1, j / ny, 1, (j + 1) / ny, 1, 0); }
+    const g = mkVao([2, 3], 5); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); g.count = a.length / 5; g.key = nx + "x" + ny; return g;
+  }
+  function drawWater(r, lt, Ld) {
+    const w = E.water; if (!w || !w.on) return;
+    if (!pWater) pWater = prog(VS_WATER, FS_WATER);
+    const key = (w.nx || 120) + "x" + (w.ny || 48); if (!gW || gW.key !== key) gW = waterMesh(w.nx || 120, w.ny || 48);
+    // copy what has been drawn so far, so the water can look through itself at it
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.fB0); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fPre); gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fW); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const p = pWater; gl.useProgram(p.p); camUniforms(p, r);
+    bindTex(0, T.pre); gl.uniform1i(p.u("uPre"), 0); bindTex(1, T.dep); gl.uniform1i(p.u("uD"), 1);
+    if (w.foam) { if (!foamTex) { foamTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, foamTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } bindTex(2, foamTex); if (w.foamRev !== foamRev) { foamRev = w.foamRev; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, w.foam); } gl.uniform1i(p.u("uFoam"), 2); }
+    gl.uniform1f(p.u("uFoamOn"), w.foam ? 1 : 0); const fr = w.foamRect || [w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0]; gl.uniform4f(p.u("uFoamRect"), fr[0], fr[1], fr[2], fr[3]);
+    gl.uniform2f(p.u("uRes"), 1 / T.w, 1 / T.h); gl.uniform4f(p.u("uBox"), w.x0, w.y0, w.x1, w.y1); gl.uniform1f(p.u("uZf"), w.floor); gl.uniform1f(p.u("uTime"), w.t || 0); gl.uniform2f(p.u("uOff"), w.off ? w.off[0] : 0, w.off ? w.off[1] : 0); { const rg = new Float32Array(24), rg2 = new Float32Array(24); (w.rings || []).slice(0, 6).forEach((q, n) => { rg[n * 4] = q[0]; rg[n * 4 + 1] = q[1]; rg[n * 4 + 2] = q[2]; rg[n * 4 + 3] = q[3]; rg2[n * 4] = q[4]; rg2[n * 4 + 1] = q[5] || 0; }); gl.uniform4fv(p.u("uRing"), rg); gl.uniform4fv(p.u("uRing2"), rg2); }
+    { const pf = w.prof; if (!profTex) { profTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, profTex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1)); }
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, profTex); if (pf && pf.h) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pf.h.length, 1, 0, gl.RED, gl.FLOAT, pf.h); gl.uniform1i(p.u("uProf"), 5); gl.uniform4f(p.u("uProfI"), pf ? pf.x : 0, pf ? pf.y : 0, pf ? pf.rMax : 1, pf && pf.h ? pf.h.length : 0); gl.uniform1f(p.u("uProfR"), pf ? pf.rMin || 0 : 0); gl.activeTexture(gl.TEXTURE0); }
+    const W8 = new Float32Array(32), Q8 = new Float32Array(32); (w.waves || []).slice(0, 8).forEach((v, i) => { W8[i * 4] = v[0] * v[2]; W8[i * 4 + 1] = v[1] * v[2]; W8[i * 4 + 2] = v[3]; W8[i * 4 + 3] = v[4]; Q8[i * 4] = v[5] || 0; Q8[i * 4 + 1] = v[6] ?? 0.4; });
+    for (let i = 0; i < 8; i++) if (W8[i * 4] === 0 && W8[i * 4 + 1] === 0) W8[i * 4] = 1;
+    gl.uniform4fv(p.u("uW"), W8); gl.uniform4fv(p.u("uWq"), Q8);
+    gl.uniform3fv(p.u("uT"), cam.t); gl.uniform3fv(p.u("uR"), cam.r); gl.uniform3fv(p.u("uU"), cam.u); gl.uniform3fv(p.u("uL"), Ld);
+    const c = lt ? w.light || w.pal : w.pal; for (const k of ["Deep", "Shal", "SkyA", "SkyB", "Sun", "Abs", "FoamCol"]) gl.uniform3fv(p.u("u" + k), c[k]);
+    gl.uniform1f(p.u("uRip"), w.rip ?? 0.25); gl.uniform1f(p.u("uCrest"), w.crest ?? 0.5);
+    const H = new Float32Array(12), H2 = new Float32Array(12); (w.holes || []).slice(0, 3).forEach((h, i) => { H[i * 4] = h.x; H[i * 4 + 1] = h.y; H[i * 4 + 2] = h.L; H[i * 4 + 3] = h.B; H2[i * 4] = Math.cos(h.a || 0); H2[i * 4 + 1] = Math.sin(h.a || 0); H2[i * 4 + 2] = h.c || 0; });
+    gl.uniform4fv(p.u("uHole"), H); gl.uniform4fv(p.u("uHole2"), H2); gl.uniform1f(p.u("uHoleOn"), (w.holes || []).length ? 1 : 0);
+    gl.bindVertexArray(gW.vao); gl.drawArrays(gl.TRIANGLES, 0, gW.count);
+  }
   function prog(vs, fs) {
     const p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error("mk2 shader", gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -710,8 +809,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     const col = R8(w, h), emi = R8(w, h), nor = R8(w, h, gl.NEAREST), dep = tex(w, h, gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT24, gl.UNSIGNED_INT, gl.NEAREST), res = R8(w, h);
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), ao = R8(hw, hh);
     const bl = [1, 2, 3].map((i) => { const bw = Math.max(1, w >> i), bh = Math.max(1, h >> i); const a = R8(bw, bh), b = R8(bw, bh); return { w: bw, h: bh, a, b, fa: fbo([a]), fb: fbo([b]) }; });
-    T = { w, h, hw, hh, col, emi, nor, dep, res, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep) };
-    T.all = [col, emi, nor, dep, res, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, ...bl.flatMap((b) => [b.fa, b.fb])];
+    const pre = R8(w, h, gl.NEAREST), wrb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, wrb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    const fW = fbo([res]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, wrb);
+    if (T && T.wrb) gl.deleteRenderbuffer(T.wrb);
+    T = { w, h, hw, hh, col, emi, nor, dep, res, pre, wrb, ao, bl, fA: fbo([col, emi, nor], dep), fAO: fbo([ao]), fB0: fbo([res]), fB1: fbo([res, emi], dep), fPre: fbo([pre]), fW };
+    T.all = [col, emi, nor, dep, res, pre, ao, ...bl.flatMap((b) => [b.a, b.b])]; T.fbos = [T.fA, T.fAO, T.fB0, T.fB1, T.fPre, T.fW, ...bl.flatMap((b) => [b.fa, b.fb])];
   }
   let quality = opt.quality || 1, slowFrames = 0, fastFrames = 0;
   function resize() {
@@ -722,6 +824,16 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     return r;
   }
   const bindTex = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+  // a picture wrapped round a sphere (E.globe = { img, rev, over, overRev, c: [x, y, z], glow }): parts made with tex: true take their colour from it
+  let blankTex = null, gTex = null, gRev = null, oTex = null, oRev = null;
+  const picTex = (t, src, rep) => { t = t || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  function globeTextures() {
+    if (!blankTex) { blankTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blankTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+    const G = E.globe;
+    if (G && G.img) { if (!gTex || gRev !== G.rev) { gTex = picTex(gTex, G.img, true); gRev = G.rev; } if (G.over && (!oTex || oRev !== G.overRev)) { oTex = picTex(oTex, G.over, true); oRev = G.overRev; } }
+    bindTex(5, G && G.img && gTex ? gTex : blankTex); bindTex(6, G && G.over && oTex ? oTex : blankTex); gl.uniform1i(pMain.u("uEarth"), 5); gl.uniform1i(pMain.u("uOver"), 6);
+    const c = (G && G.c) || [0, 0, 0]; gl.uniform4f(pMain.u("uGc"), c[0], c[1], c[2], G ? G.glow ?? 1 : 0); gl.activeTexture(gl.TEXTURE0);
+  }
   function camUniforms(p, r) {
     const s = Math.min(r.width / W, r.height / H);
     gl.uniform4f(p.u("uCam"), cam.sA, cam.cA, cam.sE, cam.cE); gl.uniform3f(p.u("uOK"), cam.ox, cam.oy, cam.k);
@@ -751,7 +863,7 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     // 2 opaque geometry: colour, glow, normals, depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fA); gl.viewport(0, 0, T.w, T.h);
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 2, [0.5, 0.5, 0, 0]); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain);
+    gl.useProgram(pMain.p); camUniforms(pMain, r); lightU(pMain); globeTextures();
     gl.uniform3fv(pMain.u("uR"), cam.r); gl.uniform3fv(pMain.u("uU"), cam.u); gl.uniform3fv(pMain.u("uT"), cam.t); gl.uniform3fv(pMain.u("uL"), Ld);
     gl.uniform1f(pMain.u("uShT"), 2 / SH); bindTex(0, shTex); gl.uniform1i(pMain.u("uSh"), 0);
     const L = E.light;
@@ -772,9 +884,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
     gl.uniform4f(pRes.u("uInk"), lt ? 0.16 : 0, lt ? 0.16 : 0, lt ? 0.19 : 0, E.ink * (lt ? 0.75 : 1)); gl.uniform1f(pRes.u("uAo"), E.ao);
     gl.uniform1f(pRes.u("uEd"), (E.inkDepth / cam.k) / (dHalf * 2)); // depth edges: a step of about 1.5 px worth of world, whatever the scene's scale gl.uniform1f(pRes.u("uEw"), Math.max(1, ss * 0.75));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // 4b the sea, if the figure has one
+    drawWater(r, lt, Ld);
     // 5 see-through things on top: x-ray shells, glass, lines, sprites
-    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(pMain.p); bindTex(0, shTex);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fB1); gl.viewport(0, 0, T.w, T.h); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pMain.p); bindTex(0, shTex); globeTextures();
     if (gS.count) { gl.uniform1i(pMain.u("uMode"), 2); gl.bindVertexArray(gS.vao); gl.drawArrays(gl.TRIANGLES, 0, gS.count); }
     if (tRanges.length) { gl.uniform1i(pMain.u("uMode"), 1); gl.bindVertexArray(gT.vao); for (const t of tRanges.sort((a, b) => a.d - b.d)) gl.drawArrays(gl.TRIANGLES, t.start, t.count); }
     if (gL.count) { gl.useProgram(pLine.p); camUniforms(pLine, r); gl.uniform1f(pLine.u("uAddOK"), 1); gl.bindVertexArray(gL.vao); gl.drawArrays(gl.TRIANGLES, 0, gL.count); }
@@ -806,10 +920,11 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   function stepView() {
     const k = 0.28;
     view.az += (goal.az - view.az) * k; view.el += (goal.el - view.el) * k; view.zoom += (goal.zoom - view.zoom) * k;
+    if (goal.off) { if (!view.off) view.off = [0, 0, 0]; for (let i = 0; i < 3; i++) view.off[i] += (goal.off[i] - view.off[i]) * (goal.offK || k); }
     E.xray += (xrGoal - E.xray) * 0.16; if (Math.abs(xrGoal - E.xray) < 0.004) E.xray = xrGoal;
     applyView();
   }
-  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004;
+  const moving = () => Math.abs(goal.az - view.az) > 0.02 || Math.abs(goal.el - view.el) > 0.02 || Math.abs(goal.zoom - view.zoom) > 0.002 || Math.abs(xrGoal - E.xray) > 0.004 || (goal.off && view.off && Math.hypot(goal.off[0] - view.off[0], goal.off[1] - view.off[1], goal.off[2] - view.off[2]) > 0.05);
   let idleOn = false;
   function idle() { idleOn = false; if (!moving()) return; if (performance.now() - lastFlush > 60 && haveFrame && !open) { stepView(); drawFrame(); if (E.onIdle) E.onIdle(); } kick(); }
   function kick() { if (!idleOn) { idleOn = true; requestAnimationFrame(idle); } }
@@ -841,265 +956,728 @@ o=vec4(c.rgb+bl,clamp(c.a+max(bl.r,max(bl.g,bl.b))*1.1,0.,1.));}`;
   new ResizeObserver(() => { if (haveFrame && !open && !window.__mk2skip) { drawFrame(); } }).observe(cv);
 
   const E = {
-    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
+    ok: true, prism, box, cyl, circle, rrect, lathe, tube, sphere, tris, loft, mesh, roundPoly, callouts, faceMatrix, render, line: (...a) => { if (touch()) line(...a); }, sprite: (...a) => { if (touch()) sprite(...a); },
     project, depthOf, px: () => cam.k, rgb, lin, view, goal, home, setXray, bindTools, get xrayOn() { return !!xrGoal; },
     xray: 0, mat: opt.mat || "satin", bevel: opt.bevel ?? 1.2 / (base.scale * UNIT), ao: opt.ao ?? 0.85, aoRadius: opt.aoRadius ?? 26 / (base.scale * UNIT), ink: opt.ink ?? 0.5, inkDepth: opt.inkDepth ?? 1.5, bloom: opt.bloom ?? 1,
-    plate: opt.plate || null, shadowBox: opt.shadowBox || null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
+    plate: opt.plate || null, shadowBox: opt.shadowBox || null, water: null, ms: 0, cpu: 0, triCount: 0, get fs() { return fsNow; }, cam: () => cam,
     light: { sky: [0.4, 0.43, 0.48], gnd: [0.15, 0.145, 0.14], key: [0.98, 0.94, 0.88], skyL: [0.6, 0.61, 0.64], gndL: [0.34, 0.33, 0.32], keyL: [0.78, 0.76, 0.72] },
     get VIEW() { return cam.t; },
   };
   return E;
 }
 
-const D = {"W":960,"H":640,"P":{"origin":[475.4111006280962,471.1861249640933],"scale":1.71018182291384,"azimuth":45,"elevation":30},"PLATE":{"x":-122,"y":-74,"w":244,"d":142,"r":8},"MODEL":{"nfpa":0.8,"osha":3.2,"maxDust":4,"heatTime":6,"trip":0.6,"delays":{"rec":0.35,"head":0.45,"gal":0.85,"silo":1.2},"end":7},"REC":{"x":-112,"y":-54,"w":82,"d":80,"h":46},"LEG":{"x":-50,"y":-30,"w":9,"d":15,"h":154},"HEAD":{"x":-60,"y":-40,"w":40,"d":36,"z":146,"h":22},"GAL":{"x":-20,"y":-30,"w":122,"d":16,"z":152,"h":11},"SILOS":[[12,-22],[52,-22],[92,-22]],"SR":18,"SH":142,"SECT":{"leg":[-45.5,-22.5,80],"rec":[-71,-14,22],"head":[-40,-22,156],"gal":[41,-22,157],"s0":[12,-22,144],"s1":[52,-22,144],"s2":[92,-22,144]},"NAMES":["leg","rec","head","gal","s0","s1","s2"],"dust":[{"x":-109,"y":-51.5,"w":76,"d":3,"z":18.4},{"x":-109,"y":-51.5,"w":76,"d":3,"z":34.4},{"x":-109.5,"y":-47,"w":3,"d":68,"z":26.4},{"x":-108,"y":-24,"w":30,"d":40,"z":0.85},{"x":-72,"y":-14,"w":36,"d":30,"z":0.85}]};
-const stage = document.querySelector(".mk-stage");
-const readout = document.querySelector("[data-readout]");
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lightTheme = document.body.dataset.theme === "light";
-const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [0, -10, 70], plate: { ...D.PLATE, h: 12, foot: 5 }, shadowBox: [-130, -82, -18, 130, 76, 180] });
-const { box, cyl, prism, circle, lathe, tube, sphere, loft, roundPoly, rrect, tris } = E;
-E.bindTools(stage);
-const xbtn = stage.querySelector('[data-mk="xray"]');
-const setX = (on) => { E.setXray(on); if (xbtn) xbtn.setAttribute("aria-pressed", String(on)); };
-const sceneG = stage.querySelector('[data-part="scene"]');
-const iso = (p) => E.project(p), depthOf = (p) => E.depthOf(p);
-const shakeEls = [stage.querySelector(".mk-gl"), stage.querySelector(".mk-over")];
-// a tap on the stage that isn't a drag or a press on the toolbar
-const onTap = (fn) => { let d0 = null; stage.addEventListener("pointerdown", (ev) => { d0 = ev.target.closest(".mk-tools,button,a") ? null : [ev.clientX, ev.clientY]; }); stage.addEventListener("pointerup", (ev) => { if (d0 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 6) fn(ev); d0 = null; }); };
-// 3x4 matrix for a cached object turning about a vertical axis through (cx, cy)
-const rotZ = (cx, cy, a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1, cx - c * cx + s * cy, cy - s * cx - c * cy, 0]; };
-const mixHex = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
-const setShake = (x, y) => { const t = x || y ? "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" : ""; for (const e of shakeEls) if (e.style.transform !== t) e.style.transform = t; };
-const M = D.MODEL, P = D.P;
-const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-let dustMm = 2, monitor = false, vented = false, isolated = false;
-let fault = false, heat = 0, tripped = false, ignAt = null, plan = {}, lastShot = "", lastEvent = "", lastEventAt = -10;
-let frame = 0, last = 0, now = 0, visible = false, touring = true, slow = false, tourClock = 0, tourStep = -1, nextAt = 0, goAt = 0;
-const busy = () => ignAt !== null;
-const event = (t) => { lastEvent = t; lastEventAt = now; };
-function reset() { fault = false; heat = 0; tripped = false; ignAt = null; plan = {}; lastEvent = ""; }
-
-function ignite() {
-  ignAt = now;
-  // a vented leg throws less of a punch into the building, so it takes more dust to set off a secondary
-  const need = vented ? M.nfpa * 2 : M.nfpa;
-  const go = dustMm >= need, I = clamp(dustMm / 2.2, 0.35, 1.6);
-  plan = { leg: [0, vented ? 0.6 : 1] };
-  if (go) { plan.rec = [M.delays.rec, I]; plan.head = [M.delays.head, I * 0.8]; plan.gal = [M.delays.gal, I * 0.8]; }
-  if (!isolated && (go || !vented)) { const t0 = go ? M.delays.silo : 0.7; plan.s0 = [t0, 0.9]; plan.s1 = [t0 + 0.15, 0.9]; plan.s2 = [t0 + 0.3, 0.9]; }
-  const n = Object.keys(plan).length;
-  event(n === 1 ? (vented ? "Primary in the elevator leg. The vent panel blew and threw the fireball outside. The building was clean enough that the pressure wave had nothing to pick up. That's as small as a dust explosion gets." : "Primary in the elevator leg, and it split the casing. But the building was clean and the silos isolated, so it stopped there.")
-    : go ? "Primary in the leg, and then the bad one: the pressure wave shook " + dustMm.toFixed(1) + " mm of dust off every beam and ledge into the air, and the primary lit it. The secondary went through the receiving building, the headhouse and the gallery" + (isolated ? ". Isolation kept it out of the silos." : ", and down into the silos.")
-    : "Primary in the leg, and with no isolation the flame went straight down the spouts into the silos.");
+const D = {"W":960,"H":600,"P":{"origin":[480,330],"scale":5.059644256269407,"azimuth":64,"elevation":17},"theme":"light"};
+// ===================== the house: the stage, the clock, the tour, the controls, puffs of smoke, and the sound =====================
+// Concatenated after the engine. A figure calls house({...}) at the end with its physics step, its drawing and its tour.
+const stage = document.querySelector(".mk-stage"), shot = document.querySelector("#shot"), sceneG = stage.querySelector('[data-part="scene"]');
+const lightTheme = D.theme === "light", q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
+const hclamp = (v, a, b) => Math.min(b, Math.max(a, v)), hsm = (t) => { t = hclamp(t, 0, 1); return t * t * (3 - 2 * t); };
+let hSeed = 11; const rnd = () => { hSeed = (hSeed * 16807) % 2147483647; return (hSeed - 1) / 2147483646; };
+const S = { t: 0, sim: 0, acc: 0, warp: 1, slow: false, sound: false, noRender: false, said: "", touring: false, tourLoops: 0, tourSeen: [], tourSaid: [], tourCase: -1, tourStep: 0, auto: false };
+const say = (t) => { if (t !== S.said) { shot.innerHTML = t; S.said = t; if (S.touring && S.tourCase >= 0) S.tourSaid.push(t); } };
+const setTab = (k) => { q(".ctl").dataset.show = k; for (const p of qa(".hs-panel")) p.hidden = p.dataset.panel !== k; for (const t of qa("button[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === k)); };
+const press = (sel, on) => { for (const b of qa(sel)) b.setAttribute("aria-pressed", String(typeof on === "function" ? !!on(b) : !!on)); };
+const move = (p) => [1, 0, 0, 0, 1, 0, 0, 0, 1, p[0], p[1], p[2]];
+// turned by a about the z axis (and tipped by b about its own y axis), then moved to p
+const pose = (p, a, b) => { const c = Math.cos(a || 0), s = Math.sin(a || 0), d = Math.cos(b || 0), e = Math.sin(b || 0); return [c * d, -s, c * e, s * d, c, s * e, -e, 0, d, p[0], p[1], p[2]]; };
+let labels = [];
+const lab = (p, text, col, size) => labels.push([p, text, col, size]);
+// ---------- puffs: smoke, dust, steam, fire and sparks. They only ever follow the physics, never lead it ----------
+let puffs = [];
+const puff = (o) => { if (puffs.length < 900) puffs.push(Object.assign({ p: [0, 0, 0], v: [0, 0, 0], r: 1, grow: 1, life: 0, max: 2, col: "#888888", a: 0.6, add: false, kind: 0, g: 0, drag: 0.6 }, o)); };
+function puffStep(dt) {
+  let n = 0;
+  for (const p of puffs) { p.life += dt; if (p.life > p.max) continue; const k = Math.exp(-p.drag * dt); for (let i = 0; i < 3; i++) { p.v[i] *= k; p.p[i] += p.v[i] * dt; } p.v[2] -= p.g * dt; if (p.floor !== undefined && p.p[2] < p.floor) { p.p[2] = p.floor; p.v[2] = 0; } puffs[n++] = p; }
+  puffs.length = n;
+}
+function puffDraw(E) {
+  for (const p of puffs) { const t = p.life / p.max, a = p.a * (p.fade === "late" ? 1 - t * t * t : Math.min(1, t * 8) * (1 - t)); if (p.line) E.line([p.p[0] - p.v[0] * 0.03, p.p[1] - p.v[1] * 0.03, p.p[2] - p.v[2] * 0.03], p.p, p.line, p.col, a, true); else E.sprite(p.p, p.r * (1 + p.grow * t), p.cols ? p.cols[Math.min(p.cols.length - 1, Math.floor(t * p.cols.length))] : p.col, a, p.add, p.kind); }
+}
+const FIRE = ["#fff0b8", "#ffc04a", "#ff8a26", "#d84a16", "#5a2a1c"];
+// ---------- sound: filtered noise that follows a level, a bang, an alarm tone. Off until the button is pressed ----------
+function makeSound(AC) {
+  const s = { ctx: null };
+  s.on = () => {
+    if (s.ctx) { if (s.ctx.resume) s.ctx.resume(); s.master.gain.setTargetAtTime(0.7, s.ctx.currentTime, 0.05); return; }
+    const C = AC && new AC(); if (!C) return; s.ctx = C; s.master = C.createGain(); s.master.gain.value = 0.7; s.master.connect(C.destination);
+    const n = C.sampleRate * 2, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.noise = buf;
+    const src = C.createBufferSource(); src.buffer = buf; src.loop = true; s.lp = C.createBiquadFilter(); s.lp.type = "lowpass"; s.lp.frequency.value = 200; s.roar = C.createGain(); s.roar.gain.value = 0; src.connect(s.lp); s.lp.connect(s.roar); s.roar.connect(s.master); src.start();
+    s.osc = C.createOscillator(); s.osc.type = "triangle"; s.osc.frequency.value = 50; s.hum = C.createGain(); s.hum.gain.value = 0; s.osc.connect(s.hum); s.hum.connect(s.master); s.osc.start();
+  };
+  s.off = () => { if (s.ctx) s.master.gain.setTargetAtTime(0, s.ctx.currentTime, 0.05); };
+  s.bang = (k) => { if (!s.ctx || !S.sound) return; const C = s.ctx, src = C.createBufferSource(), g = C.createGain(), f = C.createBiquadFilter(), t = C.currentTime; src.buffer = s.noise; f.type = "lowpass"; f.frequency.value = 420; g.gain.setValueAtTime(1.3 * (k || 1), t); g.gain.exponentialRampToValueAtTime(1e-3, t + 2.6); src.connect(f); f.connect(g); g.connect(s.master); src.start(t); src.stop(t + 2.7); };
+  s.level = (roar, freq, hum, hz) => { if (!s.ctx) return; const t = s.ctx.currentTime; s.roar.gain.setTargetAtTime(roar, t, 0.1); s.lp.frequency.setTargetAtTime(freq || 200, t, 0.1); s.hum.gain.setTargetAtTime((hum || 0) * 0.25, t, 0.1); if (hz) s.osc.frequency.setTargetAtTime(hz, t, 0.1); };
+  return s;
+}
+const sound = makeSound(window.AudioContext || window.webkitAudioContext);
+// ---------- Gertie in the air: 680 kg of cow, real drag, then a 20 m canopy that lets her down at about 6.6 m/s ----------
+const COW = { m: 680, cda: 2, D: 20, cd: 0.8, rho: 1.2 };
+function makeFall(from, v) {
+  const g = { p: from.slice(), v: v.slice(), open: 0, canopy: false, landed: false, vLand: 0, t: 0, spin: 0, set: 0 };
+  g.step = (dt, floor) => {
+    g.t += dt; if (g.landed) { g.set = Math.min(1, g.set + dt / 2); return; }
+    if (!g.canopy && g.v[2] < 0 && g.t > 0.3) g.canopy = true; if (g.canopy) g.open = Math.min(1, g.open + dt / 1.2); else g.spin += dt * 5;
+    const sp = Math.hypot(g.v[0], g.v[1], g.v[2]), k = (0.5 * COW.rho * (COW.cda + Math.PI * COW.D * COW.D * 0.25 * COW.cd * g.open * g.open) * sp) / COW.m;
+    for (let i = 0; i < 3; i++) g.v[i] /= 1 + k * dt; g.v[2] -= 9.81 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+    if (g.p[2] <= (floor || 0)) { g.p[2] = floor || 0; g.landed = true; g.vLand = Math.hypot(g.v[0], g.v[1], g.v[2]); }
+  };
+  return g;
+}
+// her canopy: white with Holstein patches and her face on one side, in squares like the rest of her
+const G_FACE = ["BBBBBBWBBBBBB", "BBBBBWWWBBBBB", "BLLLBWWWBLLLB", "BEKEBWWWBEKEB", "BEEEBWWWBEEEB", "BBBBBWWWBBBBB", "BBBBBBWBBBBBB", "PPPPPPPPPPPPP", "PPNNPPPPPNNPP", "PPPPPPPPPPPPP", "PPPMMMMMMMPPP", "PPPPPPPPPPPPP"];
+const gHash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function gertieCanopy(open, D0) {
+  const CC = { B: G_COL.black, W: G_COL.white, P: G_COL.pink, E: G_COL.eye, K: "#0c0c0e", L: G_COL.lid, N: G_COL.nostril, M: G_COL.mouth };
+  const NA = 48, NR = 16, R = (D0 / 2) * (0.18 + 0.82 * open), Hh = (D0 / 2) * (1.3 - 0.42 * open), P = [], N = [], Cc = [], I = [];
+  const at = (u, a) => { const ang = Math.pow(u, 0.6) * Math.PI * 0.5, sc = 1 + 0.05 * Math.cos(12 * a) * Math.sin(Math.PI * u), rr = R * Math.sin(ang) * (1 + 0.06 * Math.sin(Math.PI * u)) * sc; return [rr * Math.cos(a), rr * Math.sin(a), Hh * Math.cos(ang)]; };
+  for (let i = 0; i < NR; i++) for (let g = 0; g < NA; g++) {
+    const d = ((g + NA / 2) % NA) - NA / 2, c0 = d + 6, r0 = i - 3; let col = gHash(g >> 2, i >> 2) > 0.7 || gHash((g + 9) >> 3, (i + 3) >> 3) > 0.8 ? G_COL.black : G_COL.white;
+    if (c0 >= 0 && c0 < 13 && r0 >= 0 && r0 < G_FACE.length) col = CC[G_FACE[r0][c0]]; else if (i < 2) col = G_COL.white;
+    const a0 = (g / NA) * Math.PI * 2, a1 = ((g + 1) / NA) * Math.PI * 2, u0 = i / NR, u1 = (i + 1) / NR, am = (a0 + a1) / 2, um = Math.pow((u0 + u1) / 2, 0.6) * 1.5708, nn = [Math.cos(am) * Math.sin(um), Math.sin(am) * Math.sin(um), Math.cos(um)], b = P.length;
+    P.push(at(u0, a0), at(u1, a0), at(u1, a1), at(u0, a1)); N.push(nn, nn, nn, nn); Cc.push(col, col, col, col); I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  return { mesh: P, idx: I, norm: N, vcol: Cc, col: G_COL.white, mat: "satin" };
+}
+// what to draw for her: on her feet at p facing a (hat on or off), or on her way down
+function gertieObjs(E, kit, U, o) {
+  const out = [], f = o.fall;
+  if (!f) return [{ cache: "gertie" + (o.hat === false ? 0 : 1), rev: 1, m: pose(o.p, o.a || 0), parts: () => gertieAll(kit, { hat: o.hat !== false }) }];
+  out.push({ cache: "gertie0", rev: 1, m: f.canopy ? pose(f.p, o.a || 0) : pose(f.p, o.a || 0, f.spin), parts: () => gertieAll(kit, { hat: false }) });
+  if (f.canopy) {
+    const op = Math.round(f.open * (1 - 0.88 * f.set) * 10) / 10, lift = (2.4 * U + COW.D * 0.7) * (1 - f.set), k = o.scale || 1, R = (COW.D / 2) * (0.18 + 0.82 * op) * k;
+    const m = pose([f.p[0] - 3 * k * f.set, f.p[1], f.p[2] + lift * k], o.a || 0); for (let i = 0; i < 9; i++) m[i] *= k;
+    out.push({ cache: "canopy" + op, rev: 1, m, parts: () => [gertieCanopy(op, COW.D)] });
+    if (f.set < 0.6) { const L = [], top = [f.p[0], f.p[1], f.p[2] + 1.5 * U]; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; L.push(E.tube([[f.p[0] + R * Math.cos(a), f.p[1] + R * Math.sin(a), f.p[2] + lift * k], top], 0.05 * U, "#d8d6d2", { seg: 4 })); } out.push({ parts: L }); }
+  }
+  return out;
+}
+// ---------- little charts drawn on a canvas at twice its size ----------
+function chart(el, w, h) { const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; el.appendChild(c); const x = c.getContext("2d"); x.scale(2, 2); return { c, x, w, h }; }
+// ---------- the clock, the controls and the tour ----------
+// cfg: E, dt (physics step), step(dt) (true if something worth slowing down for happened), draw() (objects to render), hud(), reset(), go(),
+// acts (more buttons by data-act), tour [{ id, name, say: [before, after], start(), done() }], speed() (tour and auto speed), snap() (state for Replay)
+function house(cfg) {
+  const E = cfg.E, WARPS = qa("[data-warp]").map((b) => +b.dataset.warp);
+  const sync = () => { press("[data-warp]", (b) => +b.dataset.warp === S.warp); press('[data-act="slow"]', S.slow); press('[data-act="sound"]', S.sound); press('[data-act="tour"]', S.touring); q(".hs-demo").hidden = !S.touring; if (cfg.sync) cfg.sync(); };
+  const setWarp = (w) => { S.warp = w; S.auto = false; sync(); };
+  const stop = () => { if (!S.touring) return false; S.touring = false; S.tourCase = -1; sync(); return true; };
+  const startCase = (i) => { const c = cfg.tour[i]; S.tourCase = i; S.tourT = S.t; S.tourStep = 0; S.tourSeen.push(c.id); cfg.reset(); c.start(); sync(); say("<b>" + c.name + ".</b> " + c.say[0]); };
+  const startTour = () => { S.touring = true; S.auto = false; S.warp = 1; S.slow = false; S.tourSeen = []; S.tourSaid = []; S.tourT0 = S.t; startCase(0); };
+  const tourTick = () => {
+    if (!S.touring) return; const c = cfg.tour[S.tourCase], t = S.t - S.tourT;
+    if (S.tourStep === 0 && t > (c.lead || 4)) { S.tourStep = 1; cfg.go(); } else if (S.tourStep === 1 && c.done()) { S.tourStep = 2; S.tourT = S.t; say(typeof c.say[1] === "function" ? c.say[1]() : c.say[1]); }
+    else if (S.tourStep === 2 && t > (c.hold || 7)) { if (S.tourCase + 1 < cfg.tour.length) startCase(S.tourCase + 1); else { S.tourLoops++; S.tourLoopS = S.t - S.tourT0; S.tourSeenLast = S.tourSeen; S.tourSaidLast = S.tourSaid; startTour(); } }
+  };
+  const ACT = Object.assign({
+    go: () => { S.last = cfg.snap(); cfg.go(); }, reset: () => { cfg.reset(); setTab(qa("button[data-tab]")[0].dataset.tab); say(cfg.idle || ""); },
+    replay: () => { if (!S.last) { say("Run one first, then replay it."); return; } cfg.reset(); cfg.restore(S.last); cfg.go(); },
+    slow: () => { S.slow = !S.slow; }, sound: () => { S.sound = !S.sound; if (S.sound) sound.on(); else sound.off(); }, tour: () => { if (S.touring) stop(); else startTour(); },
+  }, cfg.acts || {});
+  // taking a control from the tour puts everything back to the start first, so that what was pressed is what happens
+  const take = (fresh) => { if (stop() && fresh) { cfg.reset(); say(""); } };
+  for (const b of qa("[data-act]")) b.addEventListener("click", () => { const a = b.dataset.act; if (a !== "sound" && a !== "tour") take(a !== "slow" && a !== "replay"); ACT[a](b); sync(); });
+  for (const b of qa("[data-warp]")) b.addEventListener("click", () => { take(false); setWarp(+b.dataset.warp); });
+  for (const b of qa("button[data-tab]")) b.addEventListener("click", () => { take(false); setTab(b.dataset.tab); });
+  for (const i of qa(".ctl input")) i.addEventListener("input", () => { take(true); cfg.input(i.id, +i.value); sync(); });
+  stage.addEventListener("pointerdown", () => take(false));
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === "BUTTON" && e.key === " ")) return; const i = WARPS.indexOf(S.warp), k = e.key.toLowerCase(); if (k === " ") { e.preventDefault(); take(true); ACT.go(); } else if (k === "r") { take(false); ACT.reset(); } else if (k === ".") setWarp(WARPS[Math.min(WARPS.length - 1, i + 1)]); else if (k === ",") setWarp(WARPS[Math.max(0, i - 1)]); else return; sync(); });
+  let last = null;
+  const tick = (now) => {
+    const dt = last === null ? 0 : hclamp((now - last) / 1000, 0, 0.1); last = now; S.t += dt;
+    const sp = (S.touring || S.auto ? cfg.speed() : S.warp) * (S.slow ? 0.25 : 1), m = sp * dt; S.speed = sp; S.acc += m;
+    let n = 0; while (S.acc >= cfg.dt - 1e-9) { S.acc -= cfg.dt; S.sim += cfg.dt; if (cfg.step(cfg.dt) && S.warp > 1 && !S.touring) { setWarp(1); S.acc = 0; break; } if (++n > 6000) { S.acc = 0; break; } }
+    tourTick(); if (cfg.frame) cfg.frame(dt, m); puffStep(Math.min(0.1, m * (cfg.puffK ? cfg.puffK() : 1))); cfg.hud(); labels = []; const objs = cfg.draw(dt); S.drawn = objs.length;
+    if (!S.noRender) { puffDraw(E); let svg = E.render(objs); for (const [p, t, col, size] of labels) { const s = E.project(p); svg += '<text class="mk-lab" text-anchor="middle" x="' + s[0].toFixed(1) + '" y="' + s[1].toFixed(1) + '"' + (col ? ' style="fill:' + col + (size ? ";font-size:" + size + "px" : "") + '"' : "") + ">" + t + "</text>"; } sceneG.innerHTML = svg; }
+    requestAnimationFrame(tick);
+  };
+  window.__fig = { E, S, ok: true, act: (a) => { ACT[a](); sync(); }, startTour, stop, cfg };
+  sync(); cfg.reset();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) startTour(); else say(cfg.idle || "");
+  requestAnimationFrame(tick);
+  return { sync, setWarp, take, startTour };
 }
 
-function step(dt) {
-  if (busy()) return;
-  if (fault && !tripped) {
-    heat += dt / M.heatTime;
-    if (monitor && heat >= M.trip) { tripped = true; event("The bearing temperature sensor saw it heating and stopped the elevator. Nothing else happens. That's what monitoring is for."); }
-    if (heat >= 1) ignite();
-  } else if (tripped) heat = Math.max(0, heat - dt * 0.05);
-}
-const ui = {
-  dust: document.querySelector("#dust"), dustOut: document.querySelector("#dust-out"),
-  mon: [...document.querySelectorAll("[data-mon]")], vent: [...document.querySelectorAll("[data-vent]")], iso: [...document.querySelectorAll("[data-iso]")],
-  hFill: document.querySelector("#h-fill"), hOut: document.querySelector("#h-out"), stats: document.querySelector("#stats"),
-  go: document.querySelector("#go"), slow: document.querySelector("#slow"), tour: document.querySelector("#tour"), shot: document.querySelector("#shot"),
+// Gertie, one model for every figure: blocky, a hard hat with a chin strap, an orange vest, Africa on one flank and Australia on
+// the other. Plain script, no backslashes. gertieKit(pose, U) gives her parts, gertieAll(kit, { hat }) the whole cow.
+const D_AFRICA = [[[16.45,-28.62],[14.97,-26.32],[14.46,-22.45],[11.78,-18],[11.75,-15.83],[12.55,-13.44],[13.69,-12.12],[13.85,-11.05],[13,-9.05],[13.38,-8.37],[12.28,-6.12],[13.07,-5.87],[12.24,-5.81],[11.78,-4.57],[9.62,-2.37],[8.7,-0.59],[9.3,-0.35],[9.35,0.34],[10,0.2],[9.33,0.55],[9.95,3.08],[9.69,4.06],[9,4.09],[8.25,4.92],[8.29,4.56],[7.08,4.72],[6.92,4.39],[6.77,4.72],[6.86,4.37],[6.08,4.29],[5.49,4.84],[5.46,5.61],[3.72,6.6],[1.31,6.15],[-2,4.76],[-3.15,5.35],[-4.36,5.3],[-7.66,4.37],[-12.49,7.39],[-13.69,9.93],[-15.39,11.22],[-15.07,11.6],[-15.5,11.78],[-15.08,11.97],[-15.94,11.79],[-16.79,12.47],[-16.44,12.61],[-16.77,12.63],[-16.75,13.43],[-15.43,13.47],[-16.44,13.35],[-16.62,14.04],[-17.53,14.75],[-16.57,15.73],[-16.03,17.89],[-16.52,19.36],[-16.21,20.23],[-16.88,21.09],[-17.1,20.86],[-16.93,21.9],[-15.9,23.84],[-14.91,24.72],[-14.41,26.25],[-13.58,26.74],[-12.95,27.91],[-11.55,28.31],[-10.2,29.38],[-9.67,30.11],[-9.81,31.42],[-9.25,32.57],[-6.9,33.97],[-5.92,35.79],[-5.28,35.9],[-4.63,35.21],[-1.91,35.09],[1.26,36.52],[3.78,36.9],[5.29,36.65],[6.49,37.09],[7.91,36.86],[9.69,37.34],[10.41,36.73],[11.13,36.87],[10.49,36.26],[11.12,35.24],[10.06,34.21],[10.31,33.73],[12.28,32.86],[15.18,32.39],[15.71,31.43],[18.94,30.29],[20.01,30.8],[20.12,32.22],[21.63,32.94],[24.88,31.98],[25.23,31.53],[29.07,30.83],[31.08,31.6],[31.89,31.54],[32.1,31.09],[34.2,31.32],[34.9,29.48],[34.22,27.76],[33.25,28.57],[32.56,29.97],[32.4,29.53],[35.78,23.94],[35.7,22.95],[36.83,22.1],[37.47,18.82],[38.57,18.07],[39.5,15.53],[41.18,14.62],[43.3,12.46],[43.34,12.03],[42.54,11.51],[43.16,11.57],[44.28,10.47],[44.94,10.44],[51.26,11.83],[51.03,10.44],[51.39,10.39],[50.93,10.34],[50.82,9.43],[47.98,4.5],[40.22,-2.69],[39.23,-4.67],[38.8,-6.07],[39.54,-7.02],[39.3,-8.44],[39.72,-10],[40.61,-10.66],[40.43,-12.94],[40.83,-14.79],[39.84,-16.44],[37.51,-17.57],[36.41,-18.77],[34.65,-19.7],[35.54,-22.3],[35.49,-24.07],[32.79,-25.64],[32.54,-28.2],[30.29,-30.97],[26.61,-33.71],[24.83,-34.17],[22.55,-34.01],[19.64,-34.75],[18.35,-34.19],[17.85,-32.83],[18.33,-32.5],[18.21,-31.74]],[[49.54,-12.43],[50.41,-15.63],[50.19,-15.96],[49.66,-15.52],[49.36,-18.34],[47.18,-24.79],[45.11,-25.54],[44.03,-25],[43.26,-22.38],[44.4,-19.92],[43.98,-17.39],[44.48,-16.22],[46.4,-15.93],[47.35,-14.77],[47.97,-14.67],[47.94,-13.66],[48.8,-13.27],[49.21,-12.08]]];
+const D_AUSTRALIA = [[[143.18,-11.96],[143.75,-14.35],[144.47,-14.23],[145.29,-14.94],[145.43,-16.41],[145.91,-16.91],[146.03,-18.27],[146.38,-18.98],[148.76,-20.29],[148.88,-20.48],[148.68,-20.58],[149.21,-21.12],[149.71,-22.44],[149.98,-22.55],[150.08,-22.16],[150.54,-22.56],[150.67,-22.42],[150.84,-23.46],[151.83,-24.12],[153.17,-25.96],[153.12,-27.19],[153.62,-28.67],[152.95,-31.43],[152.47,-32.44],[151.29,-33.58],[150.8,-35.01],[150.2,-35.83],[149.93,-37.53],[147.88,-37.93],[146.86,-38.66],[146.22,-38.73],[146.47,-38.84],[146.4,-39.15],[145.4,-38.54],[145.48,-38.24],[144.96,-38.5],[144.72,-38.34],[145.12,-38.09],[144.89,-37.9],[143.54,-38.82],[142.46,-38.39],[141.43,-38.36],[140.39,-37.9],[139.78,-37.25],[139.73,-36.37],[138.97,-35.58],[139.29,-35.61],[139.28,-35.38],[138.19,-35.61],[138.51,-35.02],[138.09,-34.17],[137.69,-35.14],[136.88,-35.24],[137.02,-34.92],[137.39,-34.91],[137.49,-34.16],[137.93,-33.58],[137.78,-32.58],[137.24,-33.63],[136.43,-34.03],[135.89,-34.66],[135.97,-34.98],[135.65,-34.94],[135.12,-34.59],[135.45,-34.58],[135.22,-33.96],[134.72,-33.26],[134.3,-33.17],[134.23,-32.55],[131.14,-31.5],[128.95,-31.7],[127.32,-32.26],[125.92,-32.3],[124.24,-33.01],[123.51,-33.92],[119.85,-33.97],[117.86,-35.05],[116.52,-34.99],[115.01,-34.26],[114.99,-33.51],[115.36,-33.64],[115.68,-33.19],[115.7,-31.7],[115.08,-30.56],[114.86,-29.14],[114.17,-28.08],[114.03,-27.35],[113.18,-26.18],[113.36,-26.08],[113.58,-26.56],[113.83,-26.5],[113.45,-25.6],[113.72,-26.13],[114.22,-26.29],[114.21,-25.85],[113.42,-24.44],[114.02,-21.88],[114.14,-22.48],[114.71,-21.82],[116.71,-20.65],[117.41,-20.72],[119.11,-19.99],[121,-19.6],[122.35,-18.11],[122.14,-17.43],[122.33,-17.06],[122.97,-16.44],[123.56,-17.52],[123.59,-17.03],[123.83,-17.12],[123.88,-16.92],[123.49,-16.49],[123.61,-16.22],[124.77,-16.4],[124.4,-16.3],[124.65,-15.87],[124.38,-15.76],[124.44,-15.49],[124.69,-15.27],[125.06,-15.44],[124.84,-15.16],[125.36,-15.12],[125.18,-14.72],[125.63,-14.26],[125.66,-14.53],[126.02,-14.5],[126.05,-13.98],[126.57,-14.16],[126.9,-13.74],[127.46,-14.03],[128.18,-14.71],[128.07,-15.33],[128.58,-14.77],[129.64,-15.14],[129.64,-14.85],[129.85,-14.83],[129.38,-14.39],[130.62,-12.43],[130.87,-12.56],[131.29,-12.07],[131.44,-12.28],[132.71,-12.12],[132.67,-11.65],[132.07,-11.47],[131.82,-11.3],[131.96,-11.18],[135.03,-12.19],[135.92,-11.83],[135.71,-12.21],[135.94,-12.15],[136.08,-12.42],[136.54,-11.96],[136.95,-12.35],[136.46,-13.23],[135.93,-13.3],[135.95,-13.93],[135.45,-14.92],[138.25,-16.72],[139.01,-16.9],[139.25,-17.33],[140.04,-17.7],[140.51,-17.63],[140.83,-17.41],[141.41,-16.07],[141.63,-15.06],[141.47,-13.8],[141.61,-12.94],[141.92,-12.8],[141.69,-12.35],[141.96,-12.05],[142.17,-10.95],[142.61,-10.75],[142.87,-11.82]],[[145.04,-40.79],[146.32,-41.16],[148.22,-40.85],[148.34,-42.22],[148.22,-41.97],[148.02,-42.26],[147.98,-43.16],[147.3,-42.79],[146.87,-43.61],[146.04,-43.55],[146.21,-43.32],[145.49,-42.93],[145.2,-42.23],[145.52,-42.35],[144.77,-41.39],[144.72,-40.67]]];
+
+// ===================== Gertie: Dame Gertrude Brisket-Kilolitre III, Chief Safety Officer, GBKL =====================
+// One model, the same in every figure, and built out of blocks. Everything is in metres in her own frame: x towards her nose,
+// z up, and (the stage being left-handed) +y is her RIGHT side. The origin is on the ground between her four feet.
+const GERTIE = {
+  MASS: 680, WITHERS: 1.47,            // a mature Holstein: about 1,500 lb and 58 in at the shoulder (Oklahoma State University, Breeds of Livestock)
+  LENGTH: 2.4,                         // nose to rump on this model: an estimate, not a measured Holstein
+  HAT_MASS: 0.4,
 };
-const say = (t) => { if (t !== lastShot) { ui.shot.textContent = t; lastShot = t; } };
-// ---------------- the plant, in real 3D ----------------
-const TAU = Math.PI * 2, R = D.REC, LG = D.LEG, HD = D.HEAD, GL = D.GAL, SR = D.SR, SH = D.SH;
-const WALL = "#8c97a1", ROOF = "#6d7780", GALV = "#aab2ba", CONC = "#b9b4a8", GRAIN = "#d9b25a", DUST = "#c9a86a";
-const rnd2 = () => Math.random();
-function plantStatic() {
-  const o = [], CON = { mat: "concrete" }, PT = { mat: "paint" };
-  // receiving building: slab, the two back walls, the steel inside that collects dust, the conveyor to the elevator boot
-  o.push(box(R.x - 1, R.x + R.w + 1, R.y - 1, R.y + R.d + 1, 0, 0.8, "#8f8a80", CON));
-  o.push(box(R.x, R.x + R.w, R.y, R.y + 2, 0.8, R.h, WALL, PT), box(R.x, R.x + 2, R.y + 2, R.y + R.d, 0.8, R.h, WALL, PT));
-  for (let x = R.x + 6; x < R.x + R.w; x += 6) o.push(box(x, x + 0.8, R.y + 2, R.y + 2.5, 1, R.h, "#7b8690", { bevel: 0 }));
-  for (const z of [16, 32]) o.push(box(R.x + 2, R.x + R.w - 2, R.y + 2, R.y + 6, z, z + 2.4, "#5d6670", { mat: "steel" }));
-  o.push(box(R.x + 2, R.x + 6, R.y + 6, R.y + R.d - 4, 24, 26.4, "#5d6670", { mat: "steel" }));
-  for (const [x, y] of [[R.x + R.w - 3, R.y + R.d - 3], [R.x + R.w - 3, R.y + 2], [R.x + 2, R.y + R.d - 3]]) o.push(box(x, x + 2.4, y, y + 2.4, 0.8, R.h, "#5d6670", { mat: "steel" }));
-  o.push(box(R.x + 14, R.x + 74, -22, -14, 6, 9, "#3a3f46", { mat: "rubber" }));
-  for (const x of [R.x + 18, R.x + 40, R.x + 62]) o.push(box(x, x + 2, -21, -15, 0.8, 6, "#5d6670", { mat: "steel" }));
-  for (let i = 0; i < 7; i++) o.push(sphere([R.x + 20 + i * 8, -18, 9], 3.2, GRAIN, { squash: [1.2, 0.9, 0.5], lat: 5, lon: 8, mat: "matte" }));
-  o.push(box(R.x + 20, R.x + 44, R.y + 46, R.y + 70, 0.8, 3, "#4a4f56", { mat: "steel" })); // the intake grate
-  // inside the leg: the belt on its two pulleys
-  const cx = LG.x + LG.w / 2;
-  for (const z of [6, LG.h - 6]) o.push(prism(circle(LG.y + LG.d / 2, z, 4.6, 18), "x", cx - 2.6, cx + 2.6, "#6f7780", { mat: "steel" }));
-  for (const y of [LG.y + LG.d / 2 - 4.7, LG.y + LG.d / 2 + 4.2]) o.push(box(cx - 2.2, cx + 2.2, y, y + 0.5, 6, LG.h - 6, "#2b2e33", { mat: "rubber", bevel: 0 }));
-  // the bearing housing on the head pulley shaft, outside the casing where you can see it
-  o.push(tube([[LG.x - 1.5, LG.y + LG.d / 2, LG.h - 6], [LG.x + LG.w + 1.5, LG.y + LG.d / 2, LG.h - 6]], 0.9, "#c9ced3", { seg: 6, mat: "steel" }));
-  // the gallery along the top of the silos, with the spouts that drop grain (and flame) into each one
-  o.push(box(GL.x, GL.x + GL.w, GL.y, GL.y + GL.d, GL.z, GL.z + GL.h - 2, GALV, { ...PT, shell: true }));
-  for (let x = GL.x + 8; x < GL.x + GL.w - 6; x += 14) o.push(box(x, x + 6, GL.y + GL.d, GL.y + GL.d + 0.3, GL.z + 3, GL.z + 6.5, "#39424b", { bevel: 0, mat: "gloss" }));
-  o.push(box(GL.x + 2, GL.x + GL.w - 2, GL.y + 5, GL.y + 11, GL.z + 1, GL.z + 2.4, "#2b2e33", { mat: "rubber", bevel: 0 }));
-  for (const [x, y] of D.SILOS) {
-    o.push(lathe([[SR, 0], [SR, SH]], CONC, { c: [x, y, 0], seg: 40, mat: "concrete", shell: true, smooth: false }));
-    for (const z of [30, 60, 90, 120]) o.push(lathe([[SR + 0.25, z], [SR + 0.25, z + 1.2]], "#a39e92", { c: [x, y, 0], seg: 40, mat: "concrete", shell: true }));
-    const lvl = 70 + ((x * 7) % 40);
-    o.push(lathe([[0, lvl + 12], [SR - 1.5, lvl], [SR - 1.5, 0.5], [0, 0.5]], GRAIN, { c: [x, y, 0], seg: 32, mat: "matte" }));
-    o.push(cyl(x, GL.y + 8, 2.2, SH + 3, GL.z + 1, "#8f98a1", 12, { mat: "steel" }));
-  }
-  return o;
-}
-// the pieces that can leave: each is meshed once and then just thrown
-const PIECES = {
-  recRoof: () => [box(R.x - 1.5, R.x + R.w + 1.5, R.y - 1.5, R.y + R.d + 1.5, R.h, R.h + 2.4, ROOF, { mat: "paint" }), ...Array.from({ length: 9 }, (_, i) => box(R.x + 4 + i * 9, R.x + 5 + i * 9, R.y - 1.5, R.y + R.d + 1.5, R.h + 2.4, R.h + 3, "#5c666f", { bevel: 0 }))],
-  recWallX: () => [box(R.x + R.w - 2, R.x + R.w, R.y + 2, R.y + R.d, 0.8, R.h, WALL, { mat: "paint", shell: true })],
-  recWallY: () => [box(R.x + 2, R.x + R.w - 2, R.y + R.d - 2, R.y + R.d, 0.8, R.h, WALL, { mat: "paint", shell: true }), box(R.x + 20, R.x + 46, R.y + R.d, R.y + R.d + 0.4, 0.8, 30, "#59626b", { mat: "paint", shell: true })],
-  head: () => [box(HD.x, HD.x + HD.w, HD.y, HD.y + HD.d, HD.z, HD.z + HD.h, "#9aa4ad", { mat: "paint", shell: true }), box(HD.x - 1, HD.x + HD.w + 1, HD.y - 1, HD.y + HD.d + 1, HD.z + HD.h, HD.z + HD.h + 1.6, ROOF, { mat: "paint" }), box(HD.x + HD.w, HD.x + HD.w + 0.3, HD.y + 8, HD.y + 18, HD.z + 8, HD.z + 15, "#39424b", { bevel: 0, mat: "gloss" })],
-  galRoof: () => [box(GL.x - 0.5, GL.x + GL.w + 0.5, GL.y - 1, GL.y + GL.d + 1, GL.z + GL.h - 2, GL.z + GL.h, ROOF, { mat: "paint" })],
-  siloRoof: () => [lathe([[SR + 0.8, SH], [SR + 0.8, SH + 1.2], [4.5, SH + 5], [4.5, SH + 8], [0, SH + 8]], "#9e998d", { c: [0, 0, 0], seg: 36, mat: "concrete" })],
-  legCase: () => [box(LG.x, LG.x + LG.w, LG.y, LG.y + LG.d, 0.8, LG.h, GALV, { mat: "paint", shell: true }), ...[30, 62, 94, 126].map((z) => box(LG.x - 0.25, LG.x + LG.w + 0.25, LG.y - 0.25, LG.y + LG.d + 0.25, z, z + 1, "#8a939c", { bevel: 0, shell: true }))],
-  legPanel: () => [box(LG.x + LG.w, LG.x + LG.w + 0.7, LG.y + 1, LG.y + LG.d - 1, 60, 90, "#9aa3ab", { mat: "paint" })],
-  vent: () => [box(LG.x + LG.w, LG.x + LG.w + 0.8, LG.y + 2, LG.y + LG.d - 2, LG.h - 40, LG.h - 20, "#e2b53a", { mat: "paint" }), ...[0, 1, 2].map((i) => box(LG.x + LG.w + 0.8, LG.x + LG.w + 0.95, LG.y + 2, LG.y + LG.d - 2, LG.h - 37 + i * 6, LG.h - 35 + i * 6, "#2a2d31", { bevel: 0 }))],
+const G_COL = { white: "#f3f0e8", black: "#1d1c20", pink: "#eea0aa", udder: "#f2b3b6", hoof: "#2b2622", hat: "#f8f8f3", vest: "#ff6a12", strip: "#e6ecef", tag: "#ffd31c", ink: "#16161a", eye: "#f6f4ee", lid: "#5a5563", mouth: "#9c5560", nostril: "#5a2e36" };
+// her blocks when she is standing: [x0, x1, y0, y1, z0, z1]. Her back is the 1.47 m; the rest is drawn to suit
+const G_B = { body: [-0.93, 0.76, -0.36, 0.36, 0.67, 1.47], head: [0.71, 1.27, -0.25, 0.25, 1.17, 1.72], snout: [1.22, 1.47, -0.19, 0.19, 1.19, 1.49], legX: [-0.7, 0.6], legY: 0.22, legW: 0.095 };
+const G_POSE = {
+  stand: { dz: 0, splay: 0, head: [0, 0] },
+  brace: { dz: -0.05, splay: 0.26, head: [0.05, -0.14] },      // feet planted wide, head down
+  lie: { dz: -0.67, splay: 0, head: [0, 0], lie: true },       // belly on the ground, front legs out ahead like a sphinx
+  ball: { ball: true, R: 0.5455, zc: 0.5455 + 0.07 },
+  walk: { dz: 0, splay: 0, head: [0, 0], noLegs: true },             // standing, with her legs left off so that they can be drawn swinging          // the spherical cow: 680 kg at the density of water is a ball 1.09 m across
 };
-// thrown: up and out with gravity, tumbling about its own middle
-function flyM(c, piv, v, axis, w) {
-  if (c <= 0) return undefined;
-  const a = w * c, cs = Math.cos(a), sn = Math.sin(a), g = 520;
-  const Rm = axis === "x" ? [1, 0, 0, 0, cs, -sn, 0, sn, cs] : axis === "y" ? [cs, 0, sn, 0, 1, 0, -sn, 0, cs] : [cs, -sn, 0, sn, cs, 0, 0, 0, 1];
-  const t = [0, 1, 2].map((i) => piv[i] - (Rm[i * 3] * piv[0] + Rm[i * 3 + 1] * piv[1] + Rm[i * 3 + 2] * piv[2]) + v[i] * c - (i === 2 ? 0.5 * g * c * c : 0));
-  return [...Rm, ...t];
+const gSgnPow = (c, e) => (c < 0 ? -Math.pow(-c, e) : Math.pow(c, e));
+const gMix = (a, b, t) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, "0")).join(""); };
+const gSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], gAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const gCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const gNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1]; };
+// a mesh from a grid of points fn(i, j): smooth normals from the neighbours, turned to face away from the middle of each row
+function gGrid(nu, nv, fn, wrap, mid) {
+  const P = [], N = [], I = [];
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) P.push(fn(i, j));
+  const at = (i, j) => P[Math.min(nu - 1, Math.max(0, i)) * nv + (wrap ? (j + nv) % nv : Math.min(nv - 1, Math.max(0, j)))];
+  for (let i = 0; i < nu; i++) { const c = mid ? mid(i) : null; for (let j = 0; j < nv; j++) { if (!c) { N.push(gNorm(gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))))); continue; } const cr = gCross(gSub(at(i + 1, j), at(i - 1, j)), gSub(at(i, j + 1), at(i, j - 1))); let n = gNorm(cr); const p = P[i * nv + j], d = gSub(p, c); if (Math.hypot(d[0], d[1], d[2]) < 1e-6) n = gNorm(gSub(c, mid(i === 0 ? 1 : i - 1))); else if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-12) n = gNorm(d); else if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = [-n[0], -n[1], -n[2]]; N.push(n); } }
+  const jn = wrap ? nv : nv - 1;
+  for (let i = 0; i < nu - 1; i++) for (let j = 0; j < jn; j++) { const a = i * nv + j, b = i * nv + ((j + 1) % nv), c = (i + 1) * nv + ((j + 1) % nv), d = (i + 1) * nv + j; I.push(a, b, c, a, c, d); }
+  return { P, N, I };
 }
-let fx = [], beltA = 0;
-const SPOT = { leg: () => [LG.x + LG.w / 2 + (rnd2() - 0.5) * 8, LG.y + LG.d / 2 + (rnd2() - 0.5) * 12, 20 + rnd2() * 130], rec: () => [R.x + rnd2() * R.w, R.y + rnd2() * R.d, 4 + rnd2() * R.h], head: () => [HD.x + rnd2() * HD.w, HD.y + rnd2() * HD.d, HD.z + rnd2() * HD.h], gal: () => [GL.x + rnd2() * GL.w, GL.y + rnd2() * GL.d, GL.z + rnd2() * GL.h] };
-D.SILOS.forEach(([x, y], i) => { SPOT["s" + i] = () => { const a = rnd2() * TAU, r = rnd2() * SR * 0.8; return [x + r * Math.cos(a), y + r * Math.sin(a), SH - 10 + rnd2() * 30]; }; });
-function draw(dt = 0) {
-  const c = ignAt === null ? -1 : now - ignAt;
-  const sc = (n) => (plan[n] && c >= plan[n][0] ? c - plan[n][0] : -1), gone = (t) => t > 2.6;
-  const running = !tripped && c < 0;
-  if (running) beltA += dt * 0.9;
-  const objs = [{ cache: "plant", rev: 0, parts: plantStatic }], live = [];
-  const piece = (id, key, t, piv, v, axis, w, base) => { if (gone(t)) return; const m = flyM(t, piv, v, axis, w); objs.push({ cache: id, rev: 0, m: m && base ? mul(m, base) : m || base, parts: PIECES[key] }); };
-  const mul = (a, b) => { const o = new Array(12); for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) o[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; o[9 + i] = a[i * 3] * b[9] + a[i * 3 + 1] * b[10] + a[i * 3 + 2] * b[11] + a[9 + i]; } return o; };
-  const tr = sc("rec"), th = sc("head"), tg = sc("gal"), tl = sc("leg"), S2 = D.SECT;
-  piece("recRoof", "recRoof", tr, S2.rec, [20, 30, 330], "y", -1.6);
-  piece("recWallX", "recWallX", tr, [R.x + R.w, S2.rec[1], 20], [210, 20, 120], "y", 2.4);
-  piece("recWallY", "recWallY", tr, [S2.rec[0], R.y + R.d, 20], [10, 220, 110], "x", -2.6);
-  piece("head", "head", th, S2.head, [-60, -40, 300], "x", 1.8);
-  piece("galRoof", "galRoof", tg, S2.gal, [30, 50, 280], "x", 1.2);
-  D.SILOS.forEach(([x, y], i) => piece("silo-roof", "siloRoof", sc("s" + i), [0, 0, SH + 2], [(i - 1) * 40, 30 + i * 10, 360], i % 2 ? "x" : "y", (i - 1) * 2.4 + 0.8, [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, 0]));
-  objs.push({ cache: "legCase", rev: 0, parts: PIECES.legCase });
-  if (vented) piece("vent", "vent", tl, [LG.x + LG.w, S2.leg[1], LG.h - 30], [260, 30, 150], "y", 5);
-  else piece("legPanel", "legPanel", tl, [LG.x + LG.w, S2.leg[1], 75], [280, 40, 120], "y", 6);
-  // the dust: on the beams, the ledge and patches of floor; gone from wherever a secondary has been through
-  const vis = dustMm * 0.7 + 0.05, lifted = tr >= 0 || (c >= 0 && c < 0.35 && dustMm >= (vented ? 1.6 : 0.8)), dop = (lifted ? Math.max(0, 1 - c * 3) : 1) * clamp(dustMm / 1.5, 0.25, 1);
-  if (dustMm > 0.02 && dop > 0.03) for (const p of D.dust) live.push(box(p.x, p.x + p.w, p.y, p.y + p.d, p.z, p.z + vis, DUST, { mat: "matte", bevel: 0, opacity: dop < 0.98 ? dop : undefined }));
-  // buckets going round (only worth drawing when you can see through the casing)
-  const cx = LG.x + LG.w / 2, cy = LG.y + LG.d / 2;
-  if (E.xray > 0.01) for (let i = 0; i < 22; i++) { const u = (i / 22 + beltA * 0.05) % 1, up = u < 0.5, z = 8 + (up ? u * 2 : (1 - u) * 2) * (LG.h - 16), y = up ? cy - 6.6 : cy + 4.8; live.push(box(cx - 2, cx + 2, y, y + 1.8, z, z + 1.6, "#d5d9de", { mat: "steel", bevel: 0 })); }
-  // the head pulley bearing, getting hot
-  for (const x of [LG.x - 2.2, LG.x + LG.w + 0.2]) live.push(box(x, x + 2, cy - 2.2, cy + 2.2, LG.h - 8.4, LG.h - 3.6, mixHex("#59616b", "#ff4a14", heat), { mat: "steel", emit: heat > 0.08 && c < 0 ? ["#ff5a14", heat] : undefined, emitK: 2.4 }));
-  if (monitor) live.push(box(LG.x + LG.w + 2.2, LG.x + LG.w + 3.6, cy - 1, cy + 1, LG.h - 7, LG.h - 5, "#22252a", { mat: "plastic", emit: [tripped ? "#ff4a3d" : "#3ddc84", 0.9], emitK: 2 }), tube([[LG.x + LG.w + 2.9, cy, LG.h - 7], [LG.x + LG.w + 2.9, cy + 9, LG.h - 20], [LG.x + LG.w + 0.6, cy + 7.8, 40], [LG.x + LG.w + 0.6, cy + 7.8, 2]], 0.35, "#e2b53a", { seg: 4, mat: "plastic" }));
-  if (isolated) for (const [x] of D.SILOS) live.push(box(x - 3.4, x + 3.4, GL.y + 4.6, GL.y + 11.4, SH + 9.5, SH + 12.5, "#e2742a", { mat: "paint" }));
-  objs.push({ parts: live });
-  let svg = E.render(objs);
-  // heat haze and the first smoke off the bearing
-  if (c < 0 && fault && !tripped && heat > 0.35 && dt > 0 && rnd2() < dt * 14 * heat) fx.push({ k: "smoke", p: [LG.x + LG.w + 1, cy + (rnd2() - 0.5) * 3, LG.h - 4], v: [(rnd2() - 0.5) * 4, (rnd2() - 0.5) * 4, 12 + rnd2() * 8], life: 0, max: 1.2 + rnd2(), s: 0.35 });
-  // the fireballs: each section that goes throws flame for about half a second, then smoke
-  if (c >= 0 && dt > 0) for (const n of D.NAMES) {
-    const t = sc(n); if (t < 0 || !plan[n]) continue;
-    const I = plan[n][1], big = n === "rec" || n === "gal" ? 1.6 : n === "leg" ? 0.9 : 1;
-    if (t < 0.55) for (let j = 0; j < Math.ceil(26 * I * big * dt * 30 / 30); j++) { const p = SPOT[n](), up = n[0] === "s" ? 150 : 60; fx.push({ k: "flame", p, v: [(rnd2() - 0.5) * 90, (rnd2() - 0.5) * 90, up * (0.4 + rnd2())], life: 0, max: 0.45 + rnd2() * 0.6, s: (0.7 + rnd2() * 0.9) * I * big }); }
-    if (t < 1.6 && rnd2() < dt * 34 * I) { const p = SPOT[n](); fx.push({ k: "smoke", p, v: [(rnd2() - 0.5) * 24, (rnd2() - 0.5) * 24, 34 + rnd2() * 40], life: 0, max: 2 + rnd2() * 2, s: 1.2 * I * big }); }
-    if (t < 0.5 && n === "leg" && vented) for (let j = 0; j < 3; j++) fx.push({ k: "flame", p: [LG.x + LG.w + 2, cy + (rnd2() - 0.5) * 8, LG.h - 30 + (rnd2() - 0.5) * 16], v: [180 + rnd2() * 120, (rnd2() - 0.5) * 40, 30 + rnd2() * 40], life: 0, max: 0.35 + rnd2() * 0.3, s: 0.9 });
-    if (t < 0.14) E.sprite(D.SECT[n], 70 * I * big, "#fff1c4", 0.9 * (1 - t / 0.14), true, 1);
-    if (t < 1.2 && rnd2() < dt * 40 * I) { const p = SPOT[n](); fx.push({ k: "spark", p, v: [(rnd2() - 0.5) * 300, (rnd2() - 0.5) * 300, 120 + rnd2() * 260], life: 0, max: 0.6 + rnd2() * 0.7, s: 1 }); }
-  }
-  fx = fx.filter((p) => {
-    p.life += dt; if (p.life > p.max) return false;
-    const t = p.life / p.max, o = [p.p[0], p.p[1], p.p[2]];
-    if (p.k === "spark") p.v[2] -= 520 * dt; else if (p.k === "flame") { p.v[0] *= 0.94; p.v[1] *= 0.94; }
-    for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * dt;
-    if (p.k === "flame") E.sprite(p.p, (9 + 26 * t) * p.s, t < 0.25 ? "#fff0b8" : t < 0.6 ? "#ff9a2e" : "#d8481a", 0.9 * (1 - t * t), true, 2);
-    else if (p.k === "smoke") E.sprite(p.p, (8 + 34 * t) * p.s, lightTheme ? "#4a4744" : "#2e2c2b", 0.5 * (1 - t));
-    else E.line(o, p.p, 2, t < 0.5 ? "#ffe6a0" : "#ff8a3a", 1 - t, true);
-    return true;
-  });
-  if (E.xray > 0.02 && c < 0) svg += E.callouts([
-    { p: [cx, cy + LG.d / 2, 100], text: "Bucket elevator", sub: "where the primary starts" }, { p: [LG.x + LG.w + 1, cy, LG.h - 6], text: "Head pulley bearing", sub: Math.round(heat * 100) + " % of the way to ignition" },
-    { p: [R.x + 30, R.y + 4, 34.5], text: "Dust on the steel", sub: dustMm.toFixed(1) + " mm, the fuel for the secondary" }, { p: [GL.x + GL.w * 0.6, GL.y + GL.d, GL.z + 5], text: "Gallery", sub: "conveyor over the silos" },
-    { p: [D.SILOS[2][0] + SR, D.SILOS[2][1], 70], text: "Silos", sub: isolated ? "isolated from the leg" : "open to the leg" }, ...(vented ? [{ p: [LG.x + LG.w + 1, cy, LG.h - 30], text: "Explosion vent", sub: "lets the primary out" }] : []),
-  ], E.xray, E.fs < 0.62 ? {} : { topL: 70 });
-  if (sceneG.innerHTML !== svg) sceneG.innerHTML = svg;
-  const big = Object.keys(plan).length;
-  if (c >= 0) {
-    const A = (big > 1 ? 14 : 5) * Math.exp(-c / 0.6);
-    setShake(A * Math.sin(c * 80), A * Math.cos(c * 67));
-    if (c > M.end) { setShake(0, 0); reset(); event("Reset. Same plant, same dust, same bearing."); return draw(); }
-  }
-  const text = c >= 0 ? (big > 1 ? "SECONDARY · " + big + " sections" : "PRIMARY only") : (fault ? (tripped ? "elevator stopped by monitoring" : "bearing heating · " + Math.round(heat * 100) + " %") : "running") + " · dust " + dustMm.toFixed(1) + " mm";
-  if (readout.textContent !== text) readout.textContent = text;
+// a limb: rings round a bent line, closed at both ends
+function gLimb(pts, rad, seg) {
+  const m = pts.length, F = []; let t0 = gNorm(gSub(pts[1], pts[0])), nn = Math.abs(t0[2]) < 0.9 ? gNorm(gCross(t0, [0, 0, 1])) : gNorm(gCross(t0, [1, 0, 0]));
+  for (let i = 0; i < m; i++) { const t = gNorm(gSub(pts[Math.min(m - 1, i + 1)], pts[Math.max(0, i - 1)])), d = nn[0] * t[0] + nn[1] * t[1] + nn[2] * t[2]; nn = gNorm([nn[0] - t[0] * d, nn[1] - t[1] * d, nn[2] - t[2] * d]); F.push([nn, gCross(t, nn)]); }
+  return gGrid(m + 2, seg, (i, j) => { const k = Math.min(m - 1, Math.max(0, i - 1)), r = i === 0 || i === m + 1 ? 0 : rad[k], a = (j / seg) * Math.PI * 2, f = F[k]; return gAdd(gAdd(pts[k], f[0], Math.cos(a) * r), f[1], Math.sin(a) * r); }, true, (i) => pts[Math.min(m - 1, Math.max(0, i - 1))]);
 }
-
-function syncUi() {
-  ui.dust.value = Math.round(dustMm * 10); ui.dustOut.textContent = dustMm.toFixed(1) + " mm";
-  ui.mon.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.mon === "on") === monitor)));
-  ui.vent.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.vent === "on") === vented)));
-  ui.iso.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.iso === "on") === isolated)));
-  ui.hFill.style.width = (clamp(heat, 0, 1) * 100).toFixed(1) + "%"; ui.hFill.dataset.state = heat >= 1 ? "bad" : heat > M.trip ? "warn" : "ok";
-  ui.hOut.textContent = tripped ? "TRIPPED" : Math.round(heat * 100) + " %";
-  ui.stats.innerHTML = "dust layer <b>" + dustMm.toFixed(1) + " mm</b> (" + (dustMm >= M.osha ? "past both limits" : dustMm >= M.nfpa ? "past the NFPA 654 line" : "under the lines") + ") · leg <b>" + (vented ? "vented" : "not vented") + "</b> · silos <b>" + (isolated ? "isolated" : "open to the leg") + "</b>";
-  ui.go.disabled = busy() || (fault && !tripped); ui.go.textContent = "HOT BEARING";
-  ui.slow.setAttribute("aria-pressed", String(slow)); ui.tour.setAttribute("aria-pressed", String(touring));
-}
-
-function story() {
-  if (now - lastEventAt < 5 && lastEvent) return say(lastEvent);
-  if (busy()) return;
-  if (fault && !tripped) return say("The head pulley bearing is running hot: " + Math.round(heat * 100) + " % of the way to lighting the dust inside the leg." + (monitor ? " Bearing monitoring is on." : " Nothing is watching it."));
-  say("A bucket elevator lifting grain, and dust settling on every beam and ledge: " + dustMm.toFixed(1) + " mm of it. Hit Hot bearing and see how far it goes.");
-}
-
-const TOUR = [
-  { dust: 0.3, mon: false, vent: true, iso: true },
-  { dust: 2.0, mon: false, vent: true, iso: true },
-  { dust: 3.5, mon: false, vent: false, iso: false },
-  { dust: 3.5, mon: true, vent: false, iso: false },
-];
-function tick(t) {
-  const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
-  last = t;
-  const sdt = dt * (slow ? 0.15 : 1);
-  now += sdt;
-  if (touring && !busy()) {
-    tourClock += sdt;
-    if (tourStep < 0 || tourClock >= nextAt) {
-      tourStep = (tourStep + 1) % TOUR.length;
-      const s = TOUR[tourStep]; dustMm = s.dust; monitor = s.mon; vented = s.vent; isolated = s.iso; reset();
-      goAt = tourClock + 1.5; nextAt = tourClock + 1.5 + M.heatTime + 1;
+// ear clipping, then keep halving any edge longer than lmax so that the patch can follow a curved hide
+function gPatchTris(poly, lmax) {
+  const n = poly.length, cz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  let area = 0; for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const ccw = area > 0, idx = poly.map((_, i) => i), tris = []; let guard = n * n;
+  while (idx.length > 3 && guard-- > 0) {
+    let found = false;
+    for (let k = 0; k < idx.length; k++) {
+      const m = idx.length, ia = idx[(k + m - 1) % m], ib = idx[k], ic = idx[(k + 1) % m], a = poly[ia], b = poly[ib], c = poly[ic], z = cz(a, b, c);
+      if (ccw ? z <= 1e-12 : z >= -1e-12) continue;
+      let inside = false;
+      for (let j = 0; j < m && !inside; j++) { const q = idx[j]; if (q === ia || q === ib || q === ic) continue; const p = poly[q], d1 = cz(a, b, p), d2 = cz(b, c, p), d3 = cz(c, a, p); if (ccw ? d1 >= 0 && d2 >= 0 && d3 >= 0 : d1 <= 0 && d2 <= 0 && d3 <= 0) inside = true; }
+      if (inside) continue;
+      tris.push([a, b, c]); idx.splice(k, 1); found = true; break;
     }
-    if (!fault && tourClock >= goAt) fault = true;
+    if (!found) { tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]); idx.splice(1, 1); }
   }
-  step(sdt);
-  draw(sdt); syncUi(); story();
-  frame = visible ? requestAnimationFrame(tick) : 0;
+  if (idx.length === 3) tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]);
+  const out = [], l2 = lmax * lmax, d2 = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
+  while (tris.length) { const t = tris.pop(), e = [d2(t[0], t[1]), d2(t[1], t[2]), d2(t[2], t[0])], k = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2; if (e[k] <= l2) { out.push(t); continue; } const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; tris.push([a, mid, c], [mid, b, c]); }
+  return out;
 }
-const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
-const guard = (fn) => (...a) => { touring = false; if (busy()) return; fn(...a); draw(); syncUi(); run(); };
-const setDust = guard((v) => { dustMm = v; });
-const setMon = guard((v) => { monitor = v; });
-const setVent = guard((v) => { vented = v; });
-const setIso = guard((v) => { isolated = v; });
-const go = guard(() => { reset(); fault = true; });
-new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
-if (still.matches) touring = false;
-ui.dust.addEventListener("input", () => setDust(+ui.dust.value / 10));
-ui.mon.forEach((b) => b.addEventListener("click", () => setMon(b.dataset.mon === "on")));
-ui.vent.forEach((b) => b.addEventListener("click", () => setVent(b.dataset.vent === "on")));
-ui.iso.forEach((b) => b.addEventListener("click", () => setIso(b.dataset.iso === "on")));
-ui.go.addEventListener("click", go);
-ui.slow.addEventListener("click", () => { slow = !slow; run(); });
-ui.tour.addEventListener("click", () => { touring = !touring; if (touring) { tourStep = -1; tourClock = 0; } run(); });
-onTap(go);
-stage.addEventListener("keydown", (ev) => {
-  const map = { x: () => { setX(!E.xrayOn); run(); }, " ": go, Enter: go, ArrowUp: () => setDust(clamp(dustMm + 0.2, 0, M.maxDust)), ArrowDown: () => setDust(clamp(dustMm - 0.2, 0, M.maxDust)), m: () => setMon(!monitor), v: () => setVent(!vented), i: () => setIso(!isolated), s: () => { slow = !slow; run(); } };
-  if (map[ev.key]) { ev.preventDefault(); map[ev.key](); }
+// flat 2D triangles laid on a surface: map(u, v) gives [point, normal]
+function gDecal(tris, map, off) {
+  const P = [], N = [], I = [];
+  for (const t of tris) for (const q of t) { const r = map(q[0], q[1]); I.push(P.length); P.push(gAdd(r[0], r[1], off)); N.push(r[1]); }
+  return { P, N, I };
+}
+const gJoin = (gs) => { const P = [], N = [], I = []; for (const g of gs) { const b = P.length; for (const p of g.P) P.push(p); for (const n of g.N) N.push(n); for (const i of g.I) I.push(i + b); } return { P, N, I }; };
+// a block with its edges planed off, as a mesh. bv = how much is planed off; d = the longest any cell of a face may be (the
+// pressure paint is done corner by corner, so a big face wants cutting up); m = lean: y moves by m for every metre above z0
+function gBlock(x0, x1, y0, y1, z0, z1, bv, d, m) {
+  const lo = [x0, y0, z0], hi = [x1, y1, z1], P = [], N = [], I = [];
+  bv = Math.min(bv || 0, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45); d = d || 99; m = m || 0;
+  const put = (p, n) => { P.push(m ? [p[0], p[1] + m * (p[2] - z0), p[2]] : p); N.push(m ? gNorm([n[0], n[1], n[2] - m * n[1]]) : n); };
+  const grid = (f, nu, nv, n) => { const b = P.length; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) put(f(i / nu, j / nv), n); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = b + i * (nv + 1) + j; I.push(a, a + nv + 1, a + nv + 2, a, a + nv + 2, a + 1); } };
+  const cells = (k) => Math.max(1, Math.ceil((hi[k] - lo[k] - 2 * bv) / d)), along = (k, f) => lo[k] + bv + (hi[k] - lo[k] - 2 * bv) * f;
+  for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const s of [-1, 1]) { const n = [0, 0, 0]; n[a] = s; grid((fu, fv) => { const p = [0, 0, 0]; p[a] = s > 0 ? hi[a] : lo[a]; p[u] = along(u, fu); p[v] = along(v, fv); return p; }, cells(u), cells(v), n); } }
+  if (bv > 0) {
+    for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const su of [-1, 1]) for (const sv of [-1, 1]) { const n = [0, 0, 0]; n[u] = su * Math.SQRT1_2; n[v] = sv * Math.SQRT1_2; grid((fa, f) => { const p = [0, 0, 0]; p[a] = along(a, fa); p[u] = (su > 0 ? hi[u] : lo[u]) - (f > 0.5 ? su * bv : 0); p[v] = (sv > 0 ? hi[v] : lo[v]) - (f > 0.5 ? 0 : sv * bv); return p; }, cells(a), 1, n); } }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const s = [sx, sy, sz], n = gNorm(s), b = P.length; for (let k = 0; k < 3; k++) { const p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = (s[q] > 0 ? hi[q] : lo[q]) - (q === k ? 0 : s[q] * bv); put(p, n); } I.push(b, b + 1, b + 2); }
+  }
+  return { P, N, I };
+}
+// a square rope through a row of points (her tail), flat sided, kept the same way up all the way along
+function gSquareTube(pts, hw) {
+  const n = pts.length, F = [], P = [], N = [], I = []; let n1 = [1, 0, 0];
+  for (let i = 0; i < n; i++) { const t = gNorm(gSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])), c = gCross([0, 1, 0], t); if (Math.hypot(c[0], c[1], c[2]) > 0.2) n1 = gNorm(c); else { const d = n1[0] * t[0] + n1[1] * t[1] + n1[2] * t[2]; n1 = gNorm([n1[0] - t[0] * d, n1[1] - t[1] * d, n1[2] - t[2] * d]); } F.push([n1, gCross(t, n1), t]); }
+  const corner = (i, a, b) => gAdd(gAdd(pts[i], F[i][0], a * hw[i]), F[i][1], b * hw[i]), quad = (a, b, c, d, na, nb) => { const k = P.length; P.push(a, b, c, d); N.push(na, na, nb, nb); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const S4 = [[1, 0, [1, -1], [1, 1]], [0, 1, [1, 1], [-1, 1]], [-1, 0, [-1, 1], [-1, -1]], [0, -1, [-1, -1], [1, -1]]];
+  for (let i = 0; i < n - 1; i++) for (const s of S4) { const nn = (k) => (s[0] ? [F[k][0][0] * s[0], F[k][0][1] * s[0], F[k][0][2] * s[0]] : [F[k][1][0] * s[1], F[k][1][1] * s[1], F[k][1][2] * s[1]]); quad(corner(i, s[2][0], s[2][1]), corner(i, s[3][0], s[3][1]), corner(i + 1, s[3][0], s[3][1]), corner(i + 1, s[2][0], s[2][1]), nn(i), nn(i + 1)); }
+  for (const e of [0, n - 1]) { const t = F[e][2], nn = e ? t : [-t[0], -t[1], -t[2]]; quad(corner(e, 1, -1), corner(e, 1, 1), corner(e, -1, 1), corner(e, -1, -1), nn, nn); }
+  return { P, N, I };
+}
+// a coastline as pixels: rings of [u, v] become squares px on a side. A square counts if most of it is land
+function gPixels(rings, px) {
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const r of rings) for (const q of r) { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); }
+  u0 = Math.floor(u0 / px) * px; v0 = Math.floor(v0 / px) * px; const nu = Math.ceil((u1 - u0) / px), nv = Math.ceil((v1 - v0) / px), cells = new Uint8Array(nu * nv);
+  const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { let hits = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = u0 + (i + (a + 0.5) / 3) * px, y = v0 + (j + (b + 0.5) / 3) * px; for (const r of rings) if (inside(r, x, y)) { hits++; break; } } if (hits >= 5) cells[j * nu + i] = 1; }
+  const on = (i, j) => i >= 0 && j >= 0 && i < nu && j < nv && cells[j * nu + i] === 1;
+  // the square nearest a place that has land on all four sides (for the towns: Perth is on the coast, and a white square on the edge would read as a bay)
+  const near = (u, v) => { const ci = Math.floor((u - u0) / px), cj = Math.floor((v - v0) / px); let best = null, bd = 1e9; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (on(i, j) && on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1)) { const d = (i - ci) * (i - ci) + (j - cj) * (j - cj); if (d < bd) { bd = d; best = [i, j]; } } return best; };
+  return { px, u0, v0, nu, nv, on, near };
+}
+// those pixels as flat 2D triangles, in strips no more than cut squares long
+function gPixelTris(px, cut) {
+  const out = [], w = px.px;
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; out.push([[a, c], [b, c], [b, d]], [[a, c], [b, d], [a, d]]); i = e; } }
+  return out;
+}
+// and as a raised slab on a flat face: at(u, v) is the point on the face, n the way out, eu and ev the ways u and v run, t how proud
+function gPixelSlab(px, at, n, eu, ev, t, cut) {
+  const P = [], N = [], I = [], w = px.px, neg = (q) => [-q[0], -q[1], -q[2]], top = (u, v) => gAdd(at(u, v), n, t);
+  const quad = (a, b, c, d, nn) => { const k = P.length; P.push(a, b, c, d); N.push(nn, nn, nn, nn); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (let j = 0; j < px.nv; j++) { let i = 0; while (i < px.nu) { if (!px.on(i, j)) { i++; continue; } let e = i; while (e < px.nu && px.on(e, j) && e - i < cut) e++; const a = px.u0 + i * w, b = px.u0 + e * w, c = px.v0 + j * w, d = c + w; quad(top(a, c), top(b, c), top(b, d), top(a, d), n); i = e; } }
+  for (let j = 0; j < px.nv; j++) for (let i = 0; i < px.nu; i++) { if (!px.on(i, j)) continue; const a = px.u0 + i * w, b = a + w, c = px.v0 + j * w, d = c + w;
+    if (!px.on(i - 1, j)) quad(at(a, c), at(a, d), top(a, d), top(a, c), neg(eu));
+    if (!px.on(i + 1, j)) quad(at(b, c), at(b, d), top(b, d), top(b, c), eu);
+    if (!px.on(i, j - 1)) quad(at(a, c), at(b, c), top(b, c), top(a, c), neg(ev));
+    if (!px.on(i, j + 1)) quad(at(a, d), at(b, d), top(b, d), top(a, d), ev); }
+  return { P, N, I };
+}
+const G_FONT = { G: ".###.#...##....#.####...##...#.###.", B: "####.#...##...#####.#...##...#####.", K: "#...##..#.#.#..##...#.#..#..#.#...#", L: "#....#....#....#....#....#....#####", C: ".###.#...##....#....#....#...#.###.", S: ".#####....#.....###.....#....#####.", O: ".###.#...##...##...##...##...#.###.", 0: ".###.#...##..###.#.###..##...#.###.", 3: "####.....#....#.###.....#....#####." };
+// text as little squares, for the ear tag: returns 2D triangles with the text centred on (0, 0), px = size of one square
+function gPixelText(str, px) {
+  const out = [], w = str.length * 6 - 1; let x0 = (-w * px) / 2;
+  for (const ch of str) { const g = G_FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === "#") { const x = x0 + c * px, y = (3.5 - r) * px; out.push([[x, y], [x + px, y], [x + px, y - px]], [[x, y], [x + px, y - px], [x, y - px]]); } x0 += 6 * px; }
+  return out;
+}
+
+
+// everything about one pose: where the parts are, the meshes, and the same shape as a solid for the wind tunnel
+function gertieKit(poseName, U) {
+  const ps = G_POSE[poseName], kit = { pose: poseName, U }, S = (p) => [p[0] * U, p[1] * U, p[2] * U];
+  const skin = [], extra = [], marks = [], vest = [];   // skin and marks take the pressure paint; extra and vest (eyes, hooves, her kit) keep their own colours
+  const addSkin = (g, col, vcol, o) => skin.push({ g, col, vcol, o: o || {} });
+  const part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {});
+  const fix = (g, col, mat) => extra.push(part(g, col, mat ? { mat } : null));
+  const boxes = [];              // the solid, for the blocks: [x0, x1, y0, y1, z0, z1, lean, is a leg]
+  let torsoF = null, flank = null, back = null;
+  if (ps.ball) {
+    const R = ps.R, zc = ps.zc, C = [0, 0, zc];
+    kit.ball = { R, c: C };
+    const g = gGrid(33, 48, (i, j) => { const f = (i / 32) * Math.PI, a = (j / 48) * Math.PI * 2; return [-R * Math.cos(f), R * Math.sin(f) * Math.cos(a), zc + R * Math.sin(f) * Math.sin(a)]; }, true, () => C);
+    addSkin(g, G_COL.white);
+    torsoF = (x, y, z) => (x * x + y * y + (z - zc) * (z - zc)) / (R * R) - 1;
+    flank = (x, z, side) => { const q = R * R - x * x - (z - zc) * (z - zc), y = side * Math.sqrt(Math.max(0.0004, q)), p = [x, y, z]; return [p, gNorm(gSub(p, C))]; };
+    back = (x, y) => { const q = R * R - x * x - y * y, p = [x, y, zc + Math.sqrt(Math.max(0.0004, q))]; return [p, gNorm(gSub(p, C))]; };
+    kit.front = (y, z) => { const q = R * R - y * y - (z - zc) * (z - zc), p = [Math.sqrt(Math.max(0.0004, q)), y, z]; return [p, gNorm(gSub(p, C))]; };
+    kit.hatSeat = { o: [0.06, 0, zc + R - 0.005], ex: gNorm([1, 0, -0.11]), ey: [0, 1, 0], ez: gNorm([0.11, 0, 1]) };
+    kit.tailRoot = [-R + 0.01, 0, zc + 0.12];
+    kit.stance = { halfY: 0.3, xFront: 0.3, xRear: -0.3, comX: 0, comZ: zc };   // she sits in a ring 0.6 m across
+    kit.top = zc + R;
+  } else {
+    const dz = ps.dz, B = G_B, hd = ps.head, w = B.legW;
+    const body = [B.body[0], B.body[1], B.body[2], B.body[3], B.body[4] + dz, B.body[5] + dz], HW = body[3], top = body[5];
+    const head = [B.head[0] + hd[0], B.head[1] + hd[0], B.head[2], B.head[3], B.head[4] + dz + hd[1], B.head[5] + dz + hd[1]];
+    const snout = [B.snout[0] + hd[0], B.snout[1] + hd[0], B.snout[2], B.snout[3], B.snout[4] + dz + hd[1], B.snout[5] + dz + hd[1]];
+    const blk = (b, bev, m) => gBlock(b[0], b[1], b[2], b[3], b[4], b[5], bev, 0.07, m), solidBox = (b, m, leg) => boxes.push([b[0], b[1], b[2], b[3], b[4], b[5], m || 0, leg ? 1 : 0]);
+    addSkin(blk(body, 0.03), G_COL.white); solidBox(body);
+    addSkin(blk(head, 0.026), G_COL.black); solidBox(head);
+    addSkin(blk(snout, 0.02), G_COL.pink); solidBox(snout);
+    flank = (x, z, side) => [[x, side * HW, z], [0, side, 0]];
+    back = (x, y) => [[x, y, top], [0, 0, 1]];
+    // a black saddle over her rump, and a patch on her back. Her flanks are kept for the continents
+    addSkin(gBlock(body[0] - 0.012, body[0] + 0.27, -HW - 0.012, HW + 0.012, top - 0.2, top + 0.012, 0.012, 0.07), G_COL.black);
+    addSkin(gJoin([gBlock(-0.44, -0.14, -0.24, 0.06, top - 0.02, top + 0.012, 0.008, 0.07), gBlock(-0.26, 0.04, -0.04, 0.2, top - 0.02, top + 0.012, 0.008, 0.07)]), G_COL.black);
+    // her face: a white blaze, a flat mouth, and eyes with the lids half down, always
+    const fx = head[1], hz = head[4];
+    addSkin(gBlock(fx - 0.22, fx + 0.008, -0.07, 0.07, hz + 0.33, head[5] + 0.008, 0.006, 0.07), G_COL.white);
+    fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, -0.125, 0.125, snout[4] + 0.058, snout[4] + 0.074, 0.002), G_COL.mouth);
+    for (const s of [-1, 1]) {
+      const y0 = s > 0 ? 0.088 : -0.218, y1 = y0 + 0.13;
+      fix(gBlock(fx - 0.01, fx + 0.006, y0, y1, hz + 0.355, hz + 0.47, 0.003), G_COL.eye, "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.009, y0 + 0.034, y1 - 0.034, hz + 0.363, hz + 0.428, 0.002), "#0c0c0e", "gloss");
+      fix(gBlock(fx - 0.01, fx + 0.013, y0 - 0.007, y1 + 0.007, hz + 0.418, hz + 0.478, 0.003), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => gBlock(fx - 0.01, fx + 0.0135, y0 - 0.007, y1 + 0.007, hz + 0.418 - 0.07 * b, hz + 0.478, 0.003) });
+      fix(gBlock(snout[1] - 0.01, snout[1] + 0.004, s * 0.085 - 0.027, s * 0.085 + 0.027, snout[4] + 0.165, snout[4] + 0.215, 0.002), G_COL.nostril);
+      const ear = [head[0] + 0.09, head[0] + 0.23, s > 0 ? 0.24 : -0.39, s > 0 ? 0.39 : -0.24, hz + 0.33, hz + 0.47];
+      addSkin(blk(ear, 0.014), G_COL.black);
+      fix(gBlock(ear[1] - 0.01, ear[1] + 0.004, s > 0 ? 0.275 : -0.365, s > 0 ? 0.365 : -0.275, ear[4] + 0.025, ear[5] - 0.025, 0.003), G_COL.pink);
+      if (s < 0) kit.tagAt = { o: [ear[0] + 0.07, -0.32, ear[4] - 0.09], n: [1, 0, 0], top: [ear[0] + 0.07, -0.32, ear[4] + 0.03], k: 1.65 };
+    }
+    // legs and feet. The back left one is black
+    const zt = body[4] + 0.03;
+    if (ps.lie) {
+      for (const s of [-1, 1]) {
+        const f = [0.62, 1.1, s > 0 ? 0.07 : -0.26, s > 0 ? 0.26 : -0.07, 0, 0.19], h = [-0.8, -0.26, s > 0 ? 0.3 : -0.49, s > 0 ? 0.49 : -0.3, 0, 0.19];
+        addSkin(blk(f, 0.016), G_COL.white); addSkin(blk(h, 0.016), s < 0 ? G_COL.black : G_COL.white); solidBox(f, 0, true); solidBox(h, 0, true);
+        for (const q of [f, h]) fix(gBlock(q[1] - 0.085, q[1] + 0.005, q[2] - 0.005, q[3] + 0.005, 0, 0.195, 0.012), G_COL.hoof, "satin");
+      }
+    } else {
+      for (const lx of B.legX) for (const s of [-1, 1]) {
+        const yc = s * (B.legY + ps.splay), m = (-s * ps.splay) / zt;
+        if (!ps.noLegs) { addSkin(gBlock(lx - w, lx + w, yc - w, yc + w, 0, zt, 0.016, 0.07, m), lx < 0 && s < 0 ? G_COL.black : G_COL.white); fix(gBlock(lx - w - 0.005, lx + w + 0.005, yc - w - 0.005, yc + w + 0.005, 0, 0.09, 0.012, 0, m), G_COL.hoof, "satin"); }
+        solidBox([lx - w, lx + w, yc - w, yc + w, 0, zt], m, true);
+      }
+      const ud = [-0.5, -0.16, -0.17, 0.17, body[4] - 0.17, body[4] + 0.03];
+      addSkin(blk(ud, 0.02), G_COL.udder); solidBox(ud);
+      for (const sx of [-0.42, -0.24]) for (const sy of [-0.09, 0.09]) fix(gBlock(sx - 0.022, sx + 0.022, sy - 0.022, sy + 0.022, ud[4] - 0.05, ud[4] + 0.01, 0.006), G_COL.pink);
+    }
+    // her kit: an orange vest round her chest with two reflective strips, and CSO in squares on both sides
+    const vb = (x0, x1, off) => gBlock(x0, x1, -HW - off, HW + off, Math.max(0.002, body[4] - off), top + off, 0.01);
+    vest.push(part(vb(0.24, 0.774, 0.014), G_COL.vest, { mat: "matte" }), part(vb(0.265, 0.325, 0.018), G_COL.strip, { mat: "gloss" }), part(vb(0.655, 0.715, 0.018), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.016), (u, v) => [[0.49 + s * u, s * HW, body[4] + 0.43 + v], [0, s, 0]], 0.0155), G_COL.ink, { mat: "matte" }));
+    const hx = (head[0] + head[1]) / 2;
+    kit.hatSeat = { o: [hx, 0, head[5]], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
+    kit.chin = [hx, 0, head[4]];
+    kit.tailRoot = [body[0] - 0.012, 0, top - 0.1];
+    kit.pts = { nose: [snout[1], 0, snout[4] + 0.2], eye: [fx, 0.155, hz + 0.41], vest: [0.49, HW, body[4] + 0.64], afr: [-0.2, HW, body[4] + 0.4] };
+    let vol = 0, mx = 0, mz = 0; for (const b of boxes) { const v = (b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4]); vol += v; mx += (v * (b[0] + b[1])) / 2; mz += (v * (b[4] + b[5])) / 2; }
+    // what she stands on, and where her weight is: every block at the one density. Not a measured cow
+    kit.stance = { halfY: ps.lie ? 0.49 : B.legY + ps.splay + w, xFront: ps.lie ? 1.1 : B.legX[1] + w, xRear: ps.lie ? body[0] : B.legX[0] - w, comX: mx / vol, comZ: mz / vol };
+    kit.top = head[5] + 0.22; kit.bounds = [body[0] - 0.05, snout[1] + 0.05, -0.62, 0.62];
+    kit.hull = [];
+    for (const b of boxes) for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) kit.hull.push([x, y + b[6] * (z - b[4]), z]);
+    for (const x of [hx - 0.2, hx + 0.2]) for (const y of [-0.18, 0.18]) kit.hull.push([x, y, head[5] + 0.14]);
+    for (const s of [-1, 1]) kit.hull.push([head[0] + 0.16, s * 0.39, hz + 0.47]);
+  }
+  kit.flank = flank; kit.back = back;
+  // ---- her markings: Africa on the right flank, Australia on the left, in squares ----
+  const k1 = ps.ball ? 0.0079 : 0.0095, k2 = ps.ball ? 0.0166 : 0.02, cx = ps.ball ? -0.06 : -0.2, cz2 = ps.ball ? ps.zc : 1.07 + ps.dz, c27 = Math.cos((27 * Math.PI) / 180), PX = ps.ball ? 0.016 : 0.02;
+  const afr = (lo, la) => [cx + (lo - 17) * k1, cz2 + (la - 1.3) * k1], aus = (lo, la) => [cx - (lo - 133.4) * c27 * k2, cz2 + (la + 26.4) * k2];
+  const lands = [[gPixels(D_AFRICA.map((r) => r.map((q) => afr(q[0], q[1]))), PX), 1, afr(28.05, -26.2)], [gPixels(D_AUSTRALIA.map((r) => r.map((q) => aus(q[0], q[1]))), PX), -1, aus(115.86, -31.95)]];
+  for (const L of lands) {
+    const px = L[0], s = L[1], town = px.near(L[2][0], L[2][1]), tu = px.u0 + town[0] * PX, tv = px.v0 + town[1] * PX;   // Joburg and Perth: one white square each
+    if (ps.ball) {
+      marks.push({ g: gDecal(gPixelTris(px, 2), (u, v) => flank(u, v, s), 0.004), col: G_COL.black });
+      marks.push({ g: gDecal([[[tu, tv], [tu + PX, tv], [tu + PX, tv + PX]], [[tu, tv], [tu + PX, tv + PX], [tu, tv + PX]]], (u, v) => flank(u, v, s), 0.0065), col: G_COL.white, fixed: true });
+    } else {
+      const at = (u, v) => flank(u, v, s)[0], n = [0, s, 0];
+      marks.push({ g: gPixelSlab(px, at, n, [1, 0, 0], [0, 0, 1], 0.012, 4), col: G_COL.black });
+      const y = flank(0, 0, s)[0][1]; marks.push({ g: gBlock(tu, tu + PX, Math.min(y + s * 0.006, y + s * 0.017), Math.max(y + s * 0.006, y + s * 0.017), tv, tv + PX, 0.002), col: G_COL.white, fixed: true });
+    }
+  }
+  if (ps.ball) {
+    // ---- the spherical cow keeps her kit and her face ----
+    const R = ps.R, zc = ps.zc, band = (x0, x1, off, nx) => gGrid(nx, 48, (i, j) => { const x = x0 + ((x1 - x0) * i) / (nx - 1), a = (j / 48) * Math.PI * 2, r = Math.sqrt(R * R - x * x) + off; return [x, r * Math.cos(a), zc + r * Math.sin(a)]; }, true, (i) => [x0 + ((x1 - x0) * i) / (nx - 1), 0, zc]);
+    vest.push(part(band(0.2, 0.42, 0.012, 8), G_COL.vest, { mat: "matte" }), part(band(0.215, 0.25, 0.016, 2), G_COL.strip, { mat: "gloss" }), part(band(0.37, 0.405, 0.016, 2), G_COL.strip, { mat: "gloss" }));
+    for (const s of [-1, 1]) vest.push(part(gDecal(gPixelText("CSO", 0.0062), (u, v) => flank(0.31 + s * u, zc + 0.085 + v, s), 0.0175), G_COL.ink, { mat: "matte" }));
+    const rect = (y0, y1, z0, z1) => gPatchTris([[y0, z0], [y1, z0], [y1, z1], [y0, z1]], 0.05), onFace = (tr, off) => gDecal(tr, (u, v) => kit.front(u, v), off);
+    marks.push({ g: onFace(rect(-0.15, 0.15, zc - 0.22, zc - 0.04), 0.005), col: G_COL.pink, fixed: true });
+    fix(onFace(rect(-0.1, 0.1, zc - 0.192, zc - 0.178), 0.0075), G_COL.mouth);
+    for (const s of [-1, 1]) {
+      const y0 = s > 0 ? 0.09 : -0.22, y1 = y0 + 0.13, zb = zc + 0.07;
+      marks.push({ g: onFace(rect(y0 - 0.035, y1 + 0.035, zb - 0.03, zb + 0.155), 0.004), col: G_COL.black });
+      fix(onFace(rect(y0, y1, zb, zb + 0.115), 0.006), G_COL.eye, "gloss");
+      fix(onFace(rect(y0 + 0.034, y1 - 0.034, zb + 0.008, zb + 0.073), 0.008), "#0c0c0e", "gloss");
+      fix(onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063, zb + 0.123), 0.01), G_COL.lid);
+      (kit.eyes = kit.eyes || []).push({ lid: (b) => onFace(rect(y0 - 0.007, y1 + 0.007, zb + 0.063 - 0.07 * b, zb + 0.123), 0.0105) });
+      fix(onFace(rect(s * 0.06 - 0.022, s * 0.06 + 0.022, zc - 0.125, zc - 0.085), 0.0075), G_COL.nostril);
+      const ear = [0.1, 0.24, s > 0 ? 0.33 : -0.6, s > 0 ? 0.6 : -0.33, zc + 0.3, zc + 0.44]; addSkin(gBlock(ear[0], ear[1], ear[2], ear[3], ear[4], ear[5], 0.014, 0.07), G_COL.black);
+      if (s < 0) kit.tagAt = { o: [0.17, -0.53, ear[4] - 0.07], n: [1, 0, 0], top: [0.17, -0.53, ear[4] + 0.03], k: 1.2 };
+    }
+  }
+  // the yellow ear tag: GBKL 003
+  if (kit.tagAt) { const t = kit.tagAt, n = t.n, k = t.k, rt = [n[1], -n[0], 0], to3 = (u, v, off) => [t.o[0] + rt[0] * u + n[0] * off, t.o[1] + rt[1] * u + n[1] * off, t.o[2] + v + n[2] * off];
+    const plate = [[-0.036, -0.047], [0.036, -0.047], [0.036, 0.03], [0.014, 0.047], [-0.014, 0.047], [-0.036, 0.03]].map((q) => [q[0] * k, q[1] * k]), face = gPatchTris(plate, 1), edge = [];
+    for (const o of [0.004, -0.004]) vest.push(part(gDecal(face, (u, v) => [to3(u, v, 0), o > 0 ? n : [-n[0], -n[1], -n[2]]], Math.abs(o)), G_COL.tag, { mat: "plastic" }));
+    for (let i = 0; i < plate.length; i++) { const a = plate[i], b = plate[(i + 1) % plate.length], e = gNorm([(b[1] - a[1]), -(b[0] - a[0]), 0]), nn = [rt[0] * e[0], rt[1] * e[0], e[1]], q = edge.length; edge.push([to3(a[0], a[1], 0.004), nn], [to3(b[0], b[1], 0.004), nn], [to3(b[0], b[1], -0.004), nn], [to3(a[0], a[1], -0.004), nn]); }
+    { const P = edge.map((q) => q[0]), N = edge.map((q) => q[1]), I = []; for (let q = 0; q < P.length; q += 4) I.push(q, q + 1, q + 2, q, q + 2, q + 3); vest.push(part({ P, N, I }, G_COL.tag, { mat: "plastic" })); }
+    vest.push(part(gLimb([gAdd(t.top, [0, 0, 1], -0.03), to3(0, 0.04 * k, 0)], [0.007 * k, 0.007 * k], 6), G_COL.tag));
+    const txt = gPixelText("GBKL", 0.0026 * k).map((tr) => tr.map((q) => [q[0], q[1] + 0.012 * k])).concat(gPixelText("003", 0.0037 * k).map((tr) => tr.map((q) => [q[0], q[1] - 0.019 * k])));
+    vest.push(part(gDecal(txt, (u, v) => [to3(u, v, 0), n], 0.0052), G_COL.ink, { mat: "matte", flat: true }));
+  }
+  // the parts to draw. paint(p, n) gives a step on the colour ramp (or -1) for a point of her hide (metres, her own frame); k says how strongly it shows
+  const luts = {};
+  kit.parts = (paint, k, ramp) => {
+    const out = [], pk = paint ? Math.round((k || 0) * 20) / 20 : 0;
+    const lut = (base, kk) => { const key = base + kk.toFixed(2); return luts[key] || (luts[key] = ramp.map((c) => gMix(base, c, kk))); };
+    const tint = (g, base, col, kk) => g.P.map((p, i) => { const b = base ? base[i] : col, l = paint(p, g.N[i]); return l < 0 ? b : lut(b, kk)[l]; });
+    for (const s of skin) out.push(Object.assign({ mesh: s.meshU || (s.meshU = s.g.P.map(S)), idx: s.g.I, norm: s.g.N, col: s.col, vcol: pk > 0 ? tint(s.g, s.vcol, s.col, pk) : s.vcol || undefined }, s.o));
+    for (const m of marks) out.push({ mesh: m.meshU || (m.meshU = m.g.P.map(S)), idx: m.g.I, norm: m.g.N, col: m.col, vcol: pk > 0 && !m.fixed ? tint(m.g, null, m.col, pk * 0.8) : undefined });
+    for (const e of extra) out.push(e);
+    for (const v of vest) out.push(v);
+    return out;
+  };
+  // the same shape as a solid, for the wind tunnel and for measuring her outline
+  // fat: extra thickness for her legs, so that a coarse grid cannot miss them
+  kit.solid = (x, y, z, fat) => {
+    if (z < 0) return false;
+    if (torsoF) return torsoF(x, y, z) < 0;
+    for (const b of boxes) { const f = fat && b[7] ? fat : 0, yy = y - b[6] * (z - b[4]); if (x > b[0] - f && x < b[1] + f && yy > b[2] - f && yy < b[3] + f && z > b[4] && z < b[5]) return true; }
+    return false;
+  };
+  kit.hatSolid = (x, y, z) => { const h = kit.hatSeat, d = [x - h.o[0], y - h.o[1], z - h.o[2]], u = d[0] * h.ex[0] + d[2] * h.ex[2], v = d[1], w = d[0] * h.ez[0] + d[2] * h.ez[2]; return w > -0.012 && w < 0.2 && u > -0.235 && u < (w < 0.02 ? 0.335 : 0.2) && Math.abs(v) < (w < 0.02 ? 0.215 : 0.175); };
+  return kit;
+}
+// the hard hat, in its own frame: origin at the middle of the rim, x towards the peak, z up through the crown
+function gertieHat(U, strap) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], part = (g, col, o) => Object.assign({ mesh: g.P.map(S), idx: g.I, norm: g.N, col }, o || {}), out = [];
+  out.push(part(gJoin([gBlock(-0.235, 0.235, -0.215, 0.215, -0.012, 0.022, 0.008), gBlock(0.2, 0.335, -0.165, 0.165, -0.012, 0.016, 0.008), gBlock(-0.195, 0.195, -0.175, 0.175, 0.02, 0.145, 0.026), gBlock(-0.15, 0.15, -0.13, 0.13, 0.12, 0.205, 0.026), gBlock(-0.185, 0.185, -0.032, 0.032, 0.02, 0.228, 0.01)]), G_COL.hat, { mat: "plastic" }));
+  if (strap !== false) out.push(part(gJoin([gBlock(-0.018, 0.018, 0.247, 0.263, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, -0.247, -0.557, -0.01, 0.003), gBlock(-0.018, 0.018, -0.263, 0.263, -0.567, -0.551, 0.003)]), "#8d96a0", { mat: "matte" }));
+  return out;
+}
+// the tail: white, square, with a black tuft; pts run from the root to the tip, in whatever frame the caller draws them
+function gertieTail(pts, U) {
+  const S = (p) => [p[0] * U, p[1] * U, p[2] * U], n = pts.length, cut = Math.max(1, n - 3), out = [];
+  const a = gSquareTube(pts.slice(0, cut + 1), pts.slice(0, cut + 1).map(() => 0.026)), b = gSquareTube(pts.slice(cut), pts.slice(cut).map(() => 0.05));
+  out.push({ mesh: a.P.map(S), idx: a.I, norm: a.N, col: G_COL.white }, { mesh: b.P.map(S), idx: b.I, norm: b.N, col: G_COL.black });
+  return out;
+}
+// 3x4 matrix that puts the hat on her head (her frame, scaled), for a cached object
+function gertieHatM(kit) { const h = kit.hatSeat, U = kit.U; return [h.ex[0], h.ey[0], h.ez[0], h.ex[1], h.ey[1], h.ez[1], h.ex[2], h.ey[2], h.ez[2], h.o[0] * U, h.o[1] * U, h.o[2] * U]; }
+// where her tail hangs when nothing is blowing it about
+function gertieTailRest(kit) { const r = kit.tailRoot, out = [], n = 10, len = kit.ball ? 0.5 : 1.0; for (let i = 0; i < n; i++) { const t = i / (n - 1); out.push([r[0] - 0.05 * Math.sin(t * 2.2) - 0.03 * t, 0, Math.max(0.03, r[2] - len * t * (0.25 + 0.75 * t) - 0.02)]); } return out; }
+// all of her as one set of parts, for figures that just want to put her somewhere: her frame, scaled by kit.U.
+// o.off moves her (metres); o.hat: true (on her head, the default), false (gone), or "flat" (squashed on the ground beside her)
+function gertieAll(kit, o) {
+  o = o || {}; const U = kit.U, d = o.off || [0, 0, 0], out = [];
+  const move = (ps, f, nf) => { for (const p of ps) if (p.mesh) out.push(Object.assign({}, p, { mesh: p.mesh.map(f), norm: p.norm && nf ? p.norm.map(nf) : p.norm })); else out.push(p); };
+  const at = (q) => [q[0] + d[0] * U, q[1] + d[1] * U, q[2] + d[2] * U];
+  move(kit.parts(null, 0), at);
+  move(gertieTail(gertieTailRest(kit), U), at);
+  const h = kit.hatSeat;
+  if (o.hat === undefined || o.hat === true) move(gertieHat(U), (q) => at([q[0] + h.o[0] * U, q[1] + h.o[1] * U, q[2] + h.o[2] * U]));
+  else if (o.hat === "flat") { const fa = o.flatAt || [kit.ball ? 0.7 : 1.75, kit.ball ? 0 : 0.55, 0]; move(gertieHat(U, false), (q) => at([q[0] + fa[0] * U, q[1] + fa[1] * U, (q[2] + 0.012 * U) * 0.22 + fa[2] * U]), (n) => gNorm([n[0] * 0.22, n[1] * 0.22, n[2]])); }
+  return out;
+}
+
+
+// one leg on its own, for walking: hung from its hip (the top of the leg), in her frame. zt is where the leg meets her body
+function gertieLeg(lx, side) {
+  const w = G_B.legW, zt = G_B.body[4] + 0.03, yc = side * G_B.legY, out = [];
+  const p = (g, col, mat) => ({ mesh: g.P, idx: g.I, norm: g.N, col, mat });
+  out.push(p(gBlock(lx - w, lx + w, yc - w, yc + w, 0, zt + 0.04, 0.016, 0.07), lx < 0 && side < 0 ? G_COL.black : G_COL.white, "satin"));
+  out.push(p(gBlock(lx - w - 0.005, lx + w + 0.005, yc - w - 0.005, yc + w + 0.005, 0, 0.09, 0.012, 0), G_COL.hoof, "satin"));
+  return { parts: out, hip: [lx, yc, zt] };
+}
+// a cargo harness: two black bands round her and a ring on her back where the risers meet
+function gertieHarness() {
+  const B = G_B.body, HW = B[3], out = [], p = (g, col, mat) => ({ mesh: g.P, idx: g.I, norm: g.N, col, mat });
+  for (const x of [-0.55, 0.12]) out.push(p(gBlock(x - 0.045, x + 0.045, -HW - 0.022, HW + 0.022, B[4] - 0.022, B[5] + 0.022, 0.008), "#1b1b1e", "matte"));
+  out.push(p(gBlock(-0.6, 0.17, -0.03, 0.03, B[5] + 0.015, B[5] + 0.04, 0.006), "#1b1b1e", "matte"));
+  out.push(p(gBlock(-0.25, -0.15, -0.05, 0.05, B[5] + 0.03, B[5] + 0.09, 0.01), "#9aa3ad", "steel"));
+  return { parts: out, ring: [-0.2, 0, B[5] + 0.08] };
+}
+
+
+// ===================== the plant as rooms: gas, dust in the air, dust on the floor, and a flame that has to find both =====================
+// Every room has its own air, heat, pressure, dust hanging in the air and dust lying about. Gas goes through the openings between them
+// at the speed the pressures give it (compressible orifice flow) and takes dust and flame along. The wind it makes lifts the
+// dust off the floors. A flame only crosses into a room whose air has enough dust in it to burn, and a wall only goes
+// when the pressure on it passes what that wall can take. Whether there is a second explosion is up to those sums.
+const GD = { P0: 101325, T0: 293, R: 287, g: 1.4, bulk: 550, lhv: 15.5e6, eff: 0.64, o2: 0.235, lift: 12, dt: 1e-4 }; // layer density kg/m3; heat of burning J/kg; the share that shows up as pressure; kg of dust a m3 of air can burn; wind that starts to lift a layer, m/s
+const DUSTS = { // Kst (bar m/s), leanest that burns (g/m3), highest pressure (bar), layer ignition (degC)
+  corn: { name: "Corn dust", kst: 130, mec: 60, tl: 250 }, wheat: { name: "Wheat flour", kst: 90, mec: 100, tl: 300 }, sugar: { name: "Sugar", kst: 150, mec: 60, tl: 360 }, stone: { name: "Limestone", kst: 0, mec: 1e9, tl: 9999 } };
+// V volume m3, A floor and ledge area that holds dust m2, hold bar over before the walls go, open the area that leaves m2, leak always open m2
+const ROOMS = [
+  { id: "shed", name: "Receiving shed", V: 2100, A: 420, hold: 0.07, open: 240, leak: 34 },
+  { id: "pit", name: "Boot pit", V: 420, A: 130, hold: 0.9, open: 0, leak: 0.2 },
+  { id: "leg1", name: "Bucket elevator, lower", V: 26, A: 4, hold: 0.3, open: 9, leak: 0.02, into: "head1" },
+  { id: "leg2", name: "Bucket elevator, upper", V: 26, A: 4, hold: 0.3, open: 9, leak: 0.02, into: "head2" },
+  { id: "head1", name: "Headhouse, lower", V: 2500, A: 420, hold: 0.12, open: 190, leak: 1.4 },
+  { id: "head2", name: "Headhouse, middle", V: 2500, A: 420, hold: 0.12, open: 190, leak: 1.4 },
+  { id: "head3", name: "Headhouse, top", V: 1900, A: 360, hold: 0.12, open: 170, leak: 1.4 },
+  { id: "gal1", name: "Gallery, near end", V: 1050, A: 400, hold: 0.07, open: 150, leak: 1.2 },
+  { id: "gal2", name: "Gallery, far end", V: 1050, A: 400, hold: 0.07, open: 150, leak: 1.2 },
+  { id: "tun1", name: "Tunnel, near end", V: 380, A: 170, hold: 1.6, open: 0, leak: 0.1 },
+  { id: "tun2", name: "Tunnel, far end", V: 380, A: 170, hold: 1.6, open: 0, leak: 1.6 },
+  { id: "silo1", name: "Silos 1", V: 2600, A: 100, hold: 0.35, open: 78, leak: 0.1 }, { id: "silo2", name: "Silos 2", V: 2600, A: 100, hold: 0.35, open: 78, leak: 0.1 },
+  { id: "silo3", name: "Silos 3", V: 2600, A: 100, hold: 0.35, open: 78, leak: 0.1 }, { id: "silo4", name: "Silos 4", V: 2600, A: 100, hold: 0.35, open: 78, leak: 0.1 },
+];
+const RI = {}; ROOMS.forEach((r, i) => (RI[r.id] = i));
+// openings: from, to, area m2, whether an isolation valve can shut it
+const DOORS = [["shed", "pit", 3, 0], ["shed", "head1", 5, 0], ["pit", "leg1", 0.35, 1], ["leg1", "leg2", 1.0, 0], ["leg2", "head3", 0.35, 1], ["pit", "head1", 2.5, 0], ["head1", "head2", 5, 0], ["head2", "head3", 5, 0], ["head3", "gal1", 7, 0], ["gal1", "gal2", 38, 0], ["pit", "tun1", 6, 0], ["tun1", "tun2", 13, 0],
+  ["gal1", "silo1", 0.8, 1], ["gal1", "silo2", 0.8, 1], ["gal2", "silo3", 0.8, 1], ["gal2", "silo4", 0.8, 1], ["tun1", "silo1", 0.12, 1], ["tun1", "silo2", 0.12, 1], ["tun2", "silo3", 0.12, 1], ["tun2", "silo4", 0.12, 1]];
+const KSU = 105, STIR = 0.06; // how much each m/s of wind in a room speeds the flame up
+const BDEF = { dust: "corn", layer: 2, swept: {}, start: "leg2", vents: false, isolate: false, sensor: false, inLeg: 180, inSilo: 90 };
+// gas through a hole of area A from (P1, T1) to P2: kg/s, and the speed it comes out at
+function orifice(P1, T1, P2, A) {
+  const g = GD.g, r = Math.max(P2 / P1, 0.528), v = Math.sqrt(((2 * g) / (g - 1)) * GD.R * T1 * (1 - Math.pow(r, (g - 1) / g))), rho = (P1 / (GD.R * T1)) * Math.pow(r, 1 / g); return { m: 0.7 * A * rho * v, v };
+}
+function makeBlast(o) {
+  o = Object.assign({}, BDEF, o || {}); const D = DUSTS[o.dust], n = ROOMS.length, su = D.kst / KSU; // burning velocity from Kst by the cubic law
+  const R = ROOMS.map((c) => { const mm = o.swept[c.id.replace(/[0-9]/g, "")] ? 0.1 : o.layer, leg = c.id.startsWith("leg"), silo = c.id.startsWith("silo"), M = (GD.P0 * c.V) / (GD.R * GD.T0); return { c, M, U: (GD.P0 * c.V) / (GD.g - 1), D: ((leg ? o.inLeg : silo ? o.inSilo : 0) * c.V) / 1000, L: leg || silo ? 0 : c.A * (mm / 1000) * GD.bulk, burnt: 0, fuel: 0, lit: null, wind: 0, P: 0, peak: 0, gone: null, cmax: 0, out: 0, vb: 0, y: 0, stir: silo && o.inSilo >= 60 ? 7 : 0, dead: false }; });
+  const B = { o, R, t: 0, lit: null, shut: null, valve: 0, events: [], doors: DOORS.map((d) => ({ a: RI[d[0]], b: RI[d[1]], A: d[2], iso: !!d[3], v: 0, flame: null })), lost: 0, quietAt: null, impulse: 0 };
+  const ev = (kind, x) => B.events.push({ t: B.t, kind, x });
+  const conc = (r) => (r.D / r.c.V) * 1000; B.conc = conc; const T = (r) => (r.U * (GD.g - 1)) / (r.M * GD.R); B.T = T;
+  B.ignite = (id) => { const r = R[RI[id || o.start]]; if (D.kst === 0 || conc(r) < D.mec) { ev("nolight", RI[id || o.start]); return false; } r.lit = B.t; r.vb = r.c.V * 0.002; r.y = 0.0005; B.lit = B.t; ev("lit", RI[id || o.start]); return true; };
+  B.step = () => {
+    const dt = GD.dt; B.t += dt; let busy = false;
+    for (const r of R) { r.P = (r.U * (GD.g - 1)) / r.c.V; r.wind = Math.max(r.wind * Math.exp(-dt / 0.22), r.lit === null || !r.dead ? r.stir : 0); r.T = T(r); }
+    // through every opening (and grain falling into a silo keeps its air stirred)
+    for (const d of B.doors) {
+      const a = R[d.a], b = R[d.b], A = d.A * (d.iso ? 1 - B.valve : 1); if (A < 1e-4 || Math.abs(a.P - b.P) < 20) { d.v = 0; continue; } const up = a.P > b.P ? a : b, dn = up === a ? b : a, f = orifice(up.P, up.T, dn.P, A), m = Math.min(f.m * dt, up.M * 0.02), k = m / up.M;
+      const dD = up.D * k, cpT = (GD.g / (GD.g - 1)) * GD.R * up.T * m; up.M -= m; dn.M += m; up.U -= cpT; dn.U += cpT; up.D -= dD; dn.D += dD; d.v = up === a ? f.v : -f.v;
+      // the jet stirs the room it lands in, and fire goes with it once there is fire at the opening
+      dn.y = (dn.y * (dn.M - m) + up.y * m) / dn.M; dn.wind += (Math.sqrt(A / 3) * f.v * dt * 60) / Math.cbrt(dn.c.V); d.jet = f.v;
+      if (up.lit !== null && dn.lit === null && !dn.dead && up.vb > up.c.V * 0.25 && conc(dn) > D.mec) { dn.lit = B.t; dn.vb = dn.c.V * 0.004; dn.y = Math.max(dn.y, 0.001); d.flame = B.t; ev("cross", RI[dn.c.id]); }
+    }
+    for (const r of R) {
+      const c = r.c, out = c.leak + (r.gone ? c.open * Math.min(1, (B.t - r.gone) / 0.03) : 0) + (o.vents && c.id.startsWith("leg") && r.vent ? 2.4 * Math.min(1, (B.t - r.vent) / 0.008) : 0), p = r.P - GD.P0; r.out = 0;
+      if (Math.abs(p) > 20) { if (p > 0) { const f = orifice(r.P, r.T, GD.P0, out), m = Math.min(f.m * dt, r.M * 0.03), k = m / r.M; r.M -= m; r.U -= (GD.g / (GD.g - 1)) * GD.R * r.T * m; r.outD = r.D * k; r.D -= r.D * k; r.out = f.v * Math.min(1, out / 5); if (r.gone || r.vent) r.wind += (f.v * dt * 6 * Math.sqrt(out)) / Math.cbrt(c.V); } else { const f = orifice(GD.P0, GD.T0, Math.max(r.P, 1), out), m = f.m * dt; r.y *= r.M / (r.M + m); r.M += m; r.U += (GD.g / (GD.g - 1)) * GD.R * GD.T0 * m; } }
+      r.wind = Math.min(r.wind, 120);
+      // wind over the floor lifts the layer
+      if (r.wind > GD.lift && r.L > 0) { const up = Math.min(r.L, c.A * 0.05 * (r.wind - GD.lift) * dt); r.L -= up; r.D += up; } const cc = conc(r); r.cmax = Math.max(r.cmax, cc);
+      // the flame: a ball that grows until it fills the room, faster the more the air is stirred
+      if (r.lit !== null && !r.dead) {
+        const ru = 1.2 * Math.pow(r.P / GD.P0, 1 / GD.g), mu = r.M * (1 - r.y); r.vb = c.V * Math.min(1, Math.max(0.002, 1 - mu / ru / c.V)); // the burnt gas takes up whatever room the unburnt doesn't
+        const cu = mu > 0 ? r.D / mu : 0, cg = cu * 1200; // kg of dust to a kg of air ahead of the flame, and the same as g/m3
+        if (cg < D.mec * 0.8) r.thin = (r.thin || 0) + dt; else r.thin = 0; if (mu < r.M * 0.01 || r.thin > 0.06) { r.dead = true; r.outAt = B.t; } // too thin for a twentieth of a second and it goes out
+        else {
+          const rich = Math.min(1, Math.max(0.12, (cg - D.mec * 0.5) / (D.mec * 4))) * (cg > 1500 ? Math.max(0.25, 1500 / cg) : 1), S = su * rich * (0.35 + STIR * r.wind) * Math.pow(r.P / GD.P0, 0.25), rad = Math.min(Math.cbrt((3 * r.vb) / 12.566), Math.cbrt(c.V) * 0.62), stretch = c.id.startsWith("leg") ? 3 : 1;
+          const dm = Math.min(mu * 0.05, ru * 12.566 * rad * rad * Math.min(1, (1 - r.vb / c.V) * 3 + 0.05) * S * stretch * dt), use = Math.min(r.D, dm * Math.min(cu, GD.o2 / 1.2)); r.y = Math.min(1, r.y + dm / r.M); r.D -= use; r.fuel += use; r.U += use * GD.lhv * GD.eff;
+        }
+      }
+      if (r.T > 600) r.U -= r.M * 717 * (r.T - 600) * dt * (r.gone ? 1.6 : 0.5); // heat into the walls and out through the hole
+      r.over = p / 1e5; r.peak = Math.max(r.peak, r.over); if (r.over > 0.004) busy = true; 
+      if (o.vents && c.id.startsWith("leg") && !r.vent && r.over > 0.1) { r.vent = B.t; ev("vent", RI[c.id]); }
+      if (!r.gone && c.open > 0 && r.over > c.hold) { r.gone = B.t; if (c.into) { B.doors.push({ a: RI[c.id], b: RI[c.into], A: c.open * 0.5, iso: false, v: 0, flame: null }); r.c = Object.assign({}, c, { open: 0 }); r.torn = true; } else B.lost++; ev("wall", RI[c.id]); }
+      if (r.over > 0.02) B.impulse = Math.max(B.impulse, r.over);
+    }
+    // the isolation valves: a detector sees 0.035 bar in the leg, and they need 60 ms to shut
+    if (o.isolate) { if (B.shut === null && (R[RI.leg1].over > 0.035 || R[RI.leg2].over > 0.035)) { B.shut = B.t; ev("detect"); } if (B.shut !== null && B.valve < 1) { B.valve = Math.min(1, Math.max(0, (B.t - B.shut - 0.01) / 0.05)); if (B.valve === 1) ev("shut"); } }
+    if (B.lit !== null) { if (busy) B.quietAt = null; else if (B.quietAt === null) B.quietAt = B.t; } B.busy = busy; B.over = B.lit !== null && ((B.quietAt !== null && B.t - B.quietAt > 0.35 && (B.t - B.lit > 1.6 || R.every((r) => r.lit === null || r.dead))) || B.t - B.lit > 6); return B;
+  };
+  return B;
+}
+// ---------- before any of that: a bearing running dry at the head of the elevator ----------
+const BR = { warp: 60, amb: 25, heat: 0.55, loss: 0.0014, trip: 80 }; // degrees a second it gains at full rubbing, what it loses, and where the sensor stops the belt
+function makeBearing(tl) { const b = { s: 0, T: 45, stopped: false, lit: false }; b.step = (dt) => { const h = dt * BR.warp; b.s += h; b.T += h * ((b.stopped ? 0 : BR.heat * Math.min(1, 0.25 + b.s / 900)) - BR.loss * (b.T - BR.amb)); if (b.T >= tl && !b.stopped) b.lit = true; return b; }; return b; }
+
+// ===================== the scene: a grain terminal cut open along its near side. Metres =====================
+const GEO = { shed: [-64, -36, -13, 5, 0, 10], pit: [-34, -14, -13, 5, -7, 0], leg1: [-25.6, -22.4, -5, -2, -6, 24], leg2: [-25.6, -22.4, -5, -2, 24, 53], head1: [-34, -14, -13, 5, 0, 18], head2: [-34, -14, -13, 5, 18, 36], head3: [-34, -14, -13, 5, 36, 55], gal1: [-14, 15, -8, 2, 38, 43], gal2: [15, 44, -8, 2, 38, 43], tun1: [-14, 15, -6, 0, -6.4, -2.4], tun2: [15, 44, -6, 0, -6.4, -2.4], silo1: [-13, 0.5, -9.6, 3.6, 0, 38], silo2: [1, 14.5, -9.6, 3.6, 0, 38], silo3: [15, 28.5, -9.6, 3.6, 0, 38], silo4: [29, 42.5, -9.6, 3.6, 0, 38] };
+const SX = [-6.3, 7.8, 21.8, 35.8], SR = 6.5, GRAIN = [22, 9, 27, 15], YC = 5; // silo centres, radius, how full each is, and the cut
+function makeModels(E) {
+  const { box, prism, lathe, tube, cyl } = E, M = {}, Cn = { mat: "concrete" }, Pt = { mat: "paint" }, St = { mat: "steel" }, L = lightTheme;
+  const conc = L ? "#d9d3c5" : "#aca699", conc2 = L ? "#c9c2b3" : "#8f8a7f", clad = L ? "#b9c6cf" : "#6f8592", clad2 = L ? "#a7b6c0" : "#5b6f7c", cut = L ? "#a65a3a" : "#c06a44", soil = L ? "#a48f6e" : "#5b4d3b", win = L ? "#8fb0c4" : "#ffd58a", glow = (k) => (L ? undefined : [win, k]);
+  const slab = (g, z, t) => box(g[0], g[1], g[2], g[3], z - t, z, conc2, { mat: "concrete", cap: conc });
+  M.ground = () => {
+    const T = -0.05, o = [box(-86, 74, -60, -13, -9, T, soil, { mat: "matte", cap: L ? "#bcc3a4" : "#39423a" }), box(-86, -34, -13, YC, -9, T, soil, { mat: "matte", cap: L ? "#bfbcb0" : "#45474a" }), box(44, 74, -13, YC, -9, T, soil, { mat: "matte", cap: L ? "#bfbcb0" : "#45474a" }), box(-34, 44, -13, YC, -9, -7, soil, { mat: "matte" }), box(-14, 44, -13, -6.6, -7, T, soil, Cn), box(-14, 44, -6.6, YC, -1.8, T, soil, { mat: "matte", cap: L ? "#bfbcb0" : "#45474a" }), box(-14, 44, -6.6, YC, -7, -6.6, conc2, Cn)];
+    o.push(box(-14, 44, -6.6, -6, -6.6, -1.8, conc2, Cn), box(-34, -14, -13, -12.4, -7, 0, conc2, Cn), box(-34.6, -34, -13, YC, -7, 0, conc2, { mat: "concrete", cap: cut }));
+    for (let i = 0; i < 4; i++) o.push(cyl(SX[i], -24, SR, 0, 38, i % 2 ? conc2 : conc, 30, Cn), cyl(SX[i], -24, SR + 0.3, 38, 38.8, conc2, 30, Cn)); // the row behind
+    for (const y of [9, 11]) if (y < YC) o.push(box(-86, 74, y, y + 0.2, 0, 0.2, "#777")); return o;
+  };
+  // each room's own shell: what's left standing with it, and what goes when it goes
+  M.frame = (id) => { const g = GEO[id], o = []; if (id.startsWith("head")) { o.push(slab(g, g[4] + (id === "head1" ? 0.05 : 0), 0.7)); for (const [x, y] of [[g[0], g[2]], [g[1] - 0.8, g[2]], [g[0], g[3] - 0.8], [g[1] - 0.8, g[3] - 0.8], [(g[0] + g[1]) / 2 + 3, g[2]]]) o.push(box(x, x + 0.8, y, y + 0.8, g[4], g[5], conc2, Cn)); if (id === "head3") o.push(box(g[0], g[1], g[2], g[2] + 0.6, g[5] - 0.8, g[5], conc2, Cn)); } if (id.startsWith("gal")) { o.push(slab([g[0], g[1], g[2], g[3]], 38.7, 0.7)); for (let x = g[0]; x < g[1]; x += 7.2) o.push(box(x, x + 0.4, g[2], g[2] + 0.4, 38, 43, clad2, St)); } if (id === "shed") { for (let x = g[0]; x <= g[1]; x += 9.2) o.push(box(x - 0.25, x + 0.25, g[2], g[2] + 0.5, 0, 10, clad2, St), box(x - 0.25, x + 0.25, g[3] - 0.5, g[3], 0, 10, clad2, St), box(x - 0.25, x + 0.25, g[2], g[3], 9.4, 10, clad2, St)); } return o; };
+  M.skin = (id) => {
+    const g = GEO[id], o = [];
+    if (id.startsWith("head")) { o.push(box(g[0], g[1], g[2] - 0.15, g[2] + 0.25, g[4], g[5], clad, Pt), box(g[0] - 0.15, g[0] + 0.25, g[2], g[3], g[4], g[5], clad2, { mat: "paint", cap: cut }), box(g[1] - 0.25, g[1] + 0.15, g[2], g[3] - (id === "head3" ? 0 : 0), g[4], g[5], clad2, { mat: "paint", opacity: 1 })); for (let i = 0; i < 3; i++) o.push(box(g[0] + 3 + i * 6, g[0] + 5.6 + i * 6, g[2] + 0.25, g[2] + 0.4, g[4] + 9, g[4] + 13, win, { layer: 2, emit: glow(0.1) }), box(g[1] + 0.15, g[1] + 0.3, g[2] + 2.5 + i * 5.5, g[2] + 5 + i * 5.5, g[4] + 9, g[4] + 13, win, { layer: 2, emit: glow(0.16) })); if (id === "head3") o.push(box(g[0], g[1], g[2], g[3], g[5], g[5] + 0.6, clad2, { mat: "paint", cap: clad })); }
+    if (id.startsWith("gal")) { o.push(box(g[0], g[1], g[2] - 0.1, g[2] + 0.2, 38.7, 43, clad, Pt), box(g[0], g[1], g[2], g[3], 43, 43.5, clad2, { mat: "paint", cap: clad })); if (id === "gal2") o.push(box(g[1] - 0.2, g[1] + 0.1, g[2], g[3], 38.7, 43, clad2, Pt)); for (let x = g[0] + 2; x < g[1] - 3; x += 7.2) o.push(box(x, x + 3.4, g[2] + 0.2, g[2] + 0.35, 40.4, 42, win, { layer: 2, emit: glow(0.1) })); }
+    if (id === "shed") { o.push(box(g[0], g[1], g[2] - 0.1, g[2] + 0.2, 0, 10, clad, Pt), box(g[0], g[1], g[2], g[3], 10, 10.5, clad2, { mat: "paint", cap: clad })); }
+    if (id.startsWith("silo")) { const i = +id[4] - 1; o.push(lathe([[0, 38], [SR + 0.3, 38], [SR + 0.3, 38.7], [0, 38.7]], conc2, { c: [SX[i], -3, 0], mat: "concrete", seg: 30 })); }
+    return o;
+  };
+  M.silo = (i) => { const a0 = Math.PI * 0.78, a1 = Math.PI * 2.22, c = [SX[i], -3, 0], w = (p, col, k) => lathe(p, col, Object.assign({ a0, a1, c, seg: 32, cap: cut }, k)); return [w([[SR, 0], [SR, 38], [SR - 0.5, 38], [SR - 0.5, 0], [SR, 0]], conc, { mat: "concrete", closed: true }), lathe([[0, 0.02], [SR - 0.5, 0.02], [SR - 0.5, GRAIN[i]], [1.5, GRAIN[i] + 2.4], [0, GRAIN[i] + 2.6]], L ? "#d9b25c" : "#c4993f", { c, seg: 30, mat: "matte", a0: a0 - 0.0, a1, cap: L ? "#cfa64c" : "#b78c36" })]; };
+  M.leg = (torn) => { const o = [], x0 = -25.6, c = torn ? "#4c4a48" : "#d08a2e"; for (let z = -6; z < 52; z += 6) { if (torn && (z * 7) % 5 > 2) continue; for (const x of [x0, x0 + 2]) o.push(box(x, x + 1.2, -4.4, -2.8, z + 0.05, z + 5.95, c, Pt)); } o.push(box(-26.4, -21.6, -4.8, -2.4, 50, 53.4, torn ? "#4c4a48" : "#b9742a", Pt), box(-26.4, -21.6, -4.8, -2.4, -6.6, -3.6, "#b9742a", Pt), lathe([[0, -0.6], [1.1, -0.6], [1.1, 0.6], [0, 0.6]], "#8d939b", { c: [-24, -1.6, 51.6], axis: "y", mat: "steel", seg: 20 })); return o; };
+  M.vents = (open) => [6, 18, 30, 42].map((z) => box(open ? -22.2 : -22.35, open ? -20.6 : -22.1, -4.6, -2.6, z + (open ? 2.2 : 0), z + 2.4, open ? "#e3e7ea" : "#c9ced2", { mat: "steel" }));
+  M.kit = () => { // belts, spouts, a truck at the hopper, the stair
+    const o = [box(-13, 43, -4.6, -1.6, 39.4, 39.8, "#2b2d30", { mat: "rubber" }), box(-34, 43, -4.4, -1.6, -5.4, -5, "#2b2d30", { mat: "rubber" })]; for (let i = 0; i < 4; i++) o.push(box(SX[i] - 0.7, SX[i] + 0.7, -3.7, -2.3, 38.6, 39.4, "#d08a2e", Pt), tube([[SX[i], -3, 0], [SX[i], -3, -4.8]], 0.4, "#8d939b", { mat: "steel", seg: 8 })); o.push(tube([[-24, -3.4, 50], [-19, -3.2, 45], [-14, -3.1, 40.4]], 0.6, "#8d939b", { mat: "steel", seg: 8 }), tube([[-49, -4, -0.2], [-40, -3.6, -3], [-34, -3.2, -5]], 0.7, "#8d939b", { mat: "steel", seg: 8 }));
+    o.push(box(-58, -44, -6.2, -1.6, 1.3, 4.6, "#b33a2e", Pt), box(-57.6, -44.4, -5.8, -2, 4.55, 4.75, "#d4a94c", { mat: "matte" }), box(-43.4, -39.6, -6, -1.8, 1, 4.9, "#e6e9ea", Pt), box(-40, -39.5, -5.6, -2.2, 3, 4.4, "#2c3a46", { mat: "gloss" })); for (const x of [-56, -53.6, -48, -45.6, -41.4]) o.push(lathe([[0, -0.4], [1, -0.4], [1, 0.4], [0, 0.4]], "#1b1c1e", { c: [x, -1.5, 1], axis: "y", mat: "rubber", seg: 14 })); return o; };
+  M.panel = (k) => [box(-0.12, 0.12, -2.6, 2.6, -2.2, 2.2, k % 3 === 2 ? conc : k % 3 ? clad : clad2, Pt)];
+  M.cap = () => [lathe([[0, -0.35], [SR + 0.3, -0.35], [SR + 0.3, 0.35], [0, 0.35]], conc2, { mat: "concrete", seg: 26 })];
+  return M;
+}
+
+// ===================== the page: a hot bearing, one small bang, and whether the dust on the floor turns it into a big one =====================
+const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [-8, -4, 22], ao: 0.8, ink: 0.4, bloom: 1 }); E.bindTools(stage);
+const GU = 2.6, KIT = gertieKit("stand", GU), MD = makeModels(E), GAT = [24, -3, 43.5];
+const DEF = { dust: "corn", layer: 2, swept: {}, start: "leg2", vents: false, isolate: false, sensor: false, inLeg: 180, inSilo: 90 };
+const PRESET = { dusty: {}, clean: { layer: 0.2 }, sensor: { sensor: true }, protect: { vents: true, isolate: true }, sweep: { swept: { head: 1 } }, paper: { layer: 0.8 }, weld: { start: "silo2", layer: 1, inSilo: 140 } };
+let opts = Object.assign({}, DEF), B = null, b = null, phase = "idle", pieces = [], fall = null, afterT = 0, shake = 0, trace = [], hatOff = false, frameN = 0, rate = 1, lastV = "";
+const LIVE_RATE = 0.04, room = (id) => B.R[RI[id]], fmt = (v, d) => v.toFixed(d === undefined ? 0 : d), nLit = () => B.R.filter((r) => r.lit !== null).length;
+const AREAS = [["Receiving shed", ["shed"], "shed"], ["Boot pit", ["pit"], "pit"], ["Elevator", ["leg1", "leg2"]], ["Headhouse", ["head1", "head2", "head3"], "head"], ["Gallery", ["gal1", "gal2"], "gal"], ["Tunnel", ["tun1", "tun2"], "tun"], ["Silos", ["silo1", "silo2", "silo3", "silo4"]]];
+// ---------- the meter ----------
+const meter = q(".hs-meter"), side = q(".hs-side");
+meter.innerHTML = '<div class="hs-big"><b data-m="big"></b><small data-m="sub"></small></div><div class="hs-rows"><span data-m="l1"></span><b data-m="v1"></b><span>Dust on the floors</span><b data-m="mm"></b><span class="x">Rooms burnt</span><b class="x" data-m="lit"></b><span class="x">Walls gone</span><b class="x" data-m="lost"></b></div><div class="hs-state" data-m="state"></div><span class="hs-cap" data-m="cap"></span>';
+const mset = (k, t) => { const n = meter.querySelector("[data-m=" + k + "]"); if (n.textContent !== t) n.textContent = t; };
+const CH = chart(meter, 184, 74), COLR = { shed: "#8fd0ff", pit: "#c79bff", leg2: "#ffd23f", head1: "#ff9a5a", gal1: "#8fe3ae", tun1: "#ff7fa8", silo2: "#e9edf4" };
+function drawTrace() {
+  const x = CH.x, w = CH.w, h = CH.h; x.clearRect(0, 0, w, h); x.font = "8px ui-monospace,monospace";
+  if (phase === "idle" || phase === "bearing" || phase === "stopped") { mset("cap", "Bearing temperature, °C"); const top = DUSTS[opts.dust].tl > 900 ? 400 : DUSTS[opts.dust].tl + 40, Y = (v) => h - 6 - ((v - 20) / (top - 20)) * (h - 14), line = (v, t, c) => { x.strokeStyle = c; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(0, Y(v)); x.lineTo(w, Y(v)); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.fillText(t, 2, Y(v) - 2); }; if (DUSTS[opts.dust].tl < 900) line(DUSTS[opts.dust].tl, "dust lights, " + DUSTS[opts.dust].tl, "#ff8a66"); line(BR.trip, opts.sensor ? "sensor stops the belt, 80" : "80", opts.sensor ? "#8fe3ae" : "#9aa3b2"); x.strokeStyle = "#ffb04a"; x.lineWidth = 1.8; x.beginPath(); trace.forEach((v, i) => x[i ? "lineTo" : "moveTo"]((i / 260) * w, Y(v))); x.stroke(); return; }
+  mset("cap", "Pressure, bar over. " + "Cladding goes at 0.07 to 0.12"); const T1 = Math.max(0.6, B.t), X = (t) => 18 + (t / T1) * (w - 20), Y = (v) => h - 10 - (hclamp(v, 0, 6) / 6) * (h - 16); x.strokeStyle = "#ffffff1c"; x.fillStyle = "#9aa3b2"; for (const v of [0, 3, 6]) { x.beginPath(); x.moveTo(18, Y(v)); x.lineTo(w, Y(v)); x.stroke(); x.fillText(String(v), 4, Y(v) + 3); } x.fillText("0", 18, h); x.textAlign = "right"; x.fillText(Math.round(T1 * 1000) + " ms", w, h); x.textAlign = "left";
+  x.lineWidth = 1.2; for (const k in COLR) { x.strokeStyle = COLR[k]; x.beginPath(); let f = true; for (const r of trace) { x[f ? "moveTo" : "lineTo"](X(r[0]), Y(r[1][k])); f = false; } x.stroke(); }
+}
+// ---------- the panel: how much dust is in the air of each part of the plant, against the least that will burn ----------
+side.innerHTML = "<h4>Dust in the air, grams in a cubic metre</h4>"; const PN = chart(side, 270, 142), psay = document.createElement("p"); side.appendChild(psay);
+function drawPanel() {
+  const x = PN.x, w = PN.w, DD = DUSTS[opts.dust]; x.clearRect(0, 0, w, PN.h); x.fillStyle = "#1a1d24"; x.fillRect(0, 0, w, PN.h); x.font = "9px ui-monospace,monospace"; const X = (c) => 84 + Math.min(1, Math.sqrt(c / 600)) * (w - 92);
+  AREAS.forEach(([name, ids], i) => { const y = 16 + i * 17.4; let c = 0, lit = false, done = true, gone = false; for (const id of ids) { const r = room(id); c = Math.max(c, B.conc(r)); if (r.lit !== null) lit = true; if (r.lit !== null && !r.dead) done = false; if (r.gone) gone = true; }
+    x.fillStyle = gone ? "#ff9a7a" : "#c6cedb"; x.fillText(name, 4, y + 9); x.fillStyle = "#262a33"; x.fillRect(84, y, w - 92, 12); x.fillStyle = lit ? (done ? "#5b5350" : "#ff8a2c") : c > DD.mec ? "#e0b04a" : "#8d7a4c"; x.fillRect(84, y, X(c) - 84, 12); if (lit) { x.fillStyle = done ? "#a8a29c" : "#fff"; x.fillText(done ? "burnt" : "on fire", 90, y + 9); } });
+  if (DD.mec < 1e6) { const m = X(DD.mec); x.strokeStyle = "#ff6a4a"; x.setLineDash([3, 2]); x.lineWidth = 1.4; x.beginPath(); x.moveTo(m, 12); x.lineTo(m, 138); x.stroke(); x.setLineDash([]); x.fillStyle = "#ff8a66"; x.fillText("least that burns, " + DD.mec, m - 34, 9); }
+  let t, k = ""; const mass = opts.layer * GD.bulk / 1000, gal = (mass * 400 * 1000) / 1050;
+  if (phase === "idle" || phase === "bearing") { t = opts.layer < 0.35 ? "Floors swept. There is dust in the elevator, there always is, and nothing much anywhere else." : fmt(opts.layer, 1) + " mm on the floor doesn't look like much. Thrown into the air of the gallery it is " + Math.round(gal) + " g in every cubic metre."; k = gal > DD.mec ? "warn" : "ok"; }
+  else if (phase === "stopped") { t = "Belt stopped, bearing cooling. The dust never knew."; k = "ok"; }
+  else if (phase === "dud") { t = "Nothing here to burn."; k = "ok"; }
+  else if (phase === "blast") { const up = B.R.filter((r) => r.lit === null && B.conc(r) > DD.mec && !r.c.id.startsWith("leg")).length, on = B.R.filter((r) => r.lit !== null && !r.dead).length; t = nLit() <= 2 ? "The first one stays in the elevator and shakes the rest of the plant." : up ? "The wind runs ahead of the flame and lifts the dust off the floors. The flame arrives in air that is ready to burn." : on ? "Every room it reaches feeds the next one." : "Burnt out."; k = nLit() <= 2 && !up ? "warn" : "bad"; }
+  else { t = nLit() <= 2 ? "The flame got out and found nothing to burn." : "The elevator burnt " + fmt(room("leg1").fuel + room("leg2").fuel) + " kg of dust. The rest of the plant gave it another " + fmt(B.R.reduce((s, r) => s + r.fuel, 0) - room("leg1").fuel - room("leg2").fuel) + " kg."; k = nLit() <= 2 ? "ok" : "bad"; }
+  if (psay.textContent !== t) psay.textContent = t; psay.dataset.kind = k;
+}
+// ---------- setting up, starting, stopping ----------
+const home = () => { const s = stage.clientWidth < 500; E.goal.off = s ? [2, 0, 26] : [4, 0, 23]; E.goal.zoom = s ? 1.0 : 0.84; };
+function reset() { B = makeBlast(opts); b = makeBearing(DUSTS[opts.dust].tl); phase = "idle"; pieces = []; fall = null; afterT = 0; shake = 0; trace = []; hatOff = false; frameN = 0; rate = 1; puffs = []; hSeed = 11; S.auto = false; home(); sync(); }
+function light() { if (B.ignite()) { phase = "blast"; trace = []; if (opts.start === "leg2") say("250 °C on the casing, and the dust inside lights.".replace("250", String(DUSTS[opts.dust].tl))); } else { phase = "dud"; say("It gets hot, it glows, and nothing happens. " + (DUSTS[opts.dust].kst ? "Not enough dust in the air there." : "Rock dust doesn't burn.")); afterT = 0; } }
+function go() { if (phase !== "idle") return; if (opts.start === "leg2") { phase = "bearing"; trace = []; say("A bearing at the top of the elevator has run dry. " + (opts.sensor ? "There's a sensor on it." : "Nobody is watching it.")); } else { say("Somebody is welding on silo 2 while it's being filled."); light(); } sync(); }
+const inputs = { layer: (v) => { opts.layer = v / 10; reset(); }, fill: (v) => { opts.inSilo = v; reset(); } };
+function sync() {
+  if (!B) return; const e = q("#layer"); if (document.activeElement !== e) e.value = opts.layer * 10; q("#layer-out").textContent = fmt(opts.layer, 1) + " mm"; q("#fill").value = opts.inSilo; q("#fill-out").textContent = opts.inSilo + " g/m³";
+  press("[data-d]", (n) => n.dataset.d === opts.dust); press("[data-s]", (n) => n.dataset.s === opts.start); press("[data-w]", (n) => !!opts.swept[n.dataset.w]); press("[data-k]", (n) => !!opts[n.dataset.k]); q('[data-act="go"]').disabled = phase !== "idle" && !S.touring;
+}
+function burst(id) { // a wall that has gone: its panels, as pieces, and the fire that comes out after them
+  const g = GEO[id], r = room(id), s = 14 + 60 * Math.min(1.2, r.over), n = id.startsWith("silo") ? 0 : id.startsWith("leg") ? 0 : 12; shake = Math.min(2.2, shake + 0.7); sound.bang(0.6);
+  for (let i = 0; i < n; i++) { const up = i % 3 === 0, x = g[0] + rnd() * (g[1] - g[0]), p = up ? [x, g[2] + rnd() * (g[3] - g[2]), g[5]] : [x, i % 2 ? g[2] : g[3], g[4] + 1 + rnd() * (g[5] - g[4] - 2)]; pieces.push({ p, v: up ? [rnd() * 14 - 7, rnd() * 14 - 7, s * (0.6 + rnd() * 0.5)] : [rnd() * 16 - 8, (i % 2 ? -1 : 1) * s * (0.5 + rnd() * 0.6), s * 0.25 * rnd() + 4], a: rnd() * 6, w: rnd() * 8 - 4, b: rnd() * 6, u: rnd() * 8 - 4, k: i }); }
+  if (id.startsWith("silo")) { const i = +id[4] - 1; pieces.push({ cap: true, p: [SX[i], -3, 38.4], v: [rnd() * 8 - 4, 5 + rnd() * 6, s * 1.1], a: 0, w: 0.6, b: 0, u: 1.6 + rnd() }); }
+  if (id === "gal2" && !fall) fall = makeFall([GAT[0], GAT[1], GAT[2] + 0.5], [13, -0.6, 32]);
+}
+function step(dt) {
+  let ev = false;
+  if (phase === "bearing") { b.step(dt); if (++frameN % 3 === 0) { trace.push(b.T); if (trace.length > 260) trace.shift(); }
+    if (opts.sensor && b.T >= BR.trip && !b.stopped) { b.stopped = true; phase = "stopped"; afterT = 0; say("80 °C. The sensor stops the belt, " + Math.round(b.s / 60) + " minutes in. Somebody has to change a bearing."); return true; }
+    if (b.T > 160 && lastV !== "hot") { lastV = "hot"; say("160 °C. It's glowing dull red and there's dust on the casing."); } if (b.lit || (DUSTS[opts.dust].kst === 0 && b.T > 330)) { lastV = ""; light(); return true; } return false; }
+  if (phase === "stopped") { b.step(dt); afterT += dt; if (++frameN % 3 === 0) { trace.push(b.T); if (trace.length > 260) trace.shift(); } return false; }
+  if (phase === "dud") { afterT += dt; return false; } if (phase !== "blast" && phase !== "after") return false;
+  // the blast runs in its own time, about thirty times slower than life, and speeds up to real time once it is over
+  rate = phase === "blast" ? (B.busy ? LIVE_RATE : LIVE_RATE * 3) : Math.min(1, rate * (1 + dt * 1.6)); const T = dt * rate;
+  if (phase === "blast") {
+    S.bt = (S.bt || 0) + T; const k0 = B.events.length; while (S.bt >= GD.dt) { S.bt -= GD.dt; B.step(); if (Math.round(B.t / GD.dt) % 40 === 0) { const o = {}; for (const k in COLR) o[k] = B.R[RI[k]].over || 0; trace.push([B.t, o]); } }
+    for (const e of B.events.slice(k0)) { const r = B.R[e.x], id = r ? r.c.id : "", n = r ? r.c.name.toLowerCase() : ""; hatOff = true;
+      if (e.kind === "wall") { burst(id); if (id.startsWith("leg")) { if (!S.legSaid) { S.legSaid = 1; say("The elevator splits, " + Math.round((B.t - B.lit) * 1000) + " milliseconds in. That was the small one."); } } else if (id.startsWith("silo")) say("The tops come off the silos."); else say(({ shed: "The receiving shed opens up.", gal: "The gallery goes, 40 metres up." }[id.replace(/[0-9]/g, "")]) || "The cladding comes off the headhouse, floor by floor."); }
+      if (e.kind === "cross" && !id.startsWith("leg")) { ev = true; if (nLit() === 3) say("The flame follows the wind out of the elevator and into the " + n + ". This is the second one."); }
+      if (e.kind === "vent") say("The vents on the elevator pop and throw the fire outside."); if (e.kind === "detect") say("A detector sees the pressure and the valves start to shut."); if (e.kind === "shut") say("Valves shut, " + Math.round((B.t - B.shut) * 1000) + " ms later. The elevator is on its own."); }
+    if (B.over) { phase = "after"; afterT = 0; rate = LIVE_RATE; const n = B.lost; say(nLit() <= 2 ? "One bang, one ruined elevator, and it's over in " + Math.round((B.quietAt - B.lit) * 1000) + " milliseconds." : "Done in " + ((B.quietAt || B.t) - B.lit).toFixed(1) + " seconds. " + (n ? n + " parts of the plant lost their walls." : "It caught in " + nLit() + " places, but nothing had enough in it to push the walls out.")); }
+  } else { afterT += dt; if (rate < 0.5) hatOff = true; }
+  pieces = pieces.filter((p) => p.p[2] > -34); for (const p of pieces) { const off = p.p[1] > YC + 1 || p.p[0] < -87 || p.p[0] > 75; if (!off && p.down) continue; const k = Math.exp(-0.25 * T); p.v[0] *= k; p.v[1] *= k; p.v[2] -= 9.81 * T; for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * T; p.a += p.w * T; p.b += p.u * T; if (!off && p.p[2] < 0.3 && p.p[2] > -3) { p.p[2] = 0.3; p.down = true; p.v = [0, 0, 0]; p.b = p.cap ? 0 : Math.PI / 2; } }
+  if (fall && !fall.landed) { fall.step(T, 0); if (fall.landed) say("Gertie was on the gallery roof. She's down, under her canopy, without her hat."); } return ev;
+}
+function frame(dt, m) {
+  if (phase === "blast" || phase === "after") {
+    const bt = m * rate; for (const r of B.R) { if (r.lit === null) continue; const g = GEO[r.c.id], on = !r.dead, id = r.c.id;
+      if ((r.gone || r.vent) && r.out > 20 && !id.startsWith("tun")) { const n = Math.min(5, 1 + r.out / 60); for (let i = 0; i < n; i++) { const leg = id.startsWith("leg"), fr = rnd() < 0.55 && !leg, up = id.startsWith("silo") || rnd() < 0.3, p = leg ? [-22, -3.6, g[4] + rnd() * (g[5] - g[4])] : up ? [g[0] + rnd() * (g[1] - g[0]), g[2] + rnd() * (g[3] - g[2]), g[5]] : [g[0] + rnd() * (g[1] - g[0]), fr ? g[3] : g[2], g[4] + rnd() * (g[5] - g[4])], v = r.out * (0.2 + rnd() * 0.25); puff({ p, v: leg ? [v, rnd() * v, rnd() * 6] : up ? [rnd() * v - v / 2, rnd() * v - v / 2, v] : [rnd() * v - v / 2, fr ? v : -v, v * 0.4 * rnd()], r: leg ? 1.2 : 2.4 + rnd() * 2.4, grow: 1.8, max: 0.16 + rnd() * 0.24, cols: FIRE, a: 0.62, add: rnd() < 0.3, kind: 1, drag: 3.5 }); } }
+      if (phase === "after" && r.gone && rnd() < 0.10 && rate > 0.2) puff({ p: [g[0] + rnd() * (g[1] - g[0]), g[2] + rnd() * (g[3] - g[2]), Math.min(g[5], g[4] + 8)], v: [2 + rnd() * 2, -1, 4 + rnd() * 4], r: 3, grow: 2.6, max: 5 + rnd() * 3, col: "#3b3734", a: 0.36, drag: 0.2 }); }
+    if (phase === "after" && nLit() > 2 && afterT > 3) { E.goal.zoom = Math.max(0.7, E.goal.zoom - dt * 0.03); }
+  }
+  shake = Math.max(0, shake - dt * 0.9); const a = shake * 6, tr = a > 0.05 ? "translate(" + ((rnd() - 0.5) * a).toFixed(1) + "px," + ((rnd() - 0.5) * a).toFixed(1) + "px)" : ""; for (const s of [".mk-gl", ".mk-over"]) { const e = stage.querySelector(s); if (e.style.transform !== tr) e.style.transform = tr; }
+  if (S.sound) sound.level(phase === "blast" ? 0.4 : phase === "after" ? 0.12 : phase === "stopped" ? 0.01 : 0.06, phase === "blast" ? 260 : 400, phase === "bearing" ? 0.12 + 0.2 * hclamp((b.T - 80) / 170, 0, 1) : phase === "idle" ? 0.1 : 0, 50 + (phase === "bearing" ? Math.max(0, b.T - 80) * 2 : 0));
+}
+function hud() {
+  const bl = phase === "blast" || phase === "after"; let mx = 0; for (const r of B.R) mx = Math.max(mx, bl ? r.peak : 0); const t = B.lit === null ? 0 : (phase === "after" ? (B.quietAt || B.t) : B.t) - B.lit;
+  mset("big", bl ? Math.round(t * 1000).toLocaleString("en-AU") + " ms" : Math.round(b.T) + " °C"); mset("sub", bl ? (phase === "blast" ? (rate > LIVE_RATE ? "1/8 speed" : "1/25 speed") : "start to finish") : phase === "bearing" || phase === "stopped" ? Math.round(b.s / 60) + " min" : "bearing"); mset("l1", bl ? "Highest pressure" : "Elevator dust"); mset("v1", bl ? mx.toFixed(2) + " bar" : opts.inLeg + " g/m³"); mset("mm", fmt(opts.layer, 1) + " mm"); mset("lit", nLit() + " of " + B.R.length); mset("lost", String(B.lost));
+  const s = phase === "idle" ? ["Running", "ok"] : phase === "bearing" ? (b.T > 160 ? ["Bearing glowing", "bad"] : ["Bearing running hot", "warn"]) : phase === "stopped" ? ["Belt stopped", "ok"] : phase === "dud" ? ["Nothing lit", "ok"] : phase === "blast" ? (nLit() > 2 ? ["Second explosion", "bad"] : ["First explosion", "warn"]) : nLit() > 2 ? [B.lost ? "Plant destroyed" : "Fires, no explosion", B.lost ? "bad" : "warn"] : ["One elevator lost", "warn"]; if (phase === "after" && nLit() > 2 && B.lost && B.lost < 5) s[0] = B.lost + " parts lost"; mset("state", s[0]); meter.dataset.kind = s[1]; if (!S.noRender) { drawTrace(); drawPanel(); }
+}
+const hh = (a, b2) => { const v = Math.sin(a * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); };
+function draw() {
+  if (S.noRender) return []; const o = [{ cache: "ground", rev: 1, parts: MD.ground }, { cache: "kit", rev: 1, parts: MD.kit }];
+  for (let i = 0; i < 4; i++) o.push({ cache: "silo" + i, rev: 1, parts: () => MD.silo(i) });
+  for (const c of ROOMS) { if (c.id.startsWith("leg") || c.id.startsWith("tun") || c.id === "pit") continue; const r = room(c.id); if (!c.id.startsWith("silo")) o.push({ cache: "fr" + c.id, rev: 1, parts: () => MD.frame(c.id) }); if (!r.gone) o.push({ cache: "sk" + c.id, rev: 1, parts: () => MD.skin(c.id) }); }
+  const torn = !!(room("leg1").gone || room("leg2").gone); o.push({ cache: "leg" + (torn ? 1 : 0), rev: 1, parts: () => MD.leg(torn) }); if (opts.vents) { const v = !!(room("leg1").vent || room("leg2").vent); o.push({ cache: "vents" + (v ? 1 : 0), rev: 1, parts: () => MD.vents(v) }); }
+  for (const p of pieces) o.push({ cache: p.cap ? "cap" : "pn" + (p.k % 3), rev: 1, m: pose(p.p, p.a, p.b), parts: () => (p.cap ? MD.cap() : MD.panel(p.k)) });
+  // dust: lying on the floors, hanging in the air; and the fire, as much of each room as the sums say is alight
+  const live = [], T = S.t; ROOMS.forEach((c, ri) => {
+    const r = B.R[ri], g = GEO[c.id], mm = c.A && !/leg|silo/.test(c.id) ? (r.L / c.A / GD.bulk) * 1000 : 0; if (mm > 0.15 && !/leg|silo/.test(c.id)) live.push(E.box(g[0] + 0.5, g[1] - 0.5, g[2] + 0.5, g[3] - 0.4, g[4] + (c.id === "pit" || c.id.startsWith("tun") ? 0.1 : c.id.startsWith("gal") ? 0.72 : 0.08), g[4] + (c.id.startsWith("gal") ? 0.74 : 0.1) + Math.min(5, mm) * 0.09, lightTheme ? "#d8b878" : "#b8935a", { mat: "matte", bevel: 0 }));
+    const cc = B.conc(r), fr = r.lit !== null ? r.vb / c.V : 0, leg = c.id.startsWith("leg"), n = leg ? 14 : 18, size = Math.min(6.5, Math.cbrt(c.V) * (leg ? 0.5 : 0.42)); if (leg && !torn && r.lit === null) return;
+    for (let i = 0; i < n; i++) { const zt = c.id.startsWith("silo") ? GRAIN[+c.id[4] - 1] + 3 : g[4], p = [g[0] + (0.08 + 0.84 * hh(i, ri)) * (g[1] - g[0]), g[2] + (0.15 + 0.7 * hh(i + 31, ri)) * (g[3] - g[2]), zt + (0.08 + 0.84 * hh(i + 67, ri)) * (g[5] - zt)]; if (leg) p[0] = -22.8; const on = r.lit !== null && !r.dead && hh(i + 11, ri) < fr * 1.25 + 0.05, k = 0.75 + 0.25 * Math.sin(T * 9 + i * 2.1); if (on) { E.sprite(p, size * k, FIRE[1 + ((i + Math.floor(T * 5)) % 3)], 0.34, true, 1); if (i % 2) E.sprite([p[0], p[1], p[2] + 1], size * 0.75 * k, "#ffa030", 0.5, true, 2); } else if (r.lit !== null && r.dead && phase !== "idle") { if (i % 3 === 0 && afterT < 14) E.sprite(p, size * 0.9, "#38322e", 0.26 * (1 - afterT / 14)); } else if (cc > 12 && !leg) E.sprite(p, size, lightTheme ? "#c9a766" : "#a98a55", Math.min(0.34, cc / 900)); }
+  });
+  if (phase === "bearing" || phase === "stopped") { const k = hclamp((b.T - 90) / 170, 0, 1); live.push(E.sphere([-24, -1, 51.6], 0.75, "#5a4a44", { emit: ["#ff5a1e", k * 1.4], mat: "steel" })); if (k > 0.05) { E.sprite([-24, 0, 51.6], 1.5 + 2.5 * k, "#ff7a2a", 0.55 * k, true, 1); lab([-24, 0, 57.5], Math.round(b.T) + " °C", k > 0.5 ? "#ff9a7a" : undefined, 13); } } o.push({ parts: live });
+  if (fall) o.push(...gertieObjs(E, KIT, GU, { fall, a: 1.1, scale: 0.8 })); else o.push(...gertieObjs(E, KIT, GU, { p: GAT, a: 1.1, hat: !hatOff && !((phase === "stopped" || phase === "dud") && afterT > 2) }));
+  if (fall && (fall.canopy || phase === "after")) { E.goal.off = [fall.p[0] * 0.25, fall.p[1] * 0.2, 16 + Math.min(14, fall.p[2] * 0.16)]; }
+  stage.style.background = lightTheme ? "linear-gradient(#c7d9e6,#f3ead8)" : "linear-gradient(#14203a,#4a3a44 78%,#5a4238)"; return o;
+}
+// ---------- the tour ----------
+const use = (id) => () => { opts = Object.assign({}, DEF, PRESET[id], { swept: Object.assign({}, PRESET[id].swept) }); reset(); };
+const TOUR = [
+  { id: "clean", name: "A swept plant", start: use("clean"), done: () => phase === "after" && afterT > 6, say: ["Grain goes up the orange elevator to the top and along the gallery into the silos. A bearing at the top has run dry.", "One elevator. That's the smallest a grain explosion gets, and it's because of a broom."] },
+  { id: "dusty", name: "The same bearing, 2 mm of dust", start: use("dusty"), done: () => phase === "after" && (!fall || fall.landed) && afterT > 6, hold: 9, say: ["Nothing has changed except the floors. Two millimetres, about the thickness of a coin.", () => "The elevator had " + ((opts.inLeg * 52) / 1000).toFixed(0) + " kg of dust in it. The floors had " + ((ROOMS.reduce((s, r) => s + (/leg|silo/.test(r.id) ? 0 : r.A), 0) * 2 * GD.bulk) / 1e6).toFixed(1) + " tonnes."] },
+  { id: "sensor", name: "The same dust, and a sensor", start: use("sensor"), done: () => phase === "stopped" && afterT > 4, say: ["Same dry bearing, same dirty floors. This one has a temperature sensor on it.", "The cheapest thing in the plant."] },
+  { id: "protect", name: "No sensor, but vents and valves", start: use("protect"), done: () => phase === "after" && afterT > 6, say: ["Vents down the side of the elevator, and fast valves top and bottom that cut it off from everything else.", "It still blows up. It just does it on its own."] },
+  { id: "sweep", name: "Only the headhouse swept", start: use("sweep"), done: () => phase === "after" && afterT > 7, say: ["They swept the tower and left the pit, the shed and the tunnel, because nobody looks there.", () => "It took the way that was left: down into the pit" + (room("shed").gone ? ", out through the shed" : "") + (room("tun2").lit !== null ? ", along the tunnel" : "") + (room("silo1").gone ? " and up through the silos." : ".")] },
+];
+const speed = () => (phase === "bearing" ? 2.4 : phase === "after" ? 1.2 : 1);
+const HS = house({
+  E, dt: 0.02, step, frame, draw, hud, reset: () => { S.legSaid = 0; S.bt = 0; lastV = ""; reset(); }, go, sync, speed, puffK: () => (phase === "blast" || phase === "after" ? rate : 1), tour: TOUR, idle: "Set the dust on the floors, then let the bearing run hot.",
+  snap: () => ({ opts: JSON.parse(JSON.stringify(opts)) }), restore: (s) => { opts = JSON.parse(JSON.stringify(s.opts)); reset(); }, input: (id, v) => { inputs[id](v); sync(); }, key: () => [phase, b.T, B.t, B.lost, nLit(), B.R.map((r) => r.peak)],
+  acts: {
+    preset: (e) => { S.legSaid = 0; S.bt = 0; lastV = ""; use(e.dataset.p)(); S.last = { opts: JSON.parse(JSON.stringify(opts)) }; go(); S.auto = true; }, dust: (e) => { opts.dust = e.dataset.d; reset(); say(DUSTS[opts.dust].name + (DUSTS[opts.dust].kst ? ": burns from " + DUSTS[opts.dust].mec + " g in a cubic metre of air." : ": it's rock.")); }, start: (e) => { opts.start = e.dataset.s; if (opts.start !== "leg2") opts.inSilo = Math.max(opts.inSilo, 140); reset(); }, sweep: (e) => { const k = e.dataset.w; opts.swept = Object.assign({}, opts.swept, { [k]: opts.swept[k] ? 0 : 1 }); reset(); }, kit: (e) => { opts[e.dataset.k] = !opts[e.dataset.k]; reset(); },
+  },
 });
-window.__fig = { E, freeze: () => { visible = false; cancelAnimationFrame(frame); frame = 0; } };
-draw(); syncUi(); story();
+Object.defineProperty(window.__fig, "B", { get: () => B }); Object.defineProperty(window.__fig, "phase", { get: () => phase }); Object.defineProperty(window.__fig, "fall", { get: () => fall });
 </script></body></html>

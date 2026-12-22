@@ -133,9 +133,9 @@ function draw() {
     o.push({ cache: "outside", rev: 1, parts: MD.outside }, { cache: "hall", rev: gone ? 2 : 1, parts: () => MD.hall(!!gone) }, { parts: MD.core(N.S, !!gone, S.t) });
     if (!gone) o.push({ cache: "lid", rev: 1, parts: () => MD.lid(false) }); else if (lid) { const m = pose([lid.x, -lid.x, lid.z], -0.8, lid.a); o.push({ cache: "lidwhole", rev: 1, m, parts: () => MD.lid(true) }); }
     for (const c of chunks) o.push({ cache: "chunk" + c.k + (c.gr ? "g" : "c"), rev: 1, m: pose(c.p, c.r, c.r * 0.7), parts: () => MD.chunk(0.4 + c.k * 0.17, c.gr) });
-    if (!fall) o.push(...gertieObjs(E, KIT, GU, { p: LID, a: 0.7 }));
+    if (!fall) o.push(...gertieObjs(E, KIT, GU, { p: LID, a: 0.7, hat: !(endAt > 2 || N.t > 70) }));
   }
-  if (opts.kind === "pwr") o.push(...gertieObjs(E, KIT, GU, { p: [15, 20, 0.2], a: -0.9, hat: !(dry && dry.burn) })); else if (fall) o.push(...gertieObjs(E, KIT, GU, { fall, a: 0.7, scale: 0.75 }));
+  if (opts.kind === "pwr") o.push(...gertieObjs(E, KIT, GU, { p: [15, 20, 0.2], a: -0.9, hat: !((dry && dry.burn) || endAt > 2) })); else if (fall) o.push(...gertieObjs(E, KIT, GU, { fall, a: 0.7, scale: 0.75 }));
   if (fall && gone && gone.t > 2.5) { E.goal.off = [fall.p[0] * 0.4, fall.p[1] * 0.4, 6 + fall.p[2] * 0.4]; }
   stage.style.background = lightTheme ? "linear-gradient(#cfdbe6,#eef1ef)" : "linear-gradient(#0b1220,#1a2230)"; return o;
 }
