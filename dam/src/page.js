@@ -1,0 +1,125 @@
+// ===================== the page: load it, block its drains, jam its gates, shake it, and follow the water down =====================
+const E = mk2(stage, D.P, { W: D.W, H: D.H, pivot: [60, -20, 45], ao: 0.7, ink: 0.35, bloom: 0.7 }); E.bindTools(stage);
+const GU = 9, KIT = gertieKit("stand", GU), MD = makeModels(E);
+const DEF = Object.assign({}, SDEF), PRESET = { flood: { inflow: 6000 }, clog: { seam: 35, clog: true }, foot: { seam: 35, clog: true, B0: 114 }, jam: { inflow: 6000, jam: true }, quake: { seam: 35, quake: 0.3 }, slam: { close: 2.5, trip: true }, slow: { close: 13, trip: true } };
+let opts = Object.assign({}, DEF), N = null, started = false, ride = null, shake = 0, bridge = null, endAt = null, hist = [], spin = 0, said = {};
+const nf = (v) => Math.round(v).toLocaleString("en-AU"), brokeN = () => N.blocks.filter((b) => b.gone).length;
+const worst = () => { let w = null; for (const b of N.blocks) if (!b.gone && (!w || N.check(b, 0).FS < N.check(w, 0).FS)) w = b; return w; };
+// ---------- the meter ----------
+const meter = q(".hs-meter"), side = q(".hs-side");
+meter.innerHTML = '<div class="hs-big"><b data-m="fs"></b><small data-m="sub"></small></div><div class="hs-rows"><span>Lake</span><b data-m="lake"></b><span data-m="ql">Power</span><b data-m="mw"></b><span class="x">River in</span><b class="x" data-m="qin"></b><span class="x">Let out</span><b class="x" data-m="qout"></b><span>Clock</span><b data-m="clock"></b></div><div class="hs-state" data-m="state"></div><span class="hs-cap" data-m="cap"></span>';
+const mset = (k, t) => { const n = meter.querySelector("[data-m=" + k + "]"); if (n.textContent !== t) n.textContent = t; };
+const CH = chart(meter, 184, 70);
+function drawHist() {
+  const x = CH.x, w = CH.w, h = CH.h; x.clearRect(0, 0, w, h); x.font = "8px ui-monospace,monospace"; const br = N.breachAt !== null;
+  if (br) { // the river's profile down the valley, as the wave goes through
+    mset("cap", "Water down the valley, metres deep"); x.fillStyle = "#1a1d24"; x.fillRect(0, 0, w, h); const X = (m) => ((m - 80) / 1400) * w; x.fillStyle = "#a08a62"; x.beginPath(); x.moveTo(0, h); for (let m = 84; m < 1476; m += 12) x.lineTo(X(m), h - Math.min(h - 6, N.V.depth(m, river(m)).h * 1.35)); x.lineTo(w, h); x.fill(); x.strokeStyle = "#f2c45a"; x.beginPath(); x.moveTo(X(560), 4); x.lineTo(X(560), h); x.stroke(); x.fillStyle = "#f2c45a"; x.fillText("town", X(560) + 3, 10); x.fillStyle = "#c6cedb"; x.fillText("dam", 2, 10); return;
+  }
+  mset("cap", "Grip over push. Below 1 it slides"); const Y = (v) => h - 4 - (hclamp(v, 0.5, 2.1) - 0.5) * 38; x.strokeStyle = "#ff8a66"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(14, Y(1)); x.lineTo(w, Y(1)); x.stroke(); x.setLineDash([]); x.strokeStyle = "#ffffff1c"; for (const v of [1.5, 2]) { x.beginPath(); x.moveTo(14, Y(v)); x.lineTo(w, Y(v)); x.stroke(); } x.fillStyle = "#9aa3b2"; for (const v of [1, 1.5, 2]) x.fillText(String(v), 0, Y(v) + 3);
+  x.strokeStyle = "#9ad1ff"; x.lineWidth = 1.8; x.beginPath(); hist.forEach((v, i) => x[i ? "lineTo" : "moveTo"](16 + (i / 200) * (w - 18), Y(v))); x.stroke();
+}
+// ---------- the panel: one block cut through, with the three forces that decide it ----------
+side.innerHTML = "<h4></h4>"; const PN = chart(side, 270, 158), psay = document.createElement("p"); side.appendChild(psay);
+function drawPanel() {
+  const x = PN.x, w = PN.w, H = PN.h, b = worst(), h4 = side.querySelector("h4"); x.clearRect(0, 0, w, H); x.fillStyle = "#1a1d24"; x.fillRect(0, 0, w, H); x.font = "8px ui-monospace,monospace"; if (!b) return;
+  const kh = N.quake ? N.quake.kh : 0, c = N.check(b, kh), X = (m) => 74 + m * 1.32, Y = (z) => 112 - z * 1.0, z0 = 0, L = N.L - b.z0, T = (b.spill ? HD.spill : HD.crest) - b.z0; h4.textContent = "The weakest block, cut through";
+  x.fillStyle = "#5c5040"; x.fillRect(0, Y(0), w, 60); x.fillStyle = "#2f78a8"; x.fillRect(0, Y(L), X(0), Y(0) - Y(L)); x.fillStyle = "#3f88b0"; x.fillRect(X(c.B), Y(3), w, 3);
+  const dx = Math.min(26, b.slip * 3); x.save(); x.translate(dx, 0); x.fillStyle = "#c4beb2"; x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(0), Y(T)); x.lineTo(X(10), Y(T)); x.lineTo(X(10), Y(T - 10)); x.lineTo(X(c.B), Y(0)); x.fill();
+  if (opts.seam && b.b >= ST.seam[0] && b.b < ST.seam[1]) { x.fillStyle = "#c46a3c"; x.fillRect(X(0) - dx, Y(0), X(c.B) - X(0), 2.5); }
+  // the water pressure underneath, drawn to the same scale as the lake
+  const B = c.B, hd = 3 + (c.h - 3) * (1 - N.drains * 0.66) * (1 - 8 / B), pr = (m) => (m < c.crack ? c.h : m < 8 && c.crack < 8 ? c.h + ((hd - c.h) * (m - c.crack)) / Math.max(1e-6, 8 - c.crack) : ((c.crack < 8 ? hd : c.h) * (B - m)) / (B - Math.max(8, c.crack)) + 0);
+  x.fillStyle = "#4fb4e8cc"; x.beginPath(); x.moveTo(X(0), Y(0) + 3); for (let m = 0; m <= B; m += 1) x.lineTo(X(m), Y(0) + 3 + pr(m) * 0.36); x.lineTo(X(B), Y(0) + 3); x.fill(); x.strokeStyle = N.drains > 0.5 ? "#9af0c0" : "#ff8a66"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(X(8), Y(6)); x.lineTo(X(8), Y(0) + 26); x.stroke(); x.restore();
+  const arrow = (x0, y0, x1, y1, col, wd) => { const a = Math.atan2(y1 - y0, x1 - x0); x.strokeStyle = x.fillStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1 - Math.cos(a) * wd * 1.6, y1 - Math.sin(a) * wd * 1.6); x.stroke(); x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - Math.cos(a - 0.5) * wd * 2.6, y1 - Math.sin(a - 0.5) * wd * 2.6); x.lineTo(x1 - Math.cos(a + 0.5) * wd * 2.6, y1 - Math.sin(a + 0.5) * wd * 2.6); x.fill(); };
+  arrow(X(0) - 4 - c.push * 0.9, Y(L / 3), X(0) - 3, Y(L / 3), "#ff9a5a", 4); arrow(X(B) + 6 + c.grip * 0.62, Y(0) - 7, X(B) + 6, Y(0) - 7, "#8fe3ae", 4); arrow(X(26), Y(58), X(26), Y(58) + c.W * 0.4, "#ffffff", 3.4); arrow(X(44), Y(0) + 2, X(44), Y(0) + 2 - c.U * 0.7, "#4fb4e8", 3.4);
+  x.fillStyle = "#ff9a5a"; x.fillText("push " + nf(c.push), 4, Y(L / 3) - 6); x.fillStyle = "#8fe3ae"; x.fillText("grip " + nf(c.grip), X(B) + 10, Y(0) - 16); x.fillStyle = "#fff"; x.fillText("weight " + nf(c.W), X(12) + 30, Y(72)); x.fillStyle = "#0f4a70"; x.font = "bold 8px ui-monospace,monospace"; x.fillText("lift " + nf(c.U), X(44) - 40, Y(0) - 6); x.font = "8px ui-monospace,monospace"; x.fillStyle = N.drains > 0.5 ? "#9af0c0" : "#ff8a66"; x.fillText(N.drains > 0.5 ? "drains" : "drains blocked", X(8) + 4, Y(0) + 38); x.fillStyle = "#9aa3b2"; x.fillText("MN per metre", 4, H - 5);
+  let t, k = "ok"; const f = c.FS;
+  if (N.breachAt !== null) { t = brokeN() + " of the ten blocks have gone. " + nf(N.Q.breach) + " m³ a second is coming through the gap."; k = "bad"; }
+  else if (b.v > 0 || b.slip > 0.4) { t = "The push beats the grip. It has slid " + b.slip.toFixed(1) + " m and it is speeding up."; k = "bad"; }
+  else if (kh) { t = "Shaking adds " + Math.round((Math.abs(c.push - c.P) / c.P) * 100) + " % to the push, one way and then the other."; k = f < 1 ? "bad" : "warn"; }
+  else if (N.quake && N.quake.done && N.slipMax > 0.004) { t = "It moved " + (N.slipMax * 100).toFixed(0) + " cm." + (N.drains < 0.1 ? " That sheared the drains." : ""); k = "warn"; }
+  else if (f < 1.15) { t = "Water under the dam is lifting " + Math.round((c.U / c.W) * 100) + " % of its weight. Hardly any grip left to spare."; k = "bad"; }
+  else if (c.crack > 1) { t = "The heel has lifted, and the lake is getting in under it: " + Math.round((c.crack / c.B) * 100) + " % of the way through."; k = "bad"; }
+  else if (N.scour > 0.5 && N.L > HD.crest) { t = "Water over the top is tearing out the rock at the toe."; k = "warn"; }
+  else if (f < 1.35) { t = "Lift from below takes off " + Math.round((c.U / c.W) * 100) + " % of the weight, and the grip goes with it."; k = "warn"; }
+  else t = "It holds because it is heavy. The drains let the water underneath out before it can lift much.";
+  if (psay.textContent !== t) psay.textContent = t; psay.dataset.kind = k;
+}
+// ---------- setting up, starting, stopping ----------
+const home = () => { E.goal.off = stage.clientWidth < 500 ? [-30, 0, 24] : [0, 0, 0]; E.goal.zoom = stage.clientWidth < 500 ? 1.25 : 1.7; E.goal.offK = undefined; };
+function reset() { N = makeSite(opts); started = false; ride = null; shake = 0; bridge = null; endAt = null; hist = []; puffs = []; said = {}; hSeed = 11; S.auto = false; for (const t of TREES) t.gone = null; home(); sync(); }
+function go() { if (started) return; started = true; if (opts.trip) N.tripGrid(); if (opts.quake) N.shake(opts.quake); if (opts.clog) say("Forty years go by. Lime and silt block the drains, and the water under the dam has nowhere to go."); else if (opts.jam) say("The river is rising, " + nf(opts.inflow) + " m³ a second coming in, and the spillway gates won't move."); else if (opts.inflow > 3000) say("The river is up to " + nf(opts.inflow) + " m³ a second, " + (opts.inflow / 1200).toFixed(0) + " times what the turbines take. The gates start to lift."); sync(); }
+const inputs = { inflow: (v) => { opts.inflow = N.o.inflow = v; started = true; }, gate: (v) => { opts.gates = N.o.gates = "hand"; opts.gateOpen = N.o.gateOpen = v / 100; started = true; }, base: (v) => { opts.B0 = v; reset(); }, close: (v) => { opts.close = N.o.close = v; }, quakeA: (v) => { opts.qa = v; }, rock: (v) => { opts.seam = v >= 45 ? 0 : v; reset(); } };
+function sync() {
+  if (!N) return; const set = (id, v, t) => { const e = q("#" + id); if (document.activeElement !== e) e.value = v; q("#" + id + "-out").textContent = t; };
+  set("inflow", opts.inflow, nf(opts.inflow) + " m³/s"); set("gate", N.gateOpen * 100, opts.gates === "auto" ? "automatic" : Math.round(opts.gateOpen * 100) + " %"); set("base", opts.B0, opts.B0 + " m"); set("close", opts.close, opts.close + " s"); set("quakeA", opts.qa || 0.3, (opts.qa || 0.3).toFixed(2) + " g"); set("rock", opts.seam || 45, opts.seam ? opts.seam + "° seam" : "sound rock");
+  press('[data-act="jam"]', N.o.jam); press('[data-act="autogate"]', opts.gates === "auto"); press('[data-act="clog"]', N.o.clog || N.drains < 0.5); q('[data-act="go"]').disabled = started && !S.touring; for (const b of qa('[data-act="trip"]')) b.disabled = !N.grid; for (const b of qa('[data-act="quake"]')) b.disabled = !!N.quake;
+}
+function step(dt) {
+  if (!started) return false; N.step(dt); const k0 = N.seen || 0; N.seen = N.events.length; if (endAt !== null) endAt += dt; let ev = false;
+  for (const e of N.events.slice(k0)) {
+    ev = true; if (e.kind === "over") say("The lake is over the top, and falling on the rock at the toe."); if (e.kind === "slip") { say("Block " + (e.x + 1) + " starts to move."); shake = 0.5; }
+    if (e.kind === "breach") { shake = 1.6; sound.bang(1); say("It goes. " + (opts.clog ? "Nothing hit it and nothing was overloaded. The water just got underneath." : opts.jam ? "Too much lake and too little weight." : "The shaking let the water underneath.") + " A 90-metre wall of water steps through the gap."); for (let i = 0; i < 80; i++) puff({ p: [60 + rnd() * 40, -30 + rnd() * 72, 10 + rnd() * 60], v: [10 + rnd() * 30, rnd() * 16 - 8, 4 + rnd() * 22], r: 9 + rnd() * 9, grow: 1.6, max: 2.5 + rnd() * 2.5, col: "#e8edf0", a: 0.5, g: 8 }); }
+    if (e.kind === "town") say("It reaches the town " + Math.round(N.arrive) + " seconds after the dam went, doing about " + Math.round((480 / N.arrive) * 3.6) + " km/h."); if (e.kind === "through") { endAt = 0; say(N.lost + " of " + N.homes.length + " buildings gone in under " + Math.ceil((N.t - N.breachAt) / 60) + " minutes. At its worst " + nf(N.peakQ) + " m³ a second came through."); }
+    if (e.kind === "trip") say("The line trips. The generators have nothing to push against, and the gates start to close over " + opts.close + " seconds."); if (e.kind === "burst") { shake = 1; sound.bang(0.7); endAt = 0; say("Too quick. " + PS.L + " m of water at 7 m/s had to stop, and the pressure went up " + Math.round((N.burst.head / 93) * 100) + " %. The penstock splits."); } if (e.kind === "wreck") { shake = 1; sound.bang(0.7); endAt = 0; say("Too slow. With nothing to push, the machine ran up to " + Math.round(N.wreck.w * 100) + " % of its speed and came apart."); } if (e.kind === "stopped") { endAt = 0; say("Stopped in one piece. It peaked at " + Math.round(N.trip.peakW * 100) + " % speed and " + Math.round(N.trip.peakH * 100) + " % extra pressure."); }
+    if (e.kind === "quake") { say(opts.quake || opts.qa ? "Fourteen seconds of shaking, up to " + N.quake.a.toFixed(2) + " g." : "Shaking."); } if (e.kind === "settled") { if (N.breachAt === null) say("It stops. The dam has moved " + (N.slipMax * 100).toFixed(N.slipMax < 0.1 ? 1 : 0) + " cm" + (N.drains < 0.1 ? ", which is enough to shear the drains under it." : " and is still standing.")); endAt = 0; } if (e.kind === "clogged") { endAt = 0; if (N.breachAt === null && !N.blocks.some((b) => b.v > 0)) say("Every drain blocked, and it still holds, with " + N.FS.toFixed(2) + " times the grip it needs."); }
+  }
+  if (N.quake && !N.quake.done) shake = Math.max(shake, Math.abs(N.quake.kh) * 2.2);
+  // Gertie rides whatever is under her: the water's own speed, on a door
+  if (!ride && N.blocks[6].gone) ride = { p: [40, 6, 96], v: [6, 0, 0], t: 0, d: 0, done: false, a: 0 };
+  if (ride && !ride.done) { const r = ride, w = N.V.depth(r.p[0], r.p[1]), wx = w.h > 0.4 ? w.u : 6, wy = w.h > 0.4 ? w.v : 0, k = Math.min(1, dt * 1.4), c = river(r.p[0]), top = w.h + w.z + 1.6; r.t += dt; r.v[0] += (Math.max(4, wx * 1.12) - r.v[0]) * k; r.v[1] += (wy * 0.5 + (c - 14 - r.p[1]) * 0.25 - r.v[1]) * k; if (r.p[0] > 1290) r.v[1] -= dt * 16; r.p[0] += r.v[0] * dt; r.p[1] = hclamp(r.p[1] + r.v[1] * dt, VG.y0 + 12, 74); r.p[2] += r.p[2] > top + 0.5 ? Math.max(-40 * dt, top - r.p[2]) : (top - r.p[2]) * Math.min(1, dt * 5); r.d = Math.max(r.d, r.p[0]); if (r.p[0] > 1400 || (r.p[0] > 1300 && groundAt(r.p[0], r.p[1]) > 26)) { r.done = true; r.p = [1372, river(1372) - floorHalf(1372) - 26, 0]; r.p[2] = groundAt(r.p[0], r.p[1]); r.secs = r.t; } }
+  for (const t of TREES) if (t.gone === null && N.breachAt !== null) { const d = N.V.depth(t.x, t.y); if (d.h * Math.hypot(d.u, d.v) > 14 || d.h > 11) t.gone = 0; } else if (t.gone !== null) t.gone += dt;
+  if (bridge === null && N.breachAt !== null && N.V.depth(500, river(500)).h > 9) bridge = 0; else if (bridge !== null) bridge += dt; return ev;
+}
+function frame(dt, m) {
+  if ((S.hk = (S.hk || 0) + m) > 0.12) { S.hk = 0; if (started && N.breachAt === null) { hist.push(N.FS); if (hist.length > 200) hist.shift(); } } spin += m * 6 * (N.trip ? N.trip.w : 1);
+  const V = N.V; if (m > 0) {
+    if (N.gateOpen > 0.02 && N.L > HD.spill) for (let i = 0; i < 3; i++) if (rnd() < N.gateOpen * 1.6) puff({ p: [92 + rnd() * 14, -26 + rnd() * 66, 5], v: [8 + rnd() * 8, rnd() * 6 - 3, 6 + rnd() * 9], r: 5 + rnd() * 5, grow: 1.6, max: 1.8, col: "#eaf1f5", a: 0.34, g: 6 });
+    if (N.breachAt === null && N.L > HD.crest) for (let i = 0; i < 2; i++) puff({ p: [84 + rnd() * 10, -80 + rnd() * 160, 4], v: [5, rnd() * 4 - 2, 5 + rnd() * 8], r: 6 + rnd() * 5, grow: 1.6, max: 2, col: "#eaf1f5", a: 0.3, g: 6 });
+    if (N.breachAt !== null && N.front < 1460) for (let i = 0; i < 4; i++) { const x = N.front - rnd() * 34, y = river(x) - 60 + rnd() * 120, d = V.depth(x, y); if (d.h > 0.6) puff({ p: [x, y, d.h + d.z], v: [d.u * 0.9, d.v, 4 + rnd() * 9], r: 4 + rnd() * 6, grow: 1.4, max: 1.4 + rnd(), col: "#efe9dc", a: 0.5, g: 9 }); }
+    if (N.burst && N.breachAt === null) for (let i = 0; i < 4; i++) puff({ p: [44, 60, 44], v: [16 + rnd() * 26, rnd() * 26 - 8, 8 + rnd() * 26], r: 4 + rnd() * 4, grow: 2, max: 2, col: "#eaf4fa", a: 0.55, g: 16, floor: 2 }); if (N.wreck && rnd() < 0.5) puff({ p: [100, 62, 16], v: [rnd() * 3, rnd() * 3, 9 + rnd() * 6], r: 5, grow: 3, max: 5, col: "#3a3836", a: 0.5 });
+  }
+  shake = Math.max(0, shake - dt * 0.7); const a = shake * 7, tr = a > 0.05 ? "translate(" + ((rnd() - 0.5) * a).toFixed(1) + "px," + ((rnd() - 0.5) * a).toFixed(1) + "px)" : ""; for (const s of [".mk-gl", ".mk-over"]) { const e = stage.querySelector(s); if (e.style.transform !== tr) e.style.transform = tr; }
+  // the camera goes down the valley with the wave
+  if (N.breachAt !== null) { const t = N.t - N.breachAt; if (t > 4) { const x = N.outcome ? 860 : Math.max(120, Math.min(1180, N.front - 150)); E.goal.zoom = N.outcome ? 0.8 : 1.45; E.goal.off = [x - 60, river(x) - 34, -30]; E.goal.offK = 0.035; } }
+  if (S.sound) sound.level(N.breachAt !== null ? 0.4 : N.gateOpen > 0.05 || N.L > 102 ? 0.18 : 0.04, N.breachAt !== null ? 320 : 700, N.grid ? 0.2 : 0.1, 50 * (N.trip ? Math.max(0.2, N.trip.w) : 1));
+}
+function hud() {
+  const br = N.breachAt !== null, w = N.quake && !N.quake.done ? N.FS : N.FS; mset("fs", br ? "Breached" : w.toFixed(2)); mset("sub", br ? "" : "grip over push"); mset("lake", N.L.toFixed(1) + " m of 102"); mset("ql", br ? "Buildings gone" : "Power"); mset("mw", br ? N.lost + " of " + N.homes.length : nf(N.mw) + " MW"); mset("qin", nf(N.Q.in) + " m³/s"); mset("qout", nf(N.Q.turb + N.Q.spill + N.Q.over + N.Q.breach) + " m³/s");
+  mset("clock", br ? "+" + Math.floor((N.t - N.breachAt) / 60) + ":" + String(Math.floor((N.t - N.breachAt) % 60)).padStart(2, "0") : N.years ? "year " + Math.min(40, Math.floor(N.years)) : N.rate > 1 ? N.hours.toFixed(1) + " h" : (N.trip ? N.trip.t : N.quake ? N.quake.t : 0).toFixed(1) + " s");
+  const s = br ? ["The dam has gone", "bad"] : N.burst ? ["Penstock burst", "bad"] : N.wreck ? ["Generator wrecked", "bad"] : N.blocks.some((b) => b.v > 0) ? ["Sliding", "bad"] : N.L > HD.crest ? ["Over the top", "bad"] : N.FS < 1.15 ? ["Barely holding", "warn"] : N.trip && !N.trip.done ? [Math.round(N.trip.w * 100) + " % speed", "warn"] : N.gateOpen > 0.03 ? ["Gates " + Math.round(N.gateOpen * 100) + " % open", "ok"] : ["Holding", "ok"]; mset("state", s[0]); meter.dataset.kind = s[1]; if (opts.gates === "auto" && document.activeElement !== q("#gate")) q("#gate").value = N.gateOpen * 100; if (!S.noRender) { drawHist(); drawPanel(); }
+}
+function draw() {
+  if (S.noRender) return []; const o = [{ cache: "land", rev: 1, parts: MD.terrain }], V = N.V;
+  for (const b of N.blocks) { if (b.gone && b.gone.t > 3.6) continue; const g = b.gone ? b.gone.t : 0, m = pose([b.slip + g * 15, 0, b.gone ? -g * g * 2.2 - g * 3 : 0], 0, g * 0.13), key = "b" + b.b + "w" + opts.B0; o.push({ cache: key, rev: 1, m, parts: () => MD.block(b, opts.B0) }); if (b.spill) o.push({ cache: "gate", rev: 1, m: pose([3 + b.slip + g * 15, b.y + 1.7, HD.spill + 0.6 + N.gateOpen * 12.5 + (b.gone ? -g * g * 2.2 - g * 3 : 0)], 0, -N.gateOpen * 0.25 + g * 0.13), parts: MD.gate }); }
+  // sheets of water down the spillway, and over the top when it comes to that
+  const sheet = (y0, y1, z, B, k) => { const P = []; for (let i = 0; i < 9; i++) { const f = i / 8, x = 5 + (B - 2) * f, zz = f < 0.12 ? z : z - (z - 4) * Math.pow((f - 0.12) / 0.88, 0.92) + 1.2; P.push([x, zz]); } const T = []; for (let i = 0; i < 8; i++) { const a = P[i], c = P[i + 1]; T.push([[a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]]], [[a[0], y0, a[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]]); } o.push({ parts: [E.tris(T, k, { mat: [0, 0.3], opacity: 0.85 })] }); };
+  if (N.gateOpen > 0.02 && N.L > HD.spill) for (const b of N.blocks) if (b.spill && !b.gone) sheet(BY0 + b.b * BW + 4, BY0 + (b.b + 1) * BW - 1, HD.spill + 1, opts.B0 + 6, "#cfe3ee"); if (N.L > HD.crest + 0.05) for (const b of N.blocks) if (!b.gone && (HD.crest - b.z0) > 20) sheet(BY0 + b.b * BW + 1, BY0 + (b.b + 1) * BW - 1, b.spill ? HD.crest : HD.crest + 0.6, opts.B0 * ((HD.crest - b.z0) / HD.crest), "#dbe9f1");
+  o.push({ cache: "power" + (N.wreck || N.burst ? 1 : 0), rev: 1, hidden: N.breachAt !== null && N.t - N.breachAt > 5, parts: () => MD.power(!!(N.wreck || N.burst)) });
+  if (bridge === null || bridge < 6) o.push({ cache: "bridge", rev: 1, m: bridge === null ? undefined : pose([bridge * 13, 0, -bridge * 1.5], bridge * 0.02, bridge * 0.05), parts: () => MD.bridge(500) });
+  for (const h of N.homes) { const z = groundAt(h.x, h.y); if (!h.gone) o.push({ cache: "h" + (h.brick ? 1 : 0) + h.k + (h.big ? "b" : ""), rev: 1, m: pose([h.x, h.y, z], h.a), parts: () => MD.home(h) }); else if (h.gone.t < 9) { const t = h.gone.t, d = V.depth(h.x + (h.dx || 0), h.y); h.dx = (h.dx || 0) + Math.max(3, d.u) * S.lastM * 0.8; o.push({ cache: "h" + (h.brick ? 1 : 0) + h.k + (h.big ? "b" : ""), rev: 1, m: pose([h.x + h.dx, h.y, Math.max(z, d.h + d.z - 4) - (h.brick ? t * 1.6 : Math.max(0, t - 4) * 2)], h.a + t * 0.25, Math.sin(t) * 0.18 + t * 0.06), parts: () => MD.home(h) }); } }
+  for (const t of TREES) if (t.gone === null || t.gone < 2) { const m = pose([t.x + (t.gone || 0) * 9, t.y, t.z], t.a * (t.gone === null ? 1 : 0), t.gone === null ? 0 : Math.min(1.45, t.gone * 1.4)); for (let i = 0; i < 9; i++) m[i] *= t.s; o.push({ cache: "tree" + t.k, rev: 1, m, parts: () => MD.tree(t.k) }); }
+  o.push({ parts: MD.water(V, N.breachAt !== null, N.front, S.sim) });
+  if (ride) { const r = ride, bob = r.done ? 0 : Math.sin(r.t * 3) * 0.05; if (!r.done) o.push({ cache: "door", rev: 1, m: pose([r.p[0], r.p[1], r.p[2] - 0.6], 0, bob), parts: () => [E.box(-15, 13, -7, 7, -1, 0.4, "#b5533a", { mat: "paint" }), E.box(-13, -2, -5, 5, 0.4, 0.9, "#9c4530"), E.box(1, 11, -5, 5, 0.4, 0.9, "#9c4530")] }); o.push({ cache: "gertie0", rev: 1, m: pose([r.p[0], r.p[1], r.p[2]], r.done ? 0.8 : 0.05, bob), parts: () => gertieAll(KIT, { hat: false }) }); }
+  else { const b = N.blocks[6]; o.push(...gertieObjs(E, KIT, GU, { p: [4 + b.slip, b.y - 3, HD.crest + 5.6], a: 0.35, hat: !(N.quake && N.quake.t > 3) && !(N.L > HD.crest + 0.3) })); }
+  if (N.breachAt === null) { lab([-150, 60, N.L + 6], "lake " + N.L.toFixed(0) + " m"); if (N.L > HD.crest) lab([5, 60, HD.crest + 16], "over the top", "#ff9a7a"); } else if (!N.outcome) lab([N.front - 6, river(N.front) - 30, 34], "+" + Math.round(N.t - N.breachAt) + " s", lightTheme ? "#10243a" : "#ffffff", 15);
+  stage.style.background = lightTheme ? "linear-gradient(#d7e4ee,#f1f1ea)" : "linear-gradient(#101a28,#1c2430)"; return o;
+}
+// ---------- the tour ----------
+const use = (id) => () => { opts = Object.assign({}, DEF, PRESET[id]); reset(); };
+const TOUR = [
+  { id: "flood", name: "A flood, and it copes", start: use("flood"), done: () => N.t > 24, say: ["A hundred metres of concrete with nothing holding it but its own weight. Now the river comes up.", () => "The gates let out " + nf(N.Q.spill) + " m³ a second and the lake stops at " + N.L.toFixed(0) + " m. Dull is good."] },
+  { id: "clog", name: "Forty years of blocked drains", start: use("clog"), done: () => endAt > 6 && (!ride || ride.done), hold: 8, say: ["There's a seam of clay under the middle of this one, and drains to keep the water from lifting it. Nobody cleans them.", () => "Gertie rode it 1.3 km on somebody's door. Her hat didn't."] },
+  { id: "foot", name: "The same dam with a wider foot", start: use("foot"), done: () => endAt > 1, say: ["Same clay, same blocked drains, and 32 m more concrete at the bottom.", () => "It holds, at " + N.FS.toFixed(2) + ". More weight, more grip. This is the expensive way to do what a clean drain does."] },
+  { id: "slam", name: "Shut the gates too fast", start: use("slam"), done: () => endAt > 4, say: ["Lightning takes out the power line at full load. The turbines have to stop, and somebody set the gates to close in 2.5 seconds.", "Between about 3 and 12 seconds it gets away with it. Quicker bursts the pipe, slower wrecks the machine."] },
+  { id: "jam", name: "The first flood again, gates jammed", start: use("jam"), done: () => endAt > 5, hold: 8, say: ["Good rock, clean drains, and the same river as the first time. The gates won't open.", () => "A dam can take a full lake. It can't take one more metre on top of that for long."] },
+];
+const speed = () => { if (N.breachAt !== null) return N.t - N.breachAt < 5 ? 1 : 1.7; if (N.blocks.some((b) => b.v > 0)) return 0.8; if (N.trip || N.quake) return endAt === null ? 0.7 : 1; return N.o.clog ? 1 : 1.6; };
+const HS = house({
+  E, dt: ST.dt, step, frame: (dt, m) => { S.lastM = m; frame(dt, m); }, draw, hud, reset, go, sync, speed, tour: TOUR, idle: "Pick something to go wrong, or set the river and the gates yourself.",
+  snap: () => ({ opts: Object.assign({}, opts) }), restore: (s) => { opts = Object.assign({}, s.opts); reset(); }, input: (id, v) => { inputs[id](v); sync(); }, key: () => [N.L, N.FS, N.lost, N.peakQ, N.front, N.t],
+  acts: {
+    preset: (b) => { opts = Object.assign({}, DEF, PRESET[b.dataset.p]); reset(); S.last = { opts: Object.assign({}, opts) }; go(); S.auto = true; },
+    trip: () => { started = true; N.tripGrid(); }, quake: () => { started = true; N.shake(opts.qa || 0.3); }, jam: () => { opts.jam = N.o.jam = !N.o.jam; }, autogate: () => { opts.gates = N.o.gates = "auto"; }, clog: () => { if (N.o.clog || N.drains < 0.5) { opts.clog = N.o.clog = false; N.drains = 1; N.years = 0; say("Drains cleaned out."); } else { opts.clog = true; N.o.clog = true; started = true; } },
+  },
+});
+Object.defineProperty(window.__fig, "N", { get: () => N }); Object.defineProperty(window.__fig, "ride", { get: () => ride });
